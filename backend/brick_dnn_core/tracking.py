@@ -31,6 +31,7 @@ import json
 import math
 import re
 from datetime import datetime, timedelta
+from datetime import timezone as dt_timezone
 from typing import Any
 
 from django.conf import settings
@@ -363,6 +364,23 @@ def create_run(user, token: ApiToken | None, data: Any) -> TrainingRun:
         budgets.check_storage(user)
     except budgets.StorageQuotaExceeded as exc:
         raise _storage_full(exc) from None
+    # The plan's runs per calendar month (no limit on a server without paid plans).
+    first = budgets.period_of()
+    month = datetime(first.year, first.month, 1, tzinfo=dt_timezone.utc)
+    logged = runs.filter(created_at__gte=month).count()
+    try:
+        budgets.check_plan_limit(
+            user,
+            "external_runs_per_month",
+            logged + 1,
+            "Your plan ({plan}) logs up to {limit} runs per month from scripts, and "
+            f"{logged} were logged this month. The next month starts on the 1st (UTC).",
+        )
+    except budgets.BudgetError as exc:
+        data = {key: value for key, value in exc.data.items() if key != "code"}
+        raise TrackingError(
+            exc.message, status.HTTP_403_FORBIDDEN, "plan_limit_exceeded", data
+        ) from None
     project = None
     if data.get("project") is not None:
         ident = data["project"]

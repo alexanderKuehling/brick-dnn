@@ -620,6 +620,10 @@ class UserProfile(models.Model):
         help_text="Yes: no limits of the plan apply (usage is still measured). Empty: only staff "
         "members and superusers are unlimited.",
     )
+    # A plan bought for some months without a subscription (billing.py, a semester pass):
+    # it applies until ``pass_until`` while the account has no other plan.
+    pass_plan = models.CharField(max_length=40, blank=True)
+    pass_until = models.DateTimeField(null=True, blank=True)
     # Paid plans: usage beyond the monthly allowance is allowed (and billed later) when the
     # user switched it on, up to their own cap in CPU hours (empty: no cap).
     overage_enabled = models.BooleanField(default=False)

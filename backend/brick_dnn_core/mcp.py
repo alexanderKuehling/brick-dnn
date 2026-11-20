@@ -39,7 +39,7 @@ from brickdnn.training import ACTIVE_STATUSES, RUNNING_STATUSES, DatasetError, i
 from brickdnn.training import losses as training_losses
 from brickdnn.training.config import TrainingConfig
 
-from . import approvals, budgets, downloads, ensembles, history, raw_predictions
+from . import api_tokens, approvals, budgets, downloads, ensembles, history, raw_predictions
 from . import data_service as data
 from . import mcp_compact as compact
 from . import mcp_data as data_answers
@@ -2277,6 +2277,9 @@ def _run_tool(tool: Tool, request: Request, args: dict[str, Any]) -> tuple[Any, 
     try:
         if tool.writes and not _can_write(request):
             raise ToolError("This API token is read-only. Use a token with full access.")
+        if tool.writes:
+            # Full access of tokens and apps is a feature of plans where plans list it.
+            api_tokens.require_full_access(request.user)
         missing = [name for name in tool.required if args.get(name) is None]
         if missing:
             raise ToolError(f"Missing argument: {', '.join(missing)}.")

@@ -22,7 +22,7 @@ from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
-from . import history, live, shared_data
+from . import budgets, history, live, shared_data
 from .models import Comment, Project, ProjectMember
 from .serializers import ProjectSerializer
 
@@ -275,6 +275,14 @@ class ProjectViewSet(viewsets.ModelViewSet):
                 {"detail": f"A network can be shared with at most {MAX_MEMBERS} people."},
                 status=400,
             )
+        # The owner's plan: people who have access already keep it.
+        budgets.check_plan_limit(
+            project.owner,
+            "collaborators",
+            project.members.count() + 1,
+            "Your plan ({plan}) shares a network with up to {limit} people. Sharing by link "
+            "is not limited.",
+        )
         member = ProjectMember.objects.create(
             project=project, user=invitee, role=role, invited_by=request.user
         )

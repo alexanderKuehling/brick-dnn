@@ -59,13 +59,15 @@ class SubscriptionView(BillingApiView):
 class PlanSerializer(serializers.Serializer):
     plan = serializers.CharField(max_length=40)
     preview = serializers.BooleanField(required=False, default=False)
-    # Paid every month or every year (billing.INTERVALS).
-    interval = serializers.ChoiceField(choices=billing.INTERVALS, required=False)
+    # Paid every month or every year (billing.INTERVALS), or once for some months: the
+    # plan's pass (only for a checkout).
+    interval = serializers.ChoiceField(choices=(*billing.INTERVALS, billing.PASS), required=False)
 
 
 class CheckoutView(BillingApiView):
     """``POST {"plan", "interval"?}``: what Paddle's checkout needs to sell the plan to this
-    account, paid per month or (``"interval": "year"``) per year:
+    account, paid per month, per year (``"interval": "year"``) or once for the months of
+    its pass (``"interval": "pass"``):
     ``{"plan", "interval", "price_id", "customer_id", "custom_data"}``. Creates the account's
     customer at Paddle (with its e-mail address) the first time."""
 

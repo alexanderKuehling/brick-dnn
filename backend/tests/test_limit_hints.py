@@ -1,8 +1,7 @@
 """Where a limit leads: every refusal names its limit with a code and, on a server that sells
 plans, the next plan that lifts it (budgets.next_plan, budgets.limit_data).
 
-The plans are brickdnn.com's (deploy/sites/brickdnn.com/settings.env): Free, Starter, Plus and
-Pro. ``selling`` switches paid plans on, ``site`` alone is the same server without Paddle. The
+The plans are those of plan_fixtures.py: Free, Starter, Plus and Pro. ``selling`` switches paid plans on, ``site`` alone is the same server without Paddle. The
 controlled fake runner and the helpers are those of test_budgets.
 """
 
@@ -64,6 +63,9 @@ STARTER = {
     "priority": 1,
     "overage_price_per_cpu_hour": 0.4,
     "features": [],
+    "limits": {},
+    "support": None,
+    "pass": None,
     "url": "https://brickdnn.com/pricing?plan=starter",
 }
 
@@ -603,15 +605,17 @@ def test_a_feature_of_higher_plans_leads_to_the_cheapest_plan_with_it(selling, a
     )
     budgets.set_plan(ada, "plus")
     assert budgets.has_feature(ada, "share_comparisons") is True
-    # Accounts without limits have every feature; without paid plans no plan is offered.
+    # Accounts without limits have every feature, and so has everybody on a server that
+    # does not sell its plans: nobody could lift the gate there.
     budgets.set_plan(ada, "free")
     budgets.set_unlimited(ada, True)
     assert budgets.has_feature(ada, "share_comparisons") is True
     budgets.set_unlimited(ada, False)
+    assert budgets.has_feature(ada, "share_comparisons") is False
     selling.PADDLE_ENV = ""
-    with pytest.raises(budgets.FeatureNotInPlan) as caught:
-        budgets.require_feature(ada, "share_comparisons", "Sharing a comparison")
-    assert caught.value.data["upgrade"] is None
+    assert budgets.gates_on() is False
+    assert budgets.has_feature(ada, "share_comparisons") is True
+    budgets.require_feature(ada, "share_comparisons", "Sharing a comparison")
 
 
 def test_features_must_be_a_list_of_names(selling):

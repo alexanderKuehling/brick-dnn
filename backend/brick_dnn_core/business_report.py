@@ -59,6 +59,7 @@ from .models import (
     TrainingRun,
     TrainingWorker,
     UsageRecord,
+    UserProfile,
 )
 
 # How many periods are shown unless asked otherwise.
@@ -232,6 +233,21 @@ def _by_plan(paying: list[tuple[str, str | None]]) -> dict[str, Any]:
     }
 
 
+def _passes(now: datetime) -> dict[str, Any]:
+    """Accounts with a plan they bought for some months that still runs, and what those
+    passes are worth per month (their price over their months)."""
+    plans = budgets.plans()
+    keys = UserProfile.objects.filter(pass_until__gt=now).exclude(pass_plan="")
+    worth = 0.0
+    count = 0
+    for key in keys.values_list("pass_plan", flat=True):
+        plan = plans.get(key)
+        count += 1
+        if plan is not None and plan.pass_price and plan.pass_months:
+            worth += plan.pass_price / plan.pass_months
+    return {"accounts": count, "per_month": round(worth, 2)}
+
+
 def _firsts(events: list[BillingEvent], wanted) -> dict[str, BillingEvent]:
     """For every subscription the first event whose status ``wanted`` accepts."""
     first: dict[str, BillingEvent] = {}
@@ -403,6 +419,8 @@ def _now(cfg: billing.Config, now: datetime) -> dict[str, Any]:
             "ending": live.exclude(cancel_at=None).count(),
             # A payment failed; Paddle retries and the plan is kept for the grace period.
             "past_due": customers.filter(status="past_due").count(),
+            # Plans bought for some months, paid once (not subscriptions, not in the MRR).
+            "passes": _passes(now),
         }
     _, source = _capacity(now - timedelta(hours=1), now, now)
     return {
@@ -556,6 +574,15 @@ def summary(data: dict[str, Any]) -> list[tuple[str, str]]:
                 f"{paying['past_due']} more with a failed payment (in the grace period)",
             ),
         ]
+        passes = paying.get("passes") or {"accounts": 0}
+        if passes["accounts"]:
+            lines.append(
+                (
+                    "Passes",
+                    f"{passes['accounts']} running (plans bought for some months, worth "
+                    f"{passes['per_month']:,.2f} {data['currency']} per month; not in the MRR)",
+                )
+            )
     disk = (
         f" of a {_gigabytes(storage['disk_total_bytes'])} disk "
         f"({_gigabytes(storage['disk_free_bytes'])} free)"

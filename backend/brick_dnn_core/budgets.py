@@ -20,7 +20,12 @@ it one plan from ``BRICKDNN_BUDGET_…``, unlimited by default). A plan has
   queue priority: with a training worker (training_queue.py) the runs of plans with a
   higher priority start first;
 - optionally a price per CPU hour beyond the allowance (*overage*), which users of the plan
-  can switch on for their account, with a cap of their own.
+  can switch on for their account, with a cap of their own;
+- optionally *features* and *named limits* (``"features": […]``, ``"limits": {…}``): what
+  only some plans include, and how much of something a plan allows (trials of a search,
+  collaborators of a network …). These are **gates** (:func:`gates_on`): they only apply on
+  a server that sells its plans, so that everybody who meets one can lift it. A server of
+  your own has none.
 
 :func:`set_plan` changes an account's plan (billing.py calls it), :func:`limits_for` gives
 the limits that apply. Accounts can be marked **unlimited** (:func:`set_unlimited`; staff and
@@ -185,7 +190,13 @@ PLAN_FIELDS = {
     "queued_trainings": int,
     "priority": int,
     "overage_price_per_cpu_hour": float,
+    "cpu_minutes_unconfirmed": float,
+    "pass_price": float,
+    "pass_months": int,
+    "support": str,
 }
+# Settings of a plan that are no single value (see :func:`_plan`).
+PLAN_GROUPS = ("features", "limits")
 
 
 @dataclass(frozen=True)
@@ -215,6 +226,22 @@ class Plan:
     # Features only some plans include (``"features": ["…"]`` in BRICKDNN_PLANS), see
     # :func:`has_feature`. Nothing is gated unless a plan lists it.
     features: tuple[str, ...] = ()
+    # How much of something the plan allows (``"limits": {"search_trials": 5, …}``), see
+    # :func:`plan_limit`; a name that is missing (or 0) is unlimited.
+    limits: tuple[tuple[str, float], ...] = ()
+    # The monthly compute while the account's e-mail address is not confirmed (None: the
+    # whole allowance). Only on a server that sends e-mail.
+    cpu_minutes_unconfirmed: float | None = None
+    # The plan for ``pass_months`` months, paid once (billing.py: a semester pass).
+    pass_price: float | None = None
+    pass_months: int | None = None
+    # What help comes with the plan, a key the pricing page has words for ("docs",
+    # "email", "email_preferred", "email_1_day").
+    support: str = ""
+
+    def limit(self, name: str) -> float | None:
+        """The plan's named limit (None: unlimited)."""
+        return dict(self.limits).get(name)
 
     @property
     def unlimited(self) -> bool:
@@ -239,6 +266,8 @@ class Plan:
             "priority": self.priority,
             "overage_price_per_cpu_hour": self.overage_price_per_cpu_hour,
             "features": list(self.features),
+            "limits": dict(self.limits),
+            "support": self.support or None,
         }
 
 
@@ -259,6 +288,9 @@ def _plan(key: str, raw: Any) -> Plan:
                 f"BRICKDNN_PLANS: {field} of plan {key!r} must be a {kind.__name__}."
             ) from None
         # 0 means unlimited for the limits (and "free" for prices, which is kept).
+        if kind is str:
+            values[field] = value.strip()
+            continue
         if field not in ("name", "price", "price_per_year", "priority") and value <= 0:
             continue
         values[field] = value
@@ -271,7 +303,24 @@ def _plan(key: str, raw: Any) -> Plan:
                 f"BRICKDNN_PLANS: features of plan {key!r} must be a list of names."
             )
         values["features"] = tuple(dict.fromkeys(name.strip() for name in features))
-    unknown = set(raw) - set(PLAN_FIELDS) - {"features"}
+    limits = raw.get("limits")
+    if limits not in (None, ""):
+        if not isinstance(limits, dict) or not all(
+            isinstance(amount, (int, float)) and not isinstance(amount, bool)
+            for amount in limits.values()
+        ):
+            raise ImproperlyConfigured(
+                f"BRICKDNN_PLANS: limits of plan {key!r} must be an object of numbers."
+            )
+        # 0 means unlimited, as for the other limits.
+        values["limits"] = tuple(
+            (str(name), float(amount)) for name, amount in limits.items() if amount > 0
+        )
+    if ("pass_price" in values) != ("pass_months" in values):
+        raise ImproperlyConfigured(
+            f"BRICKDNN_PLANS: plan {key!r} needs pass_price and pass_months together."
+        )
+    unknown = set(raw) - set(PLAN_FIELDS) - set(PLAN_GROUPS)
     if unknown:
         raise ImproperlyConfigured(
             f"BRICKDNN_PLANS: unknown setting {sorted(unknown)[0]!r} in plan {key!r}."
@@ -319,7 +368,24 @@ def plan_of(user, profile: UserProfile | None = None) -> Plan:
     """The account's plan (the default plan if it has none, or one that no longer exists)."""
     profile = profile if profile is not None else _profile(user)
     key = profile.plan if profile is not None else ""
-    return plans().get(key) or default_plan()
+    available = plans()
+    # Without a plan of its own (a subscription's, or one the operator set), a plan the
+    # account bought for some months applies while it runs.
+    own = key in available and key != default_plan().key
+    if not own and pass_active(profile) and profile.pass_plan in available:  # type: ignore[union-attr]
+        key = profile.pass_plan  # type: ignore[union-attr]
+    return available.get(key) or default_plan()
+
+
+def pass_active(profile: UserProfile | None, now: datetime | None = None) -> bool:
+    """Whether the account has a plan it bought for some months (billing.py) that still
+    runs."""
+    return bool(
+        profile is not None
+        and profile.pass_plan
+        and profile.pass_until is not None
+        and profile.pass_until > (now or timezone.now())
+    )
 
 
 def is_unlimited(user, profile: UserProfile | None = None) -> bool:
@@ -363,6 +429,19 @@ class Limits:
     # allowance is allowed up to the cap (None: no cap).
     overage: bool = False
     overage_cap_seconds: float | None = None
+    # The monthly allowance is the smaller one of an account whose e-mail address is not
+    # confirmed yet (``Plan.cpu_minutes_unconfirmed``).
+    unconfirmed: bool = False
+
+
+def _awaits_confirmation(user, profile: UserProfile | None) -> bool:
+    """Whether the account still has to confirm its e-mail address: on a server that sends
+    e-mail, for accounts that could confirm it (recovery.py)."""
+    from . import mail, recovery
+
+    if not mail.enabled() or (profile is not None and profile.email_legacy):
+        return False
+    return not recovery.is_verified(user, profile)
 
 
 def limits_for(user) -> Limits:
@@ -385,6 +464,17 @@ def limits_for(user) -> Limits:
     monthly = _minutes_setting(
         setting("cpu_minutes_per_month", (plan.cpu_hours_per_month or 0) * 60)
     )
+    # Until the e-mail address is confirmed the plan allows less (unless the operator set
+    # the account's allowance by hand).
+    unconfirmed = bool(
+        plan.cpu_minutes_unconfirmed
+        and monthly is not None
+        and (profile is None or profile.cpu_minutes_per_month is None)
+        and plan.cpu_minutes_unconfirmed * 60 < monthly
+        and _awaits_confirmation(user, profile)
+    )
+    if unconfirmed:
+        monthly = float(plan.cpu_minutes_unconfirmed or 0) * 60
     run = _minutes_setting(setting("cpu_minutes_per_run", plan.cpu_minutes_per_run))
     storage_mb = setting("storage_mb", (plan.storage_gb or 0) * 1024)
     storage = int(storage_mb * 1024 * 1024) if storage_mb > 0 else None
@@ -406,6 +496,7 @@ def limits_for(user) -> Limits:
         queued_trainings=plan.queued_trainings or default_waiting(),
         overage=overage,
         overage_cap_seconds=cap * 3600 if cap is not None else None,
+        unconfirmed=unconfirmed,
     )
 
 
@@ -455,9 +546,12 @@ PLAN_LIMITS = (
 
 
 def _amount(plan: Plan, field: str) -> float | None:
-    """What ``plan`` allows of ``field`` (None: unlimited)."""
+    """What ``plan`` allows of ``field``, one of PLAN_LIMITS or a named limit (None:
+    unlimited)."""
     if field == "queued_trainings":
         return plan.queued_trainings or default_waiting()
+    if field not in PLAN_LIMITS:
+        return plan.limit(field)
     return getattr(plan, field)
 
 
@@ -489,7 +583,7 @@ def next_plan(user, field: str, needed: dict[str, float] | None = None) -> dict[
     if not cfg.enabled:
         return None
     limits = limits_for(user)
-    have = _amounts(limits).get(field)
+    have = _amounts(limits)[field] if field in PLAN_LIMITS else limits.plan.limit(field)
     if limits.unlimited or have is None:
         return None
     # A plan on sale that costs at least what the account's plan costs: an upgrade.
@@ -514,11 +608,58 @@ def next_plan(user, field: str, needed: dict[str, float] | None = None) -> dict[
     return None
 
 
+def gates_on() -> bool:
+    """Whether the features and named limits of plans are enforced: only on a server that
+    sells its plans (billing.py), where whoever meets a gate can lift it. A server of your
+    own, and one whose paid plans are not switched on yet, has no gates."""
+    from . import billing  # billing.py builds on this module
+
+    return billing.config().enabled
+
+
+def plan_limit(user, name: str) -> float | None:
+    """How much of ``name`` the account's plan allows (``"limits"`` in BRICKDNN_PLANS), or
+    None: no limit (the plan sets none, the account has no limits, or the gates are off)."""
+    if not gates_on():
+        return None
+    profile = _profile(user)
+    if is_unlimited(user, profile):
+        return None
+    return plan_of(user, profile).limit(name)
+
+
+def plan_limit_error(user, name: str, message: str, wanted: float | None = None) -> BudgetError:
+    """The refusal of something beyond the plan's limit ``name``: ``message`` with the next
+    plan that allows ``wanted`` (or more than now), and the same as data."""
+    limit = plan_limit(user, name)
+    data = limit_data(
+        user,
+        name,
+        used=wanted,
+        limit=limit,
+        field=name,
+        needed={name: wanted} if wanted is not None else None,
+    )
+    sentence = upgrade_sentence(data["upgrade"])
+    return PlanLimitExceeded(f"{message} {sentence}".strip(), data)
+
+
+def check_plan_limit(user, name: str, wanted: float, message: str) -> None:
+    """Raise :class:`PlanLimitExceeded` if ``wanted`` is more than the plan's limit ``name``.
+    ``message`` may use ``{limit}`` and ``{plan}``."""
+    limit = plan_limit(user, name)
+    if limit is None or wanted <= limit:
+        return
+    text = message.format(limit=f"{limit:,.0f}", plan=plan_of(user).name)
+    raise plan_limit_error(user, name, text, wanted)
+
+
 def has_feature(user, feature: str) -> bool:
     """Whether the account may use ``feature``. A feature belongs to plans only once a plan
-    lists it (``"features"`` in BRICKDNN_PLANS): until then, and on a server without plans,
-    everybody has it. Accounts without limits have every feature."""
-    if not any(feature in plan.features for plan in plans().values()):
+    lists it (``"features"`` in BRICKDNN_PLANS) and only while the gates are on
+    (:func:`gates_on`): otherwise everybody has it. Accounts without limits have every
+    feature."""
+    if not gates_on() or not any(feature in plan.features for plan in plans().values()):
         return True
     profile = _profile(user)
     return is_unlimited(user, profile) or feature in plan_of(user, profile).features
@@ -777,6 +918,9 @@ class Budget:
     resets_at: datetime | None = None
     # The account it limits (for the plan that would lift it).
     user: Any = None
+    # The allowance is the smaller one of an account that has not confirmed its e-mail
+    # address: confirming it lifts the limit, not a plan.
+    unconfirmed: bool = False
 
     @property
     def remaining(self) -> float:
@@ -812,7 +956,7 @@ class Budget:
         """The next plan whose monthly allowance has room for what is used and
         ``needed_seconds`` more in one training (:func:`next_plan`); only the plan's
         allowance leads to one."""
-        if self.kind != "allowance" or self.user is None:
+        if self.kind != "allowance" or self.user is None or self.unconfirmed:
             return None
         needed = {"cpu_hours_per_month": (self.used + max(needed_seconds, MIN_RUN_SECONDS)) / 3600}
         if needed_seconds > 0:
@@ -823,7 +967,7 @@ class Budget:
         """``{"price_per_cpu_hour", "currency"}`` when the account could switch on compute
         beyond its plan's allowance (account page) and has not: the way on without a higher
         plan."""
-        if self.kind != "allowance" or self.user is None:
+        if self.kind != "allowance" or self.user is None or self.unconfirmed:
             return None
         plan = plan_of(self.user)
         if plan.overage_price_per_cpu_hour is None or not overage_billable(self.user):
@@ -847,10 +991,14 @@ class Budget:
                 resets_at=self.resets_at,
             ),
         }
+        if self.unconfirmed:
+            # Confirming the e-mail address gives the whole allowance of the plan.
+            plan = plan_of(self.user)
+            data["confirm_email"] = {"cpu_minutes": (plan.cpu_hours_per_month or 0) * 60}
         if self.kind == "allowance":
             data["upgrade"] = self.upgrade(needed_seconds)
             data["overage"] = self.overage_offer()
-            if pricing_url():
+            if pricing_url() and not self.unconfirmed:
                 data["upgrade_url"] = pricing_url()  # where plans are compared and bought
         return data
 
@@ -858,7 +1006,13 @@ class Budget:
     def how_to_raise(self) -> str:
         pricing = pricing_url()
         offer, overage = self.upgrade(), self.overage_offer()
-        if offer is not None:
+        if self.unconfirmed:
+            hours = plan_of(self.user).cpu_hours_per_month or 0
+            higher = (
+                "Confirm the e-mail address of your account (account page) to use the whole "
+                f"{hours:g} CPU hour{'' if hours == 1 else 's'} per month of your plan."
+            )
+        elif offer is not None:
             higher = upgrade_sentence(offer)
         elif overage is not None:
             higher = (
@@ -915,7 +1069,8 @@ def compute_budgets(actor: Actor, period: date | None = None) -> list[Budget]:
                 account = used_seconds(actor.user, period=period)
             named = kind == "allowance" and limits.plan.key != IMPLICIT_PLAN
             name = limits.plan.name if named else ""
-            budgets.append(Budget(kind, limit, account, name, resets, actor.user))
+            unconfirmed = kind == "allowance" and limits.unconfirmed
+            budgets.append(Budget(kind, limit, account, name, resets, actor.user, unconfirmed))
     token, connection = actor.token, actor.connection
     if token is not None and token.budget_cpu_minutes is not None:
         used = used_seconds(actor.user, token=token, period=period)
@@ -970,6 +1125,12 @@ class FeatureNotInPlan(BudgetError):
     """The account's plan does not include a feature (:func:`require_feature`)."""
 
     default_code = "feature_not_in_plan"
+
+
+class PlanLimitExceeded(BudgetError):
+    """More of something than the account's plan allows (:func:`check_plan_limit`)."""
+
+    default_code = "plan_limit_exceeded"
 
 
 def _exceeded(budget: Budget) -> BudgetExceeded:
@@ -1612,6 +1773,11 @@ def export_records(user) -> dict[str, Any]:
     limits = limits_for(user)
     return {
         "plan": limits.plan.key,
+        "plan_bought_until": (
+            {"plan": profile.pass_plan, "until": profile.pass_until}
+            if (profile := _profile(user)) is not None and profile.pass_plan
+            else None
+        ),
         "unlimited": limits.unlimited,
         "overage_enabled": limits.overage,
         "overage_cap_cpu_hours": (

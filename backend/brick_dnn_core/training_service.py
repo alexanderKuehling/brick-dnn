@@ -687,6 +687,20 @@ def estimate_run(
         return None
 
 
+def check_search_trials(user, search: TuningConfig | None) -> None:
+    """Raise budgets.PlanLimitExceeded if the search has more trials than the account's
+    plan allows (the plan limit ``search_trials``; no limit on a server without paid plans)."""
+    if search is None:
+        return
+    budgets.check_plan_limit(
+        user,
+        "search_trials",
+        search.trials,
+        "Your plan ({plan}) searches with up to {limit} trials; this search has "
+        f"{search.trials}. Lower the number of trials or the values to try.",
+    )
+
+
 def budget_check(
     actor: Actor,
     graph: Any,
@@ -702,6 +716,12 @@ def budget_check(
     if result.ok and result.plan is not None:
         estimate = estimate_run(graph, dataset, config, result.plan.to_dict(), search)
     data = budgets.estimate_data(actor, estimate)
+    if data["budget"]["allowed"]:
+        try:
+            check_search_trials(actor.user, search)
+        except budgets.BudgetError as exc:
+            hint = {key: exc.data[key] for key in budgets.HINT_KEYS if key in exc.data}
+            data["budget"].update(allowed=False, reason=exc.message, code=exc.data["code"], **hint)
     # With a training worker: where the run would wait and for how long (an estimate).
     data["queue"] = queue.preview(
         actor.user, estimate.cpu_seconds if estimate is not None else None
@@ -873,6 +893,7 @@ def start_run(
     compatibility = check(analysis, dataset, training_config, search)
     if not compatibility.ok:
         raise IncompatibleNetwork(compatibility)
+    check_search_trials(user, search)
     assert compatibility.plan is not None
     if family != "classical":
         # The run stores the loss it trains with ("auto" becomes the default of the task).

@@ -14,6 +14,13 @@ price per plan) and ``price_per_year`` in the plan, the pricing page offers both
 its monthly allowances are the same; only the price and the period Paddle bills differ. A
 subscription keeps its interval when its plan is changed here.
 
+**A plan for some months, paid once** (a semester pass) is optional too: with
+``BRICKDNN_PADDLE_PRICES_PASS`` (a one-time Paddle price) and ``pass_price`` and
+``pass_months`` in the plan. Its checkout makes a transaction at Paddle, not a subscription:
+when Paddle reports it as completed, the account gets the plan until the months are over
+(``UserProfile.pass_plan`` and ``pass_until``); nothing renews and nothing has to be
+cancelled. A subscription, if the account has one, decides the plan while it runs.
+
 **Buying a plan.** The account page asks for a checkout (:func:`checkout`): the account gets
 a customer at Paddle with its e-mail address, and the browser opens Paddle's checkout for
 that customer and the price of the plan. Nothing the browser says is trusted afterwards:
@@ -80,6 +87,9 @@ LIVE = (*ENTITLED, "past_due", "paused")
 PRICING_PATH = "/pricing"
 # How often a subscription is billed: every plan has a monthly price, some a yearly one too.
 INTERVALS = ("month", "year")
+# What a checkout can be for: a subscription with one of the intervals, or the plan for some
+# months, paid once.
+PASS = "pass"
 # Paddle's error when a customer with the e-mail address exists already.
 CUSTOMER_EXISTS = "customer_already_exists"
 # A refused overage charge is tried again on the following days, this often in total.
@@ -111,14 +121,24 @@ class Config:
     # Plan key -> its yearly Paddle prices (BRICKDNN_PADDLE_PRICES_YEARLY; empty: plans are
     # only sold per month). The first one is sold, as with ``prices``.
     yearly_prices: dict[str, tuple[str, ...]] = field(default_factory=dict)
+    # Plan key -> its one-time Paddle prices for the plan's pass (BRICKDNN_PADDLE_PRICES_PASS).
+    pass_prices: dict[str, tuple[str, ...]] = field(default_factory=dict)
 
     @property
     def enabled(self) -> bool:
         return self.configured and not self.problems
 
     def price_of(self, plan: str, interval: str = "month") -> str | None:
-        found = (self.yearly_prices if interval == "year" else self.prices).get(plan)
+        table = {"year": self.yearly_prices, PASS: self.pass_prices}.get(interval, self.prices)
+        found = table.get(plan)
         return found[0] if found else None
+
+    def pass_plan_of(self, price_id: str) -> str | None:
+        """The plan whose pass has this one-time price (None: no pass)."""
+        for plan, ids in self.pass_prices.items():
+            if price_id in ids:
+                return plan
+        return None
 
     def plan_of(self, price_id: str) -> str | None:
         for prices in (self.prices, self.yearly_prices):
@@ -179,6 +199,8 @@ def config() -> Config:
         settings.PADDLE_PRICES_YEARLY, "BRICKDNN_PADDLE_PRICES_YEARLY"
     )
     problems += yearly_problems
+    passes, pass_problems = _prices(settings.PADDLE_PRICES_PASS, "BRICKDNN_PADDLE_PRICES_PASS")
+    problems += pass_problems
     configured = bool(
         environment
         or token
@@ -186,6 +208,7 @@ def config() -> Config:
         or secrets
         or settings.PADDLE_PRICES
         or settings.PADDLE_PRICES_YEARLY
+        or settings.PADDLE_PRICES_PASS
     )
     if configured:
         if environment not in ENVIRONMENTS:
@@ -228,15 +251,24 @@ def config() -> Config:
                     f"{name}: the plan {key!r} has no price_per_year in BRICKDNN_PLANS (the "
                     "amount that is shown)."
                 )
+        for key in passes:
+            name = "BRICKDNN_PADDLE_PRICES_PASS"
+            if key not in prices:
+                problems.append(f"{name}: {key!r} has no monthly price in BRICKDNN_PADDLE_PRICES.")
+            elif key in known and known[key].pass_price is None:
+                problems.append(
+                    f"{name}: the plan {key!r} has no pass_price and pass_months in BRICKDNN_PLANS."
+                )
         seen: dict[str, str] = {}
-        for interval, table in (("month", prices), ("year", yearly)):
+        for interval, table in (("month", prices), ("year", yearly), (PASS, passes)):
             for key, ids in table.items():
                 for price_id in ids:
                     if price_id in seen and seen[price_id] != f"{key}/{interval}":
                         problems.append(
                             f"BRICKDNN_PADDLE_PRICES: {price_id} is the price of two plans."
                             if interval == "month"
-                            else f"BRICKDNN_PADDLE_PRICES_YEARLY: {price_id} is used twice."
+                            else f"BRICKDNN_PADDLE_PRICES_{interval.upper()}"
+                            f"{'LY' if interval == 'year' else ''}: {price_id} is used twice."
                         )
                     seen[price_id] = f"{key}/{interval}"
     return Config(
@@ -249,6 +281,7 @@ def config() -> Config:
         configured=configured,
         problems=tuple(problems),
         yearly_prices=yearly,
+        pass_prices=passes,
     )
 
 
@@ -340,7 +373,13 @@ def plan_dict(plan: budgets.Plan, cfg: Config) -> dict[str, Any]:
     """``Plan.to_dict`` with ``price_per_year``: the yearly price, if the plan is sold per
     year too (it needs a yearly Paddle price), else None."""
     yearly = plan.price_per_year if plan.key in cfg.yearly_prices else None
-    return {**plan.to_dict(), "price_per_year": yearly}
+    # The plan for some months, paid once, where it is on sale.
+    once = (
+        {"price": plan.pass_price, "months": plan.pass_months}
+        if plan.key in cfg.pass_prices and plan.pass_price and plan.pass_months
+        else None
+    )
+    return {**plan.to_dict(), "price_per_year": yearly, "pass": once}
 
 
 def offer(plan: budgets.Plan, cfg: Config | None = None) -> dict[str, Any]:
@@ -351,6 +390,24 @@ def offer(plan: budgets.Plan, cfg: Config | None = None) -> dict[str, Any]:
         **plan_dict(plan, cfg),
         "url": f"{settings.PUBLIC_URL}{PRICING_PATH}?plan={plan.key}",
     }
+
+
+def on_request() -> list[dict[str, Any]]:
+    """``BRICKDNN_PLANS_ON_REQUEST``: offers named on the pricing page with a contact line
+    (``{"key", "price"?, "seats"?}``; the page has the words for the keys it knows)."""
+    raw = settings.PLANS_ON_REQUEST
+    found = []
+    for item in raw if isinstance(raw, list) else []:
+        if isinstance(item, dict) and isinstance(item.get("key"), str) and item["key"]:
+            price, seats = item.get("price"), item.get("seats")
+            found.append(
+                {
+                    "key": item["key"],
+                    "price": price if isinstance(price, (int, float)) else None,
+                    "seats": seats if isinstance(seats, int) else None,
+                }
+            )
+    return found
 
 
 def info() -> dict[str, Any]:
@@ -376,6 +433,8 @@ def info() -> dict[str, Any]:
         "overage_billed": bool(cfg.overage_product),
         # Some plan can be paid per year too: the pricing page then offers both.
         "yearly": any(plan["price_per_year"] is not None for plan in offered),
+        # Offers the operator makes on request (teams, courses …): named, not sold here.
+        "on_request": on_request(),
         "plans": offered,
     }
 
@@ -424,10 +483,16 @@ def state(user) -> dict[str, Any]:
             "can_reactivate": customer.status in LIVE and customer.cancel_at is not None,
         }
     live = customer is not None and customer.status in LIVE
+    profile = getattr(user, "profile", None)
+    bought = budgets.plans().get(profile.pass_plan) if budgets.pass_active(profile) else None
     return {
         "plan": budgets.plan_of(user).to_dict(),
         "unlimited": unlimited,
         "subscription": subscription,
+        # A plan bought for some months without a subscription, while it runs.
+        "pass": {"plan": bought.key, "plan_name": bought.name, "until": profile.pass_until}
+        if bought is not None
+        else None,
         "can_subscribe": not live and not unlimited,
         "has_billing_profile": customer is not None,
         "email_missing": not user.email,
@@ -631,12 +696,56 @@ def _process(
             customer.payment_failed_at = at
             customer.save(update_fields=["payment_failed_at", "updated_at"])
         return "applied", "A payment failed.", customer, subscription_id
+    if event_type == "transaction.completed" and not subscription_id:
+        granted = grant_pass(customer, data, at, cfg)
+        if granted is not None:
+            return "applied", granted, customer, subscription_id
     if event_type in ("transaction.completed", "transaction.paid"):
         if customer.payment_failed_at is not None and at >= customer.payment_failed_at:
             customer.payment_failed_at = None
             customer.save(update_fields=["payment_failed_at", "updated_at"])
         return "applied", "Paid.", customer, subscription_id
     return "ignored", "", customer, subscription_id
+
+
+def _months_later(moment: datetime, months: int) -> datetime:
+    """The same day ``months`` later (the last day of that month if it is shorter)."""
+    index = moment.month - 1 + months
+    year, month = moment.year + index // 12, index % 12 + 1
+    last = (date(year + month // 12, month % 12 + 1, 1) - timedelta(days=1)).day
+    return moment.replace(year=year, month=month, day=min(moment.day, last))
+
+
+def grant_pass(
+    customer: BillingCustomer, data: dict[str, Any], at: datetime, cfg: Config
+) -> str | None:
+    """A completed transaction without a subscription: if it paid for the pass of a plan,
+    the account gets that plan for the pass's months, after a pass of the same plan that
+    still runs. Returns the note for the event log, or None if it paid for something else."""
+    from .models import UserProfile
+
+    plan_key = None
+    for item in data.get("items") or []:
+        price_id = str(((item or {}).get("price") or {}).get("id") or "")
+        plan_key = plan_key or cfg.pass_plan_of(price_id)
+    plan = budgets.plans().get(plan_key or "")
+    if plan is None or not plan.pass_months:
+        return None
+    if str(data.get("status") or "completed") != "completed":
+        return None
+    profile, _ = UserProfile.objects.get_or_create(user=customer.user)
+    running = profile.pass_plan == plan.key and budgets.pass_active(profile, at)
+    start = profile.pass_until if running and profile.pass_until else at
+    profile.pass_plan = plan.key
+    profile.pass_until = _months_later(start, plan.pass_months)
+    profile.save(update_fields=["pass_plan", "pass_until"])
+    logger.info(
+        "Billing: account #%s has the plan %r until %s (a pass).",
+        customer.user_id,
+        plan.key,
+        profile.pass_until.date(),
+    )
+    return f"pass, plan {plan.key} until {profile.pass_until.date()}"[:300]
 
 
 def handle_event(payload: Any) -> tuple[BillingEvent, bool]:
@@ -765,6 +874,8 @@ def checkout(user, plan_key: str, interval: str = "month") -> dict[str, Any]:
         raise BillingRefused(
             "This plan cannot be paid per year."
             if interval == "year" and cfg.price_of(plan_key) is not None
+            else "This plan has no pass."
+            if interval == PASS and cfg.price_of(plan_key) is not None
             else "This plan cannot be bought."
         )
     if budgets.is_unlimited(user):

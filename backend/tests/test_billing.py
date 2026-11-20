@@ -5,6 +5,7 @@ The plans are brickdnn.com's (deploy/sites/brickdnn.com/settings.env).
 
 from __future__ import annotations
 
+import copy
 import io
 import json
 import time
@@ -37,6 +38,7 @@ from brick_dnn_core.models import (
 from brick_dnn_core.paddle import PaddleError, signature_header
 from brick_dnn_site.settings import SITE_ENV_SECRETS, load_site_settings
 
+from . import plan_fixtures  # noqa: E402
 from .fake_paddle import FakePaddle, iso
 
 pytestmark = pytest.mark.django_db
@@ -66,8 +68,8 @@ def site_setting(name: str) -> str:
 @pytest.fixture
 def plans(settings):
     """The plans of brickdnn.com, billing still off."""
-    settings.PLANS = json.loads(site_setting("BRICKDNN_PLANS"))
-    settings.DEFAULT_PLAN = site_setting("BRICKDNN_DEFAULT_PLAN")
+    settings.PLANS = copy.deepcopy(plan_fixtures.PLANS)
+    settings.DEFAULT_PLAN = plan_fixtures.DEFAULT_PLAN
     settings.PRICE_CURRENCY = "EUR"
     settings.STAFF_UNLIMITED = True
     settings.PUBLIC_URL = ""
@@ -1475,6 +1477,7 @@ def test_state_of_an_account_without_a_subscription(paddle, ada, web):
         "plan": budgets.plan_of(ada).to_dict(),
         "unlimited": False,
         "subscription": None,
+        "pass": None,
         "can_subscribe": True,
         "has_billing_profile": False,
         "email_missing": False,
@@ -1595,8 +1598,9 @@ def test_billing_sync_checks_yearly_prices(yearly, plans):
     assert "2 problem(s)" in text
 
 
-def test_the_site_settings_name_the_yearly_prices(plans):
-    """Off on brickdnn.com until the owner creates yearly prices in Paddle."""
+def test_the_site_settings_leave_the_prices_at_paddle_to_the_owner(plans):
+    """brickdnn.com names its yearly prices and the pass; their Paddle ids are not filled in
+    until the owner creates the prices there (test_site_plans.py checks the amounts)."""
     lines = SITE_ENV.read_text(encoding="utf-8").splitlines()
     assert any(line.startswith("# BRICKDNN_PADDLE_PRICES_YEARLY=") for line in lines)
-    assert not any("price_per_year" in line for line in lines if not line.startswith("#"))
+    assert any(line.startswith("# BRICKDNN_PADDLE_PRICES_PASS=") for line in lines)

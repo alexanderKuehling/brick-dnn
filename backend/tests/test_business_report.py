@@ -8,6 +8,7 @@ and the state of each customer.
 
 from __future__ import annotations
 
+import copy
 import json
 from datetime import datetime, timedelta
 from datetime import timezone as dt_timezone
@@ -31,6 +32,7 @@ from brick_dnn_core.models import (
     UsageRecord,
 )
 
+from . import plan_fixtures  # noqa: E402
 from .fake_paddle import FakePaddle
 
 pytestmark = pytest.mark.django_db
@@ -57,7 +59,7 @@ def site_setting(name: str) -> str:
 @pytest.fixture
 def site(settings, tmp_path):
     """brickdnn.com's plans, no paid plans yet, trainings by the web server itself."""
-    settings.PLANS = json.loads(site_setting("BRICKDNN_PLANS"))
+    settings.PLANS = copy.deepcopy(plan_fixtures.PLANS)
     settings.DEFAULT_PLAN = "free"
     settings.PRICE_CURRENCY = "EUR"
     settings.STAFF_UNLIMITED = True
