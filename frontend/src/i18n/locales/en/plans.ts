@@ -75,6 +75,23 @@ export const plans = {
       'One training of an account can wait in the queue. Wait until yours has started, or cancel it.',
     queued_other:
       '{{count}} trainings of an account can wait in the queue. Wait until one of yours has started, or cancel one.',
+    confirmEmail:
+      'Until the e-mail address of your account is confirmed, {{limit}} of compute per month can be used ({{used}} are). Confirm it on the account page for the whole {{full}}.',
+    search_trials:
+      'The {{plan}} plan searches with up to {{limit}} trials; this search has {{wanted}}. Lower the number of trials or the values to try.',
+    predict_file_rows:
+      'The {{plan}} plan predicts up to {{limit}} rows from one file. Split the file into several.',
+    external_runs_per_month:
+      'The {{plan}} plan logs up to {{limit}} runs per month from your own scripts. The next month starts on the 1st.',
+    collaborators_one:
+      'The {{plan}} plan shares a network with one person. Sharing by link is not limited.',
+    collaborators_other:
+      'The {{plan}} plan shares a network with up to {{limit}} people. Sharing by link is not limited.',
+    feature: {
+      share_comparisons: 'Sharing a comparison of runs by link is not part of the {{plan}} plan.',
+      agent_write:
+        'With the {{plan}} plan, API tokens and AI assistants read, check and predict; saving networks and starting trainings needs a paid plan.',
+    },
     titles: {
       cpuTime: 'This month’s compute is used up',
       runTime: 'Too long for one training',
@@ -82,6 +99,7 @@ export const plans = {
       concurrent: 'A training is already running',
       queued: 'Too many trainings are waiting',
       budget: 'Not enough compute budget',
+      plan: 'More than your plan includes',
     },
   },
   /** The plan that lifts a limit, and the way to it. */
@@ -145,6 +163,43 @@ export const plans = {
     failedText: 'The server did not answer. Your account and your data are not affected.',
     retry: 'Try again',
     periodPaid: 'Prices are per month or per year',
+    pass: 'Or once: {{price}} for {{count}} months, without a subscription.',
+    passButton: 'Get {{name}} for {{count}} months',
+    passUntil: 'You have {{name}} until {{date}} (bought for some months, without a subscription).',
+    priorityFirst: 'First in line when the server is busy',
+    compare: 'What else the plans differ in',
+    compareCaption: 'What the plans include besides compute and storage',
+    plan: 'Plan',
+    unlimited: 'Unlimited',
+    yes: 'Included',
+    no: 'Not included',
+    rows: {
+      search_trials: 'Trials per hyperparameter search',
+      predict_file_rows: 'Rows per file prediction',
+      external_runs_per_month: 'Runs logged from your own scripts per month',
+      collaborators: 'People a network is shared with',
+      share_comparisons: 'Sharing comparisons of runs by link',
+      agent_write: 'API tokens and AI assistants',
+      queue: 'When the server is busy',
+      support: 'Help',
+    },
+    agents: { full: 'Full access', read: 'Read, check and predict' },
+    queue: { first: 'Starts first', before: 'Starts before cheaper plans', normal: 'In turn' },
+    support: {
+      docs: 'Documentation and guides',
+      email: 'By e-mail',
+      email_preferred: 'By e-mail, answered first',
+      email_1_day: 'By e-mail within one working day',
+    },
+    alwaysFree:
+      'Free on every plan: building networks, exporting code, examples and guides, sharing networks by link.',
+    onRequest: 'On request: {{offers}}. <contact>Write to us</contact>.',
+    offers: {
+      team: 'a team plan ({{price}} per month plus VAT for {{seats}} seats)',
+      teamPlain: 'a team plan',
+      course: 'course licences',
+      self_hosting: 'support for your own server',
+    },
     planLabel: '{{name}} plan',
   },
   /** Where an account is needed. */

@@ -2,7 +2,7 @@ import { axeViolations, render, screen, userEvent, waitFor, within } from '@test
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { Notifications, notifications } from '@mantine/notifications';
-import { api, ApiError, setTokens, type BillingState } from '@/api';
+import { api, ApiError, setTokens, type BillingEnabled, type BillingState } from '@/api';
 import { AuthProvider } from '@/auth/AuthContext';
 import { AppHeader } from '@/components/AppHeader';
 import { setLanguage } from '@/i18n';
@@ -401,7 +401,9 @@ test('says what changes against the own plan, and which plans start first', asyn
   const line = 'Starts before trainings of cheaper plans when the server is busy';
   expect(card('Free').queryByText(line)).not.toBeInTheDocument();
   expect(card('Starter').getByText(line)).toBeInTheDocument();
-  expect(card('Pro').getByText(line)).toBeInTheDocument();
+  // The plan that starts before all others says so.
+  expect(card('Plus').getByText(line)).toBeInTheDocument();
+  expect(card('Pro').getByText('First in line when the server is busy')).toBeInTheDocument();
 });
 
 test('plans without a queue priority of their own do not claim one', async () => {
@@ -556,4 +558,225 @@ test('no plans, and no answer: both without accessibility violations', async () 
   renderPage();
   await screen.findByText('The plans could not be loaded');
   expect(await axeViolations()).toEqual([]);
+});
+
+// --------------------------------------------------------------------------
+// What plans gate, the semester pass, offers on request
+// --------------------------------------------------------------------------
+
+/** Plans with gates, as brickdnn.com has them. */
+const GATED: BillingEnabled = {
+  ...YEARLY,
+  on_request: [
+    { key: 'team', price: 149, seats: 5 },
+    { key: 'course', price: null, seats: null },
+    { key: 'self_hosting', price: null, seats: null },
+  ],
+  plans: [
+    {
+      ...BILLING.plans[0],
+      priority: 0,
+      support: 'docs',
+      limits: { search_trials: 5, predict_file_rows: 10000, collaborators: 1 },
+      features: [],
+    },
+    {
+      ...BILLING.plans[1],
+      priority: 0,
+      support: 'email',
+      pass: { price: 39, months: 6 },
+      limits: { search_trials: 20, predict_file_rows: 1000000, collaborators: 3 },
+      features: ['share_comparisons', 'agent_write'],
+    },
+    {
+      ...BILLING.plans[2],
+      priority: 1,
+      support: 'email_preferred',
+      limits: { predict_file_rows: 1000000, collaborators: 10 },
+      features: ['share_comparisons', 'agent_write'],
+    },
+    {
+      ...BILLING.plans[3],
+      priority: 2,
+      support: 'email_1_day',
+      limits: { predict_file_rows: 1000000 },
+      features: ['share_comparisons', 'agent_write'],
+    },
+  ],
+};
+
+function comparisonRow(name: string): string[] {
+  const table = screen.getByRole('table', {
+    name: 'What the plans include besides compute and storage',
+  });
+  const row = within(table).getByRole('rowheader', { name }).closest('tr')!;
+  return within(row)
+    .getAllByRole('cell')
+    .map((cell) => cell.textContent ?? '');
+}
+
+test('a table says what else the plans differ in', async () => {
+  vi.mocked(api.billing.info).mockResolvedValue(GATED);
+  renderPage();
+  await screen.findByRole('heading', { name: 'What else the plans differ in' });
+  const table = screen.getByRole('table', {
+    name: 'What the plans include besides compute and storage',
+  });
+  expect(
+    within(table)
+      .getAllByRole('columnheader')
+      .map((cell) => cell.textContent)
+  ).toEqual(['Plan', 'Free', 'Starter', 'Plus', 'Pro']);
+  expect(comparisonRow('Trials per hyperparameter search')).toEqual([
+    '5',
+    '20',
+    'Unlimited',
+    'Unlimited',
+  ]);
+  expect(comparisonRow('Rows per file prediction')).toEqual([
+    '10,000',
+    '1,000,000',
+    '1,000,000',
+    '1,000,000',
+  ]);
+  expect(comparisonRow('People a network is shared with')).toEqual(['1', '3', '10', 'Unlimited']);
+  expect(comparisonRow('Sharing comparisons of runs by link')).toEqual([
+    'Not included',
+    'Included',
+    'Included',
+    'Included',
+  ]);
+  expect(comparisonRow('API tokens and AI assistants')).toEqual([
+    'Read, check and predict',
+    'Full access',
+    'Full access',
+    'Full access',
+  ]);
+  expect(comparisonRow('When the server is busy')).toEqual([
+    'In turn',
+    'In turn',
+    'Starts before cheaper plans',
+    'Starts first',
+  ]);
+  expect(comparisonRow('Help')).toEqual([
+    'Documentation and guides',
+    'By e-mail',
+    'By e-mail, answered first',
+    'By e-mail within one working day',
+  ]);
+  // A limit no plan sets has no row.
+  expect(
+    within(table).queryByRole('rowheader', { name: /Runs logged from your own scripts/ })
+  ).not.toBeInTheDocument();
+  // The queue on the cards: Plus before the cheaper plans, Pro first, Starter as Free.
+  expect(
+    card('Plus').getByText('Starts before trainings of cheaper plans when the server is busy')
+  ).toBeInTheDocument();
+  expect(card('Pro').getByText('First in line when the server is busy')).toBeInTheDocument();
+  expect(card('Starter').queryByText(/when the server is busy/)).not.toBeInTheDocument();
+  expect(
+    screen.getByText(/Free on every plan: building networks, exporting code/)
+  ).toBeInTheDocument();
+  expect(await axeViolations()).toEqual([]);
+});
+
+test('plans without gates have no such table', async () => {
+  renderPage();
+  await screen.findByRole('heading', { name: 'Plans and prices' });
+  expect(screen.queryByRole('table')).not.toBeInTheDocument();
+  expect(screen.queryByText(/On request/)).not.toBeInTheDocument();
+});
+
+test('teams, courses and support for own servers are named with a contact, not sold', async () => {
+  vi.mocked(api.billing.info).mockResolvedValue(GATED);
+  renderPage();
+  await screen.findByRole('heading', { name: 'Plans and prices' });
+  expect(
+    screen.getByText(
+      /On request: a team plan \(€149 per month plus VAT for 5 seats\), course licences, and support for your own server\./
+    )
+  ).toBeInTheDocument();
+  expect(screen.getByRole('link', { name: 'Write to us' })).toHaveAttribute('href', '/imprint');
+  expect(screen.queryByRole('button', { name: /team/i })).not.toBeInTheDocument();
+});
+
+test('the semester pass is bought once, without a subscription', async () => {
+  vi.mocked(api.billing.info).mockResolvedValue(GATED);
+  logIn(NO_SUBSCRIPTION);
+  vi.mocked(api.billing.checkout).mockResolvedValue({
+    ...CHECKOUT,
+    plan: 'starter',
+    interval: 'pass',
+  });
+  renderPage();
+  await screen.findByRole('button', { name: 'Choose Starter' });
+  expect(
+    card('Starter').getByText(/Or once: €39 for 6 months, without a subscription\./)
+  ).toBeInTheDocument();
+  expect(card('Plus').queryByText(/Or once/)).not.toBeInTheDocument();
+  await userEvent.click(card('Starter').getByRole('button', { name: 'Get Starter for 6 months' }));
+  await waitFor(() => expect(api.billing.checkout).toHaveBeenCalledWith('starter', 'pass'));
+  await waitFor(() => expect(openCheckout).toHaveBeenCalledTimes(1));
+});
+
+test('visitors see the pass but buy it after signing up', async () => {
+  vi.mocked(api.billing.info).mockResolvedValue(GATED);
+  renderPage();
+  await screen.findByRole('heading', { name: 'Plans and prices' });
+  expect(card('Starter').getByText(/Or once: €39 for 6 months/)).toBeInTheDocument();
+  expect(card('Starter').queryByRole('button', { name: /Get Starter/ })).not.toBeInTheDocument();
+});
+
+test('an account with a pass sees until when it has the plan', async () => {
+  vi.mocked(api.billing.info).mockResolvedValue(GATED);
+  logIn({
+    ...NO_SUBSCRIPTION,
+    plan: GATED.plans[1],
+    pass: { plan: 'starter', plan_name: 'Starter', until: '2027-04-30T09:00:00Z' },
+  });
+  renderPage();
+  expect(
+    await screen.findByText(
+      'You have Starter until 30 April 2027 (bought for some months, without a subscription).'
+    )
+  ).toBeInTheDocument();
+  expect(card('Starter').getByText('Your plan')).toBeInTheDocument();
+});
+
+test('the pass has arrived when the account has it, without a subscription', async () => {
+  vi.useFakeTimers();
+  const bought = {
+    ...NO_SUBSCRIPTION,
+    plan: GATED.plans[1],
+    pass: { plan: 'starter', plan_name: 'Starter', until: '2027-04-30T09:00:00Z' },
+  };
+  vi.mocked(api.billing.state).mockResolvedValueOnce(NO_SUBSCRIPTION).mockResolvedValue(bought);
+  const waiting = waitForPlan('starter', { intervalMs: 1000, timeoutMs: 20_000, pass: true });
+  await vi.advanceTimersByTimeAsync(2500);
+  expect(await waiting).toEqual(bought);
+});
+
+test('the comparison is German in the German app', async () => {
+  await setLanguage('de', { save: false });
+  vi.mocked(api.billing.info).mockResolvedValue(GATED);
+  renderPage();
+  await screen.findByRole('heading', { name: 'Worin sich die Tarife sonst unterscheiden' });
+  const table = screen.getByRole('table', {
+    name: 'Was die Tarife außer Rechenzeit und Speicher enthalten',
+  });
+  expect(
+    within(table).getByRole('rowheader', { name: 'Versuche je Hyperparametersuche' })
+  ).toBeInTheDocument();
+  expect(within(table).getAllByText('Unbegrenzt').length).toBeGreaterThan(0);
+  expect(within(table).getByText('Per E-Mail innerhalb eines Werktags')).toBeInTheDocument();
+  expect(
+    screen.getByText(
+      /Auf Anfrage: ein Team-Tarif \(149 € pro Monat zuzüglich MwSt\. für 5 Plätze\), Kurslizenzen und Unterstützung für einen eigenen Server\./
+    )
+  ).toBeInTheDocument();
+  expect(
+    within(screen.getByRole('region', { name: 'Tarif Starter' })).getByText(
+      /Oder einmalig: 39 € für 6 Monate, ohne Abonnement\./
+    )
+  ).toBeInTheDocument();
 });

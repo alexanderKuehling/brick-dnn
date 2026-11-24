@@ -420,6 +420,15 @@ export interface Plan {
   price_per_year?: number | null;
   /** Features only some plans include (empty: no feature is tied to plans). */
   features?: string[];
+  /**
+   * How much of something the plan allows, by name (`search_trials`, `predict_file_rows`,
+   * `external_runs_per_month`, `collaborators`); a name that is missing is unlimited.
+   */
+  limits?: Record<string, number>;
+  /** What help comes with the plan: `docs`, `email`, `email_preferred`, `email_1_day`. */
+  support?: string | null;
+  /** The plan for some months, paid once (a semester pass), where it is on sale. */
+  pass?: { price: number; months: number } | null;
 }
 
 /** A plan on sale that lifts a limit: what it costs and includes, and where to get it. */
@@ -444,6 +453,10 @@ export type LimitKind =
   | 'external_active_runs'
   | 'external_points'
   | 'feature'
+  | 'search_trials'
+  | 'predict_file_rows'
+  | 'external_runs_per_month'
+  | 'collaborators'
   | (string & {});
 
 /**
@@ -458,7 +471,14 @@ export interface LimitInfo {
     unit?: 'cpu_minutes' | 'bytes' | 'trainings' | 'runs' | 'points' | null;
     /** When a monthly budget resets. */
     resets_at?: string | null;
+    /** With the kind `feature`: which one (`share_comparisons`, `agent_write`). */
+    feature?: string;
   };
+  /**
+   * The compute is the smaller one of an account whose e-mail address is not confirmed:
+   * confirming it gives the plan's `cpu_minutes` per month.
+   */
+  confirm_email?: { cpu_minutes: number } | null;
   /** The account's plan (null on a server without plans). */
   plan?: { key: string; name: string } | null;
   /** Null: no plan on sale lifts it (or the server sells none). */
@@ -2900,6 +2920,8 @@ export type BillingInfo =
       overage_billed: boolean;
       /** Some plan can be paid per year too (`price_per_year`). */
       yearly?: boolean;
+      /** Offers the operator makes on request (teams, courses …): named, not sold here. */
+      on_request?: { key: string; price: number | null; seats: number | null }[];
       plans: BillingPlan[];
     };
 
@@ -2936,6 +2958,8 @@ export interface BillingState {
   /** No limits apply: the account needs no plan. */
   unlimited: boolean;
   subscription: BillingSubscription | null;
+  /** A plan bought for some months without a subscription, while it runs. */
+  pass?: { plan: string; plan_name: string; until: string } | null;
   /** A checkout can be opened (no subscription yet, not unlimited). */
   can_subscribe: boolean;
   /** The account has a customer at Paddle (payment method, invoices). */
@@ -2949,7 +2973,7 @@ export type BillingInterval = 'month' | 'year';
 /** POST /api/billing/checkout/: what Paddle's checkout is opened with. */
 export interface BillingCheckout {
   plan: string;
-  interval?: BillingInterval;
+  interval?: BillingInterval | 'pass';
   price_id: string;
   customer_id: string;
   custom_data: Record<string, string>;

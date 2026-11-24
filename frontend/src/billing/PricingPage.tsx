@@ -12,9 +12,11 @@ import {
   List,
   Loader,
   Paper,
+  ScrollArea,
   SegmentedControl,
   SimpleGrid,
   Stack,
+  Table,
   Text,
   ThemeIcon,
   Title,
@@ -29,11 +31,11 @@ import {
 } from '@/api';
 import { useAuth } from '@/auth/AuthContext';
 import { EDITOR_PATH } from '@/components/RedirectToEditor';
-import { i18n, Trans, useTranslation } from '@/i18n';
+import { currentLocale, i18n, Trans, useTranslation } from '@/i18n';
 import { LegalLinks } from '@/legal/LegalLinks';
 import { legalPages, useLegalInfo } from '@/legal/useLegalInfo';
 import { ChangePlanDialog } from './ChangePlanDialog';
-import { formatPrice, planAmount, planLines } from './format';
+import { formatDay, formatPrice, listText, planAmount, planLines } from './format';
 import { pricingPath } from './limits';
 import { loadPaddle } from './paddle';
 import { useBillingStatus } from './useBillingInfo';
@@ -63,6 +65,7 @@ function PlanCard({
   compareWith,
   priority,
   action,
+  onPass,
 }: {
   plan: BillingPlan;
   info: BillingEnabled;
@@ -72,9 +75,11 @@ function PlanCard({
   interval: BillingInterval;
   /** The account's own plan: lines that differ from it say what it has now. */
   compareWith: Plan | null;
-  /** The plan's trainings start before those of cheaper plans. */
-  priority: boolean;
+  /** The plan's trainings start before those of cheaper plans (`first`: before all). */
+  priority: boolean | 'first';
   action: React.ReactNode;
+  /** Buys the plan for some months, paid once (where the visitor can buy it now). */
+  onPass?: () => void;
 }) {
   useTranslation();
   const card = useRef<HTMLElement>(null);
@@ -167,8 +172,138 @@ function PlanCard({
           })}
         </List>
         {action}
+        {plan.pass && (
+          <Text size="xs" c="dimmed">
+            {i18n.t('plans.pricing.pass', {
+              price: formatPrice(plan.pass.price, currency),
+              count: plan.pass.months,
+            })}{' '}
+            {onPass && (
+              <Anchor component="button" type="button" size="xs" onClick={onPass}>
+                {i18n.t('plans.pricing.passButton', { name: plan.name, count: plan.pass.months })}
+              </Anchor>
+            )}
+          </Text>
+        )}
       </Stack>
     </Paper>
+  );
+}
+
+/** "5", "10,000" or "Unlimited" for a named limit of a plan. */
+function limitCell(plan: Plan, name: string): string {
+  const value = plan.limits?.[name];
+  return typeof value === 'number'
+    ? value.toLocaleString(currentLocale())
+    : i18n.t('plans.pricing.unlimited');
+}
+
+const LIMIT_ROWS = [
+  'search_trials',
+  'predict_file_rows',
+  'external_runs_per_month',
+  'collaborators',
+] as const;
+const SUPPORT = ['docs', 'email', 'email_preferred', 'email_1_day'] as const;
+
+/**
+ * What the plans differ in besides compute and storage, as a table: the named limits and
+ * features of the plans (only those some plan sets), the queue and the help. Nothing when
+ * the plans differ in none of them.
+ */
+function Comparison({ plans }: { plans: BillingPlan[] }) {
+  useTranslation();
+  const rows: { label: string; cells: string[] }[] = [];
+  for (const name of LIMIT_ROWS) {
+    if (plans.some((plan) => typeof plan.limits?.[name] === 'number')) {
+      rows.push({
+        label: i18n.t(`plans.pricing.rows.${name}`),
+        cells: plans.map((plan) => limitCell(plan, name)),
+      });
+    }
+  }
+  const has = (feature: string) => plans.some((plan) => plan.features?.includes(feature));
+  if (has('share_comparisons')) {
+    rows.push({
+      label: i18n.t('plans.pricing.rows.share_comparisons'),
+      cells: plans.map((plan) =>
+        plan.features?.includes('share_comparisons')
+          ? i18n.t('plans.pricing.yes')
+          : i18n.t('plans.pricing.no')
+      ),
+    });
+  }
+  if (has('agent_write')) {
+    rows.push({
+      label: i18n.t('plans.pricing.rows.agent_write'),
+      cells: plans.map((plan) =>
+        plan.features?.includes('agent_write')
+          ? i18n.t('plans.pricing.agents.full')
+          : i18n.t('plans.pricing.agents.read')
+      ),
+    });
+  }
+  const priorities = plans.map((plan) => plan.priority ?? 0);
+  const [lowest, highest] = [Math.min(...priorities), Math.max(...priorities)];
+  if (highest > lowest) {
+    rows.push({
+      label: i18n.t('plans.pricing.rows.queue'),
+      cells: priorities.map((priority) =>
+        priority === highest
+          ? i18n.t('plans.pricing.queue.first')
+          : priority > lowest
+            ? i18n.t('plans.pricing.queue.before')
+            : i18n.t('plans.pricing.queue.normal')
+      ),
+    });
+  }
+  const known = (plan: BillingPlan) => SUPPORT.find((key) => key === plan.support);
+  if (plans.some(known)) {
+    rows.push({
+      label: i18n.t('plans.pricing.rows.support'),
+      cells: plans.map((plan) => {
+        const key = known(plan);
+        return key ? i18n.t(`plans.pricing.support.${key}`) : '–';
+      }),
+    });
+  }
+  if (rows.length === 0) {
+    return null;
+  }
+  return (
+    <section aria-labelledby="plans-compare">
+      <Title order={3} size="h5" id="plans-compare" mb="xs">
+        {i18n.t('plans.pricing.compare')}
+      </Title>
+      {/* Wider than a phone: the table scrolls sideways inside its own region. */}
+      <ScrollArea type="auto" tabIndex={0} aria-labelledby="plans-compare" role="region">
+        <Table withTableBorder verticalSpacing={6} miw={560}>
+          <Table.Caption>{i18n.t('plans.pricing.compareCaption')}</Table.Caption>
+          <Table.Thead>
+            <Table.Tr>
+              <Table.Th scope="col">{i18n.t('plans.pricing.plan')}</Table.Th>
+              {plans.map((plan) => (
+                <Table.Th key={plan.key} scope="col">
+                  {plan.name}
+                </Table.Th>
+              ))}
+            </Table.Tr>
+          </Table.Thead>
+          <Table.Tbody>
+            {rows.map((row) => (
+              <Table.Tr key={row.label}>
+                <Table.Th scope="row" fw={500}>
+                  {row.label}
+                </Table.Th>
+                {row.cells.map((cell, index) => (
+                  <Table.Td key={plans[index].key}>{cell}</Table.Td>
+                ))}
+              </Table.Tr>
+            ))}
+          </Table.Tbody>
+        </Table>
+      </ScrollArea>
+    </section>
   );
 }
 
@@ -202,7 +337,14 @@ function Plans({ info }: { info: BillingEnabled }) {
   // A subscription keeps the way it is paid: its plans are shown with those prices.
   const subscribed = Boolean(subscription && !state?.can_subscribe);
   const interval: BillingInterval = subscribed ? (subscription?.interval ?? 'month') : chosen;
-  const lowest = Math.min(...info.plans.map((plan) => plan.priority ?? 0));
+  const priorities = info.plans.map((plan) => plan.priority ?? 0);
+  const [lowest, highest] = [Math.min(...priorities), Math.max(...priorities)];
+  const queuePlace = (plan: BillingPlan): boolean | 'first' => {
+    const priority = plan.priority ?? 0;
+    // "First" only where a plan in between starts before the cheapest ones too.
+    const between = priorities.some((other) => other > lowest && other < highest);
+    return priority === highest && between ? 'first' : priority > lowest;
+  };
 
   const action = (plan: BillingPlan): React.ReactNode => {
     const selected = plan.key === selectedKey;
@@ -306,6 +448,14 @@ function Plans({ info }: { info: BillingEnabled }) {
           {i18n.t('ui.billing.PricingPage.noLimitsApplyToYour')}
         </Alert>
       )}
+      {state?.pass && (
+        <Text size="sm" mb="md">
+          {i18n.t('plans.pricing.passUntil', {
+            name: state.pass.plan_name,
+            date: formatDay(state.pass.until),
+          })}
+        </Text>
+      )}
       {activating && (
         <Alert color="blue" mb="md" icon={<Loader size={16} />}>
           {i18n.t('ui.billing.PricingPage.paymentReceivedActivatingYourPlan')}
@@ -314,6 +464,7 @@ function Plans({ info }: { info: BillingEnabled }) {
       {info.yearly && !subscribed && (
         <SegmentedControl
           mb="md"
+          style={{ alignSelf: 'flex-start' }}
           aria-label={i18n.t('plans.pricing.billing')}
           value={chosen}
           onChange={(value) => setChosen(value as BillingInterval)}
@@ -333,8 +484,13 @@ function Plans({ info }: { info: BillingEnabled }) {
             selected={plan.key === selectedKey && plan.key !== currentKey}
             interval={interval}
             compareWith={currentKey ? (state?.plan ?? null) : null}
-            priority={(plan.priority ?? 0) > lowest}
+            priority={queuePlace(plan)}
             action={action(plan)}
+            onPass={
+              plan.pass && user && state?.can_subscribe && plan.key !== currentKey
+                ? () => subscribe(plan, 'pass')
+                : undefined
+            }
           />
         ))}
       </SimpleGrid>
@@ -403,6 +559,8 @@ export function PricingPage() {
   useTranslation();
   const { info, failed, retry } = useBillingStatus();
   const legal = legalPages(useLegalInfo());
+  // Where the operator's address is: the imprint, else the privacy policy.
+  const contactPage = (['imprint', 'privacy'] as const).find((page) => legal.includes(page));
   const { search } = useLocation();
   useEffect(() => {
     // Paddle's e-mails (e.g. to pay an open invoice) link here with ?_ptxn=<transaction>:
@@ -422,6 +580,22 @@ export function PricingPage() {
     return failed ? <Failed retry={retry} /> : <NotSold />;
   }
   const overage = info.overage_billed && info.plans.some((p) => p.overage_price_per_cpu_hour);
+  // Teams, courses, support for own servers: named with a contact, not sold here.
+  const offers = (info.on_request ?? []).flatMap((offer) => {
+    if (offer.key === 'team') {
+      return offer.price && offer.seats
+        ? [
+            i18n.t('plans.pricing.offers.team', {
+              price: formatPrice(offer.price, info.currency),
+              seats: offer.seats,
+            }),
+          ]
+        : [i18n.t('plans.pricing.offers.teamPlain')];
+    }
+    return offer.key === 'course' || offer.key === 'self_hosting'
+      ? [i18n.t(`plans.pricing.offers.${offer.key}`)]
+      : [];
+  });
   return (
     <Container size="lg" py="xl">
       <Title order={2}>{i18n.t('ui.billing.PricingPage.plansAndPrices')}</Title>
@@ -440,6 +614,7 @@ export function PricingPage() {
       )}
       <Stack gap="lg" mt="xl">
         <Plans info={info} />
+        <Comparison plans={info.plans} />
         {overage && (
           <Text size="sm" maw={760}>
             {i18n.t('plans.pricing.overage')}
@@ -452,11 +627,31 @@ export function PricingPage() {
           {info.prices_include_tax && i18n.t('ui.billing.PricingPage.andIncludeVat')}
           {i18n.t('ui.billing.PricingPage.paddleChargesThemACpu')}
         </Text>
-        {legal.includes('imprint') && (
+        <Text size="sm" c="dimmed" maw={760}>
+          {i18n.t('plans.pricing.alwaysFree')}
+        </Text>
+        {offers.length > 0 && (
+          <Text size="sm" maw={760}>
+            <Trans
+              i18nKey="plans.pricing.onRequest"
+              values={{ offers: listText(offers) }}
+              components={{
+                contact: contactPage ? (
+                  <Anchor component={Link} to={`/${contactPage}`} size="sm" />
+                ) : (
+                  <span />
+                ),
+              }}
+            />
+          </Text>
+        )}
+        {contactPage && (
           <Text size="sm" c="dimmed" maw={760}>
             <Trans
               i18nKey="plans.pricing.education"
-              components={{ contact: <Anchor component={Link} to="/imprint" size="sm" /> }}
+              components={{
+                contact: <Anchor component={Link} to={`/${contactPage}`} size="sm" />,
+              }}
             />
           </Text>
         )}

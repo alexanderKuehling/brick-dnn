@@ -268,3 +268,90 @@ describe('other limits', () => {
     expect(screen.getByText("The server's own words.")).toBeInTheDocument();
   });
 });
+
+describe('what plans gate', () => {
+  const plan = { key: 'free', name: 'Free' };
+
+  it('says how many trials a search may have, and which plan searches longer', () => {
+    show({
+      code: 'plan_limit_exceeded',
+      limit: { kind: 'search_trials', used: 12, limit: 5 },
+      plan,
+      upgrade: OFFER,
+    });
+    expect(screen.getByText('More than your plan includes')).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        'The Free plan searches with up to 5 trials; this search has 12. Lower the number of trials or the values to try.'
+      )
+    ).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Upgrade to Starter' })).toHaveAttribute(
+      'href',
+      '/pricing?plan=starter'
+    );
+  });
+
+  it('has a sentence for rows, logged runs and people', () => {
+    expect(limitText({ limit: { kind: 'predict_file_rows', limit: 10000 }, plan })).toBe(
+      'The Free plan predicts up to 10,000 rows from one file. Split the file into several.'
+    );
+    expect(
+      limitText({ limit: { kind: 'external_runs_per_month', used: 11, limit: 10 }, plan })
+    ).toBe(
+      'The Free plan logs up to 10 runs per month from your own scripts. The next month starts on the 1st.'
+    );
+    expect(limitText({ limit: { kind: 'collaborators', used: 2, limit: 1 }, plan })).toBe(
+      'The Free plan shares a network with one person. Sharing by link is not limited.'
+    );
+    expect(limitText({ limit: { kind: 'collaborators', used: 4, limit: 3 }, plan })).toBe(
+      'The Free plan shares a network with up to 3 people. Sharing by link is not limited.'
+    );
+  });
+
+  it('names features of paid plans', () => {
+    show({
+      code: 'feature_not_in_plan',
+      limit: { kind: 'feature', feature: 'share_comparisons' },
+      plan,
+      upgrade: OFFER,
+    });
+    expect(
+      screen.getByText('Sharing a comparison of runs by link is not part of the Free plan.')
+    ).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Upgrade to Starter' })).toBeInTheDocument();
+    expect(limitText({ limit: { kind: 'feature', feature: 'agent_write' }, plan })).toMatch(
+      /API tokens and AI assistants read, check and predict/
+    );
+    // A feature this version does not know keeps the server's words.
+    expect(limitText({ limit: { kind: 'feature', feature: 'something_new' }, plan })).toBeNull();
+  });
+
+  it('leads an unconfirmed account to its account page, not to a plan', () => {
+    show({
+      ...CPU_TIME,
+      limit: { ...CPU_TIME.limit, used: 5, limit: 5 },
+      upgrade: null,
+      confirm_email: { cpu_minutes: 60 },
+    });
+    expect(
+      screen.getByText(
+        'Until the e-mail address of your account is confirmed, 5 CPU min of compute per month can be used (5 CPU min are). Confirm it on the account page for the whole 60 CPU min.'
+      )
+    ).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Usage & budget' })).toHaveAttribute(
+      'href',
+      '/account'
+    );
+    expect(screen.queryByText(/Upgrade|€/)).not.toBeInTheDocument();
+  });
+
+  it('is German in the German app', async () => {
+    await setLanguage('de', { save: false });
+    expect(limitText({ limit: { kind: 'search_trials', used: 12, limit: 5 }, plan })).toBe(
+      'Der Tarif Free sucht mit bis zu 5 Versuchen; diese Suche hat 12. Verringern Sie die Zahl der Versuche oder der Werte.'
+    );
+    expect(limitText({ limit: { kind: 'predict_file_rows', limit: 10000 }, plan })).toBe(
+      'Der Tarif Free sagt bis zu 10.000 Zeilen aus einer Datei vorher. Teilen Sie die Datei auf.'
+    );
+  });
+});

@@ -1538,20 +1538,27 @@ object of plans by key; `BRICKDNN_DEFAULT_PLAN` is the plan of accounts without 
 | `queued_trainings` | Trainings of the account that may wait in the [queue](#the-training-queue) (missing: `BRICKDNN_QUEUE_MAX_WAITING`) |
 | `priority` | The place in the [queue](#the-training-queue): runs of plans with a higher priority start first (default 0) |
 | `overage_price_per_cpu_hour` | Offer compute beyond the allowance at this price (see below) |
+| `price_per_year`, `pass_price` and `pass_months` | With [paid plans](billing.md#paying-per-year): the price per year, and the plan for some months, paid once |
+| `cpu_minutes_unconfirmed` | The monthly compute until the account's e-mail address is confirmed (only on a server that sends e-mail; the limit message leads to the account page) |
+| `features`, `limits`, `support` | What only some plans include, how much of something a plan allows, and the help that comes with it: [what plans gate](billing.md#what-plans-gate). Enforced only where plans are sold |
 
 Without `BRICKDNN_PLANS` there is one plan whose limits are `BRICKDNN_BUDGET_CPU_MINUTES_PER_MONTH`,
 `BRICKDNN_BUDGET_CPU_MINUTES_PER_RUN` and `BRICKDNN_BUDGET_STORAGE_MB` — all unset by default,
 so a server of your own has **no limits** unless you configure them. brickdnn.com's plans are
 in [`deploy/sites/brickdnn.com/settings.env`](../deploy/sites/brickdnn.com/settings.env):
 
-| Plan | Price (EUR/month incl. VAT) | Compute | Storage | Per training | At a time | Priority |
-| ---- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Free | 0 | 0.5 CPU hours | 0.5 GB | 15 CPU min | 1 | 0 |
-| Starter | 5 | 10 CPU hours | 3 GB | 60 CPU min | 1 | 1 |
-| Plus | 14 | 30 CPU hours | 10 GB | 3 CPU hours | 1 | 2 |
-| Pro | 45 | 120 CPU hours | 50 GB | 8 CPU hours | 2 | 3 |
+| Plan | Price (EUR incl. VAT) per month / year | Compute | Storage | Per training | At a time | Priority | Overage per CPU hour |
+| ---- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Free | 0 | 1 CPU hour (5 CPU min until the e-mail address is confirmed) | 0.5 GB | 15 CPU min | 1 | 0 | – |
+| Starter | 9 / 90, or 39 once for 6 months | 12 CPU hours | 3 GB | 60 CPU min | 1 | 0 | 0.80 |
+| Plus | 24 / 240 | 40 CPU hours | 10 GB | 3 CPU hours | 1 | 1 | 0.70 |
+| Pro | 69 / 690 | 120 CPU hours | 25 GB | 6 CPU hours | 2 | 2 | 0.50 |
 
-The paid plans offer compute beyond the allowance at 0.40 EUR per CPU hour (*overage*). It is
+What else these plans differ in (trials of a search, rows of a file prediction, runs logged
+from scripts, people per network, sharing comparisons, access of API tokens) is in
+[billing.md](billing.md#what-plans-gate).
+
+The paid plans offer compute beyond the allowance at their price per CPU hour (*overage*). It is
 off for every account until its user switches it on on the account page (optionally with a cap
 in CPU hours); the ledger marks the part of the usage beyond the allowance (`overage`). With
 [paid plans](billing.md#overage-compute-beyond-the-allowance) it is billed to the account's

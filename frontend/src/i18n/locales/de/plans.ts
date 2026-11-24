@@ -73,6 +73,24 @@ export const plans: Messages<typeof en> = {
       'Ein Training eines Kontos kann in der Warteschlange warten. Warten Sie, bis Ihres gestartet ist, oder brechen Sie es ab.',
     queued_other:
       '{{count}} Trainings eines Kontos können in der Warteschlange warten. Warten Sie, bis eines gestartet ist, oder brechen Sie eines ab.',
+    confirmEmail:
+      'Bis die E-Mail-Adresse Ihres Kontos bestätigt ist, stehen {{limit}} Rechenzeit pro Monat bereit ({{used}} sind verbraucht). Bestätigen Sie sie auf der Kontoseite für die vollen {{full}}',
+    search_trials:
+      'Der Tarif {{plan}} sucht mit bis zu {{limit}} Versuchen; diese Suche hat {{wanted}}. Verringern Sie die Zahl der Versuche oder der Werte.',
+    predict_file_rows:
+      'Der Tarif {{plan}} sagt bis zu {{limit}} Zeilen aus einer Datei vorher. Teilen Sie die Datei auf.',
+    external_runs_per_month:
+      'Der Tarif {{plan}} protokolliert bis zu {{limit}} Läufe pro Monat aus eigenen Skripten. Der nächste Monat beginnt am 1.',
+    collaborators_one:
+      'Der Tarif {{plan}} teilt ein Netz mit einer Person. Das Teilen per Link ist nicht begrenzt.',
+    collaborators_other:
+      'Der Tarif {{plan}} teilt ein Netz mit bis zu {{limit}} Personen. Das Teilen per Link ist nicht begrenzt.',
+    feature: {
+      share_comparisons:
+        'Einen Vergleich von Läufen per Link zu teilen, gehört nicht zum Tarif {{plan}}.',
+      agent_write:
+        'Im Tarif {{plan}} lesen, prüfen und sagen API-Token und KI-Assistenten vorher; Netze speichern und Trainings starten braucht einen bezahlten Tarif.',
+    },
     titles: {
       cpuTime: 'Die Rechenzeit dieses Monats ist aufgebraucht',
       runTime: 'Zu lang für ein Training',
@@ -80,6 +98,7 @@ export const plans: Messages<typeof en> = {
       concurrent: 'Es läuft bereits ein Training',
       queued: 'Zu viele Trainings warten',
       budget: 'Nicht genug Rechenbudget',
+      plan: 'Mehr, als Ihr Tarif enthält',
     },
   },
   upgrade: {
@@ -140,6 +159,47 @@ export const plans: Messages<typeof en> = {
     failedText: 'Der Server hat nicht geantwortet. Ihr Konto und Ihre Daten sind nicht betroffen.',
     retry: 'Erneut versuchen',
     periodPaid: 'Die Preise gelten pro Monat oder pro Jahr',
+    pass: 'Oder einmalig: {{price}} für {{count}} Monate, ohne Abonnement.',
+    passButton: '{{name}} für {{count}} Monate holen',
+    passUntil: 'Sie haben {{name}} bis {{date}} (für einige Monate gekauft, ohne Abonnement).',
+    priorityFirst: 'Zuerst an der Reihe, wenn der Server ausgelastet ist',
+    compare: 'Worin sich die Tarife sonst unterscheiden',
+    compareCaption: 'Was die Tarife außer Rechenzeit und Speicher enthalten',
+    plan: 'Tarif',
+    unlimited: 'Unbegrenzt',
+    yes: 'Enthalten',
+    no: 'Nicht enthalten',
+    rows: {
+      search_trials: 'Versuche je Hyperparametersuche',
+      predict_file_rows: 'Zeilen je Datei-Vorhersage',
+      external_runs_per_month: 'Protokollierte Läufe aus eigenen Skripten pro Monat',
+      collaborators: 'Personen, mit denen ein Netz geteilt wird',
+      share_comparisons: 'Vergleiche von Läufen per Link teilen',
+      agent_write: 'API-Token und KI-Assistenten',
+      queue: 'Wenn der Server ausgelastet ist',
+      support: 'Hilfe',
+    },
+    agents: { full: 'Voller Zugriff', read: 'Lesen, prüfen und vorhersagen' },
+    queue: {
+      first: 'Startet zuerst',
+      before: 'Startet vor günstigeren Tarifen',
+      normal: 'Der Reihe nach',
+    },
+    support: {
+      docs: 'Dokumentation und Anleitungen',
+      email: 'Per E-Mail',
+      email_preferred: 'Per E-Mail, bevorzugt beantwortet',
+      email_1_day: 'Per E-Mail innerhalb eines Werktags',
+    },
+    alwaysFree:
+      'In jedem Tarif kostenlos: Netze bauen, Code exportieren, Beispiele und Anleitungen, Netze per Link teilen.',
+    onRequest: 'Auf Anfrage: {{offers}}. <contact>Schreiben Sie uns</contact>.',
+    offers: {
+      team: 'ein Team-Tarif ({{price}} pro Monat zuzüglich MwSt. für {{seats}} Plätze)',
+      teamPlain: 'ein Team-Tarif',
+      course: 'Kurslizenzen',
+      self_hosting: 'Unterstützung für einen eigenen Server',
+    },
     planLabel: 'Tarif {{name}}',
   },
   gate: {

@@ -4,6 +4,9 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { checkDist, checkLandingHtml, checkPageHtml, hreflangs, jsonLdTypes } from './check.ts';
 import { COMMON } from './content/common.ts';
+import { de as landingDe } from './content/de.ts';
+import { en as landingEn } from './content/en.ts';
+import { pricingDe } from './content/pricing.de.ts';
 import { EXAMPLES, EXAMPLES_FILE, type ExampleData } from './examples/data.ts';
 import { titleLines } from './examples/diagram.ts';
 import { guideArt, hasOwnGuideArt } from './guideArt.ts';
@@ -33,13 +36,15 @@ import {
   CONTENT_FOLDERS,
   EDITOR_PATH,
   EXAMPLES_PATHS,
+  FREE_CPU_MINUTES_UNCONFIRMED,
   GUIDES_PATHS,
   INLINE_SCRIPT,
   inlineScriptHash,
-  OVERAGE_PRICE,
   PLANS,
   pricingPath,
   SECTION_IDS,
+  SEMESTER_PASS,
+  TEAM_ON_REQUEST,
 } from './site.ts';
 
 const FRONTEND = join(import.meta.dirname, '..');
@@ -251,17 +256,71 @@ test('the plans are those of brickdnn.com (deploy/sites/brickdnn.com/settings.en
       key,
       name: plan.name,
       price: plan.price,
+      pricePerYear: plan.price_per_year ?? null,
       cpuHoursPerMonth: plan.cpu_hours_per_month,
       storageGb: plan.storage_gb,
       cpuMinutesPerRun: plan.cpu_minutes_per_run,
       concurrentTrainings: plan.concurrent_trainings,
+      overagePrice: plan.overage_price_per_cpu_hour ?? null,
+      searchTrials: plan.limits?.search_trials ?? null,
+      predictFileRows: plan.limits?.predict_file_rows ?? null,
+      externalRunsPerMonth: plan.limits?.external_runs_per_month ?? null,
+      collaborators: plan.limits?.collaborators ?? null,
+      paidFeatures:
+        (plan.features ?? []).includes('share_comparisons') &&
+        (plan.features ?? []).includes('agent_write'),
+      priority: plan.priority,
+      support: plan.support,
     }))
   ).toEqual(PLANS);
-  for (const plan of Object.values(plans) as any[]) {
-    if (plan.price) {
-      expect(plan.overage_price_per_cpu_hour).toBe(OVERAGE_PRICE);
-    }
+  // The semester pass, the free plan before its e-mail address is confirmed, the team offer.
+  const pass = plans[SEMESTER_PASS.plan];
+  expect({ price: pass.pass_price, months: pass.pass_months }).toEqual({
+    price: SEMESTER_PASS.price,
+    months: SEMESTER_PASS.months,
+  });
+  expect(plans.free.cpu_minutes_unconfirmed).toBe(FREE_CPU_MINUTES_UNCONFIRMED);
+  const onRequest = JSON.parse(settings.match(/^BRICKDNN_PLANS_ON_REQUEST=(.*)$/m)![1]);
+  expect(onRequest.find((offer: any) => offer.key === 'team')).toEqual({
+    key: 'team',
+    ...TEAM_ON_REQUEST,
+  });
+});
+
+test('the pricing copy states the approved prices, the pass and what plans gate', () => {
+  const de = pricingDe;
+  const text = JSON.stringify(de);
+  for (const expected of [
+    'Starter 90 €, Plus 240 €, Pro 690 €',
+    'für 6 Monate für 39 €',
+    '0,80 € (Starter), 0,70 € (Plus), 0,50 € (Pro)',
+    '149 € im Monat zuzüglich Umsatzsteuer für 5 Plätze',
+    'sind es 5 CPU-Minuten im Monat',
+  ]) {
+    expect(text).toContain(expected);
   }
+  expect(de.row(PLANS[1])).toEqual([
+    'Starter',
+    '9 €',
+    '12 CPU-Stunden',
+    '3 GB',
+    '1 CPU-Stunde',
+    '1',
+  ]);
+  expect(de.row(PLANS[0])[2]).toBe('1 CPU-Stunde');
+  const gates = de.sections.find((section) => section.id === 'unterschiede')!.html;
+  expect(gates).toContain(
+    '<th scope="row">Free</th><td>5</td><td>10.000</td><td>10</td><td>1</td>'
+  );
+  expect(gates).toContain('<th scope="row">Pro</th><td>unbegrenzt</td><td>1.000.000</td>');
+  const en = landingEn.pricing;
+  expect(en.row(PLANS[3])).toEqual(['Pro', '€69', '120 CPU hours', '25 GB', '6 CPU hours', '2']);
+  expect(en.row(PLANS[0])[2]).toBe('1 CPU hour');
+  expect(en.notes.join(' ')).toContain('Starter €90, Plus €240, Pro €690');
+  expect(en.notes.join(' ')).toContain('Starter for 6 months for €39, paid once');
+  expect(en.notes.join(' ')).toContain('€0.80 (Starter), €0.70 (Plus), €0.50 (Pro)');
+  expect(JSON.stringify(landingEn)).not.toContain('1 CPU hours');
+  expect(landingDe.pricing.notes.join(' ')).toContain('Starter 90 €, Plus 240 €, Pro 690 €');
 });
 
 test('nginx.conf allows exactly the inline script on both landing pages', () => {

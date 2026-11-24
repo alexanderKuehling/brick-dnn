@@ -79,11 +79,12 @@ function perRun(plan: Plan, where: 'features' | 'short'): { text: string; amount
 
 /**
  * What a plan includes, one line each. `overage`: the server bills compute beyond the
- * allowance; `priority`: the plan's trainings start before those of cheaper plans.
+ * allowance; `priority`: the plan's trainings start before those of cheaper plans
+ * (`first`: before all others).
  */
 export function planLines(
   plan: Plan,
-  { overage = false, priority = false }: { overage?: boolean; priority?: boolean } = {}
+  { overage = false, priority = false }: { overage?: boolean; priority?: boolean | 'first' } = {}
 ): PlanLine[] {
   const lines: PlanLine[] = [];
   const hours = plan.cpu_hours_per_month;
@@ -115,7 +116,14 @@ export function planLines(
     });
   }
   if (priority) {
-    lines.push({ key: 'priority', text: i18n.t('plans.features.priority'), amount: null });
+    lines.push({
+      key: 'priority',
+      text:
+        priority === 'first'
+          ? i18n.t('plans.pricing.priorityFirst')
+          : i18n.t('plans.features.priority'),
+      amount: null,
+    });
   }
   if (overage && plan.overage_price_per_cpu_hour !== null) {
     lines.push({

@@ -934,7 +934,8 @@ A request that a limit refuses says which one, so that no client has to read the
 | `403` `budget_exceeded` | `cpu_time` (the plan's compute of the month), `overage_cap`, `own_budget`, `token_budget`, `app_budget` | `cpu_minutes` |
 | `403` `estimate_too_high` | `run_time` (the most one training may use) or one of the above | `cpu_minutes` |
 | `403` `storage_quota_exceeded` | `storage` | `bytes` |
-| `403` `feature_not_in_plan` | `feature` (`limit.feature` names it) | |
+| `403` `plan_limit_exceeded` | `search_trials`, `predict_file_rows`, `external_runs_per_month`, `collaborators` ([what plans gate](billing.md#what-plans-gate)); `used` is what was asked for | |
+| `403` `feature_not_in_plan` | `feature` (`limit.feature` names it: `share_comparisons`, `agent_write`) | |
 | `409` `concurrent_trainings_limit`, `queued_trainings_limit` | `concurrent_trainings`, `queued_trainings` | `trainings` |
 | `409` `server_busy` | none: the server trains for somebody else | |
 | `413` `upload_too_large` | `upload_size` | `bytes` |
@@ -945,7 +946,8 @@ on sale that lifts the limit, with what it costs and includes and `url`, the pri
 with it preselected; it is **null on a server that sells no plans**, for budgets the user set
 and for limits of the server. `overage` (`{price_per_cpu_hour, currency}`) says that the
 account could switch on compute beyond its plan instead. `reserved: true` means that the
-rest is reserved by trainings that are still running. The training check carries the same
+rest is reserved by trainings that are still running, `confirm_email` (`{cpu_minutes}`) that
+the compute is the smaller one of an account whose e-mail address is not confirmed. The training check carries the same
 keys in `budget` when a start would be refused, and with `"warning_code":
 "estimate_above_limit"` when the estimate is above what the run may use. A run that a limit
 stopped has `limit_hint` (`{limit, plan, upgrade}`) for who started it.

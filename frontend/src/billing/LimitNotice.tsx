@@ -11,7 +11,7 @@ import { IconExternalLink } from '@tabler/icons-react';
 import { Link } from 'react-router-dom';
 import { Anchor, Button, Group, Loader, Modal, Stack, Text, VisuallyHidden } from '@mantine/core';
 import { api, type PlanOffer, type Usage } from '@/api';
-import { i18n, useTranslation } from '@/i18n';
+import { currentLocale, i18n, useTranslation } from '@/i18n';
 import { formatBytes } from '@/training/format';
 import { formatCpu, formatResetDate } from '@/usage/format';
 import { OverageForm } from '@/usage/UsageSection';
@@ -54,6 +54,12 @@ export function limitText(
       if (info.reserved) {
         return i18n.t('plans.limit.reserved');
       }
+      if (info.confirm_email) {
+        return i18n.t('plans.limit.confirmEmail', {
+          ...values,
+          full: formatCpu(info.confirm_email.cpu_minutes),
+        });
+      }
       if (typeof estimate === 'number') {
         return i18n.t('plans.limit.leftThisMonth', {
           ...values,
@@ -79,9 +85,28 @@ export function limitText(
       return i18n.t(plan ? 'plans.limit.concurrentPlan' : 'plans.limit.concurrent', values);
     case 'queued_trainings':
       return i18n.t('plans.limit.queued', values);
+    case 'search_trials':
+    case 'predict_file_rows':
+    case 'external_runs_per_month':
+    case 'collaborators': {
+      const gate = { ...values, limit: count(limit), wanted: count(used), count: limit ?? 0 };
+      const name = kind as
+        'search_trials' | 'predict_file_rows' | 'external_runs_per_month' | 'collaborators';
+      return i18n.t(`plans.limit.${name}`, gate);
+    }
+    case 'feature': {
+      const feature = info.limit.feature;
+      return feature === 'share_comparisons' || feature === 'agent_write'
+        ? i18n.t(`plans.limit.feature.${feature}`, values)
+        : null;
+    }
     default:
       return null;
   }
+}
+
+function count(value: number | null | undefined): string {
+  return typeof value === 'number' ? value.toLocaleString(currentLocale()) : '–';
 }
 
 /** A short title for the limit; null for kinds without one. */
@@ -102,6 +127,12 @@ export function limitTitle(info: Limit): string | null {
       return i18n.t('plans.limit.titles.concurrent');
     case 'queued_trainings':
       return i18n.t('plans.limit.titles.queued');
+    case 'search_trials':
+    case 'predict_file_rows':
+    case 'external_runs_per_month':
+    case 'collaborators':
+    case 'feature':
+      return i18n.t('plans.limit.titles.plan');
     default:
       return null;
   }
@@ -233,7 +264,9 @@ export function UpgradeHint({
   const [overageOpen, setOverageOpen] = useState(false);
   const offer = info.reserved ? null : (info.upgrade ?? null);
   const overage = info.reserved ? null : (info.overage ?? null);
-  const own = ['own_budget', 'overage_cap'].includes(info.limit.kind);
+  // Budgets the user set, and an e-mail address to confirm, are on the account page.
+  const own =
+    ['own_budget', 'overage_cap'].includes(info.limit.kind) || Boolean(info.confirm_email);
   if (!offer && !overage && !own) {
     return null;
   }

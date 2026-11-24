@@ -268,7 +268,8 @@ const serverApi = {
     state: (signal?: AbortSignal) =>
       request<BillingState>('/api/billing/subscription/', { auth: true, signal }),
     /** What Paddle's checkout needs to sell `plan` to this account. */
-    checkout: (plan: string, interval: BillingInterval = 'month') =>
+    /** `interval` "pass": the plan for some months, paid once. */
+    checkout: (plan: string, interval: BillingInterval | 'pass' = 'month') =>
       request<BillingCheckout>('/api/billing/checkout/', {
         method: 'POST',
         body: interval === 'month' ? { plan } : { plan, interval },
