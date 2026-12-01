@@ -102,6 +102,21 @@ to `https://`, `mailto:`, `tel:` and paths like `/privacy`, and plain web and e-
 addresses. HTML is shown as text, never run; other link targets (e.g. `javascript:`) become
 plain text. There are no tables or images.
 
+**Fully rendered pages.** `/imprint`, `/privacy`, `/terms`, `/refund` and `/accessibility`
+come with their text in the first response, readable without JavaScript (search engines,
+and the website review of a payment provider such as Paddle, which may not run the app's
+script): the frontend's nginx sends the build's frame of the page (app.html with the site's
+header and footer, `frontend/landing/appPages.ts`) and puts the text in with SSI from
+`GET /api/legal/<page>/html/`, the same file as HTML (the same Markdown subset,
+`brick_dnn_core/legal_html.py`); the app takes over in the browser as before. So the files
+on the server, the imprint included, are online at once there too. Without a file (or
+without the backend) nothing is put in and the app shows the page as before.
+`BRICKDNN_LEGAL_LANGUAGE` names the language the files are written in (brickdnn.com: `de`,
+in `deploy/sites/brickdnn.com/settings.env`), for the page's `lang`; a translation
+`<page>.<language>.md` has its own, and the sections `## English` and `## Deutsch` are
+marked with theirs. Only nginx of `frontend/` does this; behind another web server the pages
+are the app as before.
+
 **Terms of use.** With `terms.md`, sign-up shows a required checkbox ("I agree to the terms
 of use and have read the privacy policy"), and the API requires `accept_terms: true`. The
 account's profile stores when, and the versions of `terms.md` and `privacy.md` (the start of

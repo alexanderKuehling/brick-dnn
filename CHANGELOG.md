@@ -3,6 +3,22 @@
 ## Unreleased
 
 ### Added
+- **`/pricing` and the legal pages with their text in the first response.** `/terms`,
+  `/refund`, `/privacy`, `/imprint`, `/accessibility` and `/pricing` were an empty app.html
+  whose text the browser loaded, so readers without JavaScript (search engines, the website
+  review of the payment provider) saw nothing. They are now app.html with the page in it
+  (the site's header and footer, title, description, canonical link, JSON-LD), which the
+  app replaces when it starts (`frontend/landing/appPages.ts`; `.prerendered` in
+  `src/global.css` hides it until then). `/pricing` is the English pricing page from the
+  build, the counterpart of `/de/preise/` with the same plans (site.ts) and an hreflang
+  pair and language switch between the two (also in sitemap.xml). A legal page's text is
+  the server's: nginx includes it with SSI from the new `GET /api/legal/<page>/html/`
+  (`brick_dnn_core/legal_html.py` renders the same Markdown subset as the app), so files
+  on the server, the imprint included, are covered and change without a build; without a
+  file or the backend nothing is included and the app shows the page as before.
+  `BRICKDNN_LEGAL_LANGUAGE` (brickdnn.com: `de`) gives the text its `lang`; bilingual
+  pages mark their `## English` and `## Deutsch` sections. nginx serves these files only
+  at the pages' addresses, with the app's headers.
 - **Plans gate features, and a semester pass.** A plan can say what only some plans include
   (`"features"`) and how much of something it allows (`"limits"` in `BRICKDNN_PLANS`): trials
   of a hyperparameter search, rows of a file prediction, runs logged from scripts per month,

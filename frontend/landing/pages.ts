@@ -6,7 +6,8 @@
  *   diagram, its layers with shapes and parameter counts and the generated code, all from
  *   examples/examples.json (made by the backend from the real example graphs and generator);
  * - the guides (/guides/, /de/anleitungen/);
- * - the German pricing page (/de/preise/). English has none: /pricing is the app's page.
+ * - the pricing page (/de/preise/ here; the English one at /pricing is also the app's page,
+ *   so it is written into the app's page instead, see appPages.ts).
  *
  * Like the landing pages they are plain HTML and CSS without any script, and load nothing from
  * elsewhere.
@@ -19,12 +20,14 @@ import { examplesEn } from './content/examples.en.ts';
 import { guidesDe } from './content/guides.de.ts';
 import { guidesEn } from './content/guides.en.ts';
 import { pricingDe } from './content/pricing.de.ts';
+import { pricingEn } from './content/pricing.en.ts';
 import type {
   ExampleCopy,
   ExampleGallery,
   Guide,
   GuideIndex,
   LandingContent,
+  PricingPageContent,
 } from './content/types.ts';
 import {
   exampleById,
@@ -65,7 +68,7 @@ import {
   LICENSE_URL,
   PAGE_PATHS,
   PLANS,
-  PRICING_DE_PATH,
+  PRICING_PATHS,
   type Lang,
 } from './site.ts';
 
@@ -84,7 +87,9 @@ const LOCALES: Record<Lang, string> = { en: 'en_US', de: 'de_DE' };
 /** When the example pages were written (their JSON-LD); the facts follow examples.json. */
 export const EXAMPLES_DATE = '2026-11-16';
 
-export type PageKind = 'home' | 'examples' | 'example' | 'guides' | 'guide' | 'pricing';
+/** 'app-pricing' and 'legal' are pages of the app written into app.html (appPages.ts). */
+export type PageKind =
+  'home' | 'examples' | 'example' | 'guides' | 'guide' | 'pricing' | 'app-pricing' | 'legal';
 
 /** A page of the site: what the sitemap, llms.txt, the build check and the tests need. */
 export interface PageMeta {
@@ -99,7 +104,7 @@ export interface PageMeta {
   types: string[];
   /** The file in dist/. */
   file: string;
-  /** The example or guide it shows. */
+  /** The example or guide it shows, or the legal page. */
   id?: string;
 }
 
@@ -195,13 +200,13 @@ export function contentPages(): PageMeta[] {
   }
   pages.push({
     kind: 'pricing',
-    path: PRICING_DE_PATH,
+    path: PRICING_PATHS.de,
     lang: 'de',
     title: pricingDe.title,
     description: pricingDe.description,
-    alternates: {},
+    alternates: PRICING_PATHS,
     types: ['FAQPage', 'BreadcrumbList'],
-    file: fileOf(PRICING_DE_PATH),
+    file: fileOf(PRICING_PATHS.de),
   });
   return pages;
 }
@@ -232,6 +237,33 @@ export function contentShotIds(lang: Lang): string[] {
 // ------------------------------------------------------------------------------ the frame
 
 function head(page: PageMeta, assets: Assets, jsonLd: object, ogType: string): string {
+  return `<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+${pageMeta(
+  page,
+  assets,
+  jsonLd,
+  ogType,
+  `<meta name="color-scheme" content="light dark">
+<link rel="icon" type="image/svg+xml" href="${assets.favicon}">
+<link rel="stylesheet" href="${assets.css}">`
+)}
+</head>`;
+}
+
+/**
+ * What a page says about itself in <head>: title, description, canonical and hreflang links,
+ * Open Graph, JSON-LD (`extra` goes after the links). The app's pages (appPages.ts) put these
+ * into app.html, which has its own charset, viewport, icon and stylesheets.
+ */
+export function pageMeta(
+  page: PageMeta,
+  assets: Assets,
+  jsonLd: object,
+  ogType: string,
+  extra = ''
+): string {
   const url = absolute(page.path);
   const og = absolute(assets.ogImage.src);
   const other = page.lang === 'en' ? 'de' : 'en';
@@ -239,15 +271,9 @@ function head(page: PageMeta, assets: Assets, jsonLd: object, ogType: string): s
   const localeAlternate = page.alternates[other]
     ? `\n<meta property="og:locale:alternate" content="${LOCALES[other]}">`
     : '';
-  return `<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${escapeHtml(page.title)}</title>
+  return `<title>${escapeHtml(page.title)}</title>
 <meta name="description" content="${escapeHtml(page.description)}">
-<link rel="canonical" href="${url}">${hreflang ? `\n${hreflang}` : ''}
-<meta name="color-scheme" content="light dark">
-<link rel="icon" type="image/svg+xml" href="${assets.favicon}">
-<link rel="stylesheet" href="${assets.css}">
+<link rel="canonical" href="${url}">${hreflang ? `\n${hreflang}` : ''}${extra ? `\n${extra}` : ''}
 <meta property="og:type" content="${ogType}">
 <meta property="og:site_name" content="Brick DNN">
 <meta property="og:title" content="${escapeHtml(page.title)}">
@@ -263,8 +289,35 @@ function head(page: PageMeta, assets: Assets, jsonLd: object, ogType: string): s
 <meta name="twitter:title" content="${escapeHtml(page.title)}">
 <meta name="twitter:description" content="${escapeHtml(page.description)}">
 <meta name="twitter:image" content="${og}">
-<script type="application/ld+json">${scriptJson(jsonLd)}</script>
-</head>`;
+<script type="application/ld+json">${scriptJson(jsonLd)}</script>`;
+}
+
+/** The JSON-LD of a page: the organisation and the page's own entries. */
+export function jsonLdGraph(assets: Assets, graph: object[]): object {
+  return { '@context': 'https://schema.org', '@graph': [organization(assets), ...graph] };
+}
+
+/** The visible page: skip link, the site's header, `main` and the site's footer. */
+export function pageBody(
+  page: PageMeta,
+  assets: Assets,
+  area: Area,
+  main: string,
+  fallback?: Partial<Record<Lang, string>>
+): string {
+  const chrome: Chrome = {
+    lang: page.lang,
+    alternates: page.alternates,
+    fallback,
+    area,
+    favicon: assets.favicon,
+  };
+  return `<a class="skip" href="#main">${escapeHtml(COMMON[page.lang].skipLink)}</a>
+${siteHeader(chrome)}
+<main id="main" tabindex="-1" class="page"><div class="wrap">
+${main}
+</div></main>
+${siteFooter(chrome)}`;
 }
 
 function shell(
@@ -276,24 +329,11 @@ function shell(
   ogType = 'article',
   fallback?: Partial<Record<Lang, string>>
 ): string {
-  const chrome: Chrome = {
-    lang: page.lang,
-    alternates: page.alternates,
-    fallback,
-    area,
-    favicon: assets.favicon,
-  };
-  const jsonLd = { '@context': 'https://schema.org', '@graph': [organization(assets), ...graph] };
   return `<!doctype html>
 <html lang="${page.lang}" dir="ltr">
-${head(page, assets, jsonLd, ogType)}
+${head(page, assets, jsonLdGraph(assets, graph), ogType)}
 <body>
-<a class="skip" href="#main">${escapeHtml(COMMON[page.lang].skipLink)}</a>
-${siteHeader(chrome)}
-<main id="main" tabindex="-1" class="page"><div class="wrap">
-${main}
-</div></main>
-${siteFooter(chrome)}
+${pageBody(page, assets, area, main, fallback)}
 </body>
 </html>
 `;
@@ -306,11 +346,11 @@ ${body}
 </section>`;
 }
 
-function homeCrumb(lang: Lang): Crumb {
+export function homeCrumb(lang: Lang): Crumb {
   return { name: COMMON[lang].nav.home, path: PAGE_PATHS[lang] };
 }
 
-function webPage(page: PageMeta, type: string, extra: object = {}): object {
+export function webPage(page: PageMeta, type: string, extra: object = {}): object {
   return {
     '@type': type,
     '@id': `${absolute(page.path)}#page`,
@@ -750,14 +790,24 @@ ${guideOverview(copy.guides, lang)}`;
 
 // ------------------------------------------------------------------------------ pricing
 
-function renderPricing(page: PageMeta, assets: Assets): string {
-  const c = pricingDe;
-  const crumbs: Crumb[] = [homeCrumb('de'), { name: COMMON.de.nav.pricing, path: page.path }];
+const PRICING: Record<Lang, { copy: PricingPageContent; buy: string; faq: string; app: string }> = {
+  // /pricing is the app's page itself: its button signs in.
+  en: { copy: pricingEn, buy: 'buy', faq: 'faq', app: '/login' },
+  de: { copy: pricingDe, buy: 'buchen', faq: 'fragen', app: '/pricing' },
+};
+
+/** The main part and JSON-LD of a pricing page (/pricing, /de/preise/). */
+export function pricingParts(page: PageMeta): { main: string; graph: object[] } {
+  const { copy: c, buy, faq, app } = PRICING[page.lang];
+  const crumbs: Crumb[] = [
+    homeCrumb(page.lang),
+    { name: COMMON[page.lang].nav.pricing, path: page.path },
+  ];
   const rows = PLANS.map((plan) => {
     const [name, ...cells] = c.row(plan);
     return `<tr><th scope="row">${escapeHtml(name)}</th>${cells.map((cell) => `<td>${escapeHtml(cell)}</td>`).join('')}</tr>`;
   }).join('\n');
-  const main = `${breadcrumbs('de', crumbs)}
+  const main = `${breadcrumbs(page.lang, crumbs)}
 <article class="doc">
 <header class="page-head">
 <h1>${escapeHtml(c.h1)}</h1>
@@ -772,10 +822,10 @@ ${rows}
 </tbody>
 </table>
 </div>
-${section('buchen', c.buy.title, `<div class="prose"><p>${c.buy.html}</p></div>\n<p class="cta"><a class="button" href="/pricing">${escapeHtml(c.buy.button)}</a></p>`)}
+${section(buy, c.buy.title, `<div class="prose"><p>${c.buy.html}</p></div>\n<p class="cta"><a class="button" href="${app}">${escapeHtml(c.buy.button)}</a></p>`)}
 ${c.sections.map((part) => section(part.id, part.title, `<div class="prose">${part.html}</div>`)).join('\n')}
 ${section(
-  'fragen',
+  faq,
   c.faq.title,
   `<div class="faq">${c.faq.items
     .map((item) => `<div><h3>${escapeHtml(item.question)}</h3><p>${item.html}</p></div>`)
@@ -794,7 +844,12 @@ ${section(
     softwareApplication(),
     breadcrumbList(crumbs),
   ];
-  return shell(page, assets, 'pricing', main, graph, 'website', { en: '/#pricing' });
+  return { main, graph };
+}
+
+function renderPricing(page: PageMeta, assets: Assets): string {
+  const { main, graph } = pricingParts(page);
+  return shell(page, assets, 'pricing', main, graph, 'website');
 }
 
 /** The HTML of a content page. */
@@ -827,7 +882,7 @@ export function llmsSections(): string {
   const german = [
     `- [Beispiele](${absolute(EXAMPLES_PATHS.de)}): the example gallery in German`,
     `- [Anleitungen](${absolute(GUIDES_PATHS.de)}): the guides in German`,
-    `- [Preise](${absolute(PRICING_DE_PATH)}): plans, limits and billing in German`,
+    `- [Preise](${absolute(PRICING_PATHS.de)}): plans, limits and billing in German`,
   ];
   return `## Examples
 
