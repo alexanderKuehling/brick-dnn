@@ -14,6 +14,7 @@ import type {
   ApprovalRules,
   BillingCheckout,
   BillingInfo,
+  BillingInterval,
   BillingState,
   CommentInput,
   Compatibility,
@@ -271,10 +272,11 @@ const serverApi = {
     state: (signal?: AbortSignal) =>
       request<BillingState>('/api/billing/subscription/', { auth: true, signal }),
     /** What Paddle's checkout needs to sell `plan` to this account. */
-    checkout: (plan: string) =>
+    /** `interval` "pass": the plan for some months, paid once. */
+    checkout: (plan: string, interval: BillingInterval | 'pass' = 'month') =>
       request<BillingCheckout>('/api/billing/checkout/', {
         method: 'POST',
-        body: { plan },
+        body: interval === 'month' ? { plan } : { plan, interval },
         auth: true,
       }),
     /** What moving the subscription to `plan` would cost; changes nothing. */

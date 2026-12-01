@@ -237,7 +237,17 @@ class TrainingUnavailable(Exception):
 
 
 class TrainingBusy(Exception):
-    """The maximum number of concurrent trainings is reached."""
+    """The maximum number of concurrent trainings (or predictions) is reached. ``data`` says
+    which limit it is for clients that do not read the message: ``code`` and, for a limit of
+    the account's plan, ``limit``, ``plan`` and ``upgrade`` (budgets.limit_data)."""
+
+    def __init__(self, message: Any, code: str = "server_busy"):
+        super().__init__(str(message))
+        self.data: dict[str, Any] = {"code": code, **getattr(message, "data", {})}
+
+    def body(self) -> dict[str, Any]:
+        """The body of the API's answer."""
+        return {"detail": str(self), **self.data}
 
 
 class DatasetInUse(Exception):
@@ -686,6 +696,20 @@ def estimate_run(
         return None
 
 
+def check_search_trials(user, search: TuningConfig | None) -> None:
+    """Raise budgets.PlanLimitExceeded if the search has more trials than the account's
+    plan allows (the plan limit ``search_trials``; no limit on a server without paid plans)."""
+    if search is None:
+        return
+    budgets.check_plan_limit(
+        user,
+        "search_trials",
+        search.trials,
+        "Your plan ({plan}) searches with up to {limit} trials; this search has "
+        f"{search.trials}. Lower the number of trials or the values to try.",
+    )
+
+
 def budget_check(
     actor: Actor,
     graph: Any,
@@ -701,6 +725,12 @@ def budget_check(
     if result.ok and result.plan is not None:
         estimate = estimate_run(graph, dataset, config, result.plan.to_dict(), search)
     data = budgets.estimate_data(actor, estimate)
+    if data["budget"]["allowed"]:
+        try:
+            check_search_trials(actor.user, search)
+        except budgets.BudgetError as exc:
+            hint = {key: exc.data[key] for key in budgets.HINT_KEYS if key in exc.data}
+            data["budget"].update(allowed=False, reason=exc.message, code=exc.data["code"], **hint)
     # With a training worker: where the run would wait and for how long (an estimate).
     data["queue"] = queue.preview(
         actor.user, estimate.cpu_seconds if estimate is not None else None
@@ -872,6 +902,7 @@ def start_run(
     compatibility = check(analysis, dataset, training_config, search)
     if not compatibility.ok:
         raise IncompatibleNetwork(compatibility)
+    check_search_trials(user, search)
     assert compatibility.plan is not None
     if family != "classical":
         # The run stores the loss it trains with ("auto" becomes the default of the task).
@@ -949,21 +980,21 @@ def start_new(
             with queue.account_lock(user.pk):
                 sync_runs(TrainingRun.objects.filter(owner=user, status__in=RUNNING_STATUSES))
                 limit = budgets.run_limit(actor)
-                refusal, warning = budgets.estimate_verdict(estimate, limit)
+                refusal, warning, hint = budgets.estimate_check(actor, estimate, limit)
                 if refusal is not None:
-                    raise budgets.EstimateTooHigh(refusal, budgets.estimate_data(actor, estimate))
-                refusal = budgets.waiting_refusal(user, queue.waiting_count(user))
-                if refusal is not None:
-                    raise TrainingBusy(refusal)
+                    raise budgets.estimate_too_high(actor, estimate, refusal, hint)
+                waiting = budgets.waiting_refusal(user, queue.waiting_count(user))
+                if waiting is not None:
+                    raise TrainingBusy(waiting)
                 run = create(
                     limit, status=QUEUED, message=queue.QUEUED_MESSAGE, queued_at=timezone.now()
                 )
         else:
             active = active_run_count()  # also counts what the active runs used so far
             limit = budgets.run_limit(actor)
-            refusal, warning = budgets.estimate_verdict(estimate, limit)
+            refusal, warning, hint = budgets.estimate_check(actor, estimate, limit)
             if refusal is not None:
-                raise budgets.EstimateTooHigh(refusal, budgets.estimate_data(actor, estimate))
+                raise budgets.estimate_too_high(actor, estimate, refusal, hint)
             if active >= settings.TRAINING_MAX_RUNS:
                 raise TrainingBusy(BUSY_MESSAGE)
             mine = (
@@ -971,8 +1002,8 @@ def start_new(
                 .exclude(kind="external")
                 .count()
             )
-            if (refusal := budgets.concurrency_refusal(user, mine)) is not None:
-                raise TrainingBusy(refusal)  # the plan allows fewer trainings at a time
+            if (busy := budgets.concurrency_refusal(user, mine)) is not None:
+                raise TrainingBusy(busy)  # the plan allows fewer trainings at a time
             run = create(limit, message="Starting …")
             _launch(run, _job(run, info, path, limit))
     run.budget_warning = warning  # type: ignore[attr-defined]

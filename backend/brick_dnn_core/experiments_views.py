@@ -11,7 +11,7 @@ from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
-from . import experiments
+from . import budgets, experiments
 from .models import RunComparison
 
 
@@ -33,6 +33,8 @@ class ComparisonListView(APIView):
         return Response([experiments.comparison_data(c) for c in comparisons])
 
     def post(self, request: Request) -> Response:
+        # A feature of plans where plans list it; comparisons shared before stay.
+        budgets.require_feature(request.user, "share_comparisons", "Sharing a comparison of runs")
         try:
             comparison = experiments.create_comparison(request.user, request.data)
         except experiments.ExperimentInputError as exc:

@@ -14,6 +14,11 @@ without it: no prices, no pricing page, no request to Paddle, and every billing 
 - [Settings](#settings)
 - [Setting it up, step by step](#setting-it-up-step-by-step)
 - [Running it](#running-it)
+- [Where limits lead](#where-limits-lead)
+- [Paying per year](#paying-per-year)
+- [A plan for some months, paid once](#a-plan-for-some-months-paid-once)
+- [What plans gate](#what-plans-gate)
+- [The prices to create in Paddle](#the-prices-to-create-in-paddle)
 - [Overage](#overage-compute-beyond-the-allowance)
 - [Privacy and legal texts](#privacy-and-legal-texts)
 
@@ -69,6 +74,9 @@ exists. Accounts with a subscription are never deleted for inactivity.
 | `BRICKDNN_PADDLE_ENV` | site settings or `.env` | `sandbox` (Paddle's test system) or `live` |
 | `BRICKDNN_PADDLE_CLIENT_TOKEN` | site settings or `.env` | Client-side token for Paddle.js (`test_…` / `live_…`); public |
 | `BRICKDNN_PADDLE_PRICES` | site settings or `.env` | `starter=pri_…,plus=pri_…,pro=pri_…`: the Paddle price of each paid plan. Several prices of one plan are separated by `\|`: the first is sold, the others stay valid for whoever subscribed to them (after a price change) |
+| `BRICKDNN_PADDLE_PRICES_YEARLY` | site settings or `.env`, optional | `plus=pri_…,pro=pri_…`: the yearly Paddle price of the plans that can be paid per year too ([Paying per year](#paying-per-year)). Unset: plans are sold per month only |
+| `BRICKDNN_PADDLE_PRICES_PASS` | site settings or `.env`, optional | `starter=pri_…`: the one-time Paddle price of the plans that can be bought for some months without a subscription ([a semester pass](#a-plan-for-some-months-paid-once)). Unset: no pass is offered |
+| `BRICKDNN_PLANS_ON_REQUEST` | site settings, optional | Offers named on the pricing page with a contact line and not sold in the app, as JSON: `[{"key": "team", "price": 149, "seats": 5}, {"key": "course"}, {"key": "self_hosting"}]` (`price` per month before VAT) |
 | `BRICKDNN_PADDLE_OVERAGE_PRODUCT` | site settings or `.env` | Paddle product (`pro_…`) that overage is billed as; empty: overage is not offered |
 | `BRICKDNN_PADDLE_API_KEY` | **`.env` only** | Server-side API key (secret) |
 | `BRICKDNN_PADDLE_WEBHOOK_SECRET` | **`.env` only** | Secret of the notification destination (secret); two separated by a comma while rotating |
@@ -161,10 +169,154 @@ account with its own ids, tokens and keys, and no real money.
   (`BRICKDNN_PLANS`): `docker-compose.yml` passes both to both, and a server set up with
   `deploy/server` reads the public ones from the site settings. If the cleanup log says
   "paid plans are OFF, the settings are incomplete", that service lacks one of them.
-- **Where users are led to the pricing page:** the header, "Plan & billing" and "Usage &
-  budget" on the account page, and the messages of a used-up allowance or a full storage
-  (web, REST and MCP; with `BRICKDNN_PUBLIC_URL` they carry the full address, and their JSON
-  has `upgrade_url`).
+- **Where users are led to the pricing page:** the header, the account menu (plan and
+  this month's compute), "Plan & billing" and "Usage & budget" on the account page, the usage
+  line of the training panel from 80 % of a limit, and the message of every limit a plan
+  lifts ([Where limits lead](#where-limits-lead)).
+- **Whether it works as a business:** `manage.py business_report` and *Business report* in
+  the admin ([operations.md](operations.md)).
+
+## Where limits lead
+
+Wherever a limit of the plan stops a user, the message names the limit and, **only on a
+server that sells plans**, the next plan that lifts it: the cheapest plan on sale that costs
+at least what the account's plan costs, allows more of what ran out and has room for what was
+asked for (the upload, the estimated training). It is shown with its price and what it
+includes, and one button leads to `/pricing?plan=<key>`, where that plan is marked and its
+button is the main one. Nothing opens by itself, and there are no banners or pop-ups: the
+offer appears at the limit, in the usage line of the training panel and on the pricing page.
+
+| Limit | Where it is met | Leads to |
+| --- | --- | --- |
+| Compute of the month (`cpu_time`) | starting a training, predictions; a run stopped by it | the next plan; for a paid plan also the switch for compute beyond it (overage), offered right there with the user's own limit; else the day it is back |
+| Per training (`run_time`) | the check before the start (refused if even the low end of the estimate is above it, a warning if the estimate is); a run stopped at it | the plan whose trainings may run long enough |
+| Storage (`storage`) | uploads, imports in the Data tab, starting a training (its weights need room), runs logged from scripts | the plan with room for it |
+| Trainings at a time (`concurrent_trainings`) | starting a second training | the plan that trains more at a time |
+| Trainings waiting (`queued_trainings`) | starting one more with the training queue | a plan that lets more wait, if there is one |
+| Own budgets (`own_budget`, `token_budget`, `app_budget`, `overage_cap`) | as for compute | the account page, where the user set them: never a plan |
+| Limits of the server (`upload_size`, `external_runs`, `external_active_runs`, `external_points`, a busy server) | uploads, runs logged from scripts | nothing to buy: they are the same for every plan |
+
+The REST API answers with the same in JSON (`code`, `limit`, `plan`, `upgrade`, see
+[api.md](api.md#limits-in-answers)), the message for scripts and AI assistants names the plan
+with its price and address, and the error of an MCP tool carries the JSON as
+`structuredContent`. On a server without paid plans `upgrade` is null, no price appears
+anywhere and `/pricing` says in a sentence that no plans are sold there.
+
+## Paying per year
+
+Optional, and off unless both are set:
+
+1. In `BRICKDNN_PLANS`, `"price_per_year": <amount>` for each plan that can be paid per year
+   (the amount that is shown, like `price`).
+2. `BRICKDNN_PADDLE_PRICES_YEARLY=plus=pri_…,pro=pri_…`: for each of those plans a second
+   price in Paddle, billed **yearly**, same currency, tax included.
+
+The pricing page then has a switch *Monthly | Yearly*. A yearly price is shown with what it
+is per month and how much less than twelve months it costs, both computed from the two
+prices. A plan without a yearly price keeps its monthly one and says "Only monthly".
+`manage.py billing_sync --check` checks the yearly prices too (interval, amount, currency).
+
+The plan and its monthly allowances are the same either way; only the price and the period
+Paddle bills differ. Overage is still billed per calendar month. **A subscription keeps its
+interval**: changing its plan moves it to the new plan's price for the same interval, and a
+plan without such a price cannot be chosen. Moving a running subscription from monthly to
+yearly (or back) is not offered here, because Paddle then starts a new period and bills it at
+once; the way is to cancel to the end of the paid period and choose the plan again.
+
+## A plan for some months, paid once
+
+A semester pass: a plan for a fixed number of months for one payment, without a subscription.
+Optional, and off unless both are set:
+
+1. In `BRICKDNN_PLANS`, `"pass_price": <amount>` and `"pass_months": <months>` for the plan.
+2. `BRICKDNN_PADDLE_PRICES_PASS=starter=pri_…`: a price in Paddle for that plan's product that
+   is **not recurring** (one-time), same currency, tax included.
+
+The plan's card on the pricing page then says "Or once: €39 for 6 months, without a
+subscription" with a link that opens Paddle's checkout for that price. The checkout makes a
+*transaction* at Paddle, no subscription. When Paddle reports it as completed
+(`transaction.completed`, which the notification destination already sends), the account gets
+the plan until the months are over (`pass_plan` and `pass_until` of its profile, visible and
+editable in the admin). Nothing renews and nothing has to be cancelled; afterwards the limits
+of the free plan apply and nothing is deleted. A second pass of the same plan follows the
+first. A subscription, if the account has one, decides the plan while it runs; when it ends,
+a pass that still runs is the plan again.
+
+Limits of this: overage needs a subscription, so a pass has none; a **refund** of a pass in
+Paddle does not take the plan back (set `pass_until` in the admin); and a notification that
+never arrives is not caught by the daily `billing_sync`, which only knows subscriptions
+(Paddle retries notifications for days; the transaction is visible in Paddle).
+
+## What plans gate
+
+Besides compute and storage, a plan can say what only some plans include (`"features"`) and
+how much of something it allows (`"limits"`, a name that is missing is unlimited):
+
+```json
+"free":    {"…": "…", "limits": {"search_trials": 5, "predict_file_rows": 10000,
+                                 "external_runs_per_month": 10, "collaborators": 1}},
+"starter": {"…": "…", "features": ["share_comparisons", "agent_write"],
+            "limits": {"search_trials": 20, "predict_file_rows": 1000000,
+                       "external_runs_per_month": 200, "collaborators": 3}}
+```
+
+| Name | What it gates | Where it is enforced |
+| --- | --- | --- |
+| `search_trials` (limit) | Trials of one hyperparameter search (a grid search: its combinations) | starting a training (web, REST, MCP) and the check before it |
+| `predict_file_rows` (limit) | Rows predicted from one file; never more than `BRICKDNN_PREDICT_FILE_MAX_ROWS` | the file prediction; the form shows the plan's number |
+| `external_runs_per_month` (limit) | Runs logged from own scripts per calendar month | `POST /api/tracking/runs/` |
+| `collaborators` (limit) | People one network is shared with (of its owner's plan). Sharing by link is not limited | inviting somebody to a network |
+| `share_comparisons` (feature) | Sharing a comparison of runs by link | creating a shared comparison |
+| `agent_write` (feature) | API tokens and connected apps (MCP) may change things. Without it they read, analyse, generate code, check a training, predict and log runs from scripts; the web app is never read-only | every write of the REST API with an API token, every MCP tool that changes something |
+
+Rules that hold for all of them:
+
+- **Gates only apply where plans are sold** (billing is on). A server of your own, and a
+  hosted one before Paddle is switched on, has none: nobody could lift a gate there.
+  Accounts without limits (staff, `set_plan --unlimited`) have none either.
+- **A feature is gated only once a plan lists it**, a limit only for the plans that set it.
+- **What exists stays.** A network keeps the people it is shared with, a shared comparison
+  its link, logged runs stay: only a new action above the limit is refused. Nothing is
+  deleted when a plan ends.
+- A refusal is a limit like the others ([Where limits lead](#where-limits-lead)): `403` with
+  `"code": "plan_limit_exceeded"` or `"feature_not_in_plan"`, `limit` (the name as `kind`, or
+  `kind` `feature` with `feature`), the account's `plan` and `upgrade`, the cheapest plan on
+  sale that allows it. The message names that plan with its price and address; MCP errors
+  carry the JSON as `structuredContent`.
+- Always free, on every plan: building networks, exporting code, the examples and guides,
+  sharing networks by link.
+
+The queue priority (`priority`) and the help that comes with a plan (`"support"`: `docs`,
+`email`, `email_preferred`, `email_1_day`) are shown on the pricing page in the same table.
+`cpu_minutes_unconfirmed` is the monthly compute of a plan until the account's e-mail address
+is confirmed: only on a server that sends e-mail, and not for accounts from before addresses
+were confirmed. Its limit message leads to the account page, where the confirmation link is
+sent again, not to a plan.
+
+To gate something new, call `budgets.check_plan_limit(user, "<name>", wanted, message)` or
+`budgets.require_feature(user, "<name>", "What it is called")` where it happens, add the name
+to the plans, and give the pricing page and the limit message their words
+(`frontend/src/i18n/locales/*/plans.ts`).
+
+## The prices to create in Paddle
+
+For brickdnn.com's plans (`deploy/sites/brickdnn.com/settings.env`); all in EUR, tax
+**included**, one product per plan:
+
+| Price | Billing | Amount | Goes into |
+| --- | --- | ---: | --- |
+| Starter monthly | every month | 9.00 | `BRICKDNN_PADDLE_PRICES` (`starter=pri_…`) |
+| Plus monthly | every month | 24.00 | `BRICKDNN_PADDLE_PRICES` (`plus=pri_…`) |
+| Pro monthly | every month | 69.00 | `BRICKDNN_PADDLE_PRICES` (`pro=pri_…`) |
+| Starter yearly | every year | 90.00 | `BRICKDNN_PADDLE_PRICES_YEARLY` (`starter=pri_…`) |
+| Plus yearly | every year | 240.00 | `BRICKDNN_PADDLE_PRICES_YEARLY` (`plus=pri_…`) |
+| Pro yearly | every year | 690.00 | `BRICKDNN_PADDLE_PRICES_YEARLY` (`pro=pri_…`) |
+| Starter semester pass | one-time (not recurring) | 39.00 | `BRICKDNN_PADDLE_PRICES_PASS` (`starter=pri_…`) |
+| Extra compute | a product without a price | – | `BRICKDNN_PADDLE_OVERAGE_PRODUCT` (`pro_…`); billed at 0.80 / 0.70 / 0.50 per CPU hour from the plans |
+
+`manage.py billing_sync --check` compares the monthly and yearly prices with the plans
+(interval, amount, currency, tax mode). Changing an amount later: a new price in Paddle, put
+first (`plus=pri_new|pri_old`); existing subscribers keep theirs.
 
 ## Overage: compute beyond the allowance
 
@@ -209,4 +361,4 @@ Paddle for the privacy policy and one on paid plans for the terms of use. Before
   top, if anything.
 - Paddle's fees are a percentage plus a fixed amount per transaction, which weighs on cheap
   plans, and Paddle may ask for separate terms for products below about 10 USD: clarify this
-  with Paddle before offering a plan at 5 EUR.
+  with Paddle before offering a plan below that (Starter at 9 EUR is close to it).

@@ -10,6 +10,7 @@ import { data } from './data';
 import { experiments } from './experiments';
 import { huggingface } from './huggingface';
 import { nav } from './nav';
+import { plans } from './plans';
 import { projects } from './projects';
 import { training } from './training';
 import { ui } from './ui';
@@ -27,4 +28,5 @@ export const en = {
   experiments,
   huggingface,
   a11y,
+  plans,
 };

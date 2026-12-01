@@ -1,4 +1,4 @@
-import { CONTACT_EMAIL, OVERAGE_PRICE, PLANS, type PlanFacts } from '../site.ts';
+import { CONTACT_EMAIL, PLANS, SEMESTER_PASS, TEAM_ON_REQUEST, type PlanFacts } from '../site.ts';
 import type { LandingContent } from './types.ts';
 
 /** 0.5 → "0,5" */
@@ -19,6 +19,16 @@ function cpuTime(minutes: number): string {
 }
 
 const paid = PLANS.filter((plan) => plan.price > 0);
+/** „0,80 € (Starter), 0,70 € (Plus), 0,50 € (Pro)“ */
+const overagePrices = paid
+  .filter((plan) => plan.overagePrice !== null)
+  .map((plan) => `${euro(plan.overagePrice!)} (${plan.name})`)
+  .join(', ');
+const yearlyPrices = paid
+  .filter((plan) => plan.pricePerYear !== null)
+  .map((plan) => `${plan.name} ${euro(plan.pricePerYear!)}`)
+  .join(', ');
+const passPlan = PLANS.find((plan) => plan.key === SEMESTER_PASS.plan)!;
 const paidPrices = `${paid
   .slice(0, -1)
   .map((plan) => euro(plan.price))
@@ -300,8 +310,11 @@ export const de: LandingContent = {
       String(plan.concurrentTrainings),
     ],
     notes: [
-      `In den kostenpflichtigen Tarifen ist zusätzliche Rechenzeit über das Kontingent hinaus für ${euro(OVERAGE_PRICE)} je CPU-Stunde möglich, nur wenn Sie sie selbst einschalten.`,
-      'Monatliche Abos, zum Monatsende kündbar. Zahlung und Rechnung übernimmt Paddle.',
+      `Bei jährlicher Zahlung: ${yearlyPrices}. Der Semesterpass gibt ${passPlan.name} für ${SEMESTER_PASS.months} Monate für ${euro(SEMESTER_PASS.price)}, einmalig bezahlt und ohne Abo.`,
+      `In den kostenpflichtigen Tarifen ist zusätzliche Rechenzeit über das Kontingent hinaus je CPU-Stunde möglich, nur wenn Sie sie selbst einschalten: ${overagePrices}.`,
+      'Die kostenpflichtigen Tarife enthalten außerdem längere Hyperparametersuchen, Datei-Vorhersagen mit bis zu einer Million Zeilen, mehr protokollierte Läufe aus eigenen Skripten, mehr Personen je geteiltem Netz, geteilte Vergleiche von Läufen und vollen Zugriff für API-Token und KI-Assistenten. Plus und Pro starten zuerst, wenn der Server ausgelastet ist.',
+      `Teams (${euro(TEAM_ON_REQUEST.price)} im Monat zuzüglich Umsatzsteuer für ${TEAM_ON_REQUEST.seats} Plätze), Kurslizenzen und Unterstützung für einen eigenen Server gibt es auf Anfrage.`,
+      'Abos sind zum Ende des bezahlten Zeitraums kündbar. Zahlung und Rechnung übernimmt Paddle.',
     ],
     more: 'Alle Details auf der Preisseite',
   },
