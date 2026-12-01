@@ -16,6 +16,7 @@ import {
 } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
 import { api, type ComparisonOptions, type RunComparison, type RunRow } from '@/api';
+import { LimitNotice, limitOf, type Limit } from '@/billing/LimitNotice';
 import { useTranslation } from '@/i18n';
 import { formatDate } from '@/training/format';
 
@@ -49,6 +50,7 @@ export function ShareComparisonDialog({
   const [creating, setCreating] = useState(false);
   const [created, setCreated] = useState<RunComparison | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [limit, setLimit] = useState<Limit | null>(null);
   const [existing, setExisting] = useState<RunComparison[] | null>(null);
 
   useEffect(() => {
@@ -67,6 +69,7 @@ export function ShareComparisonDialog({
   const create = async () => {
     setCreating(true);
     setError(null);
+    setLimit(null);
     try {
       const comparison = await api.training.comparisons.create({
         name: name.trim() || undefined,
@@ -79,6 +82,7 @@ export function ShareComparisonDialog({
       setExisting((list) => [comparison, ...(list ?? [])]);
     } catch (err) {
       setError((err as Error).message);
+      setLimit(limitOf(err));
     } finally {
       setCreating(false);
     }
@@ -125,7 +129,9 @@ export function ShareComparisonDialog({
           checked={includeNotes}
           onChange={(event) => setIncludeNotes(event.currentTarget.checked)}
         />
-        {error && <Alert color="red">{error}</Alert>}
+        {error && (
+          <Alert color="red">{limit ? <LimitNotice info={limit} fallback={error} /> : error}</Alert>
+        )}
         {created ? (
           <Group gap="xs" wrap="nowrap">
             <TextInput

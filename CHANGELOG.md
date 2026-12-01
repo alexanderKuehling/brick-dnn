@@ -23,6 +23,118 @@
   *LightGBM classifier* and *XGBoost, LightGBM and CatBoost stacked*. Text columns are still
   one-hot encoded in the Data tab; the native categorical handling of CatBoost and LightGBM is
   not used yet.
+- **Plans gate features, and a semester pass.** A plan can say what only some plans include
+  (`"features"`) and how much of something it allows (`"limits"` in `BRICKDNN_PLANS`): trials
+  of a hyperparameter search, rows of a file prediction, runs logged from scripts per month,
+  people a network is shared with, sharing comparisons of runs, and full access for API tokens
+  and AI assistants (without it they read, check, predict and log runs). Enforced on the
+  server for the web app, the REST API and MCP, with the limit message and the next plan like
+  every other limit, and **only where plans are sold**: a server of your own has no gates.
+  What an account or a network already has stays. The free plan's compute can be smaller
+  until the e-mail address is confirmed (`cpu_minutes_unconfirmed`). A plan can be bought for
+  some months with one payment (`pass_price`, `pass_months`, `BRICKDNN_PADDLE_PRICES_PASS`):
+  no subscription, it ends by itself. The pricing page shows a table of what else the plans
+  differ in (queue and help included), the pass on its plan's card and offers on request
+  (`BRICKDNN_PLANS_ON_REQUEST`) with a contact line
+  ([docs/billing.md](docs/billing.md#what-plans-gate)).
+- **Limits lead somewhere.** Wherever a limit of the plan stops a user (the compute of the
+  month, the most one training may use, the storage, trainings at a time or waiting in the
+  queue), the message names the limit in the language of the app and, on a server that sells
+  plans, the next plan that lifts it with its price and what it includes, and one button to
+  the pricing page with that plan preselected. A paid plan that ran out offers the switch for
+  compute beyond it right there (off until the user saves it, with a limit of their own).
+  Budgets the user set lead to the account page, limits of the server to nothing to buy. The
+  check before a training says the same up front when the estimate is above what the run may
+  use, and a run that a limit stopped names the plan too. The API answers carry `code`,
+  `limit`, `plan` and `upgrade` ([docs/api.md](docs/api.md#limits-in-answers)); the message
+  for scripts and AI assistants names the plan, and MCP errors have the JSON as
+  `structuredContent`. Views that let a budget error through now answer with its whole body
+  (the Data tab's import lost the code before).
+- **Usage before it runs out.** The training panel shows the compute and the storage of the
+  month in one line; from 80 % of a limit it says so and links to the plans (the account page
+  where none are sold), at 100 % likewise. The estimate says how many trainings like the
+  planned one fit into what is left, and the account menu shows the plan and this month's
+  compute.
+- **Pricing page.** The own plan is marked and every other plan says what changes against it
+  ("now 0.5"); plans that start before cheaper ones when the server is busy say so; overage
+  is one sentence; teaching and research are pointed to the operator. With yearly prices
+  (`BRICKDNN_PADDLE_PRICES_YEARLY` and `price_per_year` of a plan, both optional) a switch
+  *Monthly | Yearly* appears; a subscription keeps its interval when its plan changes. The
+  page no longer shows "Page not found": a server that sells no plans says so in a sentence
+  without prices, and a server that did not answer offers to try again. The plan lines and
+  limit messages are German in the German app.
+- **A free account first.** Where an account is needed (Train, Save, the Data tab, choosing a
+  plan), "Create free account" is the main button and "Log in" the second. After signing up
+  from *Train* the panel opens again, with the built-in dataset the network was made for
+  (MNIST for the MNIST example) instead of demo data.
+- **Business report.** `manage.py business_report` (text or `--json`, by day, week or month)
+  and *Business report* in the Django admin, for staff only: sign-ups, activated accounts
+  (first training within 7 days), accounts that trained, new and ended subscriptions, paying
+  accounts by plan, estimated MRR, free to paid conversion, CPU hours against the capacity of
+  the training workers, storage against the disk, runs logged from scripts, links shared.
+  Aggregates from the database; nothing is tracked and no account is named
+  ([docs/operations.md](docs/operations.md)).
+- **Features of plans.** A plan can list features (`"features"` in `BRICKDNN_PLANS`);
+  `budgets.require_feature` refuses with the plan that includes it. Nothing is gated until a
+  plan lists a feature.
+- **Every exported script logs its training to Brick DNN, not only the neural CSV loop.** With
+  `BRICKDNN_TOKEN` set, the scikit-learn script of a classical model or an ensemble logs one
+  run (no epochs): the model, its hyperparameters as scikit-learn has them (`params`), seed and
+  validation split, the CSV file's name and, at the end, the validation accuracy, balanced
+  accuracy, macro and weighted F1 and (two classes, not with hard voting) ROC AUC, or RMSE,
+  MAE and R², with the seconds of the fit (`fit_seconds`). A hybrid network's script logs the
+  losses of every epoch of its feature training with the temporary head's validation accuracy
+  or RMSE (none with `--frozen`; `feature_training` and the number of learned features in the
+  settings), then the classical model's validation numbers as the run's result. The training
+  on a built-in text dataset logs its curves and the test loss and accuracy, with the
+  dataset's name. The numbers are named like the columns of the runs table; the final
+  validation loss, accuracy, RMSE and R² now also become the run's metrics (they win over the
+  last point, so a hybrid run shows its classical model, not the head). Without the token the
+  scripts send nothing and give the same output, weights and fitted models as without
+  logging; the client is embedded once per script (`codegen.tracking_code`), the token is
+  never written into it, and network errors never stop the training. *Log to Brick DNN* is
+  now shown in the code view for classical models and hybrid networks too; MCP
+  `generate_pytorch_code` takes `log_to_brickdnn` and `tracking_project` and writes this
+  server into the script, as does the script in the ZIP download of a trained hybrid network;
+  the scripts' docstrings say what they send. See docs/experiments.md.
+- **Hugging Face Hub: publish a run, import a dataset file.** Both only when a user starts
+  them, with the user's own Hugging Face access token, which is used for that one request,
+  sent to the Hub's own host only (not to the storage servers of uploads and downloads) and
+  never stored or logged (`hub_client.HubToken` hides its value in every log line,
+  traceback and error report and cannot be pickled; the activity log stores `[redacted]`).
+  *Publish to Hugging Face* on a finished run (neural, classical, hybrid, segmentation,
+  text) asks for the token, the repository name (default: from the network's name),
+  private or public and the licence, shows the files and the model card first, then
+  creates or (if allowed) updates a model repository in one commit: `model.safetensors`
+  (written by `brickdnn.training.safetensors_file` without the `safetensors` package, in a
+  process of its own; `model.pt` if the weights cannot be converted), `model.joblib` for a
+  classical model, both `model.joblib` and `model.features.pt` for a hybrid network, the
+  generated script, `network.json`, `preprocessing.json` and `README.md`: YAML metadata
+  (`library_name`, `license`, `tags` with `brickdnn`, `pipeline_tag`, `datasets`,
+  `metrics`, a `model-index` with the results of every split) and the architecture,
+  training settings, results, files and code that downloads the repository, loads the
+  model with the included script and predicts. New `GET` (preview, sends nothing) and
+  `POST /api/training/runs/<id>/huggingface/`, `huggingface` in `GET /api/training/`. At
+  most `BRICKDNN_HUGGINGFACE_MAX_UPLOAD_MB` (250) MB per publish, checked before anything
+  is sent, `BRICKDNN_HUGGINGFACE_RATE` (`30/hour`), 240 seconds; errors of the Hub come
+  with a `code` (`token_invalid` as `400`, not `401`; `token_read_only`, `forbidden`,
+  `name_taken` `409`, `too_large` `413`, `busy`, `unreachable`, `timeout`) that the app
+  translates. The import dialog has a tab *Hugging Face*: `hf://datasets/<owner>/<name>`,
+  `<owner>/<name>` or the dataset's page lists its CSV, TSV, JSON, JSON Lines and Parquet
+  files with config and split (from the card's `configs` or the usual file names; datasets
+  with a loading script from the Parquet files the Hub converted them to), and the chosen
+  one is imported like a link import with the same limits and address checks
+  (`POST /api/data/huggingface/files/`, then `POST /api/data/sources/` with the file's
+  `hf://` reference); an optional token reads gated and private datasets. MCP:
+  `publish_to_huggingface`, a publishing action of the approval rules (approving allows
+  the assistant to publish exactly what it asked for, once, within 24 hours, since the
+  token is never stored), and `import_data` takes `hf://` references (`hf_token`) and
+  answers a bare dataset with its files. The Hub's HTTP API is called directly with the
+  standard library (no `huggingface_hub` on the server); the tests run against a local
+  fake Hub. `BRICKDNN_HUGGINGFACE=false` switches all of it off; nginx gives the publish
+  request and MCP calls 300 seconds. [docs/huggingface.md](docs/huggingface.md); the
+  privacy policy of brickdnn.com, its template and `docs/privacy.md` name Hugging Face,
+  Inc. (USA).
 - **Runs page: select all.** The runs table has a checkbox in its header that selects all runs
   of the page, or none of them (indeterminate, `aria-checked="mixed"`, while some are
   selected); runs selected on other pages stay. The line above the table counts them
@@ -503,6 +615,15 @@
   the charts and metrics.
 
 ### Changed
+- **brickdnn.com: new plans.** Free (1 CPU hour per month, 5 CPU minutes until the e-mail
+  address is confirmed), Starter €9 per month or €90 per year (12 CPU hours; or €39 once for
+  6 months), Plus €24 / €240 (40 CPU hours), Pro €69 / €690 (120 CPU hours, 25 GB, 6 CPU hours
+  per training); compute beyond the allowance at €0.80, €0.70 and €0.50 per CPU hour; Plus
+  starts before Starter and Free in the queue, Pro first. The landing pages, the German
+  pricing page and its questions follow. Tests of limits and billing use plans of their own
+  (`backend/tests/plan_fixtures.py`), so that they do not change with the prices.
+- The link to the project's donation page moved from the header (next to *Pricing*) into the
+  footer row with the legal pages.
 - **brickdnn.com: the guides' overview as cards, calmer guide pages, the facts under the hero
   as pills, and German screenshots on the German pages.** `/guides/` and `/de/anleitungen/` were
   a heading, a long paragraph and a list of long titles. They now open with one sentence and
@@ -1108,6 +1229,34 @@
   without one keep working.
 
 ### Fixed
+- **English left in the German app.** Many texts did not go through the translations and
+  stayed English in German: the undo notification after the training check adapts a network
+  ("10 tokens … from 'Key lookup'"), the tiles and notes of the metrics of a run, counts and
+  units ("3 trials", "2 networks", "bytes", "500 validation rows"), table heads and facts of
+  the data analysis (*Column*, *Missing*, *Standard deviation*, percentiles, weekdays and
+  months), what an import detected, messages of the preparation steps' fields, labels in the
+  comments, the version preview, approvals, the agent activity and the API token page, and
+  several validation messages of the training settings. They come from the locale files now;
+  texts kept in constants are read when they are shown, so they follow a change of the
+  language. The API translates more of what the server writes: the final message of a run
+  with its metrics ("Abgeschlossen: Validierungsgenauigkeit 97,1 %; Testgenauigkeit 96,8 %"),
+  early stopping, searches, hybrid runs and ensembles, what a fix of the training check
+  changes ("Form der Eingabe 64 → 10"), the labels of the steps a readiness check offers
+  ("id entfernen"), readiness and step messages that are built from parts (duplicates,
+  missing values, skewed columns, near twins, scaling), the names of layers and steps inside
+  a message, counts and numbers in German notation, and what the training queue stores with
+  a waiting run. `brick_dnn_core/messages.py` lists the short and composed messages it cannot
+  find in the package's source (`EXTRA_TEMPLATES`), and a test fails when one of them no
+  longer matches the source. Still English: the summaries of the agent activity, the plan
+  and limit lines of the account page, and step results built from several clauses
+  ([docs/translations.md](docs/translations.md#known-gaps)).
+- **Accessibility statement.** It names the postal address and the website of the market
+  surveillance authority (MLBF) in Magdeburg.
+- **"Why the model decides" on text runs.** For a run trained on a built-in text dataset
+  (Sentiment, Key lookup, Topics) the side panel said "For models trained on a CSV file only",
+  although the full explanation offers the weights the network learned. It now says that
+  there is no preview for texts and that the full explanation shows the weights, and its
+  button opens the dialog on *Inside the network*.
 - **Hybrid networks without validation data.** A hybrid training (neural layers before a
   classical model or ensemble) with a validation share of 0 failed after phase 1 with
   "cannot reshape tensor of 0 elements": an empty set of rows still gave one empty batch.

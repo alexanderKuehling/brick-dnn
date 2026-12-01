@@ -294,7 +294,7 @@ def prediction_form(run: TrainingRun, actor: budgets.Actor) -> dict[str, Any]:
         from . import predict_files
 
         # "Predict a file": what an uploaded CSV file may have, how long the result stays.
-        form["file"] = predict_files.limits()
+        form["file"] = predict_files.limits(actor.user)
         form["gaussian_process"] = (
             isinstance(run.plan.get("classical"), dict)
             and run.plan["classical"].get("type") == "GaussianProcessRegressor"

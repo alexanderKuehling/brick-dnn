@@ -14,6 +14,7 @@ from typing import Any
 from django.contrib.auth import get_user_model
 from django.db import transaction
 from django.db.models import Exists, OuterRef, Q, QuerySet, Subquery
+from django.utils import timezone
 from rest_framework import permissions, serializers, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.request import Request
@@ -21,7 +22,7 @@ from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
-from . import history, live, shared_data
+from . import budgets, history, live, shared_data
 from .models import Comment, Project, ProjectMember
 from .serializers import ProjectSerializer
 
@@ -274,6 +275,14 @@ class ProjectViewSet(viewsets.ModelViewSet):
                 {"detail": f"A network can be shared with at most {MAX_MEMBERS} people."},
                 status=400,
             )
+        # The owner's plan: people who have access already keep it.
+        budgets.check_plan_limit(
+            project.owner,
+            "collaborators",
+            project.members.count() + 1,
+            "Your plan ({plan}) shares a network with up to {limit} people. Sharing by link "
+            "is not limited.",
+        )
         member = ProjectMember.objects.create(
             project=project, user=invitee, role=role, invited_by=request.user
         )
@@ -314,6 +323,8 @@ class ProjectViewSet(viewsets.ModelViewSet):
         project = self.get_object()
         data = request.data if isinstance(request.data, dict) else {}
         if data.get("enabled") is True:
+            if project.link_access != "view":
+                project.link_shared_at = timezone.now()
             project.link_access = "view"
             if not project.share_token or data.get("regenerate") is True:
                 project.share_token = secrets.token_urlsafe(18)
@@ -321,7 +332,8 @@ class ProjectViewSet(viewsets.ModelViewSet):
             # Turning it off kills the old link for good; turning it on makes a new one.
             project.link_access = "none"
             project.share_token = None
-        project.save(update_fields=["link_access", "share_token"])
+            project.link_shared_at = None
+        project.save(update_fields=["link_access", "share_token", "link_shared_at"])
         return Response({"link_access": project.link_access, "share_token": project.share_token})
 
     # Data of the project ----------------------------------------------------

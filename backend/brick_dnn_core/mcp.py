@@ -34,12 +34,22 @@ from rest_framework.views import APIView
 
 import brickdnn
 from brickdnn import service
-from brickdnn.codegen import LOSS_OPTIONS
+from brickdnn.codegen import LOSS_OPTIONS, TRACKING_URL
 from brickdnn.training import ACTIVE_STATUSES, RUNNING_STATUSES, DatasetError, inference
 from brickdnn.training import losses as training_losses
 from brickdnn.training.config import TrainingConfig
 
-from . import approvals, budgets, downloads, ensembles, history, raw_predictions
+from . import (
+    api_tokens,
+    approvals,
+    budgets,
+    downloads,
+    ensembles,
+    history,
+    hub_datasets,
+    hub_publish,
+    raw_predictions,
+)
 from . import data_service as data
 from . import mcp_compact as compact
 from . import mcp_data as data_answers
@@ -48,8 +58,10 @@ from . import upload_links as links
 from .accounts import usage_data
 from .agent_activity import record_tool_call
 from .api_tokens import uses_api_token
+from .hub_client import HubError, HubToken, InvalidToken
+from .hub_client import wrap as wrap_token
 from .models import ApiToken, DataPrep, DataSource, Project, TrainingRun
-from .oauth import McpAuthentication
+from .oauth import McpAuthentication, site_url
 from .parsers import SafeJSONParser
 from .projects import (
     VersionConflict,
@@ -182,7 +194,13 @@ The user may want to approve some actions first: trainings above a number of CPU
 sharing in projects and links that work without logging in (get_weights_download), or
 deleting. Such a call does nothing yet and answers with approval_required and the id of
 an approval request; the user decides in the web app, and once approved the server does it
-and get_approval returns the result. Do not repeat the call: check it with get_approval."""
+and get_approval returns the result. Do not repeat the call: check it with get_approval.
+
+Only when the user asks for it, publish_to_huggingface uploads a finished run to the Hugging
+Face Hub as a model repository, with the user's Hugging Face access token (ask the user for
+it; it is used for that call and never stored). If it needs approval, the server cannot do it
+later by itself: once get_approval says executed, call it again with approval_id and the
+token. import_data also takes files of datasets on the Hub (hf://datasets/<owner>/<name>)."""
 
 GRAPH_SCHEMA: dict[str, Any] = {
     "type": "object",
@@ -268,7 +286,34 @@ class McpError(Exception):
 
 
 class ToolError(Exception):
-    """A tool could not do its job; the assistant sees the message and can react."""
+    """A tool could not do its job; the assistant sees the message and can react. ``data``
+    is the same for clients that read no text (the ``structuredContent`` of the error): for a
+    limit its ``code``, the ``limit`` and the next plan that lifts it (``upgrade``)."""
+
+    def __init__(self, message: str, data: dict[str, Any] | None = None):
+        super().__init__(message)
+        self.data = data
+
+
+class ErrorText(str):
+    """The error message of a tool call, with :class:`ToolError`'s ``data``."""
+
+    data: dict[str, Any] | None = None
+
+
+def error_text(message: str, data: dict[str, Any] | None) -> ErrorText:
+    text = ErrorText(message)
+    text.data = data or None
+    return text
+
+
+# What the error of a limit says besides its text (budgets.limit_data).
+LIMIT_KEYS = ("code", "limit", "plan", "upgrade", "overage", "resets_at", "budget", "storage")
+
+
+def limit_details(data: dict[str, Any] | None) -> dict[str, Any] | None:
+    found = {key: data[key] for key in LIMIT_KEYS if data and key in data}
+    return found or None
 
 
 @dataclass(frozen=True)
@@ -282,6 +327,8 @@ class Tool:
     # Changes something (saves a network, starts a training): not for read-only tokens.
     writes: bool = False
     destructive: bool = False
+    # Reaches a service outside Brick DNN (the Hugging Face Hub).
+    open_world: bool = False
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -299,7 +346,7 @@ class Tool:
                 "readOnlyHint": not self.writes,
                 "destructiveHint": self.destructive,
                 "idempotentHint": not self.writes,
-                "openWorldHint": False,
+                "openWorldHint": self.open_world,
             },
         }
 
@@ -364,11 +411,19 @@ def analyze_network(request: Request, args: dict[str, Any]) -> Any:
 
 
 def generate_pytorch_code(request: Request, args: dict[str, Any]) -> Any:
-    options = {
-        key: args[key]
-        for key in ("class_name", "include_main", "include_training", "dataset", *LOSS_OPTIONS)
-        if args.get(key) is not None
-    }
+    names = (
+        "class_name",
+        "include_main",
+        "include_training",
+        "dataset",
+        "log_to_brickdnn",
+        "tracking_project",
+        *LOSS_OPTIONS,
+    )
+    options = {key: args[key] for key in names if args.get(key) is not None}
+    here = site_url(request)
+    if TRACKING_URL.match(here):  # a script that logs, logs to this server (as in the UI)
+        options["tracking_url"] = here
     status_code, payload = service.generate({"graph": args["graph"], "options": options})
     if status_code != 200:
         errors = payload.get("analysis", {}).get("errors", [])
@@ -722,15 +777,32 @@ def import_data(request: Request, args: dict[str, Any]) -> Any:
     if name is not None and (not isinstance(name, str) or len(name.strip()) > 120):
         raise ToolError("'name' must be a text of at most 120 characters.")
     fields = {key: args.get(key) for key in ("name", *data.OPTION_FIELDS)}
+    token = args.get("hf_token")
+    if isinstance(token, InvalidToken):
+        raise ToolError(token.message)
     if given == ["url"]:
         if not settings.DATA_URL_IMPORT_ENABLED:
             raise ToolError(f"{data.URL_DISABLED_MESSAGE} Send the file as content instead.")
+        try:
+            hub_ref = hub_datasets.import_reference(args["url"], token)
+        except (hub_datasets.HubInputError, hub_datasets.HubDisabled) as exc:
+            raise ToolError(str(exc)) from None
+        if hub_ref is not None and (
+            hub_ref.path is None or not hub_datasets.importable(hub_ref.path)
+        ):
+            # Just the dataset: the answer lists its files (asking the Hub is limited, too).
+            if not ScopedRateThrottle().allow_request(request, _HubScope()):
+                raise ToolError(HUB_BUSY)
+            raise ToolError(_hub_files(hub_ref, token))
         if not ScopedRateThrottle().allow_request(request, _UploadScope()):
             raise ToolError("Too many files were imported recently. Try again later.")
         # The same download as in the web app, with its checks against requests to
         # private addresses (url_import.py).
         with _data_errors():
-            source = data.import_url(request.user, args["url"], fields)
+            if hub_ref is not None:
+                source = hub_datasets.import_file(request.user, hub_ref, token, fields)
+            else:
+                source = data.import_url(request.user, args["url"], fields)
     else:
         with _data_errors():
             content, filename = data_answers.decode_content(args)
@@ -753,6 +825,99 @@ def import_data(request: Request, args: dict[str, Any]) -> Any:
         "next": f"create_data_prep with source_id {source.pk} and the target column (the "
         "column to predict) checks what the data needs for training.",
     }
+
+
+def _hub_files(ref: hub_datasets.DatasetRef, token: HubToken | None) -> str:
+    """The answer when import_data names a dataset of the Hub instead of one of its files:
+    the files it can import."""
+    try:
+        listing = hub_datasets.list_files(ref, token)
+    except HubError as exc:
+        return exc.message
+    files = listing["files"]
+    if not files:
+        return (
+            f"The dataset “{listing['repo_id']}” has no CSV, JSON, JSON Lines or Parquet files "
+            "that can be imported."
+        )
+    shown = files[:HUB_FILES_SHOWN]
+    lines = [
+        f"“{listing['repo_id']}” is a dataset with {len(files)} file"
+        f"{'s' if len(files) != 1 else ''} that can be imported"
+        + (" (Parquet files converted by Hugging Face)" if listing["converted"] else "")
+        + ". Call import_data again with url set to the ref of one of them:"
+    ]
+    for item in shown:
+        size = f", {item['size'] / 1024 / 1024:.1f} MB" if item["size"] is not None else ""
+        split = f", split {item['split']}" if item["split"] else ""
+        lines.append(f"- {item['ref']} (config {item['config']}{split}{size})")
+    if len(files) > len(shown):
+        lines.append(f"… and {len(files) - len(shown)} more.")
+    return "\n".join(lines)
+
+
+HUB_FILES_SHOWN = 30
+HUB_BUSY = "Too many requests to Hugging Face were made recently. Try again later."
+
+
+class _HubScope:
+    """Publishing and listing datasets over MCP count against the same rate limit as in the
+    web app (hub_publish.PublishView, hub_datasets.DatasetFilesView)."""
+
+    throttle_scope = "huggingface"
+
+
+def publish_to_huggingface(request: Request, args: dict[str, Any]) -> Any:
+    if not hub_publish.enabled():
+        raise ToolError(hub_publish.DISABLED)
+    run = _run(request, args, "run_id")
+    if not hub_publish.can_publish(request.user, run):
+        raise ToolError("Only who started the run and the editors of its network can publish it.")
+    reason = hub_publish.problem(run)
+    if reason is not None:
+        raise ToolError(reason)
+    token = args.get("hf_token")
+    if not isinstance(token, HubToken):
+        raise ToolError(
+            token.message
+            if isinstance(token, InvalidToken)
+            else "hf_token must be a Hugging Face access token with write access."
+        )
+    try:
+        options = hub_publish.parse_options(hub_publish.choices(args), run)
+    except hub_publish.HubInputError as exc:
+        raise ToolError(str(exc)) from None
+    if not ScopedRateThrottle().allow_request(request, _HubScope()):
+        raise ToolError(HUB_BUSY)
+    grant = None
+    if args.get("approval_id") is not None and approvals.needs_approval(request, "publishing"):
+        try:
+            grant = approvals.claim_grant(
+                request,
+                args["approval_id"],
+                "publish_to_huggingface",
+                hub_publish.grant_arguments(run, options),
+            )
+        except approvals.GrantError as exc:
+            raise ToolError(str(exc)) from None
+    try:
+        result = hub_publish.publish(request.user, run, token, options)
+    except (HubError, hub_publish.HubInputError) as exc:
+        if grant is not None:
+            approvals.release_grant(grant)
+        raise ToolError(getattr(exc, "message", None) or str(exc)) from None
+    except BaseException:
+        if grant is not None:
+            approvals.release_grant(grant)
+        raise
+    if grant is not None:
+        approvals.finish_grant(
+            grant,
+            f"{grant.agent_name} published run “{run.name}” to Hugging Face as "
+            f"“{result['repo_id']}”",
+            {"repo_id": result["repo_id"], "url": result["url"]},
+        )
+    return result
 
 
 def list_data_preps(request: Request, args: dict[str, Any]) -> Any:
@@ -1062,7 +1227,7 @@ def start_training(request: Request, args: dict[str, Any]) -> Any:
         training.TrainingInputError,
         training.TrainingBusy,
     ) as exc:
-        raise ToolError(str(exc)) from None
+        raise ToolError(str(exc), limit_details(getattr(exc, "data", None))) from None
     data = dict(RunSummarySerializer(run).data)
     if run.budget_warning:
         data["budget_warning"] = run.budget_warning
@@ -1178,7 +1343,7 @@ def create_ensemble(request: Request, args: dict[str, Any]) -> Any:
         training.TrainingInputError,
         training.TrainingBusy,
     ) as exc:
-        raise ToolError(str(exc)) from None
+        raise ToolError(str(exc), limit_details(getattr(exc, "data", None))) from None
     data = dict(RunSummarySerializer(run, context={"user": request.user}).data)
     if run.budget_warning:
         data["budget_warning"] = run.budget_warning
@@ -1334,7 +1499,13 @@ TOOLS: dict[str, Tool] = {
             "huber_delta, as in the training config) sets the loss of a network's CSV "
             "training loop. A network of token ids (Input dtype long, Embedding) that fits a "
             "built-in text dataset gets its generator (standard library) and a training on "
-            "it instead (--train, --predict TEXT); dataset picks one.",
+            "it instead (--train, --predict TEXT); dataset picks one. Every training of a script "
+            "(the CSV loop, a text dataset, a classical fit, both phases of a hybrid network) "
+            "logs its curves, settings and final numbers to this Brick DNN as a run that ran "
+            "elsewhere, but only with the environment variable BRICKDNN_TOKEN (an API token; "
+            "never written into the script): without it the script runs offline with the same "
+            "results. log_to_brickdnn false leaves the client out; tracking_project names the "
+            "saved network the runs belong to.",
             generate_pytorch_code,
             {
                 "graph": GRAPH_SCHEMA,
@@ -1351,6 +1522,14 @@ TOOLS: dict[str, Tool] = {
                     "enum": ["sentiment", "lookup", "topics"],
                     "description": "Networks of token ids: the built-in text dataset of the "
                     "training code (default: the one the network fits)",
+                },
+                "log_to_brickdnn": {
+                    "type": "boolean",
+                    "description": "Default: true (inert without BRICKDNN_TOKEN)",
+                },
+                "tracking_project": {
+                    "type": "integer",
+                    "description": "Id of the saved network the logged runs belong to",
                 },
             },
             ("graph",),
@@ -1545,7 +1724,12 @@ TOOLS: dict[str, Tool] = {
             "content_base64, a binary file (Excel .xlsx/.xls, OpenDocument .ods, Parquet, "
             "Feather, or packed as .gz/.zip) with its filename; or url, a public http(s) link "
             "that the server downloads (share links of Google Sheets, Google Drive, GitHub and "
-            "Dropbox work). Delimiter, decimal mark, header, encoding and missing-value markers "
+            "Dropbox work), or a dataset on the Hugging Face Hub: "
+            "hf://datasets/<owner>/<name>/<file path> (or its huggingface.co link); naming just "
+            "the dataset lists its CSV, JSON and Parquet files with their config and split. "
+            "hf_token: the user's Hugging Face access token, only for gated or private datasets "
+            "(used for this call only, never stored). "
+            "Delimiter, decimal mark, header, encoding and missing-value markers "
             "are detected: pass the options only to override them. Every column gets a type. "
             "Returns the source with its columns and first rows; list_data_sources shows the "
             "size limit. Next: create_data_prep.",
@@ -1553,7 +1737,14 @@ TOOLS: dict[str, Tool] = {
             {
                 "content": {"type": "string", "description": "Text of a CSV or JSON file"},
                 "content_base64": {"type": "string", "description": "A binary file as base64"},
-                "url": {"type": "string", "description": "Public link to the file"},
+                "url": {
+                    "type": "string",
+                    "description": "Public link to the file, or hf://datasets/<owner>/<name>/<path>",
+                },
+                "hf_token": {
+                    "type": "string",
+                    "description": "Hugging Face access token for a gated or private dataset",
+                },
                 "filename": {
                     "type": "string",
                     "description": "File name with its ending, e.g. sales.xlsx (decides the "
@@ -2035,6 +2226,51 @@ TOOLS: dict[str, Tool] = {
             ("id",),
         ),
         Tool(
+            "publish_to_huggingface",
+            "Publish a run to Hugging Face",
+            "Publish a finished or stopped run to the Hugging Face Hub as a model repository "
+            "of the user: the trained model (model.safetensors for a neural network, "
+            "model.joblib for a classical model, both model.joblib and model.features.pt for "
+            "a hybrid network), the generated script, network.json, preprocessing.json and a "
+            "model card (README.md with metadata, architecture, training settings, results per "
+            "split and how to load it). Only when the user asks for it. hf_token: the user's "
+            "Hugging Face access token with write access; ask the user for it: it is used for "
+            "this call only and never stored. repo: the repository name (default: from the "
+            "network's name) or owner/name for an organization; private (default true); "
+            "license (default apache-2.0; one of "
+            + ", ".join(hub_publish.LICENSES)
+            + "); update_existing: true to upload into a repository that exists already. If "
+            "the user's approval rule covers publishing, the first call asks the user "
+            "(approval_required); once get_approval says it is executed, call again with the "
+            "same arguments, approval_id and hf_token: the approval works once.",
+            publish_to_huggingface,
+            {
+                "run_id": {"type": "string", "description": "Run id from list_training_runs"},
+                "hf_token": {
+                    "type": "string",
+                    "description": "The user's Hugging Face access token (write access)",
+                },
+                "repo": {
+                    "type": "string",
+                    "maxLength": 200,
+                    "description": "Repository name or owner/name (default: the network's name)",
+                },
+                "private": {"type": "boolean", "description": "Default true"},
+                "license": {"type": "string", "enum": list(hub_publish.LICENSES)},
+                "update_existing": {
+                    "type": "boolean",
+                    "description": "Upload into an existing repository (default false)",
+                },
+                "approval_id": {
+                    "type": "integer",
+                    "description": "The approved request (after approval_required)",
+                },
+            },
+            ("run_id", "hf_token"),
+            writes=True,
+            open_world=True,
+        ),
+        Tool(
             "predict",
             "Predict with a trained network",
             "Run the trained network of a finished or stopped run on up to "
@@ -2259,18 +2495,28 @@ def _run_tool(tool: Tool, request: Request, args: dict[str, Any]) -> tuple[Any, 
     try:
         if tool.writes and not _can_write(request):
             raise ToolError("This API token is read-only. Use a token with full access.")
+        if tool.writes:
+            # Full access of tokens and apps is a feature of plans where plans list it.
+            api_tokens.require_full_access(request.user)
         missing = [name for name in tool.required if args.get(name) is None]
         if missing:
             raise ToolError(f"Missing argument: {', '.join(missing)}.")
         return tool.run(request, args), None
     except ToolError as exc:
-        return None, str(exc)
+        return None, error_text(str(exc), exc.data)
     except budgets.BudgetError as exc:
-        # A budget or the storage quota does not allow it: say which, and how to get more.
-        return None, f"{exc.message}\nget_usage shows the usage and budgets of this month."
+        # A budget or the storage quota does not allow it: say which, and how to get more
+        # (the message names the next plan with its price; the data has it as JSON).
+        return None, error_text(
+            f"{exc.message}\nget_usage shows the usage and budgets of this month.",
+            limit_details(exc.data),
+        )
     except Exception:
         logger.exception("MCP tool %s failed", tool.name)
         return None, "Internal error in the Brick DNN server."
+
+
+SECRET_ARGUMENTS = ("hf_token",)
 
 
 def _call_tool(request: Request, params: dict[str, Any]) -> dict[str, Any]:
@@ -2282,6 +2528,11 @@ def _call_tool(request: Request, params: dict[str, Any]) -> dict[str, Any]:
         message = f"Unknown tool: {name}" if tool is None else "'arguments' must be an object."
         record_tool_call(request, name, args, started=started, error=message)
         raise McpError(-32602, message)
+    # Access tokens for other services (Hugging Face) are wrapped right away: from here on
+    # nothing (the activity log, approvals, error reports) can see their value.
+    for key in SECRET_ARGUMENTS:
+        if key in args:
+            args[key] = wrap_token(args[key])
 
     # Calls that need the user's approval wait instead (approvals.py).
     try:
@@ -2312,7 +2563,14 @@ def _call_tool(request: Request, params: dict[str, Any]) -> dict[str, Any]:
         **logged,
     )
     if error is not None:
-        return {"content": [{"type": "text", "text": error}], "isError": True}
+        failed: dict[str, Any] = {
+            "content": [{"type": "text", "text": str(error)}],
+            "isError": True,
+        }
+        details = getattr(error, "data", None)
+        if details:
+            failed["structuredContent"] = json.loads(json.dumps(details, default=str))
+        return failed
     if isinstance(result, str):
         return {"content": [{"type": "text", "text": result}]}
     text = json.dumps(result, ensure_ascii=False, indent=2, default=str)

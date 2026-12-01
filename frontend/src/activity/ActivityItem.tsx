@@ -10,6 +10,7 @@ import {
   IconChevronDown,
   IconCircleCheck,
   IconClockHour4,
+  IconCloudUpload,
   IconCode,
   IconDeviceFloppy,
   IconDownload,
@@ -33,7 +34,7 @@ import {
 import { ActionIcon, Anchor, Badge, Collapse, Text, ThemeIcon, Tooltip } from '@mantine/core';
 import type { AgentAction, AgentTarget } from '@/api';
 import { fullDateTime, timeInDay } from '@/collab/time';
-import { i18n, useTranslation } from '@/i18n';
+import { i18n, lowerCase, useTranslation } from '@/i18n';
 import {
   actionLabel,
   argumentText,
@@ -64,6 +65,7 @@ const TOOL_ICONS: Record<string, Icon> = {
   get_training_run: IconChartLine,
   stop_training: IconPlayerStop,
   get_weights_download: IconDownload,
+  publish_to_huggingface: IconCloudUpload,
   predict: IconWand,
   set_decision_threshold: IconAdjustmentsHorizontal,
   create_ensemble: IconStack2,
@@ -120,7 +122,7 @@ function TargetLink({
         onOpen(target);
       }}
       aria-label={i18n.t('ui.activity.ActivityItem.open', {
-        value: TARGET_LABELS[target.kind].toLowerCase(),
+        value: lowerCase(TARGET_LABELS[target.kind]),
         name: target.name,
       })}
     >
@@ -195,7 +197,10 @@ function Details({ group, now }: { group: EntryGroup; now: Date }) {
   useTranslation();
   const [entry] = group.entries;
   const args = Object.entries(entry.arguments);
-  const source = entry.source === 'mcp' ? 'MCP tool' : 'REST request';
+  const source =
+    entry.source === 'mcp'
+      ? i18n.t('ui.activity.ActivityItem.mcpTool')
+      : i18n.t('ui.activity.ActivityItem.restRequest');
   return (
     <div className={classes.details}>
       <dl className={classes.facts}>

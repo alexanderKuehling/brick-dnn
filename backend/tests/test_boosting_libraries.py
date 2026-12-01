@@ -511,10 +511,69 @@ def test_the_classical_head_of_a_hybrid_network(model, tmp_path):
     script = run_script(generate_code(graph), tmp_path, "--csv", "data.csv", "--epochs", "2")
     assert script.returncode == 0, script.stderr
     assert "Trees: " in script.stdout
+    # It logs the run with BRICKDNN_TOKEN, the classical model's numbers as the result.
+    from .test_tracking_client import FakeServer
+    from .test_tracking_scripts import logged
+
+    fake = FakeServer()
+    try:
+        env = {"BRICKDNN_TOKEN": "bdnn_fake", "BRICKDNN_URL": fake.url, "NO_PROXY": "127.0.0.1"}
+        script = subprocess.run(
+            [sys.executable, "model.py", "--csv", "data.csv", "--epochs", "2"],
+            cwd=tmp_path,
+            capture_output=True,
+            text=True,
+            timeout=300,
+            env={**os.environ, "OMP_NUM_THREADS": "1", **env},
+        )
+        assert script.returncode == 0, script.stderr
+        created, points, finished = logged(fake)
+    finally:
+        fake.close()
+    assert created["config"]["model"] == model and [p["epoch"] for p in points] == [1, 2]
+    metric = "val_accuracy" if model.endswith("Classifier") else "val_rmse"
+    assert metric in finished["summary"]
     (tmp_path / "new.csv").write_text(f"{header(model)}\n2,0,0,0\n-2,0,0,0\n")
     script = run_script(generate_code(graph), tmp_path, "--predict", "new.csv")
     assert script.returncode == 0, script.stderr
     assert len(script.stdout.split()) == 3
+
+
+@pytest.mark.parametrize("model", each(MODELS))
+def test_the_script_logs_its_run_to_brick_dnn(model, tmp_path):
+    """With BRICKDNN_TOKEN the script logs its settings and validation numbers like the other
+    classical scripts (XGBoost and LightGBM with early stopping: on class indices)."""
+    from .test_tracking_client import FakeServer
+    from .test_tracking_scripts import logged
+
+    data_csv(model, tmp_path / "data.csv", n=200)
+    fake = FakeServer()
+    try:
+        env = {"BRICKDNN_TOKEN": "bdnn_fake", "BRICKDNN_URL": fake.url, "NO_PROXY": "127.0.0.1"}
+        (tmp_path / "model.py").write_text(generate_code(model_graph(model)))
+        result = subprocess.run(
+            [sys.executable, "model.py", "--csv", "data.csv"],
+            cwd=tmp_path,
+            capture_output=True,
+            text=True,
+            timeout=300,
+            env={**os.environ, "OMP_NUM_THREADS": "1", **env},
+        )
+        assert result.returncode == 0, result.stderr
+        assert "Brick DNN: logging this run" in result.stderr
+        created, points, finished = logged(fake)
+    finally:
+        fake.close()
+    assert points == [] and created["config"]["model"] == model
+    assert created["config"]["params"][TREES[LIBRARY[model]]] == 40
+    summary = finished["summary"]
+    assert finished["status"] == "completed" and summary["fit_seconds"] >= 0
+    if model.endswith("Classifier"):
+        assert summary["val_accuracy"] > 0.6 and "val_macro_f1" in summary
+    else:
+        assert {"val_rmse", "val_mae", "val_r2"} <= set(summary)
+    if model.endswith("Classifier"):
+        assert joblib.load(tmp_path / "model.joblib")["class_names"] == ["eggs", "ham", "spam"]
 
 
 @pytest.mark.parametrize("model", each(["LGBMRegressor", "XGBClassifier", "CatBoostRegressor"]))

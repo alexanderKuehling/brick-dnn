@@ -1,7 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useComputedColorScheme } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
-import { api, type BillingEnabled, type BillingPlan, type BillingState } from '@/api';
+import {
+  api,
+  type BillingEnabled,
+  type BillingInterval,
+  type BillingPlan,
+  type BillingState,
+} from '@/api';
 import { i18n } from '@/i18n';
 import { openCheckout } from './paddle';
 
@@ -23,7 +29,14 @@ export async function waitForPlan(
     intervalMs = POLL_MS,
     timeoutMs = GIVE_UP_MS,
     isCancelled = () => false,
-  }: { intervalMs?: number; timeoutMs?: number; isCancelled?: () => boolean } = {}
+    pass = false,
+  }: {
+    intervalMs?: number;
+    timeoutMs?: number;
+    isCancelled?: () => boolean;
+    /** A plan for some months was bought: there is no subscription to wait for. */
+    pass?: boolean;
+  } = {}
 ): Promise<BillingState | null> {
   const started = Date.now();
   for (let attempt = 1; Date.now() - started < timeoutMs; attempt += 1) {
@@ -34,7 +47,8 @@ export async function waitForPlan(
     try {
       const state =
         attempt >= 4 && attempt % 3 === 1 ? await api.billing.refresh() : await api.billing.state();
-      if (state.plan.key === plan && state.subscription?.plan === plan) {
+      const arrived = pass ? state.pass?.plan === plan : state.subscription?.plan === plan;
+      if (state.plan.key === plan && arrived) {
         return state;
       }
     } catch {
@@ -61,14 +75,17 @@ export function useSubscribe(info: BillingEnabled, onChanged: (state: BillingSta
   );
 
   const subscribe = useCallback(
-    async (plan: BillingPlan) => {
+    async (plan: BillingPlan, interval: BillingInterval | 'pass' = 'month') => {
       setBusy(plan.key);
       try {
-        const checkout = await api.billing.checkout(plan.key);
+        const checkout = await api.billing.checkout(plan.key, interval);
         await openCheckout(info, checkout, theme, {
           onCompleted: async () => {
             setActivating(plan.key);
-            const state = await waitForPlan(plan.key, { isCancelled: () => !mounted.current });
+            const state = await waitForPlan(plan.key, {
+              isCancelled: () => !mounted.current,
+              pass: interval === 'pass',
+            });
             if (!mounted.current) {
               return;
             }
