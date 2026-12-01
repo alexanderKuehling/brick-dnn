@@ -2,11 +2,13 @@ import { spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
+import { appShellPages, LEGAL_PAGES, legalInclude, renderAppShell } from './appPages.ts';
 import { checkDist, checkLandingHtml, checkPageHtml, hreflangs, jsonLdTypes } from './check.ts';
 import { COMMON } from './content/common.ts';
 import { de as landingDe } from './content/de.ts';
 import { en as landingEn } from './content/en.ts';
 import { pricingDe } from './content/pricing.de.ts';
+import { pricingEn } from './content/pricing.en.ts';
 import { EXAMPLES, EXAMPLES_FILE, type ExampleData } from './examples/data.ts';
 import { titleLines } from './examples/diagram.ts';
 import { guideArt, hasOwnGuideArt } from './guideArt.ts';
@@ -41,6 +43,7 @@ import {
   INLINE_SCRIPT,
   inlineScriptHash,
   PLANS,
+  PRICING_PATHS,
   pricingPath,
   SECTION_IDS,
   SEMESTER_PASS,
@@ -80,6 +83,17 @@ const ASSETS: Assets = {
 };
 
 const LANGS = ['en', 'de'] as const;
+
+/** app.html as the build writes it: index.html with the bundle's script and stylesheet. */
+const APP_HTML = readFileSync(join(FRONTEND, 'index.html'), 'utf8')
+  .replace('<script type="module" src="/src/main.tsx"></script>', '')
+  .replace(
+    '</head>',
+    '<script type="module" crossorigin src="/assets/index-abc.js"></script>\n<link rel="stylesheet" crossorigin href="/assets/index-abc.css">\n</head>'
+  );
+const APP_SHELLS = new Map(
+  appShellPages().map((page) => [page.path, renderAppShell(APP_HTML, page, ASSETS)])
+);
 
 function parse(html: string): Document {
   return new DOMParser().parseFromString(html, 'text/html');
@@ -323,6 +337,38 @@ test('the pricing copy states the approved prices, the pass and what plans gate'
   expect(landingDe.pricing.notes.join(' ')).toContain('Starter 90 €, Plus 240 €, Pro 690 €');
 });
 
+test('the English pricing page has the sections and questions of the German one', () => {
+  expect(pricingEn.sections).toHaveLength(pricingDe.sections.length);
+  expect(pricingEn.faq.items).toHaveLength(pricingDe.faq.items.length);
+  expect(pricingEn.columns).toHaveLength(pricingDe.columns.length);
+  const text = JSON.stringify(pricingEn);
+  for (const expected of [
+    'Starter €90, Plus €240, Pro €690',
+    'Starter for 6 months for €39, paid once',
+    '€0.80 (Starter), €0.70 (Plus), €0.50 (Pro)',
+    '€149 per month plus VAT for 5 seats',
+    'it is 5 CPU minutes per month',
+    'trainings of Plus start before those of Free and Starter, those of Pro first',
+    'Free on every plan: building networks, exporting code',
+  ]) {
+    expect(text).toContain(expected);
+  }
+  expect(text).not.toContain('1 CPU hours');
+  expect(pricingEn.row(PLANS[1])).toEqual([
+    'Starter',
+    '€9',
+    '12 CPU hours',
+    '3 GB',
+    '1 CPU hour',
+    '1',
+  ]);
+  const gates = pricingEn.sections.find((section) => section.id === 'differences')!.html;
+  expect(gates).toContain(
+    '<th scope="row">Free</th><td>5</td><td>10,000</td><td>10</td><td>1</td>'
+  );
+  expect(gates).toContain('<th scope="row">Pro</th><td>unlimited</td><td>1,000,000</td>');
+});
+
 test('nginx.conf allows exactly the inline script on both landing pages', () => {
   const nginx = readFileSync(join(FRONTEND, 'nginx.conf'), 'utf8');
   const hashes = nginx.match(/'sha256-[^']+'/g);
@@ -396,7 +442,10 @@ describe('the build check', () => {
     for (const page of allPages()) {
       write(page.file, renderStatic(page, ASSETS));
     }
-    write('app.html', '<!doctype html><div id="root"></div>');
+    write('app.html', APP_HTML);
+    for (const page of appShellPages()) {
+      write(page.file, APP_SHELLS.get(page.path)!);
+    }
     write('robots.txt', renderRobots());
     write('sitemap.xml', renderSitemap());
     write('llms.txt', renderLlms());
@@ -405,6 +454,8 @@ describe('the build check', () => {
       ASSETS.favicon,
       ASSETS.logo.src,
       ASSETS.ogImage.src,
+      '/assets/index-abc.js',
+      '/assets/index-abc.css',
       ...Object.values(ASSETS.images).flatMap((image) => image.sources.map((s) => s.src)),
     ]) {
       write(path);
@@ -530,7 +581,10 @@ test('the Open Graph image and the logo', () => {
 // ------------------------------------------------------------------------- content pages
 
 const PAGES = contentPages();
-const RENDERED = new Map(PAGES.map((page) => [page.path, renderStatic(page, ASSETS)]));
+const RENDERED = new Map([
+  ...PAGES.map((page) => [page.path, renderStatic(page, ASSETS)] as const),
+  ...APP_SHELLS,
+]);
 const KNOWN_PATHS = new Set([...allPages().map((page) => page.path), EDITOR_PATH, ...APP_PAGES]);
 
 describe.each(PAGES.map((page) => [page.path, page] as const))('content page %s', (_, page) => {
@@ -922,4 +976,192 @@ test('long type names in the diagram wrap at their capitals', () => {
     'Classifier',
   ]);
   expect(titleLines('AdaptiveAvgPool2d')).toEqual(['AdaptiveAvg', 'Pool2d']);
+});
+
+// ---------------------------------------------------------------- the app's pages with text
+
+describe("the app's pages with their text (appPages.ts)", () => {
+  test('are /pricing and the legal pages, and pass the build check', () => {
+    expect(appShellPages().map((page) => page.path)).toEqual([...APP_PAGES]);
+    for (const page of appShellPages()) {
+      expect(checkPageHtml(page, APP_SHELLS.get(page.path)!), page.path).toEqual([]);
+      expect(page.description.length, page.path).toBeLessThanOrEqual(170);
+    }
+  });
+
+  test('are app.html with the page in #root, and nothing of the landing pages loaded', () => {
+    for (const [path, html] of APP_SHELLS) {
+      const doc = parse(html);
+      expect(doc.documentElement.lang, path).toBe('en');
+      expect(doc.querySelectorAll('title'), path).toHaveLength(1);
+      expect(doc.querySelectorAll('meta[name="description"]'), path).toHaveLength(1);
+      expect(doc.querySelector('script[type="module"]')!.getAttribute('src')).toBe(
+        '/assets/index-abc.js'
+      );
+      // The app's stylesheet only (it hides .prerendered until React replaces it).
+      expect(
+        [...doc.querySelectorAll('link[rel="stylesheet"]')].map((link) => link.getAttribute('href'))
+      ).toEqual(['/assets/index-abc.css']);
+      const root = doc.getElementById('root')!;
+      expect(root.children).toHaveLength(1);
+      expect(root.firstElementChild!.className).toBe('prerendered');
+      for (const href of ['/imprint', '/privacy', '/terms', '/refund', '/accessibility']) {
+        expect(root.querySelector(`footer a[href="${href}"]`), `${path} ${href}`).not.toBeNull();
+      }
+      // The iOS script of index.html is still there, unchanged.
+      expect(html).toContain('document.querySelector(\'meta[name="viewport"]\').content');
+    }
+    const css = readFileSync(join(FRONTEND, 'src/global.css'), 'utf8');
+    expect(css).toMatch(/\.prerendered \{\s*display: none;\s*\}/);
+  });
+
+  test('/pricing: the English pricing page with the plans of site.ts', () => {
+    const html = APP_SHELLS.get('/pricing')!;
+    const doc = parse(html);
+    // The first table: the plans (the second is what else they differ in).
+    const rows = [...doc.querySelector('#root tbody')!.children].map((row) =>
+      [...row.children].map((cell) => cell.textContent)
+    );
+    expect(rows.map((row) => [row[0], row[1]])).toEqual(
+      PLANS.map((plan) => [plan.name, `€${plan.price}`])
+    );
+    expect(doc.querySelector('#root h1')!.textContent).toBe('Pricing and plans');
+    for (const plan of PLANS.filter((plan) => plan.overagePrice !== null)) {
+      expect(html).toContain(`€${plan.overagePrice!.toFixed(2)} (${plan.name})`);
+    }
+    expect(html).toContain(`${SEMESTER_PASS.months} months for €${SEMESTER_PASS.price}`);
+    expect(hreflangs(html)).toEqual({ en: '/pricing', de: '/de/preise/', 'x-default': '/pricing' });
+    expect(doc.querySelector('header .lang a[hreflang="de"]')!.getAttribute('href')).toBe(
+      PRICING_PATHS.de
+    );
+    const graph = ldJson(doc)['@graph'];
+    const app = graph.find((node) => node['@type'] === 'SoftwareApplication')!;
+    expect(app.offers.map((offer: any) => [offer.name, offer.price])).toEqual(
+      PLANS.map((plan) => [plan.name, String(plan.price)])
+    );
+  });
+
+  test("a legal page: the SSI directive in main, which nginx replaces by the server's text", () => {
+    for (const id of LEGAL_PAGES) {
+      const html = APP_SHELLS.get(`/${id}`)!;
+      const main = parse(html).querySelector('#root main')!;
+      expect(main.innerHTML, id).toContain(legalInclude(id));
+      expect(legalInclude(id)).toBe(
+        `<!--# block name="none" --><!--# endblock --><!--# include virtual="/api/legal/${id}/html/" stub="none" -->`
+      );
+      expect(main.textContent).toContain('in German');
+    }
+  });
+});
+
+test("nginx.conf serves the app's pages with their text, the legal texts with SSI", () => {
+  const nginx = readFileSync(join(FRONTEND, 'nginx.conf'), 'utf8');
+  const block = (start: string) => nginx.split(`${start} {`)[1].split('\n    }')[0];
+  const pricing = block('location = /pricing');
+  expect(pricing).toContain('try_files /prerendered/pricing.html /app.html;');
+  const legal = block(`location ~ ^/(${LEGAL_PAGES.join('|')})$`);
+  expect(legal).toContain('ssi on;');
+  expect(legal).toContain('try_files /prerendered/$1.html /app.html;');
+  for (const part of [pricing, legal]) {
+    // The app's headers, as for app.html (location /).
+    expect(part).toContain(`add_header Content-Security-Policy "frame-ancestors 'none'";`);
+    expect(part).toContain('include /etc/nginx/security-headers.conf;');
+  }
+  expect(block('location ^~ /prerendered/')).toContain('return 404;');
+  // The fragments are the API's (backend), which nginx passes on.
+  expect(nginx).toContain('location ~ ^/((api|admin|static)/|\\.well-known/oauth-) {');
+  for (const page of appShellPages()) {
+    expect(page.file).toBe(`prerendered/${page.path.slice(1)}.html`);
+  }
+});
+
+// ------------------------------------------- both pricing pages against brickdnn.com's settings
+
+describe.each([
+  ['en', '/pricing'],
+  ['de', '/de/preise/'],
+] as const)('the pricing page (%s, %s) states the plans of settings.env', (lang, path) => {
+  const settings = readFileSync(join(REPO, 'deploy/sites/brickdnn.com/settings.env'), 'utf8');
+  const plans: Record<string, any> = JSON.parse(settings.match(/^BRICKDNN_PLANS=(.*)$/m)![1]);
+  const onRequest: any[] = JSON.parse(settings.match(/^BRICKDNN_PLANS_ON_REQUEST=(.*)$/m)![1]);
+  const html = RENDERED.get(path)!;
+  const text = plainText(parse(html).querySelector('main')!.innerHTML).replace(/\s+/g, ' ');
+  const euro = (amount: number) => {
+    const digits = Number.isInteger(amount) ? String(amount) : amount.toFixed(2);
+    return lang === 'en' ? `€${digits}` : `${digits.replace('.', ',')} €`;
+  };
+  const count = (value: number) => value.toLocaleString(lang === 'en' ? 'en-US' : 'de-DE');
+  const words = {
+    en: {
+      unlimited: 'unlimited',
+      free: 'Free on every plan',
+      offers: { course: 'course licences', self_hosting: 'your own instance' },
+      months: (months: number) => `${months} months`,
+      refund: 'Within 14 days',
+      vat: 'All prices include VAT',
+    },
+    de: {
+      unlimited: 'unbegrenzt',
+      free: 'In jedem Tarif kostenlos',
+      offers: { course: 'Kurslizenzen', self_hosting: 'eigenen Instanz' },
+      months: (months: number) => `${months} Monate`,
+      refund: 'Innerhalb von 14 Tagen',
+      vat: 'Alle Preise enthalten die Umsatzsteuer',
+    },
+  }[lang];
+  const rows = [...parse(html).querySelectorAll('main tbody tr')].map((row) =>
+    [...row.children].map((cell) => cell.textContent)
+  );
+
+  test('the plans with their monthly and yearly prices and the overage', () => {
+    for (const plan of Object.values(plans)) {
+      expect(rows.some((row) => row[0] === plan.name && row[1] === euro(plan.price))).toBe(true);
+      if (plan.price_per_year) {
+        expect(text).toContain(`${plan.name} ${euro(plan.price_per_year)}`);
+      }
+      if (plan.overage_price_per_cpu_hour) {
+        expect(text).toContain(`${euro(plan.overage_price_per_cpu_hour)} (${plan.name})`);
+      }
+    }
+  });
+
+  test('the semester pass and the free plan before the address is confirmed', () => {
+    const passes = Object.values(plans).filter((plan) => plan.pass_price);
+    expect(passes.length).toBeGreaterThan(0);
+    for (const plan of passes) {
+      expect(text).toContain(plan.name);
+      expect(text).toContain(euro(plan.pass_price));
+      expect(text).toContain(words.months(plan.pass_months));
+    }
+    expect(text).toContain(`${plans.free.cpu_minutes_unconfirmed} CPU`);
+  });
+
+  test('what the plans gate, per plan', () => {
+    for (const plan of Object.values(plans)) {
+      const limits = plan.limits ?? {};
+      const cells = [
+        limits.search_trials,
+        limits.predict_file_rows,
+        limits.external_runs_per_month,
+        limits.collaborators,
+      ].map((value) => (value === undefined ? words.unlimited : count(value)));
+      expect(
+        rows.some((row) => row[0] === plan.name && row.slice(1, 5).join('|') === cells.join('|'))
+      ).toBe(true);
+    }
+  });
+
+  test('free on every plan, the offers on request, refund and VAT', () => {
+    expect(text).toContain(words.free);
+    for (const offer of onRequest) {
+      if (offer.key === 'team') {
+        expect(text).toContain(euro(offer.price));
+        expect(text).toContain(String(offer.seats));
+      } else {
+        expect(text).toContain(words.offers[offer.key as 'course' | 'self_hosting']);
+      }
+    }
+    expect(text).toContain(words.refund);
+    expect(text).toContain(words.vat);
+  });
 });

@@ -523,6 +523,9 @@ REQUIRE_2FA_FOR_STAFF = env_bool("BRICKDNN_REQUIRE_2FA_FOR_STAFF", False)
 # privacy.md, terms.md, refund.md, accessibility.md), read on every request:
 # a page whose file is missing is not offered. With terms.md, sign-up asks to accept them.
 LEGAL_DIR = Path(os.environ.get("BRICKDNN_LEGAL_DIR", DATA_DIR / "legal"))
+# The language the files in LEGAL_DIR are written in (e.g. "de"; a translation
+# <page>.<language>.md has its own), for the fully rendered pages /terms etc. Empty: not said.
+LEGAL_LANGUAGE = os.environ.get("BRICKDNN_LEGAL_LANGUAGE", "").strip()
 # Automatic deletion by `manage.py purge_old_data` (the cleanup service of Docker Compose runs
 # it daily). 0 or unset: off. Data sources, datasets and finished training runs nobody has
 # used for this many days:

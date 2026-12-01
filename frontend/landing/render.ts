@@ -2,6 +2,7 @@
  * The landing pages and the files for crawlers (robots.txt, sitemap.xml, llms.txt) as text.
  * Pure functions: plugin.ts writes their output into the build and serves it in development.
  */
+import { appShellPages } from './appPages.ts';
 import { de } from './content/de.ts';
 import { en } from './content/en.ts';
 import type { Item, LandingContent } from './content/types.ts';
@@ -310,7 +311,14 @@ export function renderSitemap(): string {
       .replace(/">/g, '"/>');
     return `<url><loc>${absolute(page.path)}</loc>${links ? `\n${links}\n` : ''}</url>`;
   });
-  const app = APP_PAGES.map((path) => `<url><loc>${absolute(path)}</loc></url>`);
+  // The app's pages, with the hreflang links of /pricing and /de/preise/.
+  const app = APP_PAGES.map((path) => {
+    const page = appShellPages().find((candidate) => candidate.path === path);
+    const links = alternateLinks(page?.alternates ?? {})
+      .replace(/<link rel="alternate"/g, '<xhtml:link rel="alternate"')
+      .replace(/">/g, '"/>');
+    return `<url><loc>${absolute(path)}</loc>${links ? `\n${links}\n` : ''}</url>`;
+  });
   return `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
 ${[...pages, ...app].join('\n')}

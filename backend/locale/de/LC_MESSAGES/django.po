@@ -183,27 +183,27 @@ msgstr "Nur für Bildmodelle."
 msgid "For models trained on a CSV file only."
 msgstr "Nur für Modelle, die auf einer CSV-Datei trainiert wurden."
 
-#: brick_dnn_core/legal.py:35
+#: brick_dnn_core/legal.py:39
 msgid "Imprint"
 msgstr "Impressum"
 
-#: brick_dnn_core/legal.py:36
+#: brick_dnn_core/legal.py:40
 msgid "Privacy policy"
 msgstr "Datenschutzerklärung"
 
-#: brick_dnn_core/legal.py:37
+#: brick_dnn_core/legal.py:41
 msgid "Terms of use"
 msgstr "Nutzungsbedingungen"
 
-#: brick_dnn_core/legal.py:38
+#: brick_dnn_core/legal.py:42
 msgid "Refund policy"
 msgstr "Erstattung"
 
-#: brick_dnn_core/legal.py:40
+#: brick_dnn_core/legal.py:44
 msgid "Accessibility statement"
 msgstr "Erklärung zur Barrierefreiheit"
 
-#: brick_dnn_core/legal.py:150
+#: brick_dnn_core/legal.py:157
 msgid "This page has not been set up on this server."
 msgstr "Diese Seite ist auf diesem Server nicht eingerichtet."
 
