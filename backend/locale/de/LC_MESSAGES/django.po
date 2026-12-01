@@ -183,27 +183,27 @@ msgstr "Nur für Bildmodelle."
 msgid "For models trained on a CSV file only."
 msgstr "Nur für Modelle, die auf einer CSV-Datei trainiert wurden."
 
-#: brick_dnn_core/legal.py:35
+#: brick_dnn_core/legal.py:39
 msgid "Imprint"
 msgstr "Impressum"
 
-#: brick_dnn_core/legal.py:36
+#: brick_dnn_core/legal.py:40
 msgid "Privacy policy"
 msgstr "Datenschutzerklärung"
 
-#: brick_dnn_core/legal.py:37
+#: brick_dnn_core/legal.py:41
 msgid "Terms of use"
 msgstr "Nutzungsbedingungen"
 
-#: brick_dnn_core/legal.py:38
+#: brick_dnn_core/legal.py:42
 msgid "Refund policy"
 msgstr "Erstattung"
 
-#: brick_dnn_core/legal.py:40
+#: brick_dnn_core/legal.py:44
 msgid "Accessibility statement"
 msgstr "Erklärung zur Barrierefreiheit"
 
-#: brick_dnn_core/legal.py:150
+#: brick_dnn_core/legal.py:157
 msgid "This page has not been set up on this server."
 msgstr "Diese Seite ist auf diesem Server nicht eingerichtet."
 
@@ -602,36 +602,36 @@ msgid "A request may hold at most %(kb)d KB: send fewer points at a time."
 msgstr ""
 "Eine Anfrage darf höchstens %(kb)d KB enthalten: Senden Sie weniger Punkte auf einmal."
 
-#: brick_dnn_core/training_service.py:1803
+#: brick_dnn_core/training_service.py:1811
 msgid ""
 "This run has no trained weights (it was stopped before the training started)."
 msgstr ""
 "Dieser Lauf hat keine trainierten Gewichte (er wurde gestoppt, bevor das Training begann)."
 
-#: brick_dnn_core/training_service.py:1784
+#: brick_dnn_core/training_service.py:1792
 msgid ""
 "This run was trained elsewhere and logged its curves here: its weights stayed where it ran."
 msgstr ""
 "Dieser Lauf wurde anderswo trainiert und hat nur seine Kurven hier protokolliert: Seine Gewichte sind dort geblieben, wo er lief."
 
-#: brick_dnn_core/training_service.py:1789
+#: brick_dnn_core/training_service.py:1797
 msgid ""
 "An ensemble has no weights of its own: it predicts with its members. Their runs have the weights, explanations and code."
 msgstr ""
 "Ein Ensemble hat keine eigenen Gewichte: Es sagt mit seinen Mitgliedern vorher. Deren Läufe haben die Gewichte, Erklärungen und den Code."
 
-#: brick_dnn_core/training_service.py:1794
+#: brick_dnn_core/training_service.py:1802
 msgid "This run still waits in the queue: it has not trained anything yet."
 msgstr ""
 "Dieser Lauf wartet noch in der Warteschlange: Er hat noch nichts trainiert."
 
-#: brick_dnn_core/training_service.py:1796
+#: brick_dnn_core/training_service.py:1804
 msgid ""
 "This run is still %(status)s: its weights are saved when it finishes or is stopped."
 msgstr ""
 "Dieser Lauf ist noch nicht fertig (%(status)s): Seine Gewichte werden gespeichert, wenn er endet oder gestoppt wird."
 
-#: brick_dnn_core/training_service.py:1800
+#: brick_dnn_core/training_service.py:1808
 msgid "This run failed before it saved weights: %(message)s"
 msgstr ""
 "Dieser Lauf ist fehlgeschlagen, bevor er Gewichte gespeichert hat: %(message)s"

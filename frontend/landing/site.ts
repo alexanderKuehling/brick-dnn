@@ -29,10 +29,11 @@ export const PAGE_PATHS: Record<Lang, string> = { en: '/', de: '/de/' };
 export const EXAMPLES_PATHS: Record<Lang, string> = { en: '/examples/', de: '/de/beispiele/' };
 export const GUIDES_PATHS: Record<Lang, string> = { en: '/guides/', de: '/de/anleitungen/' };
 /**
- * The German pricing page. English has none of its own: /pricing is the app's page (where
- * plans are bought), so the English landing page links there.
+ * The pricing pages. /de/preise/ is a content page; /pricing is also the app's page where plans
+ * are bought, so its text is written into the app's page (appPages.ts) and the app takes over.
  */
-export const PRICING_DE_PATH = '/de/preise/';
+export const PRICING_PATHS: Record<Lang, string> = { en: '/pricing', de: '/de/preise/' };
+export const PRICING_DE_PATH = PRICING_PATHS.de;
 /** The folders of the content pages (nginx.conf has a location for exactly these). */
 export const CONTENT_FOLDERS = [
   EXAMPLES_PATHS.en,
@@ -44,7 +45,7 @@ export const CONTENT_FOLDERS = [
 
 /** Where each language's visitors find the prices. */
 export function pricingPath(lang: Lang): string {
-  return lang === 'de' ? PRICING_DE_PATH : '/pricing';
+  return PRICING_PATHS[lang];
 }
 
 /** The author of the guides and example pages (JSON-LD). */
@@ -55,7 +56,11 @@ export function editorExampleUrl(id: string): string {
   return `${EDITOR_PATH}?example=${encodeURIComponent(id)}`;
 }
 
-/** Pages of the React app that the landing pages link to and the sitemap lists. */
+/**
+ * Pages of the React app that the landing pages link to and the sitemap lists. Each is sent
+ * with its text already in the HTML (appPages.ts): /pricing from the build, the legal pages
+ * with the server's texts (nginx.conf includes them with SSI).
+ */
 export const APP_PAGES = [
   '/pricing',
   '/imprint',

@@ -242,6 +242,7 @@ with a valid `Paddle-Signature` (`403` otherwise), at most 256 KB, and
 | ------ | ----------------------- | -------------------------------------------------------------- |
 | GET    | `/api/legal/`           | `{pages: {imprint, privacy, terms, refund, accessibility}, terms_version, privacy_version, accept_terms_required, retention: {unused_uploads_days, inactive_accounts_days}}` |
 | GET    | `/api/legal/<page>/`    | `{page, title, content, version, updated_at}`; `404` if the page is not set up |
+| GET    | `/api/legal/<page>/html/` | the page as an HTML fragment (`<article class="doc legal" lang="…">`), which nginx puts into `/<page>` with SSI ([privacy.md](privacy.md)); `404` with an empty body if the page is not set up |
 
 `<page>` is `imprint`, `privacy` or `terms`; `content` is the operator's Markdown file and
 `version` the start of its SHA-256 hash. See [privacy.md](privacy.md).

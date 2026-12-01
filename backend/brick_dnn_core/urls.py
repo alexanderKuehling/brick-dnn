@@ -150,6 +150,12 @@ urlpatterns = [
         legal.legal_page,
         name="legal-page",
     ),
+    # The same page as HTML, for the fully rendered /<page> (nginx includes it with SSI).
+    re_path(
+        r"^legal/(?P<page>imprint|privacy|terms|refund|accessibility)/html/$",
+        legal.legal_page_html,
+        name="legal-page-html",
+    ),
     # Networks shared by link (see projects.py).
     path("shared/<str:token>/", projects.SharedProjectView.as_view(), name="shared-project"),
     path(

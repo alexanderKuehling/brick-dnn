@@ -9,6 +9,15 @@ body {
   background-color: var(--mantine-color-body);
 }
 
+/*
+ * The text of /pricing and the legal pages in the first response (landing/appPages.ts), for
+ * readers without JavaScript and CSS. The app replaces it when it starts; until then it is
+ * hidden, so nobody sees it flash by unstyled.
+ */
+.prerendered {
+  display: none;
+}
+
 /* Match the canvas to the Mantine colour scheme. */
 .react-flow {
   --xy-background-color: light-dark(var(--mantine-color-gray-0), var(--mantine-color-dark-8));

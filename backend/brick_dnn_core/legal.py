@@ -18,16 +18,20 @@ import os
 from dataclasses import dataclass
 from datetime import datetime
 from datetime import timezone as dt_timezone
+from html import escape
 from pathlib import Path
 from typing import Any
 
 from django.conf import settings
+from django.http import HttpRequest, HttpResponse
 from django.utils import translation
 from django.utils.translation import gettext, gettext_lazy
 from rest_framework import status
 from rest_framework.decorators import api_view
 from rest_framework.request import Request
 from rest_framework.response import Response
+
+from .legal_html import render_markdown
 
 logger = logging.getLogger(__name__)
 
@@ -50,6 +54,8 @@ class LegalPage:
     # The first 16 hex digits of the SHA-256 of the file: changes with every edit.
     version: str
     updated_at: datetime
+    # The language of a translation ``<page>.<language>.md``; None for ``<page>.md``.
+    language: str | None = None
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -79,6 +85,7 @@ def read_page(page: str, language: str | None = None) -> LegalPage | None:
         if language:
             found = _read_file(page, folder / f"{page}.{language}.md")
             if found is not None:
+                found.language = language
                 return found
         found = _read_file(page, folder / f"{page}.md")
         if found is not None:
@@ -151,3 +158,32 @@ def legal_page(request: Request, page: str) -> Response:
             status=status.HTTP_404_NOT_FOUND,
         )
     return Response(found.to_dict())
+
+
+def legal_page_html(request: HttpRequest, page: str) -> HttpResponse:
+    """One page as an HTML fragment (public), for the page at ``/<page>`` that the frontend's
+    nginx sends fully rendered: the build's page frame (frontend/landing/appPages.ts) includes
+    this with SSI, so that the text is in the first response, readable without JavaScript
+    (e.g. by a payment provider's website review); the app takes over in the browser.
+
+    A page that is not set up answers 404 with an empty body, and nginx includes nothing: the
+    app shows the page as before. ``LEGAL_LANGUAGE`` (``BRICKDNN_LEGAL_LANGUAGE``) names the
+    language the files are written in, for the fragment's ``lang``."""
+    if request.method not in ("GET", "HEAD"):
+        return HttpResponse(status=405, headers={"Allow": "GET, HEAD"})
+    found = read_page(page, translation.get_language())
+    if found is None:
+        response = HttpResponse(status=404, content_type="text/html; charset=utf-8")
+    else:
+        language = found.language or settings.LEGAL_LANGUAGE
+        lang = f' lang="{escape(language)}"' if language else ""
+        response = HttpResponse(
+            f'<article class="doc legal"{lang}>\n{render_markdown(found.content)}\n</article>\n',
+            content_type="text/html; charset=utf-8",
+        )
+        if language:
+            response["Content-Language"] = language
+    # The fragment is part of /<page>, not a page of its own.
+    response["X-Robots-Tag"] = "noindex"
+    response["Cache-Control"] = "no-cache"
+    return response
