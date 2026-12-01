@@ -5,7 +5,14 @@
  * site.ts (brickdnn.com's plans), the conditions from the terms of use and the refund policy
  * (deploy/sites/brickdnn.com/legal/) and docs/billing.md.
  */
-import { CONTACT_EMAIL, OVERAGE_PRICE, PLANS, type PlanFacts } from '../site.ts';
+import {
+  CONTACT_EMAIL,
+  FREE_CPU_MINUTES_UNCONFIRMED,
+  PLANS,
+  SEMESTER_PASS,
+  TEAM_ON_REQUEST,
+  type PlanFacts,
+} from '../site.ts';
 import type { PricingPageContent } from './types.ts';
 
 function euro(amount: number): string {
@@ -23,13 +30,62 @@ function cpuTime(minutes: number): string {
 const free = PLANS.find((plan) => plan.price === 0)!;
 const paid = PLANS.filter((plan) => plan.price > 0);
 const cheapest = paid[0];
+const passPlan = PLANS.find((plan) => plan.key === SEMESTER_PASS.plan)!;
+/** "€0.80 (Starter), €0.70 (Plus), €0.50 (Pro)" */
+const overagePrices = paid
+  .filter((plan) => plan.overagePrice !== null)
+  .map((plan) => `${euro(plan.overagePrice!)} (${plan.name})`)
+  .join(', ');
+/** "Starter €90, Plus €240, Pro €690" */
+const yearlyPrices = paid
+  .filter((plan) => plan.pricePerYear !== null)
+  .map((plan) => `${plan.name} ${euro(plan.pricePerYear!)}`)
+  .join(', ');
 const mail = `<a href="mailto:${CONTACT_EMAIL}">${CONTACT_EMAIL}</a>`;
+
+/** "5", "unlimited" */
+function amount(value: number | null): string {
+  return value === null ? 'unlimited' : value.toLocaleString('en-US');
+}
+
+/** "Starter, Plus and Pro" */
+function names(plans: PlanFacts[]): string {
+  const all = plans.map((plan) => plan.name);
+  return all.length < 2 ? all.join('') : `${all.slice(0, -1).join(', ')} and ${all.at(-1)}`;
+}
+
+const SUPPORT: Record<PlanFacts['support'], string> = {
+  docs: 'Documentation and guides',
+  email: 'By e-mail',
+  email_preferred: 'By e-mail, answered first',
+  email_1_day: 'By e-mail within one working day',
+};
+
+/** What the plans differ in besides compute and storage, as a table. */
+const gates = `<table><caption>What else the plans differ in</caption><thead><tr><th scope="col">Plan</th><th scope="col">Trials per hyperparameter search</th><th scope="col">Rows per file prediction</th><th scope="col">Runs logged from your own scripts per month</th><th scope="col">People a network is shared with</th><th scope="col">Help</th></tr></thead><tbody>${PLANS.map(
+  (plan) =>
+    `<tr><th scope="row">${plan.name}</th><td>${amount(plan.searchTrials)}</td><td>${amount(plan.predictFileRows)}</td><td>${amount(plan.externalRunsPerMonth)}</td><td>${amount(plan.collaborators)}</td><td>${SUPPORT[plan.support]}</td></tr>`
+).join('')}</tbody></table>`;
+const withFeatures = PLANS.filter((plan) => plan.paidFeatures);
+/** Who starts first when the server is busy: "trainings of Plus start before those of Free and Starter, those of Pro first" */
+const priorities = [...new Set(PLANS.map((plan) => plan.priority))].sort((a, b) => a - b);
+const atPriority = (priority: number) => PLANS.filter((plan) => plan.priority === priority);
+const before = priorities
+  .slice(1, -1)
+  .map(
+    (priority) =>
+      `trainings of ${names(atPriority(priority))} start before those of ${names(PLANS.filter((plan) => plan.priority < priority))}`
+  );
+const first = names(atPriority(priorities.at(-1)!));
+const queue = before.length
+  ? `${before.join(', ')}, those of ${first} first`
+  : `trainings of ${first} start first`;
 
 export const pricingEn: PricingPageContent = {
   title: 'Brick DNN pricing – plans for training, compute and storage',
   description: `Building and exporting code are free. Plans from ${euro(cheapest.price)} a month incl. VAT: compute, storage and the longest training of each plan compared.`,
   h1: 'Pricing and plans',
-  lead: 'Building and checking networks and exporting them as code are free and work without an account. The plans differ in how much compute the server spends on your trainings and predictions each month and how much it stores for you. All prices are per month and include VAT.',
+  lead: 'Building and checking networks and exporting them as code are free and work without an account. The plans differ in how much compute the server spends on your trainings and predictions each month and how much it stores for you. All prices are per month and include VAT; paid per year, the plans cost less.',
   caption: 'Plans on brickdnn.com, prices per month including VAT',
   columns: [
     'Plan',
@@ -56,7 +112,7 @@ export const pricingEn: PricingPageContent = {
     {
       id: 'free',
       title: 'What is free',
-      html: `<ul class="checks"><li>Building networks and classical models, checking their shapes and exporting the PyTorch or scikit-learn code: without an account and without a limit.</li><li>The free plan ${free.name} for every account without a subscription: ${cpuHours(free.cpuHoursPerMonth)} of compute per month, ${free.storageGb} GB of storage and up to ${cpuTime(free.cpuMinutesPerRun)} per training. That is enough for a U-Net on the built-in shapes data or a small CNN on MNIST. You do not need a payment method for it.</li><li>Only trainings and predictions count as compute (also the explanations of a trained model); analysing networks, checks and generating code do not.</li></ul>`,
+      html: `<ul class="checks"><li>Building networks and classical models, checking their shapes and exporting the PyTorch or scikit-learn code: without an account and without a limit.</li><li>The free plan ${free.name} for every account without a subscription: ${cpuHours(free.cpuHoursPerMonth)} of compute per month, ${free.storageGb} GB of storage and up to ${cpuTime(free.cpuMinutesPerRun)} per training. That is enough for a U-Net on the built-in shapes data or a small CNN on MNIST. You do not need a payment method for it. Until you confirm the e-mail address of your account, it is ${FREE_CPU_MINUTES_UNCONFIRMED} CPU minutes per month.</li><li>Only trainings and predictions count as compute (also the explanations of a trained model); analysing networks, checks and generating code do not.</li></ul>`,
     },
     {
       id: 'compute',
@@ -76,7 +132,22 @@ export const pricingEn: PricingPageContent = {
     {
       id: 'extra-compute',
       title: 'Extra compute',
-      html: `<p>On the paid plans you can use compute beyond the allowance for ${euro(OVERAGE_PRICE)} per CPU hour. It is off until you switch it on yourself under <strong>Account</strong>, optionally with a cap in CPU hours. It is billed with your subscription after the calendar month ends, at once if you cancel or delete your account. Without it, a training ends when the allowance is used up.</p>`,
+      html: `<p>On the paid plans you can use compute beyond the allowance per CPU hour: ${overagePrices}. It is off until you switch it on yourself under <strong>Account</strong>, optionally with a cap in CPU hours. It is billed with your subscription after the calendar month ends, at once if you cancel or delete your account. Without it, a training ends when the allowance is used up.</p>`,
+    },
+    {
+      id: 'yearly-and-semester',
+      title: 'Paying per year and the semester pass',
+      html: `<p>Paid per year, the plans cost: ${yearlyPrices}. The plan and the monthly allowances are the same; a running subscription keeps how it is paid, also when you change the plan.</p><p>The <strong>semester pass</strong> gives you ${passPlan.name} for ${SEMESTER_PASS.months} months for ${euro(SEMESTER_PASS.price)}, paid once. It is not a subscription: it does not renew and need not be cancelled; afterwards the free plan applies again, and nothing is deleted. Extra compute beyond the allowance is only available with a subscription.</p>`,
+    },
+    {
+      id: 'differences',
+      title: 'What else the plans differ in',
+      html: `${gates}<ul class="checks"><li>Sharing comparisons of runs by link and full access for API tokens and AI assistants (saving networks, starting trainings) are part of ${names(withFeatures)}. On the free plan, tokens and assistants read, check and predict, and scripts log runs.</li><li>When the server is busy, ${queue}.</li><li>Free on every plan: building networks, exporting code, examples and guides, sharing networks by link.</li><li>What an account or a network already has stays when you change to a smaller plan; only new things are limited then.</li></ul>`,
+    },
+    {
+      id: 'on-request',
+      title: 'Teams, courses and your own server',
+      html: `<p>On request: a team plan (${euro(TEAM_ON_REQUEST.price)} per month plus VAT for ${TEAM_ON_REQUEST.seats} seats), course licences for teaching and support for running your own instance. Write to ${mail}.</p>`,
     },
     {
       id: 'vat',
@@ -94,7 +165,7 @@ export const pricingEn: PricingPageContent = {
     items: [
       {
         question: 'How do I cancel?',
-        html: 'At any time, effective at the end of the month you paid for, under <strong>Account</strong> or in Paddle’s customer portal. Until then you keep the plan and can take the cancellation back. Nothing is charged after that.',
+        html: 'At any time, effective at the end of the period you paid for (month or year), under <strong>Account</strong> or in Paddle’s customer portal. Until then you keep the plan and can take the cancellation back. Nothing is charged after that.',
       },
       {
         question: 'Can I change my plan?',
@@ -117,8 +188,16 @@ export const pricingEn: PricingPageContent = {
         html: 'No. Every account without a subscription has the free plan, without a payment method and without a term.',
       },
       {
-        question: 'Is anything charged besides the monthly price?',
-        html: `Only extra compute, and only if you switch it on yourself (${euro(OVERAGE_PRICE)} per CPU hour, up to your cap). VAT is included in all prices.`,
+        question: 'What is the semester pass?',
+        html: `${passPlan.name} for ${SEMESTER_PASS.months} months for ${euro(SEMESTER_PASS.price)}, paid once and without a subscription. It ends by itself; a second pass follows on from the first.`,
+      },
+      {
+        question: 'Can I change from paying monthly to paying yearly?',
+        html: 'Not on a running subscription. Cancel at the end of the period you paid for and then buy the plan with the other way of paying.',
+      },
+      {
+        question: 'Is anything charged besides the price of the plan?',
+        html: `Only extra compute, and only if you switch it on yourself (per CPU hour ${overagePrices}, up to your cap). VAT is included in all prices.`,
       },
     ],
   },

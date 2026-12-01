@@ -114,6 +114,12 @@ does not standardise the target of a regression, so it multiplies Huber's delta 
 standard deviation of the training targets. A loss that does not fit the outputs is a `400`.
 The training loop of a hybrid network's script keeps its default losses.
 
+Every training of a script (the CSV loop, a built-in text dataset, the fit of a classical
+model or an ensemble, both phases of a hybrid network) logs to Brick DNN while
+`BRICKDNN_TOKEN` is set where it runs ([experiments.md](experiments.md#runs-that-ran-elsewhere)):
+`log_to_brickdnn` (default `true`; `false` leaves the client out), `tracking_url` (the server,
+default this one) and `tracking_project` (the id of the saved network the runs belong to).
+
 ```bash
 curl -X POST http://localhost:8080/api/generate/?download=1 \
   -H "Content-Type: application/json" -d @my_network.json -o model.py
@@ -850,7 +856,10 @@ are reachable (`404` otherwise).
   the last points (`train_loss`, `val_loss`, `val_accuracy`, `val_rmse` …), its `epochs_done`
   the highest epoch or step.
 - `summary`: up to 64 numbers by name, e.g. `{"test_accuracy": 0.93}`; `test_*` become the
-  run's test metrics, all of them columns of the runs table.
+  run's test metrics, all of them columns of the runs table. The main numbers of a summary
+  (`val_loss`, `val_accuracy`, `val_rmse`, `val_r2` …, and the `test_*` ones) also become the
+  run's `metrics`, in place of those of the last point: a script whose result is not its last
+  epoch (a classical model fitted on learned features) reports it this way.
 
 **Limits and errors.** `400` with `detail` for anything malformed; `409` with `code`
 `finished` (the run ended, also when it was stopped in the app), `points_limit` (more than
@@ -912,7 +921,48 @@ use with its token's or app's budget, `caller` only with an API token or app. A 
 raise its own. `overage_enabled` needs a plan with `overage_price_per_cpu_hour` and, on a
 server with [paid plans](billing.md), a subscription that is paid and not cancelled.
 `upgrade_url` is the pricing page on such a server (else null); the `403` of a used-up
-allowance or a full storage carries it too.
+allowance or a full storage carries it too. `next_plans: {compute, storage}` are the next
+plans on sale with more compute and more storage (null: none, or no plans are sold).
+
+### Limits in answers
+
+A request that a limit refuses says which one, so that no client has to read the text:
+
+```json
+{"detail": "The monthly compute allowance of this account (Free plan) is used up: … The Starter plan (5.00 EUR per month) includes 10 CPU hours per month, 3 GB of storage, up to 60 CPU minutes per training and 1 training at a time: https://example.org/pricing?plan=starter",
+ "code": "budget_exceeded",
+ "limit": {"kind": "cpu_time", "used": 30.0, "limit": 30.0, "unit": "cpu_minutes",
+           "resets_at": "2026-12-01T00:00:00Z"},
+ "plan": {"key": "free", "name": "Free"},
+ "upgrade": {"key": "starter", "name": "Starter", "price": 5.0, "price_per_year": null,
+             "currency": "EUR", "cpu_hours_per_month": 10.0, "storage_gb": 3.0,
+             "cpu_minutes_per_run": 60.0, "concurrent_trainings": 1, "…": "…",
+             "url": "https://example.org/pricing?plan=starter"},
+ "overage": null}
+```
+
+| Status, `code` | `limit.kind` | Unit |
+| --- | --- | --- |
+| `403` `budget_exceeded` | `cpu_time` (the plan's compute of the month), `overage_cap`, `own_budget`, `token_budget`, `app_budget` | `cpu_minutes` |
+| `403` `estimate_too_high` | `run_time` (the most one training may use) or one of the above | `cpu_minutes` |
+| `403` `storage_quota_exceeded` | `storage` | `bytes` |
+| `403` `plan_limit_exceeded` | `search_trials`, `predict_file_rows`, `external_runs_per_month`, `collaborators` ([what plans gate](billing.md#what-plans-gate)); `used` is what was asked for | |
+| `403` `feature_not_in_plan` | `feature` (`limit.feature` names it: `share_comparisons`, `agent_write`) | |
+| `409` `concurrent_trainings_limit`, `queued_trainings_limit` | `concurrent_trainings`, `queued_trainings` | `trainings` |
+| `409` `server_busy` | none: the server trains for somebody else | |
+| `413` `upload_too_large` | `upload_size` | `bytes` |
+| `409` `runs_limit`, `active_limit`, `points_limit` (runs logged from scripts) | `external_runs`, `external_active_runs`, `external_points` | `runs`, `points` |
+
+`plan` is the account's plan (null on a server without plans). `upgrade` is the cheapest plan
+on sale that lifts the limit, with what it costs and includes and `url`, the pricing page
+with it preselected; it is **null on a server that sells no plans**, for budgets the user set
+and for limits of the server. `overage` (`{price_per_cpu_hour, currency}`) says that the
+account could switch on compute beyond its plan instead. `reserved: true` means that the
+rest is reserved by trainings that are still running, `confirm_email` (`{cpu_minutes}`) that
+the compute is the smaller one of an account whose e-mail address is not confirmed. The training check carries the same
+keys in `budget` when a start would be refused, and with `"warning_code":
+"estimate_above_limit"` when the estimate is above what the run may use. A run that a limit
+stopped has `limit_hint` (`{limit, plan, upgrade}`) for who started it.
 
 The check also takes the `config` (optional) to check what depends on it, e.g. `max_samples`
 against the row limit of a classical model. For classical models, only the Input layer's

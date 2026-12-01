@@ -256,6 +256,12 @@ reports it, from its `config`, whose other loss settings are left out). The loss
 history and the trials are that loss. `generate_pytorch_code` takes `loss` and its settings
 for the CSV training loop of the script.
 
+**Logging from the script.** Every training in a script of `generate_pytorch_code` (the CSV
+loop, a built-in text dataset, a classical fit, both phases of a hybrid network) logs to this
+Brick DNN as a run that ran elsewhere, but only with `BRICKDNN_TOKEN` set where it runs
+([experiments.md](experiments.md#runs-that-ran-elsewhere)); `log_to_brickdnn: false` leaves
+the client out, `tracking_project` names the saved network the runs belong to.
+
 An unknown parameter, a bad range, a grid of more than 100 combinations or a metric the data
 does not have are tool errors (`check_training`: `ok: false` for the metric) with a message
 that names the problem and what is possible. The activity log summarises a started search
@@ -336,7 +342,9 @@ also the budget of the token or app the assistant uses; `check_training` (with `
 `tuning`) returns `estimate`, a rough estimate of the CPU time, and `budget`: whether a start
 would be allowed (`allowed`, `reason`), a `warning` if the run will probably be stopped by its
 limit, and `run_limit_cpu_minutes`, the most it may use. A refused start or prediction is a
-tool error that names the budget, how much is used, when it resets and who can raise it; a
+tool error that names the budget, how much is used, when it resets and who can raise it (on a
+server that sells plans also the next plan that lifts the limit, with its price and address;
+the same as JSON in the error's `structuredContent`: `code`, `limit`, `plan`, `upgrade`); a
 training that runs out stops by itself and keeps its weights (`get_training_run`:
 `usage.stop_reason` `budget` or `run_limit`). Only the user can change budgets, in the web app
 (account page, API tokens page): a token cannot raise its own. Checks, analyses and listings

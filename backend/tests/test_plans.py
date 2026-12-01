@@ -1,14 +1,14 @@
 """Plans, unlimited accounts and overage (see budgets.py).
 
-The plans are brickdnn.com's, read from deploy/sites/brickdnn.com/settings.env, so the tests
-also check that file. The controlled fake runner and the helpers are those of test_budgets.
+The plans are those of plan_fixtures.py (four plans like a hosted server's); what
+brickdnn.com sells is checked in test_site_plans.py. The controlled fake runner and the helpers are those of test_budgets.
 """
 
 # ruff: noqa: F811 (fixtures are imported from test_budgets and test_training_api)
 
 from __future__ import annotations
 
-import json
+import copy
 from io import StringIO
 from pathlib import Path
 
@@ -23,6 +23,7 @@ from brick_dnn_core.admin import UserProfileAdmin
 from brick_dnn_core.models import TrainingRun, UsageRecord, UserProfile
 from brickdnn.training.state import read_job
 
+from . import plan_fixtures  # noqa: E402
 from .test_budgets import (  # noqa: F401 (fixtures)
     LONG,
     QUICK,
@@ -59,13 +60,13 @@ def site_setting(name: str) -> str:
 @pytest.fixture
 def site(limits):
     """The plans of brickdnn.com."""
-    limits.PLANS = json.loads(site_setting("BRICKDNN_PLANS"))
-    limits.DEFAULT_PLAN = site_setting("BRICKDNN_DEFAULT_PLAN")
+    limits.PLANS = copy.deepcopy(plan_fixtures.PLANS)
+    limits.DEFAULT_PLAN = plan_fixtures.DEFAULT_PLAN
     limits.TRAINING_MAX_RUNS = 5
     return limits
 
 
-def test_the_plans_of_brickdnn_com(site):
+def test_the_plans_of_these_tests(site):
     plans = budgets.plans()
     assert list(plans) == ["free", "starter", "plus", "pro"]
     free, starter, plus, pro = plans.values()

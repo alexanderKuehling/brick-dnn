@@ -229,7 +229,19 @@ class UserProfileAdmin(admin.ModelAdmin):
     fieldsets = (
         (None, {"fields": ("user", "last_active_at")}),
         ("Terms", {"fields": ("terms_accepted_at", "terms_version", "privacy_version")}),
-        ("Plan", {"fields": ("plan", "unlimited", "overage_enabled", "overage_cap_cpu_hours")}),
+        (
+            "Plan",
+            {
+                "fields": (
+                    "plan",
+                    "unlimited",
+                    "pass_plan",
+                    "pass_until",
+                    "overage_enabled",
+                    "overage_cap_cpu_hours",
+                )
+            },
+        ),
         (
             "Overrides of the plan's limits (empty: the plan's, 0: unlimited)",
             {"fields": ("cpu_minutes_per_month", "cpu_minutes_per_run", "storage_mb")},

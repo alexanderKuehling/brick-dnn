@@ -40,6 +40,8 @@ class Project(models.Model):
         default="none",
     )
     share_token = models.CharField(max_length=64, null=True, blank=True, unique=True)
+    # When the link was switched on (null: off, or on since before this was recorded).
+    link_shared_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         ordering = ["-updated_at"]
@@ -618,6 +620,10 @@ class UserProfile(models.Model):
         help_text="Yes: no limits of the plan apply (usage is still measured). Empty: only staff "
         "members and superusers are unlimited.",
     )
+    # A plan bought for some months without a subscription (billing.py, a semester pass):
+    # it applies until ``pass_until`` while the account has no other plan.
+    pass_plan = models.CharField(max_length=40, blank=True)
+    pass_until = models.DateTimeField(null=True, blank=True)
     # Paid plans: usage beyond the monthly allowance is allowed (and billed later) when the
     # user switched it on, up to their own cap in CPU hours (empty: no cap).
     overage_enabled = models.BooleanField(default=False)
@@ -919,6 +925,11 @@ class BillingEvent(models.Model):
     subscription_id = models.CharField(max_length=64, blank=True)
     outcome = models.CharField(max_length=10, choices=OUTCOMES)
     note = models.CharField(max_length=300, blank=True)
+    # For an applied event of a subscription: its status, plan and Paddle price from then
+    # on. The history of paying accounts is read from these (business_report.py).
+    status = models.CharField(max_length=20, blank=True)
+    plan = models.CharField(max_length=40, blank=True)
+    price_id = models.CharField(max_length=64, blank=True)
 
     class Meta:
         ordering = ["-occurred_at", "-id"]

@@ -86,16 +86,28 @@ def max_bytes() -> int:
     return int(max_megabytes() * 1024 * 1024)
 
 
+# How the prediction process says that a file has more rows than it may predict.
+TOO_MANY_ROWS = "The file has more than"
+
+
 def keep_seconds() -> int:
     return max(1, int(settings.TRAINING_PREDICT_FILE_KEEP_MINUTES)) * 60
 
 
-def limits() -> dict[str, Any]:
+def max_rows(user=None) -> int:
+    """The most rows predicted from one file: the server's limit, or less where the
+    account's plan says so (the plan limit ``predict_file_rows``)."""
+    server = int(settings.TRAINING_PREDICT_FILE_MAX_ROWS)
+    allowed = budgets.plan_limit(user, "predict_file_rows") if user is not None else None
+    return int(min(server, allowed)) if allowed is not None else server
+
+
+def limits(user=None) -> dict[str, Any]:
     """For the prediction form: what a file may have and how long its result is kept."""
     megabytes = max_megabytes()
     return {
         "max_mb": int(megabytes) if megabytes.is_integer() else megabytes,
-        "max_rows": int(settings.TRAINING_PREDICT_FILE_MAX_ROWS),
+        "max_rows": max_rows(user),
         "keep_minutes": keep_seconds() // 60,
     }
 
@@ -289,12 +301,27 @@ def predict(run: TrainingRun, upload: Any, data: Any, actor: Actor) -> dict[str,
                 "output": str(work / RESULT_NAME),
                 "input_format": input_format,
                 "options": options,
-                "max_rows": int(settings.TRAINING_PREDICT_FILE_MAX_ROWS),
+                "max_rows": max_rows(actor.user),
             }
         )
         (work / JOB_NAME).write_text(json.dumps(job), encoding="utf-8")
         with training.prediction_slot():
-            summary = _process(run, work / JOB_NAME, actor)
+            try:
+                summary = _process(run, work / JOB_NAME, actor)
+            except training.TrainingInputError as exc:
+                # More rows than the plan predicts from one file: say which plan takes it.
+                plan_rows = budgets.plan_limit(actor.user, "predict_file_rows")
+                if plan_rows is None or TOO_MANY_ROWS not in str(exc):
+                    raise
+                if plan_rows >= int(settings.TRAINING_PREDICT_FILE_MAX_ROWS):
+                    raise
+                raise budgets.plan_limit_error(
+                    actor.user,
+                    "predict_file_rows",
+                    f"The file has more than {plan_rows:,.0f} rows, the most your plan "
+                    f"({budgets.plan_of(actor.user).name}) predicts from one file. Split it "
+                    "into several files.",
+                ) from None
         # Only the result stays, and only until it is downloaded or expires.
         (work / INPUT_NAME).unlink()
         (work / JOB_NAME).unlink()

@@ -34,12 +34,13 @@ from rest_framework.views import APIView
 
 import brickdnn
 from brickdnn import service
-from brickdnn.codegen import LOSS_OPTIONS
+from brickdnn.codegen import LOSS_OPTIONS, TRACKING_URL
 from brickdnn.training import ACTIVE_STATUSES, RUNNING_STATUSES, DatasetError, inference
 from brickdnn.training import losses as training_losses
 from brickdnn.training.config import TrainingConfig
 
 from . import (
+    api_tokens,
     approvals,
     budgets,
     downloads,
@@ -60,7 +61,7 @@ from .api_tokens import uses_api_token
 from .hub_client import HubError, HubToken, InvalidToken
 from .hub_client import wrap as wrap_token
 from .models import ApiToken, DataPrep, DataSource, Project, TrainingRun
-from .oauth import McpAuthentication
+from .oauth import McpAuthentication, site_url
 from .parsers import SafeJSONParser
 from .projects import (
     VersionConflict,
@@ -278,7 +279,34 @@ class McpError(Exception):
 
 
 class ToolError(Exception):
-    """A tool could not do its job; the assistant sees the message and can react."""
+    """A tool could not do its job; the assistant sees the message and can react. ``data``
+    is the same for clients that read no text (the ``structuredContent`` of the error): for a
+    limit its ``code``, the ``limit`` and the next plan that lifts it (``upgrade``)."""
+
+    def __init__(self, message: str, data: dict[str, Any] | None = None):
+        super().__init__(message)
+        self.data = data
+
+
+class ErrorText(str):
+    """The error message of a tool call, with :class:`ToolError`'s ``data``."""
+
+    data: dict[str, Any] | None = None
+
+
+def error_text(message: str, data: dict[str, Any] | None) -> ErrorText:
+    text = ErrorText(message)
+    text.data = data or None
+    return text
+
+
+# What the error of a limit says besides its text (budgets.limit_data).
+LIMIT_KEYS = ("code", "limit", "plan", "upgrade", "overage", "resets_at", "budget", "storage")
+
+
+def limit_details(data: dict[str, Any] | None) -> dict[str, Any] | None:
+    found = {key: data[key] for key in LIMIT_KEYS if data and key in data}
+    return found or None
 
 
 @dataclass(frozen=True)
@@ -376,11 +404,19 @@ def analyze_network(request: Request, args: dict[str, Any]) -> Any:
 
 
 def generate_pytorch_code(request: Request, args: dict[str, Any]) -> Any:
-    options = {
-        key: args[key]
-        for key in ("class_name", "include_main", "include_training", "dataset", *LOSS_OPTIONS)
-        if args.get(key) is not None
-    }
+    names = (
+        "class_name",
+        "include_main",
+        "include_training",
+        "dataset",
+        "log_to_brickdnn",
+        "tracking_project",
+        *LOSS_OPTIONS,
+    )
+    options = {key: args[key] for key in names if args.get(key) is not None}
+    here = site_url(request)
+    if TRACKING_URL.match(here):  # a script that logs, logs to this server (as in the UI)
+        options["tracking_url"] = here
     status_code, payload = service.generate({"graph": args["graph"], "options": options})
     if status_code != 200:
         errors = payload.get("analysis", {}).get("errors", [])
@@ -1184,7 +1220,7 @@ def start_training(request: Request, args: dict[str, Any]) -> Any:
         training.TrainingInputError,
         training.TrainingBusy,
     ) as exc:
-        raise ToolError(str(exc)) from None
+        raise ToolError(str(exc), limit_details(getattr(exc, "data", None))) from None
     data = dict(RunSummarySerializer(run).data)
     if run.budget_warning:
         data["budget_warning"] = run.budget_warning
@@ -1300,7 +1336,7 @@ def create_ensemble(request: Request, args: dict[str, Any]) -> Any:
         training.TrainingInputError,
         training.TrainingBusy,
     ) as exc:
-        raise ToolError(str(exc)) from None
+        raise ToolError(str(exc), limit_details(getattr(exc, "data", None))) from None
     data = dict(RunSummarySerializer(run, context={"user": request.user}).data)
     if run.budget_warning:
         data["budget_warning"] = run.budget_warning
@@ -1454,7 +1490,13 @@ TOOLS: dict[str, Tool] = {
             "huber_delta, as in the training config) sets the loss of a network's CSV "
             "training loop. A network of token ids (Input dtype long, Embedding) that fits a "
             "built-in text dataset gets its generator (standard library) and a training on "
-            "it instead (--train, --predict TEXT); dataset picks one.",
+            "it instead (--train, --predict TEXT); dataset picks one. Every training of a script "
+            "(the CSV loop, a text dataset, a classical fit, both phases of a hybrid network) "
+            "logs its curves, settings and final numbers to this Brick DNN as a run that ran "
+            "elsewhere, but only with the environment variable BRICKDNN_TOKEN (an API token; "
+            "never written into the script): without it the script runs offline with the same "
+            "results. log_to_brickdnn false leaves the client out; tracking_project names the "
+            "saved network the runs belong to.",
             generate_pytorch_code,
             {
                 "graph": GRAPH_SCHEMA,
@@ -1471,6 +1513,14 @@ TOOLS: dict[str, Tool] = {
                     "enum": ["sentiment", "lookup", "topics"],
                     "description": "Networks of token ids: the built-in text dataset of the "
                     "training code (default: the one the network fits)",
+                },
+                "log_to_brickdnn": {
+                    "type": "boolean",
+                    "description": "Default: true (inert without BRICKDNN_TOKEN)",
+                },
+                "tracking_project": {
+                    "type": "integer",
+                    "description": "Id of the saved network the logged runs belong to",
                 },
             },
             ("graph",),
@@ -2436,15 +2486,22 @@ def _run_tool(tool: Tool, request: Request, args: dict[str, Any]) -> tuple[Any, 
     try:
         if tool.writes and not _can_write(request):
             raise ToolError("This API token is read-only. Use a token with full access.")
+        if tool.writes:
+            # Full access of tokens and apps is a feature of plans where plans list it.
+            api_tokens.require_full_access(request.user)
         missing = [name for name in tool.required if args.get(name) is None]
         if missing:
             raise ToolError(f"Missing argument: {', '.join(missing)}.")
         return tool.run(request, args), None
     except ToolError as exc:
-        return None, str(exc)
+        return None, error_text(str(exc), exc.data)
     except budgets.BudgetError as exc:
-        # A budget or the storage quota does not allow it: say which, and how to get more.
-        return None, f"{exc.message}\nget_usage shows the usage and budgets of this month."
+        # A budget or the storage quota does not allow it: say which, and how to get more
+        # (the message names the next plan with its price; the data has it as JSON).
+        return None, error_text(
+            f"{exc.message}\nget_usage shows the usage and budgets of this month.",
+            limit_details(exc.data),
+        )
     except Exception:
         logger.exception("MCP tool %s failed", tool.name)
         return None, "Internal error in the Brick DNN server."
@@ -2497,7 +2554,14 @@ def _call_tool(request: Request, params: dict[str, Any]) -> dict[str, Any]:
         **logged,
     )
     if error is not None:
-        return {"content": [{"type": "text", "text": error}], "isError": True}
+        failed: dict[str, Any] = {
+            "content": [{"type": "text", "text": str(error)}],
+            "isError": True,
+        }
+        details = getattr(error, "data", None)
+        if details:
+            failed["structuredContent"] = json.loads(json.dumps(details, default=str))
+        return failed
     if isinstance(result, str):
         return {"content": [{"type": "text", "text": result}]}
     text = json.dumps(result, ensure_ascii=False, indent=2, default=str)
