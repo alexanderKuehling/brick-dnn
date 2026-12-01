@@ -35,10 +35,18 @@ from .classical import (
     _MODEL_SETTINGS,
     _NUMBERS,
     _READ_CSV,
+    CLASS_NAMES,
+    ENCODE_LABELS,
+    FIT_LINE,
     LINE_LENGTH,
     LOG_FIT,
     MODEL_FORMAT,
+    NAMED_CLASSES,
     _ClassicalGenerator,
+    demo_without_stopping,
+    encodes_labels,
+    stopping_fit,
+    stops_early,
 )
 from .graph import Analysis, GraphValidationError, analyze
 from .layers import ClassicalModel
@@ -196,9 +204,7 @@ class _HybridGenerator:
                     self.classical._load_csv(),
                     _SPLIT,
                     self._learn_features(),
-                    _FIT.replace("[[REPORT]]", self.classical._report())
-                    .replace("[[RUN_PARAM]]", _RUN_PARAM if self.logging else "")
-                    .replace("[[LOG_END]]", LOG_FIT if self.logging else ""),
+                    self._fit(),
                     self._save_model(),
                 ]
                 if self.logging:
@@ -330,6 +336,14 @@ class _HybridGenerator:
             .replace("[[LOG_EPOCH]]", log)
         )
 
+    def _fit(self) -> str:
+        code = (
+            _FIT.replace("[[REPORT]]", self.classical._report())
+            .replace("[[RUN_PARAM]]", _RUN_PARAM if self.logging else "")
+            .replace("[[LOG_END]]", LOG_FIT if self.logging else "")
+        )
+        return code.replace(FIT_LINE, stopping_fit(self.layer)) if stops_early(self.layer) else code
+
     def _save_model(self) -> str:
         if self.classification:
             task = (
@@ -339,17 +353,26 @@ class _HybridGenerator:
             )
         else:
             task = '        "task": "regression",\n        "class_names": None,'
-        return (
+        code = (
             _SAVE_MODEL.replace("[[FORMAT]]", MODEL_FORMAT)
             .replace("[[TASK]]", task)
             .replace("[[CLASS]]", self.class_name)
         )
+        if encodes_labels(self.layer):
+            code = code.replace(
+                "    std: np.ndarray,\n) -> None:",
+                "    std: np.ndarray,\n    class_names: np.ndarray,\n) -> None:",
+            ).replace(CLASS_NAMES, NAMED_CLASSES)
+        return code
 
     def _demo(self) -> str:
-        if self.classification:
+        if encodes_labels(self.layer):
+            target = "    target = np.where(learned[:, 0] + learned[:, -1] > 0, 1, 0)  # indices"
+        elif self.classification:
             target = '    target = np.where(learned[:, 0] + learned[:, -1] > 0, "yes", "no")'
         else:
             target = "    target = learned[:, 0] + np.sin(2 * learned[:, -1])"
+        target = "\n".join([target, *demo_without_stopping(self.layer)])
         shape = "(40, NUM_FEATURES)" if self.tabular else "(40, *INPUT_SHAPE)"
         return (
             _DEMO.replace("[[TARGET]]", target)
@@ -423,6 +446,7 @@ class _HybridGenerator:
             lines += [
                 "    if args.csv:",
                 "        header, features, target = load_csv(args.csv)",
+                *(ENCODE_LABELS if encodes_labels(self.layer) else []),
                 "        train_rows, val_rows = split_rows(len(features), args.seed)",
                 "        mean, std = standardise(features, train_rows)",
                 "        features = (features - mean) / std",
@@ -447,7 +471,8 @@ class _HybridGenerator:
                 "            )",
                 "        learned = extract(extractor, features)",
                 "        fit(model, learned, target, train_rows, val_rows)",
-                "        save_model(extractor, model, args.weights, args.save, header, mean, std)",
+                "        save_model(extractor, model, args.weights, args.save, header, mean, std"
+                + (", class_names)" if encodes_labels(self.layer) else ")"),
                 "        return",
             ]
         lines += ["    demo(extractor, model)", "", "", 'if __name__ == "__main__":', "    main()"]
@@ -484,9 +509,11 @@ class _HybridGenerator:
             "args.seed",
             "run",
         )
+        encode = encodes_labels(self.layer)
         return [
             "    if args.csv:",
             "        header, features, target = load_csv(args.csv)",
+            *(ENCODE_LABELS if encode else []),
             "        train_rows, val_rows = split_rows(len(features), args.seed)",
             "        mean, std = standardise(features, train_rows)",
             "        features = (features - mean) / std",
@@ -506,7 +533,8 @@ class _HybridGenerator:
             "                )",
             "            learned = extract(extractor, features)",
             "            fit(model, learned, target, train_rows, val_rows, run)",
-            "        save_model(extractor, model, args.weights, args.save, header, mean, std)",
+            "        save_model(extractor, model, args.weights, args.save, header, mean, std"
+            + (", class_names)" if encode else ")"),
             "        return",
         ]
 

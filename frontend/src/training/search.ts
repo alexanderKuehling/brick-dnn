@@ -276,6 +276,80 @@ const BOOSTING = [
     { max: 1e4 }
   ),
 ];
+// XGBoost, LightGBM, CatBoost (classical_tuning.py): early stopping picks the trees.
+type SearchLabel =
+  | 'classWeights'
+  | 'columnSample'
+  | 'depth'
+  | 'l1Regularisation'
+  | 'l2Regularisation'
+  | 'learningRate'
+  | 'maxDepth'
+  | 'maxLeavesPerTree'
+  | 'maxTrees'
+  | 'minChildWeight'
+  | 'minRowsPerLeaf'
+  | 'positiveClassWeight'
+  | 'rowSample';
+/** A label of ui.training.search, read when it is shown. */
+const label = (key: SearchLabel) => () => i18n.t(`ui.training.search.${key}`);
+const LIBRARY_RATE = tunable(
+  'learning_rate',
+  label('learningRate'),
+  'float',
+  { min: 0.01, max: 0.3 },
+  { max: 10, minExclusive: true }
+);
+const libraryTrees = (name: string, values: number[]) =>
+  tunable(name, label('maxTrees'), 'int', values, { min: 1, max: 20_000 });
+const share = (name: string, key: SearchLabel) =>
+  tunable(
+    name,
+    label(key),
+    'float',
+    { min: 0.5, max: 1 },
+    { max: 1, minExclusive: true, scale: 'linear' }
+  );
+const XGBOOST = [
+  LIBRARY_RATE,
+  libraryTrees('n_estimators', [200, 500, 1000]),
+  tunable('max_depth', label('maxDepth'), 'int', [3, 6, 9], { min: 1, max: 30 }),
+  tunable('min_child_weight', label('minChildWeight'), 'float', { min: 1, max: 10 }, { max: 1e4 }),
+  share('subsample', 'rowSample'),
+  share('colsample_bytree', 'columnSample'),
+  tunable('reg_alpha', label('l1Regularisation'), 'float', [0, 0.1, 1], { max: 1e4 }),
+  tunable('reg_lambda', label('l2Regularisation'), 'float', [0.1, 1, 10], { max: 1e4 }),
+];
+const LIGHTGBM = [
+  LIBRARY_RATE,
+  libraryTrees('n_estimators', [200, 500, 1000]),
+  tunable(
+    'num_leaves',
+    label('maxLeavesPerTree'),
+    'int',
+    { min: 15, max: 127 },
+    { min: 2, max: 131_072 }
+  ),
+  tunable('max_depth', label('maxDepth'), 'int', [null, 6, 10], {
+    min: 1,
+    max: 100,
+    none: true,
+    get help() {
+      return i18n.t('ui.training.search.noneNoLimit');
+    },
+  }),
+  tunable('min_child_samples', label('minRowsPerLeaf'), 'int', { min: 5, max: 100 }, { min: 1 }),
+  share('subsample', 'rowSample'),
+  share('colsample_bytree', 'columnSample'),
+  tunable('reg_alpha', label('l1Regularisation'), 'float', [0, 0.1, 1], { max: 1e4 }),
+  tunable('reg_lambda', label('l2Regularisation'), 'float', [0, 0.1, 1, 10], { max: 1e4 }),
+];
+const CATBOOST = [
+  LIBRARY_RATE,
+  libraryTrees('iterations', [500, 1000, 2000]),
+  tunable('depth', label('depth'), 'int', [4, 6, 8], { min: 1, max: 16 }),
+  tunable('l2_leaf_reg', label('l2Regularisation'), 'float', { min: 1, max: 10 }, { max: 1e4 }),
+];
 const SVM = [
   tunable('C', () => 'C', 'float', { min: 0.1, max: 100 }, { minExclusive: true }),
   tunable(
@@ -311,6 +385,22 @@ const RESTARTS = tunable(
 export const CLASSICAL_TUNABLES: Record<string, Tunable[]> = {
   HistGradientBoostingRegressor: BOOSTING,
   HistGradientBoostingClassifier: [...BOOSTING, CLASS_WEIGHT],
+  XGBRegressor: XGBOOST,
+  XGBClassifier: [
+    ...XGBOOST,
+    tunable('scale_pos_weight', label('positiveClassWeight'), 'float', [1, 5, 20], {
+      minExclusive: true,
+    }),
+  ],
+  LGBMRegressor: LIGHTGBM,
+  LGBMClassifier: [...LIGHTGBM, CLASS_WEIGHT],
+  CatBoostRegressor: CATBOOST,
+  CatBoostClassifier: [
+    ...CATBOOST,
+    tunable('auto_class_weights', label('classWeights'), 'choice', ['none', 'Balanced'], {
+      options: ['none', 'Balanced', 'SqrtBalanced'],
+    }),
+  ],
   SVR: [
     ...SVM,
     tunable('epsilon', () => i18n.t('ui.training.search.epsilon'), 'float', { min: 0.01, max: 1 }),
@@ -342,6 +432,12 @@ export const CLASSICAL_TUNABLES: Record<string, Tunable[]> = {
 export const DEFAULT_CLASSICAL_PARAMS: Record<string, string[]> = {
   HistGradientBoostingRegressor: ['learning_rate', 'max_leaf_nodes', 'min_samples_leaf'],
   HistGradientBoostingClassifier: ['learning_rate', 'max_leaf_nodes', 'min_samples_leaf'],
+  XGBRegressor: ['learning_rate', 'max_depth', 'min_child_weight'],
+  XGBClassifier: ['learning_rate', 'max_depth', 'min_child_weight'],
+  LGBMRegressor: ['learning_rate', 'num_leaves', 'min_child_samples'],
+  LGBMClassifier: ['learning_rate', 'num_leaves', 'min_child_samples'],
+  CatBoostRegressor: ['learning_rate', 'depth', 'l2_leaf_reg'],
+  CatBoostClassifier: ['learning_rate', 'depth', 'l2_leaf_reg'],
   SVR: ['C', 'gamma'],
   SVC: ['C', 'gamma'],
   GaussianProcessRegressor: ['alpha'],
