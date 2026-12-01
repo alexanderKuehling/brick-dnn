@@ -6,6 +6,7 @@ import {
   IconCircleCheck,
   IconFileSpreadsheet,
   IconLink,
+  IconMoodSmile,
   IconUpload,
 } from '@tabler/icons-react';
 import {
@@ -41,6 +42,7 @@ import {
 import { UploadNotice } from '@/components/UploadNotice';
 import { UploadProgress } from '@/components/UploadProgress';
 import { useUploadProgress } from '@/components/useUploadProgress';
+import { HubImportPanel, isHubDatasetLink, type HubChoice } from '@/huggingface/HubImportPanel';
 import { currentLocale, i18n, Trans, useTranslation } from '@/i18n';
 import { formatBytes } from '@/training/format';
 import classes from './DataPage.module.css';
@@ -194,10 +196,18 @@ const ENCODING_NAMES: Record<string, string> = {
 };
 
 const DELIMITER_NAMES: Record<string, string> = {
-  ',': 'comma',
-  ';': 'semicolon',
-  '\t': 'tab',
-  '|': 'pipe',
+  get ','() {
+    return i18n.t('ui.data.ImportDialog.commaSeparated');
+  },
+  get ';'() {
+    return i18n.t('ui.data.ImportDialog.semicolonSeparated');
+  },
+  get '\t'() {
+    return i18n.t('ui.data.ImportDialog.tabSeparated');
+  },
+  get '|'() {
+    return i18n.t('ui.data.ImportDialog.pipeSeparated');
+  },
 };
 
 const FORMAT_NAMES: Record<ImportFormat, string> = {
@@ -222,10 +232,18 @@ const FORMAT_NAMES: Record<ImportFormat, string> = {
 };
 
 const PACKED: Record<string, string> = {
-  gzip: 'gzip-packed',
-  bz2: 'bzip2-packed',
-  xz: 'xz-packed',
-  zip: 'from a ZIP file',
+  get gzip() {
+    return i18n.t('ui.data.ImportDialog.packed', { format: 'gzip' });
+  },
+  get bz2() {
+    return i18n.t('ui.data.ImportDialog.packed', { format: 'bzip2' });
+  },
+  get xz() {
+    return i18n.t('ui.data.ImportDialog.packed', { format: 'xz' });
+  },
+  get zip() {
+    return i18n.t('ui.data.ImportDialog.fromAZipFile');
+  },
 };
 
 const WORKBOOKS: ImportFormat[] = ['xlsx', 'xls', 'ods'];
@@ -251,24 +269,42 @@ export function describeReport(report: ImportReport): string {
   if (format === 'csv') {
     const delimiter = report.delimiter ?? ',';
     parts.push(
-      `${DELIMITER_NAMES[delimiter] ?? `“${delimiter}”`}-separated`,
-      report.decimal === ',' ? 'decimal comma' : 'decimal point',
+      DELIMITER_NAMES[delimiter] ?? i18n.t('ui.data.ImportDialog.separatedBy', { delimiter }),
+      report.decimal === ','
+        ? i18n.t('ui.data.ImportDialog.decimalComma')
+        : i18n.t('ui.data.ImportDialog.decimalPoint'),
       ENCODING_NAMES[(report.encoding ?? '').toLowerCase()] ?? report.encoding ?? 'UTF-8'
     );
   } else if (report.sheet) {
-    parts.push(`${FORMAT_NAMES[format]}, sheet “${report.sheet}”`);
+    parts.push(
+      i18n.t('ui.data.ImportDialog.formatSheet', {
+        format: FORMAT_NAMES[format],
+        sheet: report.sheet,
+      })
+    );
   } else if (report.json_path?.length) {
-    parts.push(`${FORMAT_NAMES[format]}, the list under “${report.json_path.join('.')}”`);
+    parts.push(
+      i18n.t('ui.data.ImportDialog.formatListUnder', {
+        format: FORMAT_NAMES[format],
+        path: report.json_path.join('.'),
+      })
+    );
   } else {
     parts.push(FORMAT_NAMES[format] ?? format);
   }
   if (report.compression) {
     parts.push(
-      report.member ? `“${report.member}” from a ZIP file` : (PACKED[report.compression] ?? '')
+      report.member
+        ? i18n.t('ui.data.ImportDialog.memberFromAZipFile', { member: report.member })
+        : (PACKED[report.compression] ?? '')
     );
   }
   if (format === 'csv' || WORKBOOKS.includes(format)) {
-    parts.push(report.header ? 'header row' : 'no header row');
+    parts.push(
+      report.header
+        ? i18n.t('ui.data.ImportDialog.withHeaderRow')
+        : i18n.t('ui.data.ImportDialog.withoutHeaderRow')
+    );
   }
   return parts.filter(Boolean).join(' · ');
 }
@@ -335,7 +371,7 @@ function errorSheets(error: unknown): string[] | null {
   return Array.isArray(sheets) && sheets.every((s) => typeof s === 'string') ? sheets : null;
 }
 
-type Mode = 'file' | 'link';
+type Mode = 'file' | 'link' | 'hub';
 
 interface ImportDialogProps {
   opened: boolean;
@@ -347,6 +383,8 @@ interface ImportDialogProps {
   fileTypes?: string[];
   /** Whether the server can import files from links. */
   urlImport?: boolean;
+  /** Whether the server can import files of datasets on the Hugging Face Hub. */
+  hubImport?: boolean;
   /** The open preparation, if any: importing a table to join it there is an option. */
   currentPrepName: string | null;
   /**
@@ -369,6 +407,7 @@ export function ImportDialog({
   maxUploadMb,
   fileTypes = DEFAULT_FILE_TYPES,
   urlImport = false,
+  hubImport = false,
   currentPrepName,
   onImported,
 }: ImportDialogProps) {
@@ -376,6 +415,9 @@ export function ImportDialog({
   const [mode, setMode] = useState<Mode>('file');
   const [file, setFile] = useState<File | null>(initialFile);
   const [link, setLink] = useState('');
+  const [hub, setHub] = useState<HubChoice>({ file: null, token: '' });
+  /** A dataset link pasted into the link tab, listed in the Hugging Face tab. */
+  const [hubStart, setHubStart] = useState('');
   const [name, setName] = useState(initialFile ? fileStem(initialFile.name) : '');
   const [nameEdited, setNameEdited] = useState(false);
   const [options, setOptions] = useState<ImportOptions>(DEFAULT_OPTIONS);
@@ -449,8 +491,13 @@ export function ImportDialog({
       ? file
         ? fileProblem(file, maxUploadMb, fileTypes)
         : 'Choose a file.'
-      : linkProblem(link);
-  const source = mode === 'file' ? (file?.name ?? '') : link.trim();
+      : mode === 'hub'
+        ? hub.file
+          ? null
+          : i18n.t('huggingface.import.choose')
+        : linkProblem(link);
+  const source =
+    mode === 'file' ? (file?.name ?? '') : mode === 'hub' ? (hub.file?.ref ?? '') : link.trim();
 
   /** Send the file or link; null if it failed (the error is shown) or was cancelled. */
   const importSource = async (
@@ -478,6 +525,13 @@ export function ImportDialog({
           signal: controller.signal,
           onUploadProgress: progress.report,
         });
+      } else if (mode === 'hub' && hub.file) {
+        result = await api.data.sources.importFromHub(
+          hub.file.ref,
+          fields,
+          hub.token.trim() || null,
+          controller.signal
+        );
       } else {
         result = await api.data.sources.importUrl(link.trim(), fields, controller.signal);
       }
@@ -558,8 +612,10 @@ export function ImportDialog({
     await finish(result.source, result.controller);
   };
 
-  const applies = optionsFor(mode === 'file' ? (file?.name ?? null) : null);
-  const label = mode === 'file' ? (file?.name ?? '') : link.trim();
+  const applies = optionsFor(
+    mode === 'file' ? (file?.name ?? null) : mode === 'hub' ? (hub.file?.path ?? null) : null
+  );
+  const label = source;
 
   return (
     <Modal
@@ -574,6 +630,7 @@ export function ImportDialog({
       }
       size="lg"
       closeOnClickOutside={!busy}
+      closeButtonProps={{ 'aria-label': i18n.t('common.close') }}
     >
       {imported ? (
         <Stack gap="md">
@@ -691,14 +748,21 @@ export function ImportDialog({
                 }
               }}
             >
-              {urlImport && (
+              {(urlImport || hubImport) && (
                 <Tabs.List grow mb="md">
                   <Tabs.Tab value="file" leftSection={<IconUpload size={14} />} disabled={busy}>
                     {i18n.t('ui.data.ImportDialog.file')}
                   </Tabs.Tab>
-                  <Tabs.Tab value="link" leftSection={<IconLink size={14} />} disabled={busy}>
-                    {i18n.t('ui.data.ImportDialog.fromALink')}
-                  </Tabs.Tab>
+                  {urlImport && (
+                    <Tabs.Tab value="link" leftSection={<IconLink size={14} />} disabled={busy}>
+                      {i18n.t('ui.data.ImportDialog.fromALink')}
+                    </Tabs.Tab>
+                  )}
+                  {hubImport && (
+                    <Tabs.Tab value="hub" leftSection={<IconMoodSmile size={14} />} disabled={busy}>
+                      {i18n.t('huggingface.import.tab')}
+                    </Tabs.Tab>
+                  )}
                 </Tabs.List>
               )}
               <Tabs.Panel value="file">
@@ -778,6 +842,22 @@ export function ImportDialog({
                       disabled={busy}
                       data-autofocus
                     />
+                    {hubImport && isHubDatasetLink(link) && (
+                      <Text size="xs">
+                        <Anchor
+                          component="button"
+                          type="button"
+                          size="xs"
+                          onClick={() => {
+                            setHubStart(link.trim());
+                            setMode('hub');
+                            setError(null);
+                          }}
+                        >
+                          {i18n.t('huggingface.import.openInTab')}
+                        </Anchor>
+                      </Text>
+                    )}
                     <Text size="xs" c="dimmed">
                       {i18n.t('ui.data.ImportDialog.aPublicLinkToA', { maxUploadMb })}
                     </Text>
@@ -819,6 +899,20 @@ export function ImportDialog({
                       />
                     </Text>
                   </Stack>
+                </Tabs.Panel>
+              )}
+              {hubImport && (
+                <Tabs.Panel value="hub">
+                  <HubImportPanel
+                    key={hubStart}
+                    initialDataset={hubStart}
+                    maxUploadMb={maxUploadMb}
+                    busy={busy}
+                    onChange={(choice) => {
+                      setHub(choice);
+                      setError(null);
+                    }}
+                  />
                 </Tabs.Panel>
               )}
             </Tabs>
@@ -999,7 +1093,7 @@ function ImportProgress({
       <UploadProgress
         bytes={bytes}
         fileName={label}
-        processingText="Reading and checking the file …"
+        processingText={i18n.t('ui.data.ImportDialog.readingAndCheckingTheFile')}
       />
     ) : null;
   }
