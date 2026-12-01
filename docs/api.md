@@ -114,6 +114,12 @@ does not standardise the target of a regression, so it multiplies Huber's delta 
 standard deviation of the training targets. A loss that does not fit the outputs is a `400`.
 The training loop of a hybrid network's script keeps its default losses.
 
+Every training of a script (the CSV loop, a built-in text dataset, the fit of a classical
+model or an ensemble, both phases of a hybrid network) logs to Brick DNN while
+`BRICKDNN_TOKEN` is set where it runs ([experiments.md](experiments.md#runs-that-ran-elsewhere)):
+`log_to_brickdnn` (default `true`; `false` leaves the client out), `tracking_url` (the server,
+default this one) and `tracking_project` (the id of the saved network the runs belong to).
+
 ```bash
 curl -X POST http://localhost:8080/api/generate/?download=1 \
   -H "Content-Type: application/json" -d @my_network.json -o model.py
@@ -448,6 +454,8 @@ Training runs on the server in a separate process per run, see [training.md](tra
 | PATCH  | `/api/training/runs/<id>/ensemble/`    | An ensemble's weights `{weights}` (weighted average only; only who created it) |
 | GET    | `/api/training/runs/<id>/previews/`    | Segmentation runs: validation images with their mask and the predicted mask (`404` without) |
 | GET    | `/api/training/runs/<id>/previews/<name>` | One of those pictures as a PNG file           |
+| GET    | `/api/training/runs/<id>/huggingface/` | What publishing the run to the Hugging Face Hub would upload: files, sizes and the model card ([huggingface.md](huggingface.md#api)) |
+| POST   | `/api/training/runs/<id>/huggingface/` | Publish the run as a model repository `{hf_token, repo?, private?, license?, update_existing?}`; the token is used for this request only |
 | GET    | `/api/training/runs/<id>/explain/`     | Which explanations work for the run, and why the others do not |
 | POST   | `/api/training/runs/<id>/explain/`     | Explain the trained model `{method, sample? \| input?, input_scale?, target?, layer?, node?}` |
 
@@ -847,7 +855,10 @@ are reachable (`404` otherwise).
   the last points (`train_loss`, `val_loss`, `val_accuracy`, `val_rmse` …), its `epochs_done`
   the highest epoch or step.
 - `summary`: up to 64 numbers by name, e.g. `{"test_accuracy": 0.93}`; `test_*` become the
-  run's test metrics, all of them columns of the runs table.
+  run's test metrics, all of them columns of the runs table. The main numbers of a summary
+  (`val_loss`, `val_accuracy`, `val_rmse`, `val_r2` …, and the `test_*` ones) also become the
+  run's `metrics`, in place of those of the last point: a script whose result is not its last
+  epoch (a classical model fitted on learned features) reports it this way.
 
 **Limits and errors.** `400` with `detail` for anything malformed; `409` with `code`
 `finished` (the run ended, also when it was stopped in the app), `points_limit` (more than
@@ -1359,6 +1370,15 @@ switched off (`BRICKDNN_DATA_URL_IMPORT=false`, `url_import: false` in `GET /api
 `BRICKDNN_DATA_URL_ALLOW_PRIVATE=true` allows private addresses for installations in a trusted
 network. Link imports count against the same rate limit as uploads. Details:
 [data preparation](data-preparation.md#security-of-link-imports).
+
+**Import from the Hugging Face Hub.** `POST /api/data/huggingface/files/` with
+`{"dataset": "hf://datasets/<owner>/<name>", "hf_token"?}` (also `<owner>/<name>` or the
+link of the dataset's page) lists the CSV, TSV, JSON, JSON Lines and Parquet files of a
+dataset with `size`, `format`, `config`, `split` and `ref`. Send a file's `ref`
+(`hf://datasets/<owner>/<name>/<path>`) as the `url` of the import above; `hf_token` (a
+Hugging Face access token, used for this request only and never stored) reads gated and
+private datasets. `403` when it is switched off (`huggingface: false` in `GET /api/data/`).
+See [huggingface.md](huggingface.md#importing-a-dataset-file).
 
 ```bash
 curl -X POST http://localhost:8080/api/data/sources/ -H "Authorization: Bearer $TOKEN" \

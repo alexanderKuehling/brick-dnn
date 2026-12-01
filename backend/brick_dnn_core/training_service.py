@@ -58,6 +58,7 @@ from django.db.models.signals import post_delete, pre_delete
 from django.dispatch import receiver
 from django.utils import timezone
 from django.utils.text import slugify
+from django.utils.translation import gettext
 from rest_framework import serializers
 
 from brickdnn import REGISTRY, Analysis, analyze
@@ -489,7 +490,15 @@ def capabilities(user=None) -> dict[str, Any]:
         },
         # Classical models (scikit-learn): "available" above is about PyTorch.
         "classical": classical_capabilities(),
+        # Publishing finished runs to the Hugging Face Hub (hub_publish.py).
+        "huggingface": _hub_capabilities(),
     }
+
+
+def _hub_capabilities() -> dict[str, Any]:
+    from .hub_publish import capabilities as hub
+
+    return hub()
 
 
 # --------------------------------------------------------------------------- #
@@ -1712,16 +1721,18 @@ def weights_filename(run: TrainingRun) -> str:
     return (slugify(run.name) or ("weights" if suffix == ".pt" else "model")) + suffix
 
 
-def weights_archive(run: TrainingRun) -> Any:
+def weights_archive(run: TrainingRun, site: str | None = None) -> Any:
     """The download of a hybrid network: a ZIP file (a temporary file, at its start) with
     the neural layers (``<run>.features.pt``: ``{"state_dict", "preprocessing"}``), the
     fitted classical model (``<run>.joblib``), the preprocessing (``.preprocessing.json``),
     the generated script (``<run>.py``, whose ``--predict`` reads both files) and a short
-    README.txt. None if the run has no trained model."""
+    README.txt. None if the run has no trained model. ``site`` is the address of this
+    server: a training with the script logs to it (with BRICKDNN_TOKEN, as an exported
+    script does)."""
     import tempfile
     import zipfile
 
-    from brickdnn.codegen import generate_code
+    from brickdnn.codegen import TRACKING_URL, generate_code
     from brickdnn.training.inference import module_name
 
     path = weights_path(run)
@@ -1739,7 +1750,8 @@ def weights_archive(run: TrainingRun) -> Any:
             bundle.write(preprocessing, f"{stem}.preprocessing.json")
         script = None
         try:
-            script = generate_code(run.graph)
+            logs_here = bool(site) and TRACKING_URL.match(site)
+            script = generate_code(run.graph, {"tracking_url": site} if logs_here else None)
         except Exception:  # the network cannot be turned into code any more
             logger.info("No script for the download of run %s", run.pk)
         if script is not None:
@@ -1808,26 +1820,29 @@ def preview_file(run: TrainingRun, name: Any) -> Path | None:
 
 
 def no_weights_reason(run: TrainingRun) -> str:
-    """Why a run has no weights to download or predict with (for the user)."""
+    """Why a run has no weights to download or predict with (for the user, in the language of
+    the request)."""
     if run.kind == "external":
-        return (
+        return gettext(
             "This run was trained elsewhere and logged its curves here: its weights stayed "
             "where it ran."
         )
     if run.kind == "ensemble" and run.has_weights:
-        return (
+        return gettext(
             "An ensemble has no weights of its own: it predicts with its members. Their runs "
             "have the weights, explanations and code."
         )
     if run.status == QUEUED:
-        return "This run still waits in the queue: it has not trained anything yet."
+        return gettext("This run still waits in the queue: it has not trained anything yet.")
     if run.status in ACTIVE_STATUSES:
-        return (
-            f"This run is still {run.status}: its weights are saved when it finishes or is stopped."
-        )
+        return gettext(
+            "This run is still %(status)s: its weights are saved when it finishes or is stopped."
+        ) % {"status": run.status}
     if run.status == "failed":
-        return f"This run failed before it saved weights: {run.message}"
-    return "This run has no trained weights (it was stopped before the training started)."
+        return gettext("This run failed before it saved weights: %(message)s") % {
+            "message": run.message
+        }
+    return gettext("This run has no trained weights (it was stopped before the training started).")
 
 
 # --------------------------------------------------------------------------- #
