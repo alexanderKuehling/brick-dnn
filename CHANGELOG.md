@@ -15,6 +15,23 @@
   compatible`), each with its cause, the fix and the message Brick DNN shows before anything
   runs. The segmentation and imbalanced-classes guides open with a direct answer, and
   `llms.txt` also links the examples and guides overviews, pricing and every legal page.
+- **A page for AI agents** at `/agents/` and `/de/agents/`: Brick DNN as a deep-learning
+  environment for Claude and other MCP clients. How an agent works with it (connect, design a
+  network, `analyze_network` for shape errors, `check_training` for data mismatches, training
+  within a budget, comparing runs, code export and Hugging Face), the guard rails (approvals,
+  budgets per token and app, read-only access, the activity log, hosting in Switzerland), the
+  connection steps for Claude, Claude Code and other clients with brickdnn.com's MCP address,
+  three example requests and what the plans allow agents to do. Static like the other content
+  pages (hreflang pair, canonical, JSON-LD, sitemap, llms.txt, served by nginx with their
+  strict CSP); linked from the footer of every page and from the home page's FAQ.
+- **Sign-ups by source in the business report.** The sign-up links of the website carry
+  `?src=` (`home`, `agents`, `guide`, `example`). The app keeps a known value for the tab in
+  `sessionStorage` and sends it once with the sign-up (`source` of `POST
+  /api/auth/register/`); the server stores it on the profile (`UserProfile.signup_source`,
+  migration 0026) and drops anything else. `manage.py business_report` and its admin page
+  show, for the accounts of the shown periods, sign-ups, activated accounts, paying accounts
+  and MRR per source. No visits are counted and nothing else is recorded: no cookies, no
+  tracking, no third parties.
 - **Positioning, logo and trust pages.** brickdnn.com describes Brick DNN in one line, the
   same on the landing pages (English and German), the app's page, the README and shared pages:
   "The deep-learning lab for courses: build neural networks from bricks, see every tensor

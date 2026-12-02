@@ -9,6 +9,7 @@ import {
   type User,
 } from '@/api';
 import { currentLanguage, i18n, isLanguage, onLanguageChosen, setLanguage } from '@/i18n';
+import { forgetSignupSource } from './signupSource';
 
 /** After the password: logged in, or the code of the authenticator app is needed. */
 export type LoginStep = { done: true } | { done: false; challenge: string };
@@ -127,6 +128,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       } = acceptTerms
         ? await api.register(username, email, password, true)
         : await api.register(username, email, password);
+      forgetSignupSource();
       setTokens({ access, refresh });
       setUser(created);
     },

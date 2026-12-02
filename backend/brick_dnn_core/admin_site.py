@@ -90,6 +90,7 @@ class AdminSite(admin.AdminSite):
             period = "month"
         data = business_report.report(period)
         table = business_report.columns(data)
+        sources = business_report.source_columns(data)
         context = {
             **self.each_context(request),
             "title": "Business report",
@@ -100,5 +101,9 @@ class AdminSite(admin.AdminSite):
             "rows": [[cells[index] for _, cells in table] for index in range(len(data["periods"]))][
                 ::-1
             ],  # the newest period first
+            "source_headings": [heading for heading, _ in sources],
+            "source_rows": [
+                [cells[index] for _, cells in sources] for index in range(len(data["sources"]))
+            ],
         }
         return TemplateResponse(request, "brick_dnn_core/admin_business_report.html", context)

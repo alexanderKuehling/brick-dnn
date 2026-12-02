@@ -361,7 +361,7 @@ export const de: LandingContent = {
       },
       {
         question: 'Welche KI-Assistenten funktionieren mit Brick DNN?',
-        html: 'Jeder Client des Model Context Protocol (MCP), der sich per OAuth anmeldet, zum Beispiel Claude. Clients ohne OAuth und eigene Skripte verwenden persönliche API-Tokens.',
+        html: 'Jeder Client des Model Context Protocol (MCP), der sich per OAuth anmeldet, zum Beispiel Claude. Clients ohne OAuth und eigene Skripte verwenden persönliche API-Tokens. Für KI-Agenten: <a href="/de/agents/">wie ein Agent mit Brick DNN Modelle baut, trainiert und exportiert</a>.',
       },
     ],
   },

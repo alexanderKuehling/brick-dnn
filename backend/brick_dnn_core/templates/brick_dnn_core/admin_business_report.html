@@ -44,6 +44,20 @@ the last periods as a table, and how the numbers are counted.{% endcomment %}
     </tbody>
   </table>
 
+  <h2 style="margin-top: 24px;">By source (sign-ups since {{ report.periods.0.start|slice:":10" }})</h2>
+  <table>
+    <thead>
+      <tr>{% for heading in source_headings %}<th scope="col">{{ heading }}</th>{% endfor %}</tr>
+    </thead>
+    <tbody>
+      {% for row in source_rows %}
+      <tr>
+        {% for cell in row %}{% if forloop.first %}<th scope="row">{{ cell }}</th>{% else %}<td>{{ cell }}</td>{% endif %}{% endfor %}
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
   <h2 style="margin-top: 24px;">How to read this</h2>
   <ul>
     {% for note in report.notes %}<li>{{ note }}</li>{% endfor %}

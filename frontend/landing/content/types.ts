@@ -220,3 +220,37 @@ export interface PricingPageContent {
   sections: { id: string; title: string; html: string }[];
   faq: { title: string; items: Question[] };
 }
+
+/** A request to an agent and what it then does through the MCP server (agents.<lang>.ts). */
+export interface AgentPrompt {
+  /** What the user types, plain text. */
+  prompt: string;
+  /** What the agent does with it (HTML). */
+  html: string;
+}
+
+/** A way to connect an agent: HTML, then a snippet to copy and HTML after it. */
+export interface AgentConnection {
+  title: string;
+  html: string;
+  snippet?: { label: string; code: string };
+  after?: string;
+}
+
+/** The page for AI agents (/agents/, /de/agents/). */
+export interface AgentsPageContent {
+  title: string;
+  description: string;
+  kicker: string;
+  h1: string;
+  /** The one-liner under the headline (plain text). */
+  lead: string;
+  primary: string;
+  secondary: string;
+  steps: { title: string; items: GuideStep[] };
+  image: Shot & { caption: string };
+  connect: { title: string; intro: string; ways: AgentConnection[] };
+  prompts: { title: string; intro: string; items: AgentPrompt[] };
+  guards: { title: string; intro: string; items: Item[] };
+  pricing: { title: string; html: string; button: string };
+}

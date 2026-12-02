@@ -187,6 +187,32 @@ def test_register_rejects_a_used_email_address(client):
     assert "exists already" in str(response.data["email"][0])
 
 
+@pytest.mark.parametrize(
+    ("source", "stored"),
+    [
+        ("agents", "agents"),
+        ("home", "home"),
+        ("guide", "guide"),
+        ("Agents", None),
+        ("x" * 300, None),
+        ("", None),
+    ],
+)
+def test_register_stores_the_page_the_sign_up_link_was_on(client, source, stored):
+    """A known page's ?src= is kept on the profile; anything else is dropped, no error."""
+    body = {"username": "grace", "email": "grace@example.com", "password": "a-long-password-1"}
+    response = client.post("/api/auth/register/", {**body, "source": source}, format="json")
+    assert response.status_code == 201
+    user = get_user_model().objects.get(username="grace")
+    assert user.profile.signup_source == stored
+
+
+def test_register_without_a_source_stores_none(client):
+    body = {"username": "grace", "email": "grace@example.com", "password": "a-long-password-1"}
+    assert client.post("/api/auth/register/", body, format="json").status_code == 201
+    assert get_user_model().objects.get(username="grace").profile.signup_source is None
+
+
 def test_registration_can_be_disabled(client, settings):
     settings.ALLOW_REGISTRATION = False
     response = client.post(

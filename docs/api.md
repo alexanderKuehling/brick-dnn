@@ -137,7 +137,7 @@ The MCP server always answers in English. See [translations.md](translations.md)
 
 | Method | Path                       | Body                               | Response                    |
 | ------ | -------------------------- | ---------------------------------- | --------------------------- |
-| POST   | `/api/auth/register/`      | `{username, email, password, accept_terms?, language?}` | `201 {user, access, refresh}`; without `language` the account gets the language of `Accept-Language` (else English) |
+| POST   | `/api/auth/register/`      | `{username, email, password, accept_terms?, language?, source?}` | `201 {user, access, refresh}`; without `language` the account gets the language of `Accept-Language` (else English). `source`: the page of the website whose sign-up link was followed (`home`, `agents`, `guide`, `example`), kept for the business report; any other value is ignored |
 | POST   | `/api/auth/token/`         | `{username, password}`             | `{access, refresh}`, or a two-factor challenge (below) |
 | POST   | `/api/auth/token/refresh/` | `{refresh}`                        | `{access, refresh}` (rotated) |
 | POST   | `/api/auth/logout/`        | `{refresh}`                        | blacklists the refresh token |
