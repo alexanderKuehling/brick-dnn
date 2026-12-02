@@ -9,6 +9,7 @@ import { en } from './content/en.ts';
 import type { LandingContent } from './content/types.ts';
 import { escapeHtml } from './html.ts';
 import {
+  ABOUT_PATHS,
   absolute,
   AGENTS_PATHS,
   CONTACT_EMAIL,
@@ -18,7 +19,9 @@ import {
   PAGE_PATHS,
   pricingPath,
   REPOSITORY_URL,
+  SECURITY_PATHS,
   signupUrl,
+  TEACHING_PATHS,
   type Lang,
   type SignupSource,
 } from './site.ts';
@@ -26,7 +29,7 @@ import {
 const LANDING: Record<Lang, LandingContent> = { en, de };
 
 /** The part of the site a page belongs to, marked in the navigation. */
-export type Area = 'home' | 'examples' | 'guides' | 'pricing' | 'agents';
+export type Area = 'home' | 'examples' | 'guides' | 'pricing' | 'agents' | 'info';
 
 /**
  * The source the links into the editor carry on the pages of an area (site.ts, signupUrl);
@@ -38,6 +41,7 @@ const AREA_SOURCES: Record<Area, SignupSource | null> = {
   guides: 'guide',
   pricing: null,
   agents: 'agents',
+  info: null,
 };
 
 /** The editor, with the page's source on the link. */
@@ -128,6 +132,7 @@ export function siteFooter(chrome: Chrome): string {
 ${siteLinks(chrome.lang)
   .map((link) => `<li><a href="${link.href}">${escapeHtml(link.label)}</a></li>`)
   .join('\n')}
+<li><a href="${TEACHING_PATHS[chrome.lang]}">${escapeHtml(t.nav.teaching)}</a></li>
 <li><a href="${AGENTS_PATHS[chrome.lang]}">${escapeHtml(t.nav.agents)}</a></li>
 <li><a href="${editorLink(chrome)}">${escapeHtml(t.nav.editor)}</a></li>
 </ul></nav>
@@ -139,6 +144,8 @@ ${siteLinks(chrome.lang)
 <li><a href="/accessibility">${escapeHtml(legal.accessibility)}</a></li>
 </ul>${c.footer.legalNote ? `<p class="note">${escapeHtml(c.footer.legalNote)}</p>` : ''}</nav>
 <div class="links"><ul>
+<li><a href="${ABOUT_PATHS[chrome.lang]}">${escapeHtml(t.nav.about)}</a></li>
+<li><a href="${SECURITY_PATHS[chrome.lang]}">${escapeHtml(t.nav.security)}</a></li>
 <li><a href="${REPOSITORY_URL}">${escapeHtml(c.footer.source)}</a></li>
 <li><a href="mailto:${CONTACT_EMAIL}">${escapeHtml(c.footer.contact)}: ${CONTACT_EMAIL}</a></li>
 </ul>

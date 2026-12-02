@@ -118,6 +118,13 @@ ${legalInclude(id)}`;
   return { main, graph: [webPage(page, 'WebPage'), breadcrumbList(crumbs)] };
 }
 
+/**
+ * In app.html: the general tags of the app (title, description, link preview) and the
+ * server-side include after them that replaces them for a shared link (nginx.conf).
+ */
+const PREVIEW_BLOCK =
+  /[ \t]*<!--# block name="preview" -->[\s\S]*?<!--# include virtual="\/api\/link-preview\/[^"]*" stub="preview" -->\n?/;
+
 /** app.html with `page` in it. */
 export function renderAppShell(appHtml: string, page: PageMeta, assets: Assets): string {
   const { main, graph } = page.kind === 'legal' ? legalParts(page) : pricingParts(page);
@@ -131,8 +138,9 @@ export function renderAppShell(appHtml: string, page: PageMeta, assets: Assets):
     return html.replace(pattern, () => by);
   };
   let html = replace(appHtml, /<html lang="[^"]*"/, `<html lang="${page.lang}"`, '<html lang>');
-  html = replace(html, /[ \t]*<meta\s+name="description"[^>]*>\n?/, '', 'meta description');
-  html = replace(html, /<title>[^<]*<\/title>/, meta, '<title>');
+  // The app's general title, description and link preview, with the include that shared
+  // links fill (index.html): this page has its own tags instead.
+  html = replace(html, PREVIEW_BLOCK, `    ${meta}\n`, 'the block of the link preview');
   return replace(
     html,
     /<div id="root"><\/div>/,

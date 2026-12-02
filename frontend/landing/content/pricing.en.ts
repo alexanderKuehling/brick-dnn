@@ -6,10 +6,12 @@
  * (deploy/sites/brickdnn.com/legal/) and docs/billing.md.
  */
 import {
+  ABOUT_PATHS,
   CONTACT_EMAIL,
   FREE_CPU_MINUTES_UNCONFIRMED,
   PLANS,
   SEMESTER_PASS,
+  TEACHING_PATHS,
   TEAM_ON_REQUEST,
   type PlanFacts,
 } from '../site.ts';
@@ -155,9 +157,14 @@ export const pricingEn: PricingPageContent = {
       html: '<p>All prices include VAT. The plans are sold by Paddle.com Market Ltd (Paddle) as merchant of record: Paddle shows the checkout, takes the payment, calculates and pays the VAT of your country and issues the invoice. You enter your payment details only at Paddle; Brick DNN only learns which subscription your account has. Your payment method and invoices are in Paddle’s customer portal, which <strong>Account</strong> links to.</p>',
     },
     {
+      id: 'continuity',
+      title: 'If the service ends',
+      html: `<p>Brick DNN is run by one person, so this is a fair question. If the hosted service ever has to end, I will announce it at least 90 days before, by e-mail to every account and on this site. All exports keep working until the last day, time paid in advance beyond the end (such as a yearly plan or a semester pass) is refunded in proportion, and the source code stays available under the Apache 2.0 licence. The commitments in full: <a href="${ABOUT_PATHS.en}#continuity">If the service ends</a>.</p>`,
+    },
+    {
       id: 'teaching',
       title: 'Teaching and research',
-      html: `<p>Students build and export networks without an account, and the free plan is enough for small trainings. Courses and research groups get a discount on request: ${mail}.</p>`,
+      html: `<p>Students build and export networks without an account, and the free plan is enough for small trainings. Courses and research groups get a discount on request: ${mail}. What else a course needs is on the page <a href="${TEACHING_PATHS.en}">Brick DNN in a course</a>.</p>`,
     },
   ],
   faq: {

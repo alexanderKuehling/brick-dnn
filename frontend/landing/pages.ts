@@ -9,6 +9,8 @@
  * - the pricing page (/de/preise/ here; the English one at /pricing is also the app's page,
  *   so it is written into the app's page instead, see appPages.ts);
  * - the page for AI agents (/agents/, /de/agents/): Brick DNN through its MCP server.
+ * - the pages about Brick DNN itself: for lecturers (/teaching/, /de/lehre/), who is behind
+ *   it (/about/, /de/ueber/) and security (/security/, /de/sicherheit/).
  *
  * Like the landing pages they are plain HTML and CSS without any script, and load nothing from
  * elsewhere.
@@ -22,6 +24,8 @@ import { examplesDe } from './content/examples.de.ts';
 import { examplesEn } from './content/examples.en.ts';
 import { guidesDe } from './content/guides.de.ts';
 import { guidesEn } from './content/guides.en.ts';
+import { infoDe } from './content/info.de.ts';
+import { infoEn } from './content/info.en.ts';
 import { pricingDe } from './content/pricing.de.ts';
 import { pricingEn } from './content/pricing.en.ts';
 import type {
@@ -30,6 +34,7 @@ import type {
   ExampleGallery,
   Guide,
   GuideIndex,
+  InfoPage,
   LandingContent,
   PricingPageContent,
 } from './content/types.ts';
@@ -63,9 +68,11 @@ import {
   type Crumb,
 } from './layout.ts';
 import {
+  ABOUT_PATHS,
   absolute,
   AGENTS_PATHS,
   AUTHOR,
+  DATA_PROTECTION_PATHS,
   EDITOR_PATH,
   editorExampleUrl,
   EXAMPLES_PATHS,
@@ -76,7 +83,9 @@ import {
   PLANS,
   PRICING_PATHS,
   pricingPath,
+  SECURITY_PATHS,
   signupUrl,
+  TEACHING_PATHS,
   type Lang,
 } from './site.ts';
 
@@ -91,6 +100,13 @@ export const GUIDE_COPY: Record<Lang, { index: GuideIndex; guides: Guide[] }> = 
   de: guidesDe,
 };
 export const AGENTS_COPY: Record<Lang, AgentsPageContent> = { en: agentsEn, de: agentsDe };
+export const INFO_COPY: Record<Lang, InfoPage[]> = { en: infoEn, de: infoDe };
+const INFO_PATHS: Record<InfoPage['id'], Record<Lang, string>> = {
+  teaching: TEACHING_PATHS,
+  about: ABOUT_PATHS,
+  security: SECURITY_PATHS,
+  dataProtection: DATA_PROTECTION_PATHS,
+};
 const LOCALES: Record<Lang, string> = { en: 'en_US', de: 'de_DE' };
 
 /** When the example pages were written (their JSON-LD); the facts follow examples.json. */
@@ -105,6 +121,7 @@ export type PageKind =
   | 'guide'
   | 'pricing'
   | 'agents'
+  | 'info'
   | 'app-pricing'
   | 'legal';
 
@@ -121,7 +138,7 @@ export interface PageMeta {
   types: string[];
   /** The file in dist/. */
   file: string;
-  /** The example or guide it shows, or the legal page. */
+  /** The example, guide or page about Brick DNN it shows, or the legal page. */
   id?: string;
 }
 
@@ -226,6 +243,20 @@ export function contentPages(): PageMeta[] {
       types: ['WebPage', 'SoftwareApplication', 'BreadcrumbList'],
       file: fileOf(AGENTS_PATHS[lang]),
     });
+    for (const info of INFO_COPY[lang]) {
+      const path = INFO_PATHS[info.id][lang];
+      pages.push({
+        kind: 'info',
+        path,
+        lang,
+        title: info.title,
+        description: info.description,
+        alternates: INFO_PATHS[info.id],
+        types: [info.id === 'about' ? 'AboutPage' : 'WebPage', 'BreadcrumbList'],
+        file: fileOf(path),
+        id: info.id,
+      });
+    }
   }
   pages.push({
     kind: 'pricing',
@@ -955,6 +986,44 @@ ${section(
   return shell(page, assets, 'agents', main, graph, 'website');
 }
 
+// ------------------------------------------------------------------------------ about Brick DNN
+
+function renderInfo(page: PageMeta, assets: Assets): string {
+  const lang = page.lang;
+  const info = INFO_COPY[lang].find((candidate) => candidate.id === page.id)!;
+  const crumbs: Crumb[] = [
+    homeCrumb(lang),
+    // The fact sheet belongs to the page for lecturers.
+    ...(info.id === 'dataProtection'
+      ? [{ name: COMMON[lang].nav.teaching, path: TEACHING_PATHS[lang] }]
+      : []),
+    { name: COMMON[lang].nav[info.id], path: page.path },
+  ];
+  const main = `${breadcrumbs(lang, crumbs)}
+<article class="doc">
+<header class="page-head">
+<p class="kicker">${escapeHtml(info.kicker)}</p>
+<h1>${escapeHtml(info.h1)}</h1>
+<p class="lead">${info.lead}</p>${
+    info.action
+      ? `\n<p class="cta"><a class="button" href="${info.action.href}">${escapeHtml(info.action.label)}</a></p>`
+      : ''
+  }
+</header>
+${info.sections.map((part) => section(part.id, part.title, part.html)).join('\n')}
+</article>`;
+  const graph = [
+    webPage(page, info.id === 'about' ? 'AboutPage' : 'WebPage', {
+      about: { '@id': info.id === 'about' ? ORGANIZATION_ID : SOFTWARE_ID },
+      ...(info.id === 'teaching'
+        ? { audience: { '@type': 'EducationalAudience', educationalRole: 'teacher' } }
+        : {}),
+    }),
+    breadcrumbList(crumbs),
+  ];
+  return shell(page, assets, 'info', main, graph, 'website');
+}
+
 /** The HTML of a content page. */
 export function renderContentPage(page: PageMeta, assets: Assets): string {
   switch (page.kind) {
@@ -970,6 +1039,8 @@ export function renderContentPage(page: PageMeta, assets: Assets): string {
       return renderPricing(page, assets);
     case 'agents':
       return renderAgents(page, assets);
+    case 'info':
+      return renderInfo(page, assets);
     default:
       throw new Error(`${page.path} is not a content page`);
   }
@@ -985,8 +1056,15 @@ export function llmsSections(): string {
     (entry) => `- [${entry.h1}](${absolute(guidePath('en', entry))}): ${plainText(entry.summary)}`
   );
   const agents = AGENTS_COPY.en;
+  const info = INFO_COPY.en.map(
+    (entry) => `- [${entry.h1}](${absolute(INFO_PATHS[entry.id].en)}): ${entry.description}`
+  );
   const german = [
     `- [${COMMON.de.nav.agents}](${absolute(AGENTS_PATHS.de)}): the page for AI agents in German`,
+    ...INFO_COPY.de.map(
+      (entry) =>
+        `- [${entry.h1}](${absolute(INFO_PATHS[entry.id].de)}): the page “${COMMON.en.nav[entry.id]}” in German`
+    ),
     `- [Beispiele](${absolute(EXAMPLES_PATHS.de)}): the example gallery in German`,
     `- [Anleitungen](${absolute(GUIDES_PATHS.de)}): the guides in German`,
     `- [Preise](${absolute(PRICING_PATHS.de)}): plans, limits and billing in German`,
@@ -1012,6 +1090,10 @@ ${examples.join('\n')}
 ## Guides
 
 ${guides.join('\n')}
+
+## About Brick DNN
+
+${info.join('\n')}
 
 ## Pages in German
 

@@ -18,6 +18,13 @@ export interface CommonTexts {
     editor: string;
     /** The page for AI agents (footer, breadcrumbs). */
     agents: string;
+    /** The pages about Brick DNN itself (info.<lang>.ts), in the footer and the breadcrumbs. */
+    teaching: string;
+    about: string;
+    security: string;
+    dataProtection: string;
+    /** The link from the landing page's section for universities to the page for lecturers. */
+    teachingMore: string;
   };
   skipLink: string;
   /** "Updated 16 November 2026". */
@@ -121,6 +128,11 @@ export const COMMON: Record<Lang, CommonTexts> = {
       pricing: 'Pricing',
       agents: 'For AI agents',
       editor: 'Editor',
+      teaching: 'Teaching',
+      about: 'About',
+      security: 'Security',
+      dataProtection: 'Data protection',
+      teachingMore: 'Brick DNN in a course: the page for lecturers',
     },
     skipLink: 'Skip to content',
     date: (iso) => {
@@ -205,6 +217,11 @@ export const COMMON: Record<Lang, CommonTexts> = {
       pricing: 'Preise',
       agents: 'Für KI-Agenten',
       editor: 'Editor',
+      teaching: 'Lehre',
+      about: 'Über Brick DNN',
+      security: 'Sicherheit',
+      dataProtection: 'Datenschutz',
+      teachingMore: 'Brick DNN im Kurs: die Seite für Lehrende',
     },
     skipLink: 'Zum Inhalt springen',
     date: (iso) => {
