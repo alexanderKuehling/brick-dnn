@@ -10,6 +10,16 @@ server is at `https://<your domain>/api/mcp/`
 (Streamable HTTP). Assistants sign in with **OAuth**, like "Sign in with …" on other sites;
 scripts and clients without OAuth use personal **API tokens**.
 
+## For people who want to use it
+
+[brickdnn.com/agents/](https://brickdnn.com/agents/) ([German](https://brickdnn.com/de/agents/))
+is the short version of this page for users of brickdnn.com: what an agent does with Brick DNN
+from network to export, the guard rails (approvals, budgets, read-only access, the activity
+log), the connection steps for Claude and Claude Code with the server's address, three
+example requests and what the plans allow. It is made with the other static pages
+(`frontend/landing/content/agents.<lang>.ts`); keep it in step with the tools and defaults
+described here.
+
 ## Connect with OAuth (Claude app, Claude Code and other MCP clients)
 
 Claude (web, desktop, mobile): *Settings → Connectors → Add custom connector*, and paste

@@ -1,3 +1,4 @@
+import { signupSource } from '@/auth/signupSource';
 import { currentLanguage, type Language } from '@/i18n';
 import { request, requestFile, type UploadOptions } from './client';
 import type {
@@ -167,6 +168,8 @@ const serverApi = {
         ...(acceptTerms ? { accept_terms: true } : {}),
         // The account starts in the app's language (also that of its e-mails).
         language: currentLanguage(),
+        // The page of the website the sign-up link was on, if any (auth/signupSource.ts).
+        ...(signupSource() ? { source: signupSource() } : {}),
       },
     }),
   logout: (refresh: string) =>

@@ -2,6 +2,7 @@ import { spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
+import { SIGNUP_SOURCES } from '../src/auth/signupSource.ts';
 import { appShellPages, LEGAL_PAGES, legalInclude, renderAppShell } from './appPages.ts';
 import { checkDist, checkLandingHtml, checkPageHtml, hreflangs, jsonLdTypes } from './check.ts';
 import { COMMON } from './content/common.ts';
@@ -14,6 +15,7 @@ import { titleLines } from './examples/diagram.ts';
 import { guideArt, hasOwnGuideArt } from './guideArt.ts';
 import { IMAGE_DIR, imageSize, LOGO, OG_IMAGE, readImage, shotFiles } from './images.ts';
 import {
+  AGENTS_COPY,
   allPages,
   contentPages,
   contentShotIds,
@@ -34,6 +36,7 @@ import {
   type Assets,
 } from './render.ts';
 import {
+  AGENTS_PATHS,
   APP_PAGES,
   CONTENT_FOLDERS,
   EDITOR_PATH,
@@ -47,6 +50,7 @@ import {
   pricingPath,
   SECTION_IDS,
   SEMESTER_PASS,
+  signupUrl,
   TEAM_ON_REQUEST,
 } from './site.ts';
 
@@ -233,9 +237,11 @@ describe.each(LANGS)('landing page %s', (lang) => {
     const hrefs = [...doc.querySelectorAll('a')].map((a) => a.getAttribute('href'));
     // The German page leads to its own pricing page (/de/preise/), which links to /pricing.
     const app = APP_PAGES.filter((path) => lang === 'en' || path !== '/pricing');
-    for (const path of [EDITOR_PATH, ...app, '/', '/de/', pricingPath(lang)]) {
+    for (const path of [signupUrl('home'), ...app, '/', '/de/', pricingPath(lang)]) {
       expect(hrefs).toContain(path);
     }
+    // The page for AI agents: in the footer and in an answer of the FAQ.
+    expect(hrefs.filter((href) => href === AGENTS_PATHS[lang])).toHaveLength(2);
     expect(hrefs).toContain(EXAMPLES_PATHS[lang]);
     expect(hrefs).toContain(GUIDES_PATHS[lang]);
     expect(html).toContain('mailto:alexander.kuehling@brickdnn.com');
@@ -649,8 +655,15 @@ describe.each(PAGES.map((page) => [page.path, page] as const))('content page %s'
         expect(KNOWN_PATHS.has(path), href).toBe(true);
         if (query) {
           expect(path).toBe(EDITOR_PATH);
-          const id = new URLSearchParams(query).get('example');
-          expect(EXAMPLES.map((example) => example.id)).toContain(id);
+          const params = new URLSearchParams(query);
+          if (params.has('example')) {
+            expect(EXAMPLES.map((example) => example.id)).toContain(params.get('example'));
+          }
+          // A sign-up link names its page (site.ts, signupUrl); links in the text need not.
+          if (params.has('src')) {
+            expect(SIGNUP_SOURCES).toContain(params.get('src'));
+          }
+          expect([...params.keys()].every((key) => key === 'example' || key === 'src')).toBe(true);
         }
       } else {
         expect(href, href).toMatch(/^(https:\/\/github\.com\/alexanderKuehling\/|mailto:)/);
@@ -916,7 +929,7 @@ describe.each(EXAMPLES.map((example) => [example.id, example] as const))(
       // The code on the page is exactly the generator's (examples.json).
       expect(doc.querySelector('pre.code code')!.textContent).toBe(example.code);
       expect(doc.querySelector('.page-head a.button')!.getAttribute('href')).toBe(
-        `/app?example=${id}`
+        `/app?example=${id}&src=example`
       );
     });
   }
@@ -1164,4 +1177,80 @@ describe.each([
     expect(text).toContain(words.refund);
     expect(text).toContain(words.vat);
   });
+});
+
+describe.each(LANGS)('the page for AI agents in %s', (lang) => {
+  const c = AGENTS_COPY[lang];
+  const doc = parse(RENDERED.get(AGENTS_PATHS[lang])!);
+
+  test('headline, one-liner and the sign-up links, which name the page', () => {
+    expect(doc.querySelector('h1')!.textContent).toBe(c.h1);
+    expect(doc.querySelector('.page-head .lead')!.textContent).toBe(c.lead);
+    const signups = [...doc.querySelectorAll('main a.button')].filter((a) =>
+      a.getAttribute('href')!.startsWith(EDITOR_PATH)
+    );
+    expect(signups.length).toBeGreaterThanOrEqual(2);
+    for (const a of signups) {
+      expect(a.getAttribute('href')).toBe(signupUrl('agents'));
+    }
+    expect(doc.querySelector('.site-header a.button')!.getAttribute('href')).toBe(
+      signupUrl('agents')
+    );
+  });
+
+  test('the snippets connect to the MCP server of brickdnn.com, as docs/mcp.md says', () => {
+    const docs = readFileSync(join(FRONTEND, '..', 'docs', 'mcp.md'), 'utf8');
+    const snippets = [...doc.querySelectorAll('pre.snippet.copy')].map((pre) => pre.textContent!);
+    expect(snippets).toHaveLength(3);
+    expect(snippets[0]).toBe('https://brickdnn.com/api/mcp/');
+    // The command of the docs, with this site's address.
+    expect(snippets[1]).toBe(
+      'claude mcp add --transport http brick-dnn https://brickdnn.com/api/mcp/'
+    );
+    expect(docs).toContain(
+      'claude mcp add --transport http brick-dnn https://example.com/api/mcp/'
+    );
+    expect(JSON.parse(snippets[2]).mcpServers['brick-dnn'].url).toBe(
+      'https://brickdnn.com/api/mcp/'
+    );
+    for (const tool of [
+      'analyze_network',
+      'check_training',
+      'start_training',
+      'list_training_runs',
+      'generate_pytorch_code',
+      'publish_to_huggingface',
+    ]) {
+      expect(doc.querySelector('main')!.textContent).toContain(tool);
+      expect(docs).toContain(`\`${tool}\``);
+    }
+  });
+
+  test('how it works, three prompts, the guard rails and the pricing pointer', () => {
+    expect(doc.querySelectorAll('#how-it-works .howto > li')).toHaveLength(c.steps.items.length);
+    expect(doc.querySelectorAll('#prompts .prompts > li blockquote')).toHaveLength(3);
+    expect(doc.querySelectorAll('#guard-rails .grid > li')).toHaveLength(c.guards.items.length);
+    expect(doc.querySelector(`#pricing a[href="${pricingPath(lang)}"]`)).not.toBeNull();
+    expect(doc.querySelector('#how-it-works img')).not.toBeNull();
+  });
+
+  test('no emoji; "deep learning" and "MCP" in the title and the description', () => {
+    expect(RENDERED.get(AGENTS_PATHS[lang])!).not.toMatch(/\p{Extended_Pictographic}/u);
+    for (const field of [c.title, c.description]) {
+      expect(field.toLowerCase()).toMatch(/deep[ -]learning/);
+      expect(field).toContain('MCP');
+    }
+  });
+});
+
+test('the sign-up sources are the same in the pages, the app and the server', () => {
+  const models = readFileSync(
+    join(FRONTEND, '..', 'backend', 'brick_dnn_core', 'models.py'),
+    'utf8'
+  );
+  const server = models.split('SIGNUP_SOURCES = {')[1].split('}')[0];
+  expect([...server.matchAll(/^\s+"([a-z]+)":/gm)].map((match) => match[1])).toEqual([
+    ...SIGNUP_SOURCES,
+  ]);
+  expect(signupUrl('agents')).toBe('/app?src=agents');
 });

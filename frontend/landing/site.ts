@@ -34,14 +34,33 @@ export const GUIDES_PATHS: Record<Lang, string> = { en: '/guides/', de: '/de/anl
  */
 export const PRICING_PATHS: Record<Lang, string> = { en: '/pricing', de: '/de/preise/' };
 export const PRICING_DE_PATH = PRICING_PATHS.de;
+/** The page for AI agents: Brick DNN used through its MCP server (agents.<lang>.ts). */
+export const AGENTS_PATHS: Record<Lang, string> = { en: '/agents/', de: '/de/agents/' };
 /** The folders of the content pages (nginx.conf has a location for exactly these). */
 export const CONTENT_FOLDERS = [
   EXAMPLES_PATHS.en,
   GUIDES_PATHS.en,
+  AGENTS_PATHS.en,
   EXAMPLES_PATHS.de,
   GUIDES_PATHS.de,
   PRICING_DE_PATH,
+  AGENTS_PATHS.de,
 ] as const;
+
+/** brickdnn.com's MCP server (Streamable HTTP; docs/mcp.md). */
+export const MCP_URL = `${SITE_URL}/api/mcp/`;
+
+/**
+ * The page a sign-up link is on, as `?src=` on the link: the app keeps it for the tab and sends
+ * it once with the sign-up, and the business report counts accounts per page (the server's
+ * SIGNUP_SOURCES, frontend/src/auth/signupSource.ts). Nothing about visits is recorded.
+ */
+export type SignupSource = 'home' | 'agents' | 'guide' | 'example';
+
+/** The editor, as a sign-up link of a page. */
+export function signupUrl(source: SignupSource): string {
+  return `${EDITOR_PATH}?src=${source}`;
+}
 
 /** Where each language's visitors find the prices. */
 export function pricingPath(lang: Lang): string {
@@ -52,8 +71,8 @@ export function pricingPath(lang: Lang): string {
 export const AUTHOR = { name: 'Alexander Kühling', url: 'https://github.com/alexanderKuehling' };
 
 /** The editor with a built-in example loaded (the app reads ?example=, BuilderPage.tsx). */
-export function editorExampleUrl(id: string): string {
-  return `${EDITOR_PATH}?example=${encodeURIComponent(id)}`;
+export function editorExampleUrl(id: string, source?: SignupSource): string {
+  return `${EDITOR_PATH}?example=${encodeURIComponent(id)}${source ? `&src=${source}` : ''}`;
 }
 
 /**

@@ -8,7 +8,8 @@
 Sign-ups, activated accounts (first training within 7 days), accounts that trained, paying
 accounts by plan, estimated MRR, new and ended subscriptions, free to paid conversion, CPU
 hours used against the server's capacity, storage against the disk, runs logged from
-elsewhere and links shared. Aggregates from the database only: nothing is tracked for this
+elsewhere and links shared; sign-ups, activation, paying accounts and MRR by the page of the
+website the sign-up link was on (?src=). Aggregates from the database only: nothing is tracked for this
 (business_report.py says how each number is counted; docs/operations.md how to read them).
 The same is *Business report* in the Django admin.
 """

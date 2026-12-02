@@ -222,12 +222,12 @@ class UserProfileAdmin(admin.ModelAdmin):
         "terms_accepted_at",
         "budget_cpu_minutes",
     )
-    list_filter = (UnlimitedFilter, "plan", "overage_enabled")
+    list_filter = (UnlimitedFilter, "plan", "overage_enabled", "signup_source")
     search_fields = ("user__username", "user__email")
     raw_id_fields = ("user",)
     actions = ["make_unlimited", "back_to_plan", "default_limits"]
     fieldsets = (
-        (None, {"fields": ("user", "last_active_at")}),
+        (None, {"fields": ("user", "last_active_at", "signup_source")}),
         ("Terms", {"fields": ("terms_accepted_at", "terms_version", "privacy_version")}),
         (
             "Plan",

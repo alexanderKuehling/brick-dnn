@@ -16,6 +16,8 @@ export interface CommonTexts {
     guides: string;
     pricing: string;
     editor: string;
+    /** The page for AI agents (footer, breadcrumbs). */
+    agents: string;
   };
   skipLink: string;
   /** "Updated 16 November 2026". */
@@ -117,6 +119,7 @@ export const COMMON: Record<Lang, CommonTexts> = {
       examples: 'Examples',
       guides: 'Guides',
       pricing: 'Pricing',
+      agents: 'For AI agents',
       editor: 'Editor',
     },
     skipLink: 'Skip to content',
@@ -200,6 +203,7 @@ export const COMMON: Record<Lang, CommonTexts> = {
       examples: 'Beispiele',
       guides: 'Anleitungen',
       pricing: 'Preise',
+      agents: 'Für KI-Agenten',
       editor: 'Editor',
     },
     skipLink: 'Zum Inhalt springen',
