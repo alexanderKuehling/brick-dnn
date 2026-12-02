@@ -8,6 +8,7 @@ const REPOSITORY = 'https://github.com/alexanderKuehling/brick-dnn';
 const DOCS = `${REPOSITORY}/blob/main/docs`;
 const DATE = '2026-11-16';
 const GDPR_DATE = '2026-11-17';
+const UPDATED_DATE = '2026-12-02';
 
 const index: GuideIndex = {
   title: 'Guides: deep learning, tabular data, segmentation and GDPR – Brick DNN',
@@ -225,9 +226,9 @@ const guides: Guide[] = [
     topic: 'Images',
     summary:
       'From a ZIP file of images and masks to a trained U-Net, with mean IoU, Dice and the predicted masks.',
-    lead: 'Segmentation gives every pixel a class: background, road, cell, defect. This guide trains a U-Net in Brick DNN, first on the built-in Shapes data, then on your own images and masks, and explains how to read the results.',
+    lead: 'To train a segmentation model, pair every image with a mask that gives each pixel its class (background, road, cell, defect) and train a network whose output keeps the height and width of the image, with one channel per class, such as a U-Net. This guide does that in Brick DNN, first on the built-in Shapes data, then on your own images and masks, and explains how to read the results.',
     published: DATE,
-    modified: DATE,
+    modified: UPDATED_DATE,
     type: 'HowTo',
     totalTime: 'PT20M',
     sections: [
@@ -299,9 +300,9 @@ const guides: Guide[] = [
     topic: 'Classification',
     summary:
       'Why accuracy misleads when one class is rare, and the four levers against it: weights, focal loss, oversampling and the threshold.',
-    lead: 'When 2 % of the rows are fraud, a model that never predicts fraud is 98 % accurate and useless. This guide shows how to see the problem in the metrics and which of the four levers to pull first.',
+    lead: 'With imbalanced classes, judge the model by balanced accuracy, the recall of the rare class and PR AUC instead of accuracy, move the decision threshold first, and use class weights, the focal loss or oversampling only when that is not enough. When 2 % of the rows are fraud, a model that never predicts fraud is 98 % accurate and useless; this guide shows how to see the problem in the metrics and when each of the four levers helps.',
     published: DATE,
-    modified: DATE,
+    modified: UPDATED_DATE,
     type: 'Article',
     sections: [
       {
@@ -415,6 +416,79 @@ const guides: Guide[] = [
       },
     ],
     examples: ['tabular_regression', 'cnn_mnist', 'gradient_boosting_classifier'],
+  },
+  {
+    id: 'shape-errors',
+    slug: 'pytorch-shape-errors',
+    title: 'Common PyTorch shape errors and how to fix them',
+    description:
+      'PyTorch shape errors explained: mat1 and mat2 cannot be multiplied, batch_size mismatch, conv2d channels, CrossEntropyLoss targets and view size, with fixes.',
+    h1: 'Common PyTorch shape errors and how to fix them',
+    short: 'PyTorch shape errors',
+    topic: 'Debugging',
+    summary:
+      'The exact messages of the most common PyTorch shape errors, what causes each one and how to fix it.',
+    lead: 'Almost every PyTorch shape error means that a layer was built for one tensor shape and receives another: print <code>x.shape</code> before the failing line, compare it with what the layer expects (<code>in_features</code>, <code>in_channels</code>, the target of the loss) and change the layer or the reshape before it. Below are the most common messages, each with its cause, the fix and what Brick DNN shows before anything runs.',
+    published: UPDATED_DATE,
+    modified: UPDATED_DATE,
+    type: 'Article',
+    sections: [
+      {
+        id: 'read',
+        title: 'How to read a shape error',
+        html: '<p>PyTorch tensors carry the batch as their first dimension: a batch of 32 grey images of 28 × 28 pixels is <code>[32, 1, 28, 28]</code>, and the output of a classifier for 10 classes is <code>[32, 10]</code>. Layers know only the sizes they were created with, so a mismatch shows up when data first flows through them, in the forward pass or in the loss. Add <code>print(x.shape)</code> in <code>forward</code> before the failing layer, and the numbers in the message usually tell you which side is wrong.</p><p>In Brick DNN every layer shows its output shape while you build: the editor checks the network again a quarter of a second after every change, marks the layer that does not fit with a message, and the layers after it have no shape until it is fixed.</p>',
+      },
+      {
+        id: 'mat1-mat2',
+        title: 'mat1 and mat2 shapes cannot be multiplied (32x1568 and 784x10)',
+        html: '<p><strong>Cause:</strong> the <code>in_features</code> of an <code>nn.Linear</code> (784 here, the first number of the second matrix) differ from the size of the last dimension of its input (1568 = 32 channels × 7 × 7 after two poolings), usually after a change to the convolutions before it.</p><p><strong>Fix:</strong> set <code>in_features</code> to the second number of the first matrix, here <code>nn.Linear(1568, 10)</code>, and flatten the tensor first (<code>nn.Flatten()</code>). <code>nn.LazyLinear(10)</code> infers it from the first batch instead.</p><p><strong>In Brick DNN:</strong> <em>Input features</em> of a Linear layer is left empty and inferred from the incoming shape, so this cannot happen. If you type a value that does not fit, the layer is marked: <q>Input features is set to 784, but the incoming tensor has 1568 features in its last dimension. Clear the field to infer it automatically.</q></p>',
+      },
+      {
+        id: 'batch-size',
+        title: 'Expected input batch_size (128) to match target batch_size (32)',
+        html: '<p><strong>Cause:</strong> the output of the network has a different first dimension than the targets. Almost always a reshape such as <code>x.view(-1, 784)</code> moved features into the batch: a batch of 32 feature maps <code>[32, 16, 14, 14]</code> holds 32 × 3136 values, and <code>view(-1, 784)</code> turns them into 128 rows.</p><p><strong>Fix:</strong> flatten everything except the batch, with <code>x.flatten(1)</code>, <code>x.view(x.size(0), -1)</code> or <code>nn.Flatten()</code>, and set the next Linear layer to the resulting size (3136).</p><p><strong>In Brick DNN:</strong> Flatten and Reshape always keep the batch: the generated code uses <code>nn.Flatten()</code> and <code>x.reshape(x.size(0), …)</code>. A Reshape whose target has a different number of values is marked: <q>Cannot reshape (16, 14, 14) (3136 values) into (784) (784 values).</q> When an output has more dimensions than the data allows (a Linear layer after a convolution without Flatten gives <code>(32, 7, 10)</code>), the check before training refuses it with a message that begins <q>The network outputs shape (32, 7, 10), but</q> and says how many values the last layer should output.</p>',
+      },
+      {
+        id: 'channels',
+        title:
+          'Given groups=1, weight of size [16, 1, 3, 3], expected input[32, 3, 28, 28] to have 1 channels, but got 3 channels instead',
+        html: '<p><strong>Cause:</strong> the <code>in_channels</code> of an <code>nn.Conv2d</code> (1, the second number of the weight) differ from the channel dimension of its input (3): colour images reach a network built for grey ones, or a convolution follows one with a different <code>out_channels</code>. Its relative <q>Expected 3D (unbatched) or 4D (batched) input to conv2d, but got input of size: [32, 784]</q> means that flat vectors reach a convolution.</p><p><strong>Fix:</strong> set <code>in_channels</code> to the channels of the input (or to the <code>out_channels</code> of the layer before), or convert the images, e.g. with <code>transforms.Grayscale()</code>. A flat input must be reshaped to <code>[N, C, H, W]</code> first.</p><p><strong>In Brick DNN:</strong> <em>Input channels</em> is inferred like <em>Input features</em>; a typed value that does not fit gives <q>Input channels is set to 1, but the incoming tensor has 3 channels. Clear the field to infer it automatically.</q> A flat input is marked with <q>Conv2d expects a 3-D (channels, height, width) input, but got shape (784).</q> For training, images are converted to the channels of the Input layer and resized to its height and width.</p>',
+      },
+      {
+        id: 'target-dtype',
+        title: 'expected scalar type Long but found Float',
+        html: '<p><strong>Cause:</strong> <code>nn.CrossEntropyLoss</code> got its class targets as floating-point numbers. With one score per class it expects the index of the right class as an integer (<code>torch.long</code>).</p><p><strong>Fix:</strong> convert the targets with <code>y.long()</code>, or create them as <code>torch.tensor(labels, dtype=torch.long)</code>. If the targets really are decimal numbers, the task is a regression: one output and <code>nn.MSELoss</code>.</p><p><strong>In Brick DNN:</strong> the training makes the targets itself, one class index per row (text labels are numbered in alphabetical order). A target column of decimal numbers for a network with one output per class is refused before the start: <q>The target column &#39;price&#39; contains decimal numbers, which is a regression task. Give the last layer 1 output, or use class indices 0..9 as targets.</q></p>',
+      },
+      {
+        id: 'target-shape',
+        title: '0D or 1D target tensor expected, multi-target not supported',
+        html: '<p><strong>Cause:</strong> the class targets have the shape <code>[32, 1]</code> instead of <code>[32]</code>, often because they were read as a column of a table. Its relative <q>IndexError: Target 10 is out of bounds.</q> means that a class index is not below the number of outputs, e.g. labels 1 to 10 for 10 outputs.</p><p><strong>Fix:</strong> drop the extra dimension with <code>y.squeeze(1)</code> or <code>y.view(-1)</code>. Class indices run from 0 to the number of classes − 1: subtract 1 from labels that start at 1, or give the last layer more outputs.</p><p><strong>In Brick DNN:</strong> the targets always have one index per row, and their range is checked before training: <q>The target column &#39;label&#39; holds values from 1 to 10, but with 10 outputs the class indices must be between 0 and 9. Set the last layer to 11 outputs or relabel the classes.</q></p>',
+      },
+      {
+        id: 'view',
+        title:
+          "view size is not compatible with input tensor's size and stride (at least one dimension spans across two contiguous subspaces). Use .reshape(...) instead.",
+        html: '<p><strong>Cause:</strong> <code>.view()</code> never copies data, so it only works on a tensor whose values lie in memory in the order of the new shape. After <code>transpose</code>, <code>permute</code> or some slices they do not.</p><p><strong>Fix:</strong> use <code>.reshape()</code>, which copies when it must, or call <code>.contiguous()</code> before <code>.view()</code>. To flatten, <code>x.flatten(1)</code> does the right thing.</p><p><strong>In Brick DNN:</strong> the generated code does not call <code>.view()</code>: Flatten becomes <code>nn.Flatten()</code> and Reshape <code>x.reshape(…)</code>, so the exported script does not raise this error. It can still appear when you add a transpose and a <code>view</code> to the script by hand.</p>',
+      },
+    ],
+    faq: {
+      title: 'Questions',
+      items: [
+        {
+          question: 'Why does PyTorch report shape errors only when the code runs?',
+          html: 'A layer such as <code>nn.Linear(784, 10)</code> stores only its own sizes; the shape of the data it receives is known only when a tensor flows through it. So a mismatch shows up in the forward pass or in the loss, often after the data has been loaded.',
+        },
+        {
+          question: 'How do I find the shape after every layer?',
+          html: 'Print <code>x.shape</code> after each step of <code>forward</code>, or register a forward hook on the modules and print the shapes of their outputs. In Brick DNN every layer shows its output shape and parameter count on the canvas while you build.',
+        },
+        {
+          question: 'Does Brick DNN need PyTorch to check the shapes?',
+          html: 'No. The check computes every shape from the layers and their settings, without running a tensor through the network. The exported script is plain PyTorch with the same layers and settings.',
+        },
+      ],
+    },
+    examples: ['cnn_mnist', 'tabular_regression', 'resnet_block'],
   },
 ];
 

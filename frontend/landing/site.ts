@@ -14,13 +14,14 @@ export const CONTACT_EMAIL = 'alexander.kuehling@brickdnn.com';
 export const REPOSITORY_URL = 'https://github.com/alexanderKuehling/brick-dnn';
 export const DOCS_URL = `${REPOSITORY_URL}/tree/main/docs`;
 export const LICENSE_URL = 'https://www.apache.org/licenses/LICENSE-2.0';
-
 export type Lang = 'en' | 'de';
 
 /**
  * The one line about Brick DNN. The landing pages' descriptions start with it, and the app's
  * page (index.html), the README and the "Made with Brick DNN" line of shared pages
- * (src/i18n/locales/<lang>/brand.ts) say the same; landing.test.ts compares them.
+ * (src/i18n/locales/<lang>/brand.ts) say the same; landing.test.ts compares them. The English
+ * one is also the description of the organisation and of the application in every page's
+ * JSON-LD (the same everywhere, so they read as one).
  */
 export const ONE_LINER: Record<Lang, string> = {
   en: 'The deep-learning lab for courses: build neural networks from bricks, see every tensor shape and keep the readable PyTorch code.',

@@ -25,6 +25,8 @@ import {
   CONTACT_EMAIL,
   DOCS_URL,
   EDITOR_PATH,
+  EXAMPLES_PATHS,
+  GUIDES_PATHS,
   INLINE_SCRIPT,
   LICENSE_URL,
   PAGE_PATHS,
@@ -74,7 +76,6 @@ export function structuredData(c: LandingContent, assets: Assets): object {
         publisher: { '@id': ORGANIZATION_ID },
       },
       softwareApplication({
-        description: c.appDescription,
         license: LICENSE_URL,
         codeRepository: REPOSITORY_URL,
         screenshot: shotIds(c).map((id) => absolute(assets.images[id].sources.at(-1)!.src)),
@@ -295,19 +296,49 @@ ${body(c, assets)}
 `;
 }
 
+/**
+ * Crawlers of AI assistants and answer engines that robots.txt names: they may read the public
+ * pages (so the site can be found and cited there) but, like every crawler, not the app's
+ * private paths. A crawler follows only the group that names it, so that group repeats them.
+ */
+export const AI_CRAWLERS = [
+  'GPTBot',
+  'OAI-SearchBot',
+  'ChatGPT-User',
+  'ClaudeBot',
+  'Claude-User',
+  'Claude-SearchBot',
+  'PerplexityBot',
+  'Perplexity-User',
+  'Google-Extended',
+  'Applebot-Extended',
+  'CCBot',
+] as const;
+
+/** Paths no crawler should fetch: the API, accounts and the app's private pages. */
+export const ROBOTS_DISALLOW = [
+  '/api/',
+  '/admin/',
+  '/oauth/',
+  '/account',
+  '/tokens',
+  '/activity',
+  '/reset-password',
+  '/verify-email',
+] as const;
+
 export function renderRobots(): string {
   // Shared links (/share/, /compare/) may be read, so that they unfold in chats; nginx.conf
   // tells search engines not to index them (X-Robots-Tag).
+  const disallow = ROBOTS_DISALLOW.map((path) => `Disallow: ${path}`).join('\n');
   return `# Brick DNN (frontend/landing/render.ts)
 User-agent: *
-Disallow: /api/
-Disallow: /admin/
-Disallow: /oauth/
-Disallow: /account
-Disallow: /tokens
-Disallow: /activity
-Disallow: /reset-password
-Disallow: /verify-email
+${disallow}
+
+# AI assistants and answer engines: welcome on the public pages.
+${AI_CRAWLERS.map((agent) => `User-agent: ${agent}`).join('\n')}
+Allow: /
+${disallow}
 
 Sitemap: ${absolute('/sitemap.xml')}
 `;
@@ -409,14 +440,16 @@ ${llmsSections()}
 ## Links
 
 - [Editor](${absolute(EDITOR_PATH)}): the web app
-- [Pricing](${absolute('/pricing')})
+- [Examples](${absolute(EXAMPLES_PATHS.en)}): every built-in example with its layers, shapes and code
+- [Guides](${absolute(GUIDES_PATHS.en)}): practical guides, listed above
+- [Pricing](${absolute('/pricing')}): plans, limits and billing
 - [Landing page in German](${absolute(PAGE_PATHS.de)})
 - [Pricing in German](${absolute(pricingPath('de'))})
 - [Documentation](${DOCS_URL}): training, data preparation, MCP server, REST API
 - [MCP server](${REPOSITORY_URL}/blob/main/docs/mcp.md): connecting AI assistants
 - [For AI agents](${absolute(AGENTS_PATHS.en)}): Brick DNN as a deep-learning environment for Claude and other MCP clients
 - [Source code](${REPOSITORY_URL}) (Apache 2.0)
-- [Privacy policy](${absolute('/privacy')}) (German), [imprint](${absolute('/imprint')}), [terms](${absolute('/terms')})
+- [Privacy policy](${absolute('/privacy')}) (German), [imprint](${absolute('/imprint')}), [terms](${absolute('/terms')}), [refund policy](${absolute('/refund')}), [accessibility](${absolute('/accessibility')})
 - Contact: ${CONTACT_EMAIL}
 `;
 }

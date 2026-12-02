@@ -7,6 +7,7 @@ import {
   CONTACT_EMAIL,
   CURRENCY,
   EDITOR_PATH,
+  ONE_LINER,
   PLANS,
   REPOSITORY_URL,
   SITE_URL,
@@ -27,6 +28,7 @@ export function organization(assets: Assets): object {
     '@id': ORGANIZATION_ID,
     name: 'Brick DNN',
     url: `${SITE_URL}/`,
+    description: ONE_LINER.en,
     logo: {
       '@type': 'ImageObject',
       url: absolute(assets.logo.src),
@@ -42,7 +44,8 @@ export function organization(assets: Assets): object {
 
 /**
  * The application (the editor at /app), as the pages that describe it share it: the landing
- * pages add their description, screenshots and features.
+ * pages add screenshots and features. Name, description and sameAs are those of the
+ * organisation, on every page.
  */
 export function softwareApplication(extra: object = {}): object {
   return {
@@ -50,6 +53,8 @@ export function softwareApplication(extra: object = {}): object {
     '@id': SOFTWARE_ID,
     name: 'Brick DNN',
     url: absolute(EDITOR_PATH),
+    description: ONE_LINER.en,
+    sameAs: [REPOSITORY_URL],
     applicationCategory: 'DeveloperApplication',
     applicationSubCategory: 'Deep learning',
     operatingSystem: 'Web browser',

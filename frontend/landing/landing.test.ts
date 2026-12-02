@@ -30,11 +30,13 @@ import {
   EXAMPLE_COPY,
   examplePath,
   GUIDE_COPY,
+  guidePath,
   INFO_COPY,
   readingMinutes,
 } from './pages.ts';
 import { minifyCss, renderStatic, staticPage } from './plugin.ts';
 import {
+  AI_CRAWLERS,
   CONTENT,
   plainText,
   renderLlms,
@@ -42,6 +44,7 @@ import {
   renderRobots,
   renderSecurityTxt,
   renderSitemap,
+  ROBOTS_DISALLOW,
   shotIds,
   type Assets,
 } from './render.ts';
@@ -555,6 +558,54 @@ describe('the build check', () => {
   });
 });
 
+/** The rules of robots.txt that apply to a crawler: the group naming it, else `*` (RFC 9309). */
+function robotsRules(text: string, agent: string): string[] {
+  const groups: { agents: string[]; rules: string[] }[] = [];
+  let last = '';
+  for (const line of text.split('\n')) {
+    const [key, value] = line.split(/:\s*/, 2);
+    if (key === 'User-agent') {
+      if (last !== 'User-agent') {
+        groups.push({ agents: [], rules: [] });
+      }
+      groups.at(-1)!.agents.push(value);
+    } else if (key === 'Allow' || key === 'Disallow') {
+      groups.at(-1)!.rules.push(`${key}: ${value}`);
+    }
+    if (key && !line.startsWith('#')) {
+      last = key;
+    }
+  }
+  const group =
+    groups.find((candidate) => candidate.agents.includes(agent)) ??
+    groups.find((candidate) => candidate.agents.includes('*'))!;
+  return group.rules;
+}
+
+test('robots.txt: AI crawlers may read the public pages, nobody the private paths', () => {
+  const robots = renderRobots();
+  const disallow = ROBOTS_DISALLOW.map((path) => `Disallow: ${path}`);
+  expect(robotsRules(robots, 'SomeSearchEngine')).toEqual(disallow);
+  for (const agent of [
+    'GPTBot',
+    'OAI-SearchBot',
+    'ChatGPT-User',
+    'ClaudeBot',
+    'Claude-User',
+    'Claude-SearchBot',
+    'PerplexityBot',
+    'Perplexity-User',
+    'Google-Extended',
+    'Applebot-Extended',
+    'CCBot',
+  ]) {
+    expect(AI_CRAWLERS).toContain(agent);
+    expect(robotsRules(robots, agent), agent).toEqual(['Allow: /', ...disallow]);
+  }
+  expect(disallow).not.toContain('Disallow: /share/');
+  expect(disallow).toContain('Disallow: /api/');
+});
+
 test('robots.txt, sitemap.xml and llms.txt', () => {
   expect(renderRobots()).toContain('Sitemap: https://brickdnn.com/sitemap.xml');
   const sitemap = parse(renderSitemap());
@@ -575,6 +626,16 @@ test('robots.txt, sitemap.xml and llms.txt', () => {
   }
   expect(llms).toContain('Switzerland');
   expect(llms).not.toMatch(/<[a-z]/);
+  // Every guide and the overviews, pricing and the legal pages, each with a description.
+  for (const entry of GUIDE_COPY.en.guides) {
+    expect(llms).toMatch(new RegExp(`\\(https://brickdnn\\.com${guidePath('en', entry)}\\): \\S`));
+  }
+  for (const path of [EXAMPLES_PATHS.en, GUIDES_PATHS.en, '/pricing']) {
+    expect(llms).toMatch(new RegExp(`\\(https://brickdnn\\.com${path}\\): \\S`));
+  }
+  for (const path of APP_PAGES) {
+    expect(llms).toContain(`(https://brickdnn.com${path})`);
+  }
 });
 
 test('plainText drops markup', () => {
@@ -689,6 +750,51 @@ describe.each(PAGES.map((page) => [page.path, page] as const))('content page %s'
       }
     }
   });
+
+  test('JSON-LD: one organisation and application, with the same name, description and sameAs', () => {
+    const graph = ldJson(doc)['@graph'];
+    for (const node of graph) {
+      if (['Organization', 'SoftwareApplication'].includes(node['@type'])) {
+        expect(node.name).toBe('Brick DNN');
+        expect(node.description).toBe(ONE_LINER.en);
+        expect(node.sameAs).toEqual([REPOSITORY_URL]);
+      }
+    }
+    expect(graph[0].url).toBe('https://brickdnn.com/');
+    expect(graph[0].logo.url).toMatch(/^https:\/\/brickdnn\.com\//);
+  });
+
+  test.runIf(page.kind === 'guide')(
+    'a guide: answer first, the date, a FAQPage only of visible Q&A',
+    () => {
+      const entry = GUIDE_COPY[page.lang].guides.find((guide) => guide.id === page.id)!;
+      const lead = doc.querySelector('.page-head h1 + .lead')!.textContent!;
+      expect(lead).toBe(plainText(entry.lead));
+      const time = doc.querySelector('.page-head .byline time')!;
+      expect(time.getAttribute('datetime')).toBe(entry.modified);
+      expect(doc.querySelector('.page-head .byline')!.textContent).toContain(
+        COMMON[page.lang].updated
+      );
+      const graph = ldJson(doc)['@graph'];
+      const article = graph.find((node) => node['@type'] === 'Article')!;
+      expect([article.datePublished, article.dateModified]).toEqual([
+        entry.published,
+        entry.modified,
+      ]);
+      const faq = graph.find((node) => node['@type'] === 'FAQPage')!;
+      if (!entry.faq) {
+        expect(faq).toBeUndefined();
+        return;
+      }
+      const questions = [...doc.querySelectorAll('#faq h3')];
+      expect(faq.mainEntity.map((q: any) => q.name)).toEqual(questions.map((h3) => h3.textContent));
+      for (const [index, question] of faq.mainEntity.entries()) {
+        expect(question.acceptedAnswer.text).toBe(
+          questions[index].nextElementSibling!.textContent!.replace(/\s+/g, ' ').trim()
+        );
+      }
+    }
+  );
 
   test('every link leads somewhere that exists', () => {
     for (const a of doc.querySelectorAll('a[href]')) {
@@ -851,7 +957,7 @@ test('the cards of the guides: reading time from the text, a drawing for any gui
   }
   const guide = GUIDE_COPY.en.guides[0];
   expect(readingMinutes({ ...guide, lead: 'Short.', sections: [] })).toBe(1);
-  for (const id of ['no-code', 'tabular', 'segmentation', 'imbalanced', 'gdpr']) {
+  for (const id of ['no-code', 'tabular', 'segmentation', 'imbalanced', 'gdpr', 'shape-errors']) {
     expect(hasOwnGuideArt(id), id).toBe(true);
   }
   // Guides written later: by a word of their id, else the general drawing.

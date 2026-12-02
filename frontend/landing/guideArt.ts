@@ -137,6 +137,24 @@ function parameters(): string {
 ${layers.map(([x, ys]) => ys.map((y) => `<circle class="box" cx="${x}" cy="${y}" r="7"/>`).join('')).join('')}`;
 }
 
+/**
+ * A shape that does not fit: a layer passes a stack of feature maps on, and the connection
+ * to the next layer, built for another shape, is broken.
+ */
+function shapeErrors(): string {
+  const stack = (x: number, y: number, count: number, colour: string) =>
+    Array.from(
+      { length: count },
+      (_, index) =>
+        `<rect class="${colour}" x="${x + index * 7}" y="${y - index * 7}" width="34" height="34" rx="3"/>`
+    ).join('');
+  return `${brick(20, 60, 'teal')}
+<path class="line" d="M92 80h22"/>
+${stack(118, 77, 3, 'box')}
+<path class="accent-line" d="M176 80h12M200 80h12"/><path class="accent-line" d="M190 72l8 16M198 72l-8 16"/>
+${brick(228, 60, 'violet')}`;
+}
+
 /** A guide the drawings do not know: a page of text with a small network on it. */
 function general(): string {
   return `<rect class="box" x="88" y="20" width="144" height="120" rx="8"/>
@@ -153,6 +171,7 @@ const BY_ID: Record<string, () => string> = {
   segmentation,
   imbalanced,
   gdpr,
+  'shape-errors': shapeErrors,
 };
 
 /** By a word in the id, for guides written later. */
@@ -163,6 +182,7 @@ const BY_TOPIC: [RegExp, () => string][] = [
   [/tabular|table|boosting/, tabular],
   [/imbalanc|rare|threshold/, imbalanced],
   [/gdpr|dsgvo|privacy/, gdpr],
+  [/shape|tensor|error/, shapeErrors],
 ];
 
 function pick(id: string): () => string {
