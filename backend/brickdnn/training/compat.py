@@ -12,12 +12,13 @@ UI can apply with one click (see :func:`suggest_fixes`).
 from __future__ import annotations
 
 import copy
+import importlib.util
 import math
 from dataclasses import asdict, dataclass, field
 from typing import Any
 
 from ..graph import Analysis, analyze
-from ..layers import REGISTRY, ClassicalModel, Ensemble, fmt_shape
+from ..layers import BOOSTING_LIBRARIES, REGISTRY, ClassicalModel, Ensemble, fmt_shape
 from .config import (
     NO_VALIDATION_PATIENCE,
     NO_VALIDATION_SEARCH,
@@ -250,11 +251,13 @@ def _check(
     inputs = _input_specs(analysis)
     if analysis.family == "classical":
         _check_classical(result, analysis, dataset, inputs, config)
+        _check_libraries(result, analysis)
         if result.errors:
             result.plan = None
         return result
     if analysis.family == "hybrid":
         _check_hybrid(result, analysis, dataset, config)
+        _check_libraries(result, analysis)
         if result.errors:
             result.plan = None
         return result
@@ -583,7 +586,10 @@ def _check_images(
             notes.append(f"{name} images are converted to grayscale.")
         elif nc == 1 and image["channels"] == 3:
             notes.append("The grayscale images are copied into 3 channels.")
-        sizes = f"{builtin.train_size:,} training and {builtin.test_size:,} test images"
+        summary = (
+            f"Classification into {num_classes} classes ({name}, {builtin.train_size:,} "
+            f"training and {builtin.test_size:,} test images)."
+        )
         notes.append(
             f"Validation data is taken from the {builtin.train_size:,} training images "
             f"(validation split). The {builtin.test_size:,} official test images are the test "
@@ -593,14 +599,17 @@ def _check_images(
     else:
         mode = "RGB" if image["channels"] == 3 else "grayscale"
         notes.append(f"Images are converted to {mode} and resized to {size}.")
-        sizes = _count(info.num_samples, "image")
+        summary = (
+            f"Classification into {num_classes} classes ({name}, "
+            f"{_count(info.num_samples, 'image')})."
+        )
 
     class_names = list(info.class_names or [])
     if k > len(class_names):
         class_names += [f"class {i}" for i in range(len(class_names), k)]
     result.plan = TrainingPlan(
         task="classification",
-        summary=f"Classification into {num_classes} classes ({name}, {sizes}).",
+        summary=summary,
         inputs=inputs,
         targets=[{"kind": "class", "num_classes": k}],
         image=image,
@@ -660,11 +669,11 @@ def _check_tokens(
         return
     class_names = list(info.class_names or [])
     class_names += [f"class {i}" for i in range(len(class_names), k)]
-    sizes = f"{builtin.train_size:,} training and {builtin.test_size:,} test texts"
     result.plan = TrainingPlan(
         task="classification",
         summary=(
-            f"Classification into {info.num_classes} classes ({name}, {sizes} of {length} tokens)."
+            f"Classification into {info.num_classes} classes ({name}, {builtin.train_size:,} "
+            f"training and {builtin.test_size:,} test texts of {length} tokens)."
         ),
         inputs=inputs,
         targets=[{"kind": "class", "num_classes": k}],
@@ -862,13 +871,19 @@ def _check_segmentation(
             f"{builtin.test_size:,} test images are the test set: the kept weights are "
             "measured on them once, after training."
         )
-        sizes = f"{builtin.train_size:,} training and {builtin.test_size:,} test images"
+        summary = (
+            f"Segmentation into {n} classes at {size} pixels ({name}, {builtin.train_size:,} "
+            f"training and {builtin.test_size:,} test images)."
+        )
     else:
         notes.append(
             f"Images are converted to {mode} and resized to {size}; masks are resized with "
             "nearest neighbour."
         )
-        sizes = _count(info.num_samples, "image") + " with masks"
+        summary = (
+            f"Segmentation into {n} classes at {size} pixels ({name}, "
+            f"{_count(info.num_samples, 'image')} with masks)."
+        )
         if info.predefined_split is not None:
             train, val, test = [*info.predefined_split, 0, 0, 0][:3]
             parts = (
@@ -924,7 +939,7 @@ def _check_segmentation(
             return
     result.plan = TrainingPlan(
         task="segmentation",
-        summary=f"Segmentation into {n} classes at {size} pixels ({name}, {sizes}).",
+        summary=summary,
         inputs=inputs,
         targets=[{"kind": "mask", "num_classes": classes, "binary": binary}],
         image=image,
@@ -1241,12 +1256,17 @@ def _describe_fix(analysis: Analysis, nid: str, params: dict[str, Any]) -> dict[
         k: list(v) if isinstance(v, tuple) else v for k, v in info.layer.p.items() if k in params
     }
     if info.type == "Input":
-        parts = []
-        if "shape" in params:
-            parts.append(f"Input shape {_x(previous['shape'])} → {_x(params['shape'])}")
-        if "dtype" in params:
-            parts.append(f"Input data type {previous['dtype']} → {params['dtype']}")
-        summary = ", ".join(parts)
+        # One sentence each, so that the summary can be translated (messages.py).
+        shape = (_x(previous["shape"]), _x(params["shape"])) if "shape" in params else None
+        dtype = (previous["dtype"], params["dtype"]) if "dtype" in params else None
+        if shape and dtype:
+            summary = (
+                f"Input shape {shape[0]} → {shape[1]}, Input data type {dtype[0]} → {dtype[1]}"
+            )
+        elif dtype:
+            summary = f"Input data type {dtype[0]} → {dtype[1]}"
+        else:
+            summary = f"Input shape {shape[0]} → {shape[1]}" if shape else ""
     elif "num_embeddings" in params:
         summary = (
             f"Vocabulary size of the Embedding {previous['num_embeddings']} → "
@@ -1304,6 +1324,39 @@ BOOSTING_NOTE = (
     "10 % of the training rows and stops adding trees when the loss on them no longer "
     "improves."
 )
+
+
+LIBRARY_STOPPING_NOTE = (
+    "XGBoost, LightGBM and CatBoost stop adding trees when the loss on the validation rows has "
+    "not improved for Early stopping rounds, and keep the best round: the validation metrics "
+    "are then a little optimistic, the test rows are not used. Without validation rows, in an "
+    "ensemble and in a cross-validated search they fit all their trees."
+)
+
+
+def missing_library(models: list[ClassicalModel]) -> str | None:
+    """Why ``models`` cannot be fitted here: the first one whose library (XGBoost, LightGBM,
+    CatBoost) is not installed. None: all can."""
+    for model in models:
+        library = model.library
+        if library is not None and importlib.util.find_spec(library) is None:
+            name = BOOSTING_LIBRARIES[library]
+            return (
+                f"The library {name} is not installed on this server, so {model.label} cannot "
+                f"be trained here. Install it with: pip install {library}"
+            )
+    return None
+
+
+def _check_libraries(result: Compatibility, analysis: Analysis) -> None:
+    node = analysis.model
+    if node is None or not isinstance(node.layer, ClassicalModel):
+        return
+    layer = node.layer
+    models = [m.layer for m in layer.members] if isinstance(layer, Ensemble) else [layer]
+    error = missing_library(models)
+    if error is not None:
+        result.errors.append(error)
 
 
 def _models_for(task: str) -> str:
@@ -1507,8 +1560,10 @@ def _model_notes(layer: ClassicalModel) -> list[str]:
         notes.append(ENSEMBLE_NOTE)
         if layer.type == "VotingClassifier" and layer.p["voting"] == "hard":
             notes.append(HARD_VOTING_NOTE)
-    if any(model.scale == "gradient_boosting" for model in models):
+    if any(model.scale == "gradient_boosting" and model.library is None for model in models):
         notes.append(BOOSTING_NOTE)
+    if any(model.library is not None and model.p["early_stopping_rounds"] for model in models):
+        notes.append(LIBRARY_STOPPING_NOTE)
     return notes
 
 
@@ -1598,10 +1653,16 @@ def _check_hybrid(
         )
         return
     if is_segmentation(info):
+        segmentation = (
+            "A segmentation needs a neural network that outputs a class per pixel, e.g. the "
+            "example U-Net."
+        )
         result.errors.append(
-            f"{layer.label} predicts one {'class' if classification else 'value'} per sample, "
-            f"but {name} has a class for every pixel. A segmentation needs a neural network "
-            "that outputs a class per pixel, e.g. the example U-Net."
+            f"{layer.label} predicts one class per sample, but {name} has a class for every "
+            f"pixel. {segmentation}"
+            if classification
+            else f"{layer.label} predicts one value per sample, but {name} has a class for "
+            f"every pixel. {segmentation}"
         )
         return
     if info.kind == "random":

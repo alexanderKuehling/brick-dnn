@@ -167,9 +167,7 @@ describe('SharedNetworkPage for a stranger', () => {
     renderPage();
     const about = await screen.findByRole('region', { name: 'About Brick DNN' });
     expect(within(about).getByText('Made with Brick DNN')).toBeInTheDocument();
-    expect(
-      within(about).getByText(/is an editor for neural networks in the browser/)
-    ).toBeVisible();
+    expect(within(about).getByText(/The deep-learning lab for courses/)).toBeVisible();
     // One action in the block.
     expect(within(about).getAllByRole('button')).toHaveLength(1);
     expect(within(about).queryByRole('link')).not.toBeInTheDocument();
@@ -207,7 +205,7 @@ describe('SharedNetworkPage for a stranger', () => {
     renderPage();
     const about = await screen.findByRole('region', { name: 'Über Brick DNN' });
     expect(within(about).getByText('Erstellt mit Brick DNN')).toBeInTheDocument();
-    expect(within(about).getByText(/ist ein Editor für neuronale Netze im Browser/)).toBeVisible();
+    expect(within(about).getByText(/Das Deep-Learning-Praktikum für Kurse/)).toBeVisible();
     expect(within(about).getByRole('button', { name: 'Kopie im Editor öffnen' })).toBeVisible();
     expect(await axeViolations()).toEqual([]);
   });

@@ -35,12 +35,34 @@ READ_ONLY_POSTS = {
     "generate",
     "training-check",
     "training-run-predict",
+    "training-run-predict-file",
     *MCP_URL_NAMES,
 }
 # What a token with the scope "runs:log" may use: logging runs trained elsewhere.
 LOG_SCOPE = "runs:log"
 TRACKING_URL_NAMES = {"tracking-runs", "tracking-run", "tracking-run-log", "tracking-run-finish"}
 SCOPES = ("", LOG_SCOPE)
+
+
+AGENT_WRITE = "agent_write"
+
+
+def full_access(user) -> bool:
+    """Whether the account's API tokens and connected apps may change things: a feature of
+    plans where plans list it (``agent_write``); everybody's otherwise (budgets.has_feature).
+    Without it they read, check, predict and log runs from scripts."""
+    from . import budgets
+
+    return budgets.has_feature(user, AGENT_WRITE)
+
+
+def require_full_access(user) -> None:
+    """Raise budgets.FeatureNotInPlan unless :func:`full_access`."""
+    from . import budgets
+
+    budgets.require_feature(
+        user, AGENT_WRITE, "Changing things with an API token or a connected app"
+    )
 
 
 def hash_key(key: str) -> str:
@@ -106,6 +128,8 @@ class ApiTokenAuthentication(authentication.BaseAuthentication):
         writes = request.method not in permissions.SAFE_METHODS
         if token.read_only and writes and url_name not in READ_ONLY_POSTS:
             raise exceptions.PermissionDenied("This API token is read-only.")
+        if writes and token.scope != LOG_SCOPE and url_name not in READ_ONLY_POSTS:
+            require_full_access(token.owner)
         if writes and token.connection_id is None:
             # Sharing and deleting the token's approval rule covers (approvals.py).
             from .approvals import refuse_rest

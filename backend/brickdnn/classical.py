@@ -23,7 +23,7 @@ import textwrap
 from collections import Counter
 from typing import TYPE_CHECKING
 
-from .layers import ClassicalModel, Ensemble, KernelExpr, Member
+from .layers import BOOSTING_LIBRARIES, ClassicalModel, Ensemble, KernelExpr, Member
 from .links import BANNER
 
 if TYPE_CHECKING:
@@ -72,6 +72,93 @@ def boosted(layer: ClassicalModel) -> bool:
 def calibrated(layer: ClassicalModel) -> bool:
     """SVC gets its class probabilities from Platt scaling (CalibratedClassifierCV)."""
     return layer.type == "SVC"
+
+
+def stops_early(layer: ClassicalModel) -> bool:
+    """XGBoost, LightGBM or CatBoost with early stopping on the validation rows: its fit gets
+    them (an ensemble does not pass them on, so its models are written without it)."""
+    return layer.library is not None and bool(layer.p["early_stopping_rounds"])
+
+
+def encodes_labels(layer: ClassicalModel) -> bool:
+    """XGBClassifier learns class indices 0, 1, …, not labels; LGBMClassifier encodes the
+    labels of its training rows, but not those of the validation rows (eval_y) for early
+    stopping. The scripts hand both class indices (scikit-learn's ensembles encode the
+    labels for their models themselves)."""
+    return layer.type == "XGBClassifier" or (layer.type == "LGBMClassifier" and stops_early(layer))
+
+
+# The fit on the training rows in the scripts (classical and hybrid), and the fit with the
+# validation rows for early stopping that replaces it.
+FIT_LINE = "    model.fit(features[train_rows], target[train_rows])"
+_EVAL_ARGS = {
+    "xgboost": ["model__eval_set=[(watch, target[val_rows])]", "model__verbose=False"],
+    "lightgbm": ["model__eval_X=watch", "model__eval_y=target[val_rows]"],
+    "catboost": ["model__eval_set=(watch, target[val_rows])"],
+}
+
+
+def stopping_fit(layer: ClassicalModel) -> str:
+    """FIT_LINE with the validation rows for early stopping, standardised like the training
+    rows (``model[:-1]`` is the scaler of the pipeline; the fit learns the same again)."""
+    assert layer.library is not None
+    name = BOOSTING_LIBRARIES[layer.library]
+    args = ["features[train_rows]", "target[train_rows]", *_EVAL_ARGS[layer.library]]
+    return "\n".join(
+        [
+            f"    # Early stopping: {name} watches the loss on the validation rows (standardised",
+            "    # like the training rows) and keeps the trees up to its best round.",
+            "    watch = model[:-1].fit(features[train_rows]).transform(features[val_rows])",
+            "    model.fit(",
+            *[f"        {arg}," for arg in args],
+            "    )",
+        ]
+    )
+
+
+def demo_without_stopping(layer: ClassicalModel) -> list[str]:
+    """Lines before the demo's fit: it has no validation rows, which early stopping of
+    XGBoost and LightGBM needs (CatBoost then simply fits all trees)."""
+    if not stops_early(layer) or layer.library == "catboost":
+        return []
+    return [
+        "    # The demo sets no validation rows aside, which early stopping needs.",
+        "    model.set_params(model__early_stopping_rounds=None)",
+    ]
+
+
+# XGBClassifier: the CSV training turns the labels into class indices, and save_model()
+# keeps the names of the classes.
+ENCODE_LABELS = [
+    "        # The model learns the classes as indices 0, 1, …: save_model() names them again.",
+    "        class_names, target = np.unique(target, return_inverse=True)",
+]
+CLASS_NAMES = '        "class_names": [str(name) for name in model.classes_],'
+NAMED_CLASSES = '        "class_names": [str(class_names[i]) for i in model.classes_],'
+
+
+def library_report(layer: ClassicalModel) -> str:
+    """What the fit of XGBoost, LightGBM or CatBoost reports: the trees it kept."""
+    if layer.library == "catboost":
+        used, most = "boosting.tree_count_", 'boosting.get_params()["iterations"]'
+    else:
+        most = "boosting.n_estimators"
+        used = (
+            "boosting.best_iteration + 1"
+            if layer.library == "xgboost"
+            else "boosting.best_iteration_"
+        )
+    lines = ["", '    boosting = model.named_steps["model"]']
+    if stops_early(layer):
+        lines += [
+            "    # Early stopping keeps the trees up to the best round on the validation rows.",
+            f'    print(f"Trees: {{{used}}} of at most {{{most}}}")',
+        ]
+    elif layer.library == "catboost":
+        lines.append('    print(f"Trees: {boosting.tree_count_}")')
+    else:
+        lines.append(f'    print(f"Trees: {{{most}}}")')
+    return "\n".join(lines)
 
 
 # --------------------------------------------------------------------------- #
@@ -174,10 +261,18 @@ class _ClassicalGenerator:
         self.models = [m.layer for m in self.members] or [self.layer]
 
     def render(self) -> str:
+        from .codegen import tracking_code
+
         main = self.opt.include_main
         training = main and self.opt.include_training
+        # The fit logs its settings and validation numbers to Brick DNN (codegen.py).
+        self.logging = training and self.opt.log_to_brickdnn
         header = (
-            BANNER + "\n" + self._docstring(main, training) + "\n\n" + self._imports(main, training)
+            BANNER
+            + "\n"
+            + self._docstring(main, training)
+            + "\n\n"
+            + self._imports(main, training, self.logging)
         )
         if main:
             header += f"\n\nNUM_FEATURES = {self.n_features}"
@@ -186,7 +281,12 @@ class _ClassicalGenerator:
             parts += [_READ_CSV, _NUMBERS]
             if training:
                 parts += [self._load_csv(), self._fit(), self._save_model()]
-            parts += [self._predict(), self._demo(), self._main(training)]
+            if self.logging:
+                parts += [self._scores(), _MODEL_SETTINGS]
+            parts += [self._predict(), self._demo()]
+            if self.logging:
+                parts.append(tracking_code(self.opt))
+            parts.append(self._main(training))
         return "\n\n\n".join(parts) + "\n"
 
     # -- header ------------------------------------------------------------ #
@@ -218,8 +318,13 @@ class _ClassicalGenerator:
                 " The trees do not need standardised features (their splits stay the same); "
                 "the scaler keeps the saved model in the format of the other classical models."
             )
+        if stops_early(layer):
+            about += (
+                " Early stopping: the fit to a CSV file stops adding trees when the loss on the "
+                f"validation rows has not improved for {layer.p['early_stopping_rounds']} rounds."
+            )
         lines = [
-            f'"""{layer.label}: generated with Brick DNN (https://brickdnn.com).',
+            f'"""{layer.label}: generated with Brick DNN.',
             "",
             *textwrap.wrap(about, width=LINE_LENGTH - 8),
         ]
@@ -249,6 +354,17 @@ class _ClassicalGenerator:
                 "    python this_file.py --csv data.csv",
                 "    python this_file.py --predict new_data.csv",
             ]
+            if self.logging:
+                from .codegen import tracking_docstring
+
+                lines += tracking_docstring(
+                    self.opt,
+                    "python this_file.py --csv data.csv",
+                    "It sends the model and its hyperparameters, the name of the CSV file, the "
+                    + self._sends()
+                    + " on the validation rows and the time the fit took",
+                    "Log the fit to Brick DNN, to see its results",
+                )
         elif main:
             lines += [
                 "",
@@ -282,11 +398,26 @@ class _ClassicalGenerator:
             how += ", weighted " + ":".join(str(w) for w in layer.p["weights"])
         return how + "."
 
-    def _imports(self, main: bool, training: bool) -> str:
+    def _sends(self) -> str:
+        """The validation numbers the fit logs, in words."""
+        if not self.classification:
+            return "RMSE, MAE and R²"
+        if hard_voting(self.layer):  # classes, but no probabilities
+            return "accuracy, balanced accuracy and F1"
+        return "accuracy, balanced accuracy, F1 and (two classes) ROC AUC"
+
+    def _imports(self, main: bool, training: bool, logging: bool = False) -> str:
+        """The imports; ``logging``: also those of the client and of scores()."""
+        from .codegen import stdlib_imports
+
         lines = []
         if main:
-            lines += ["import argparse", "import csv"]
-            lines += ["import time", ""] if training else [""]
+            standard = ["argparse", "csv"]
+            if training:
+                standard.append("time")  # the fit reports its time
+            if logging:
+                standard.append("warnings")  # scores() computes its numbers quietly
+            lines += stdlib_imports(standard, logging)
             lines += ["import joblib", "import numpy as np"]
         layer = self.layer
         modules: dict[str, list[str]] = {layer.module: [layer.estimator]}
@@ -299,6 +430,8 @@ class _ClassicalGenerator:
                 kernels += model.kernel.classes()
         if isinstance(layer, Ensemble) and layer.combines == "stacking":
             modules[layer.final_module] = [layer.final_estimator]  # type: ignore[attr-defined]
+        if logging:
+            modules["sklearn.metrics"] = self._metrics()
         modules["sklearn.pipeline"] = ["Pipeline"]
         modules["sklearn.preprocessing"] = ["StandardScaler"]
         for module in sorted(modules):
@@ -350,7 +483,8 @@ class _ClassicalGenerator:
 
         for member in self.members:
             model, name = member.layer, member.name
-            args = model.estimator_args()
+            # The ensemble fits its models without validation rows: no early stopping.
+            args = [a for a in model.estimator_args() if not a.startswith("early_stopping_")]
             if model.kernel is not None:
                 kernel = free(f"{name}_kernel")
                 lines += kernel_lines(model.kernel, kernel, f"{name}_", taken)
@@ -387,11 +521,60 @@ class _ClassicalGenerator:
         return _LOAD_CSV.replace("[[TARGET]]", target)
 
     def _fit(self) -> str:
-        return _FIT.replace("[[REPORT]]", self._report())
+        if self.logging:
+            signature = (
+                "def fit(\n"
+                "    model: Pipeline,\n"
+                "    features: np.ndarray,\n"
+                "    target: np.ndarray,\n"
+                "    seed: int,\n"
+                "    run: BrickDNNRun | None = None,\n"
+                ") -> None:"
+            )
+        else:
+            signature = (
+                "def fit(model: Pipeline, features: np.ndarray, target: np.ndarray, seed: int) "
+                "-> None:"
+            )
+        code = (
+            _FIT.replace("[[SIGNATURE]]", signature)
+            .replace("[[REPORT]]", self._report())
+            .replace("[[LOG_END]]", LOG_FIT if self.logging else "")
+        )
+        return code.replace(FIT_LINE, stopping_fit(self.layer)) if stops_early(self.layer) else code
+
+    def _scores(self) -> str:
+        """scores(): the validation numbers that the fit logs. Hard voting predicts classes
+        but no probabilities, so its script has no ROC AUC."""
+        if not self.classification:
+            return _REGRESSION_SCORES
+        roc_auc = "" if hard_voting(self.layer) else _ROC_AUC
+        code = _CLASSIFICATION_SCORES.replace("[[ROC_AUC]]", roc_auc)
+        if self.layer.type == "CatBoostClassifier":  # it predicts a column of classes
+            code = code.replace(
+                "predicted = model.predict(features)",
+                "predicted = np.ravel(model.predict(features))",
+            )
+        return code
+
+    def _metrics(self) -> list[str]:
+        """The functions of sklearn.metrics that scores() uses."""
+        if not self.classification:
+            return list(_REGRESSION_METRICS)
+        names = list(_CLASSIFICATION_METRICS)
+        if not hard_voting(self.layer):
+            names.append("roc_auc_score")
+        return names
 
     def _report(self) -> str:
         """What the fitted ``model`` did on ``features[val_rows]`` and what it learned."""
         report = _CLASSIFICATION_REPORT if self.classification else _REGRESSION_REPORT
+        if self.layer.type == "CatBoostClassifier":
+            report = report.replace(
+                "    accuracy = float(np.mean(model.predict(features[val_rows])",
+                "    # CatBoost predicts a column of classes: np.ravel() makes it a row.\n"
+                "    accuracy = float(np.mean(np.ravel(model.predict(features[val_rows]))",
+            )
         if self.members:
             report += _ENSEMBLE_REPORT
             if isinstance(self.layer, Ensemble) and self.layer.combines == "stacking":
@@ -400,6 +583,8 @@ class _ClassicalGenerator:
             report += _GP_REPORT
         elif calibrated(self.layer):
             report += _SVC_REPORT
+        elif self.layer.library is not None:
+            report += library_report(self.layer)
         elif boosted(self.layer):
             report += _BOOSTING_REPORT
         else:
@@ -415,7 +600,13 @@ class _ClassicalGenerator:
             )
         else:
             task = '        "task": "regression",\n        "class_names": None,'
-        return _SAVE_MODEL.replace("[[FORMAT]]", MODEL_FORMAT).replace("[[TASK]]", task)
+        code = _SAVE_MODEL.replace("[[FORMAT]]", MODEL_FORMAT).replace("[[TASK]]", task)
+        if encodes_labels(self.layer):
+            code = code.replace(
+                "header: list[str]) -> None:",
+                "header: list[str], class_names: np.ndarray) -> None:",
+            ).replace(CLASS_NAMES, NAMED_CLASSES)
+        return code
 
     def _predict(self) -> str:
         return _PREDICT.replace("[[OUTPUT]]", self._output())
@@ -431,10 +622,13 @@ class _ClassicalGenerator:
         return _PREDICT_VALUES
 
     def _demo(self) -> str:
-        if self.classification:
+        if encodes_labels(self.layer):
+            target = "    target = np.where(features[:, 0] + features[:, -1] > 0, 1, 0)  # indices"
+        elif self.classification:
             target = '    target = np.where(features[:, 0] + features[:, -1] > 0, "yes", "no")'
         else:
             target = "    target = features[:, 0] + np.sin(2 * features[:, -1])"
+        target = "\n".join([target, *demo_without_stopping(self.layer)])
         return _DEMO.replace("[[TARGET]]", target)
 
     def _main(self, training: bool) -> str:
@@ -478,12 +672,34 @@ class _ClassicalGenerator:
             "    model = make_model()",
             "    print(model)",
         ]
-        if training:
+        encode = training and encodes_labels(self.layer)
+        saved = f"        save_model(model, args.save, header{', class_names' if encode else ''})"
+        if training and self.logging:
+            from .codegen import tracking_start
+
+            config = [
+                f'"model": "{self.layer.estimator}"',
+                '"seed": args.seed',
+                '"val_split": 0.2',
+                '"params": model_settings(model)',
+            ]
+            task = "classification" if self.classification else "regression"
             lines += [
                 "    if args.csv:",
                 "        header, features, target = load_csv(args.csv)",
+                *(ENCODE_LABELS if encode else []),
+                *tracking_start(name, config, task, "os.path.basename(args.csv)", None, "        "),
+                "            fit(model, features, target, args.seed, run)",
+                saved,
+                "        return",
+            ]
+        elif training:
+            lines += [
+                "    if args.csv:",
+                "        header, features, target = load_csv(args.csv)",
+                *(ENCODE_LABELS if encode else []),
                 "        fit(model, features, target, args.seed)",
-                "        save_model(model, args.save, header)",
+                saved,
                 "        return",
             ]
         lines += ["    demo(model)", "", "", 'if __name__ == "__main__":', "    main()"]
@@ -530,7 +746,7 @@ def load_csv(path: str) -> tuple[list[str], np.ndarray, np.ndarray]:
     return header, features, target'''
 
 _FIT = '''\
-def fit(model: Pipeline, features: np.ndarray, target: np.ndarray, seed: int) -> None:
+[[SIGNATURE]]
     """Fit on a random 80 % of the rows and validate on the rest (the split depends only on
     ``seed``). The StandardScaler of the pipeline learns from the training rows only."""
     if len(features) < 4:
@@ -541,8 +757,84 @@ def fit(model: Pipeline, features: np.ndarray, target: np.ndarray, seed: int) ->
     print(f"Fitting on {len(train_rows)} rows, {len(val_rows)} for validation")
     started = time.perf_counter()
     model.fit(features[train_rows], target[train_rows])
-    print(f"Fitted in {time.perf_counter() - started:.1f} s")
-[[REPORT]]'''
+    seconds = time.perf_counter() - started
+    print(f"Fitted in {seconds:.1f} s")
+[[REPORT]][[LOG_END]]'''
+
+# The end of fit() in a script that logs to Brick DNN (also the fit of a hybrid network):
+# the validation numbers of scores() and the time of the fit. Nothing of it runs without
+# BRICKDNN_TOKEN (the run is inert then).
+LOG_FIT = """
+    if run is not None and run.active:
+        summary = scores(model, features[val_rows], target[val_rows])
+        run.finish(summary={**summary, "fit_seconds": round(seconds, 3)})"""
+
+_CLASSIFICATION_METRICS = ("accuracy_score", "balanced_accuracy_score", "f1_score")
+_REGRESSION_METRICS = ("mean_absolute_error", "mean_squared_error", "r2_score")
+
+_CLASSIFICATION_SCORES = '''\
+def scores(model: Pipeline, features: np.ndarray, target: np.ndarray) -> dict[str, float]:
+    """The numbers of the fitted model on the validation rows that are logged to Brick DNN,
+    named like the columns of its runs table. Logging never stops the script: a number that
+    cannot be computed is left out."""
+    found: dict[str, float] = {}
+    try:
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")  # e.g. a class without validation rows
+            predicted = model.predict(features)
+            found["val_accuracy"] = float(accuracy_score(target, predicted))
+            found["val_balanced_accuracy"] = float(balanced_accuracy_score(target, predicted))
+            for average in ("macro", "weighted"):
+                f1 = f1_score(target, predicted, average=average, zero_division=0)
+                found[f"val_{average}_f1"] = float(f1)[[ROC_AUC]]
+    except Exception:
+        pass
+    return found'''
+
+# The end of scores() for a model with class probabilities.
+_ROC_AUC = """
+            if len(model.classes_) == 2:
+                positive = target == model.classes_[1]
+                probability = model.predict_proba(features)[:, 1]
+                found["val_roc_auc"] = float(roc_auc_score(positive, probability))"""
+
+_REGRESSION_SCORES = '''\
+def scores(model: Pipeline, features: np.ndarray, target: np.ndarray) -> dict[str, float]:
+    """The numbers of the fitted model on the validation rows that are logged to Brick DNN,
+    named like the columns of its runs table. Logging never stops the script: a number that
+    cannot be computed is left out."""
+    found: dict[str, float] = {}
+    try:
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")  # e.g. R² of a single validation row
+            predicted = model.predict(features)
+            found["val_rmse"] = float(np.sqrt(mean_squared_error(target, predicted)))
+            found["val_mae"] = float(mean_absolute_error(target, predicted))
+            found["val_r2"] = float(r2_score(target, predicted))
+    except Exception:
+        pass
+    return found'''
+
+_MODEL_SETTINGS = '''\
+def model_settings(model: Pipeline) -> dict:
+    """The hyperparameters of the model for its run in Brick DNN: numbers, words and
+    switches, other objects (an inner model) as text, at most 60. It only reads them."""
+    found: dict = {}
+    try:
+        for key, value in model.named_steps["model"].get_params().items():
+            if isinstance(value, np.generic):
+                value = value.item()
+            if isinstance(value, float) and not math.isfinite(value):
+                value = str(value)
+            if value is None or isinstance(value, (bool, int, float)):
+                found[key] = value
+            elif isinstance(value, str) or ("__" not in key and hasattr(value, "get_params")):
+                found[key] = str(value)[:120]
+            if len(found) == 60:
+                break
+    except Exception:  # logging never stops the script
+        pass
+    return found'''
 
 _REGRESSION_REPORT = """\
     errors = model.predict(features[val_rows]) - target[val_rows]

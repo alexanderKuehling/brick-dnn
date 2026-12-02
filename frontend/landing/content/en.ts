@@ -1,4 +1,11 @@
-import { CONTACT_EMAIL, OVERAGE_PRICE, PLANS, type PlanFacts } from '../site.ts';
+import {
+  CONTACT_EMAIL,
+  ONE_LINER,
+  PLANS,
+  SEMESTER_PASS,
+  TEAM_ON_REQUEST,
+  type PlanFacts,
+} from '../site.ts';
 import type { LandingContent } from './types.ts';
 
 function euro(amount: number): string {
@@ -13,7 +20,21 @@ function cpuTime(minutes: number): string {
   return `${minutes} CPU minutes`;
 }
 
+function cpuHours(hours: number): string {
+  return `${hours} CPU ${hours === 1 ? 'hour' : 'hours'}`;
+}
+
 const paid = PLANS.filter((plan) => plan.price > 0);
+/** "€0.80 (Starter), €0.70 (Plus) and €0.50 (Pro)" */
+const overagePrices = paid
+  .filter((plan) => plan.overagePrice !== null)
+  .map((plan) => `${euro(plan.overagePrice!)} (${plan.name})`)
+  .join(', ');
+const yearlyPrices = paid
+  .filter((plan) => plan.pricePerYear !== null)
+  .map((plan) => `${plan.name} ${euro(plan.pricePerYear!)}`)
+  .join(', ');
+const passPlan = PLANS.find((plan) => plan.key === SEMESTER_PASS.plan)!;
 const paidPrices = `${paid
   .slice(0, -1)
   .map((plan) => euro(plan.price))
@@ -25,8 +46,7 @@ export const en: LandingContent = {
   lang: 'en',
   locale: 'en_US',
   title: 'Brick DNN – the deep-learning lab for courses, with readable PyTorch code',
-  description:
-    'See every tensor shape while you build neural networks from bricks, and keep the PyTorch code. A deep-learning lab in the browser, made for courses. Free plan.',
+  description: `${ONE_LINER.en} Free plan.`,
   languageName: 'English',
   skipLink: 'Skip to content',
   nav: {
@@ -68,7 +88,7 @@ export const en: LandingContent = {
       },
       {
         term: 'What it costs',
-        html: `Building, checking and exporting code are free and work without an account. The free plan includes training on the server (${free.cpuHoursPerMonth} CPU hours per month, ${free.storageGb} GB storage). Paid plans cost ${paidPrices} per month, VAT included.`,
+        html: `Building, checking and exporting code are free and work without an account. The free plan includes training on the server (${cpuHours(free.cpuHoursPerMonth)} per month, ${free.storageGb} GB storage). Paid plans cost ${paidPrices} per month, VAT included.`,
       },
       {
         term: 'Where the data lives',
@@ -288,15 +308,17 @@ export const en: LandingContent = {
     row: (plan: PlanFacts) => [
       plan.name,
       euro(plan.price),
-      `${plan.cpuHoursPerMonth} CPU ${plan.cpuHoursPerMonth === 1 ? 'hour' : 'hours'}`,
+      cpuHours(plan.cpuHoursPerMonth),
       `${plan.storageGb} GB`,
       cpuTime(plan.cpuMinutesPerRun),
       String(plan.concurrentTrainings),
     ],
     notes: [
-      `Paid plans can add compute beyond the allowance at ${euro(OVERAGE_PRICE)} per CPU hour, only if you switch it on.`,
-      'Monthly subscriptions, cancellable at the end of each month. Payment and invoices are handled by Paddle.',
-      'Within 14 days of your first purchase of a plan you get the full amount back on request, without giving a reason. The refund policy has the details.',
+      `Paid per year: ${yearlyPrices}. A semester pass gives ${passPlan.name} for ${SEMESTER_PASS.months} months for ${euro(SEMESTER_PASS.price)}, paid once, without a subscription.`,
+      `Paid plans can add compute beyond the allowance per CPU hour, only if you switch it on: ${overagePrices}.`,
+      'Paid plans also include longer hyperparameter searches, file predictions with up to a million rows, more runs logged from your own scripts, more people per shared network, shared comparisons of runs and full access for API tokens and AI assistants. Plus and Pro start first when the server is busy.',
+      `Teams (${euro(TEAM_ON_REQUEST.price)} per month plus VAT for ${TEAM_ON_REQUEST.seats} seats), course licences and support for your own server are available on request.`,
+      'Subscriptions are cancellable to the end of the period you paid for. Payment and invoices are handled by Paddle.',
     ],
     more: 'All details on the pricing page',
   },
@@ -325,7 +347,7 @@ export const en: LandingContent = {
       },
       {
         question: 'What does it cost?',
-        html: `Building, checking and exporting are free. The free plan includes ${free.cpuHoursPerMonth} CPU hours of training per month and ${free.storageGb} GB of storage. Paid plans with more compute and storage cost ${paidPrices} per month, VAT included.`,
+        html: `Building, checking and exporting are free. The free plan includes ${cpuHours(free.cpuHoursPerMonth)} of training per month and ${free.storageGb} GB of storage. Paid plans with more compute and storage cost ${paidPrices} per month, VAT included.`,
       },
       {
         question: 'Can I use Brick DNN in a course or for research?',

@@ -4,6 +4,7 @@
  */
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { appShellPages } from './appPages.ts';
 import { allPages, type PageMeta } from './pages.ts';
 import {
   absolute,
@@ -79,13 +80,24 @@ export function checkPageHtml(page: PageMeta, html: string): string[] {
   for (const type of page.types) {
     need(Boolean(types?.includes(type)), `JSON-LD ${type}`);
   }
-  need((html.match(/<h1[\s>]/g) ?? []).length === 1, 'exactly one <h1>');
+  // A legal page's <h1> is in the text that nginx puts in (appPages.ts).
+  if (page.kind === 'legal') {
+    need(html.includes(`<!--# include virtual="/api/legal/${page.id}/html/"`), 'its SSI include');
+  } else {
+    need((html.match(/<h1[\s>]/g) ?? []).length === 1, 'exactly one <h1>');
+  }
   need(html.includes('href="/imprint"') && html.includes('href="/privacy"'), 'legal links');
-  // Only the landing pages have a script (the one nginx.conf allows by its hash).
-  const scripts = [...html.matchAll(/<script(?: type="([^"]*)")?>/g)].filter(
-    ([, type]) => type !== 'application/ld+json'
-  );
-  need(scripts.length === (page.kind === 'home' ? 1 : 0), 'no other script');
+  // Only the landing pages have a script (the one nginx.conf allows by its hash); the app's
+  // pages are app.html with the page in #root (appPages.ts), which React replaces.
+  if (page.kind === 'app-pricing' || page.kind === 'legal') {
+    need(html.includes('<div id="root"><div class="prerendered">'), 'the page in #root');
+    need(html.includes('<script type="module"'), "the app's script");
+  } else {
+    const scripts = [...html.matchAll(/<script(?: type="([^"]*)")?>/g)].filter(
+      ([, type]) => type !== 'application/ld+json'
+    );
+    need(scripts.length === (page.kind === 'home' ? 1 : 0), 'no other script');
+  }
   return [...new Set(problems)];
 }
 
@@ -105,7 +117,10 @@ export function sitemapLocs(xml: string): string[] {
   return [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map(([, loc]) => loc);
 }
 
-export function checkDist(dir: string, pages: PageMeta[] = allPages()): string[] {
+export function checkDist(
+  dir: string,
+  pages: PageMeta[] = [...allPages(), ...appShellPages()]
+): string[] {
   const problems: string[] = [];
   const found = new Map<string, Record<string, string>>();
   for (const page of pages) {

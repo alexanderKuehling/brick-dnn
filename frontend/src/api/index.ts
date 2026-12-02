@@ -14,6 +14,7 @@ import type {
   ApprovalRules,
   BillingCheckout,
   BillingInfo,
+  BillingInterval,
   BillingState,
   CommentInput,
   Compatibility,
@@ -25,9 +26,14 @@ import type {
   DataStatus,
   EnsembleInput,
   Example,
+  FilePrediction,
   GenerateOptions,
   GenerateResult,
   GraphDocument,
+  HubDatasetFiles,
+  HubPublishPreview,
+  HubPublishRequest,
+  HubPublishResult,
   ImportOptions,
   LayerCatalog,
   LegalInfo,
@@ -41,6 +47,7 @@ import type {
   OAuthRequest,
   PasswordResetLink,
   PlanChangePreview,
+  PredictFileOptions,
   PredictionForm,
   PredictionRequest,
   PredictionResult,
@@ -265,10 +272,11 @@ const serverApi = {
     state: (signal?: AbortSignal) =>
       request<BillingState>('/api/billing/subscription/', { auth: true, signal }),
     /** What Paddle's checkout needs to sell `plan` to this account. */
-    checkout: (plan: string) =>
+    /** `interval` "pass": the plan for some months, paid once. */
+    checkout: (plan: string, interval: BillingInterval | 'pass' = 'month') =>
       request<BillingCheckout>('/api/billing/checkout/', {
         method: 'POST',
-        body: { plan },
+        body: interval === 'month' ? { plan } : { plan, interval },
         auth: true,
       }),
     /** What moving the subscription to `plan` would cost; changes nothing. */
@@ -600,6 +608,22 @@ const serverApi = {
         request<void>(`/api/training/runs/${id}/`, { method: 'DELETE', auth: true }),
       downloadWeights: (id: string) =>
         requestFile(`/api/training/runs/${id}/weights/`, { auth: true }),
+      /** What publishing to Hugging Face would upload, with the model card (nothing is sent). */
+      hubPreview: (id: string, repo: string, signal?: AbortSignal) =>
+        request<HubPublishPreview>(
+          `/api/training/runs/${id}/huggingface/${queryString({ repo })}`,
+          { auth: true, signal }
+        ),
+      /**
+       * Publish the run to the Hugging Face Hub with the user's access token (used for this
+       * request only). Errors answer with `{detail, code}` (HubErrorBody).
+       */
+      publishToHub: (id: string, body: HubPublishRequest) =>
+        request<HubPublishResult>(`/api/training/runs/${id}/huggingface/`, {
+          method: 'POST',
+          body,
+          auth: true,
+        }),
       /** What the prediction panel needs (everyone who can see the run). */
       predictForm: (id: string, signal?: AbortSignal) =>
         request<PredictionForm>(`/api/training/runs/${id}/predict-form/`, { auth: true, signal }),
@@ -610,6 +634,42 @@ const serverApi = {
           body,
           auth: true,
           signal,
+        }),
+      /**
+       * Predict every row of a CSV file. The file is sent as it is (never read as text
+       * here); the answer has the summary, a preview and the id of the result file.
+       */
+      predictFile: (
+        id: string,
+        file: File,
+        options: PredictFileOptions,
+        upload: UploadOptions = {}
+      ) => {
+        const form = new FormData();
+        form.append('file', file);
+        form.append('columns', options.columns === 'all' ? 'all' : JSON.stringify(options.columns));
+        form.append('prediction_column', options.prediction_column);
+        if (options.output) {
+          form.append('output', options.output);
+        }
+        if (options.class) {
+          form.append('class', options.class);
+        }
+        return request<FilePrediction>(`/api/training/runs/${id}/predict-file/`, {
+          method: 'POST',
+          body: form,
+          auth: true,
+          ...upload,
+        });
+      },
+      /** The result file of predictFile. The server deletes it with this download. */
+      downloadPredictedFile: (id: string, resultId: string) =>
+        requestFile(`/api/training/runs/${id}/predict-file/${resultId}/`, { auth: true }),
+      /** Delete a result that is not wanted any more. */
+      discardPredictedFile: (id: string, resultId: string) =>
+        request<void>(`/api/training/runs/${id}/predict-file/${resultId}/`, {
+          method: 'DELETE',
+          auth: true,
         }),
       /**
        * Binary classification: the threshold its predictions use (0 to 1). Only who started
@@ -695,6 +755,14 @@ const serverApi = {
   data: {
     /** What the server can do (public, no login needed). */
     status: (signal?: AbortSignal) => request<DataStatus>('/api/data/', { signal }),
+    /** The files of a dataset on the Hugging Face Hub that can be imported. */
+    hubFiles: (dataset: string, hfToken: string | null = null, signal?: AbortSignal) =>
+      request<HubDatasetFiles>('/api/data/huggingface/files/', {
+        method: 'POST',
+        body: { dataset, ...(hfToken ? { hf_token: hfToken } : {}) },
+        auth: true,
+        signal,
+      }),
     /** All step types with their settings (public). */
     steps: (signal?: AbortSignal) => request<StepCatalog>('/api/data/steps/', { signal }),
     sources: {
@@ -732,6 +800,22 @@ const serverApi = {
         request<DataSource>('/api/data/sources/', {
           method: 'POST',
           body: { url, ...options },
+          auth: true,
+          signal,
+        }),
+      /**
+       * Import a file of a dataset on the Hugging Face Hub (`ref`: hf://datasets/…/<path>);
+       * `hfToken` only for gated or private datasets (used for this request only).
+       */
+      importFromHub: (
+        ref: string,
+        options: Partial<ImportOptions> & { name?: string } = {},
+        hfToken: string | null = null,
+        signal?: AbortSignal
+      ) =>
+        request<DataSource>('/api/data/sources/', {
+          method: 'POST',
+          body: { url: ref, ...options, ...(hfToken ? { hf_token: hfToken } : {}) },
           auth: true,
           signal,
         }),

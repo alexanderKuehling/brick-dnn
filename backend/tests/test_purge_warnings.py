@@ -70,7 +70,8 @@ def test_overdue_accounts_are_warned_first(accounts, email_on):  # noqa: F811
     result = purge_at(now)
     assert result.warned == 1 and result.accounts == 0 and result.not_warned_yet == 1
     assert exists("ada")
-    expected = (now + timedelta(days=3)).strftime("%d %B %Y")
+    due = now + timedelta(days=3)
+    expected = f"{due.day} {due:%B %Y}"  # the e-mail writes "4 December 2026", no leading zero
     assert expected in email_on[0].body
     assert purge_at(now + timedelta(days=2)).accounts == 0
     assert purge_at(now + timedelta(days=3, hours=1)).accounts == 1

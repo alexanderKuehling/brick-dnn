@@ -114,6 +114,12 @@ does not standardise the target of a regression, so it multiplies Huber's delta 
 standard deviation of the training targets. A loss that does not fit the outputs is a `400`.
 The training loop of a hybrid network's script keeps its default losses.
 
+Every training of a script (the CSV loop, a built-in text dataset, the fit of a classical
+model or an ensemble, both phases of a hybrid network) logs to Brick DNN while
+`BRICKDNN_TOKEN` is set where it runs ([experiments.md](experiments.md#runs-that-ran-elsewhere)):
+`log_to_brickdnn` (default `true`; `false` leaves the client out), `tracking_url` (the server,
+default this one) and `tracking_project` (the id of the saved network the runs belong to).
+
 ```bash
 curl -X POST http://localhost:8080/api/generate/?download=1 \
   -H "Content-Type: application/json" -d @my_network.json -o model.py
@@ -242,6 +248,7 @@ with a valid `Paddle-Signature` (`403` otherwise), at most 256 KB, and
 | ------ | ----------------------- | -------------------------------------------------------------- |
 | GET    | `/api/legal/`           | `{pages: {imprint, privacy, terms, refund, accessibility}, terms_version, privacy_version, accept_terms_required, retention: {unused_uploads_days, inactive_accounts_days}}` |
 | GET    | `/api/legal/<page>/`    | `{page, title, content, version, updated_at}`; `404` if the page is not set up |
+| GET    | `/api/legal/<page>/html/` | the page as an HTML fragment (`<article class="doc legal" lang="…">`), which nginx puts into `/<page>` with SSI ([privacy.md](privacy.md)); `404` with an empty body if the page is not set up |
 
 `<page>` is `imprint`, `privacy` or `terms`; `content` is the operator's Markdown file and
 `version` the start of its SHA-256 hash. See [privacy.md](privacy.md).
@@ -448,6 +455,8 @@ Training runs on the server in a separate process per run, see [training.md](tra
 | PATCH  | `/api/training/runs/<id>/ensemble/`    | An ensemble's weights `{weights}` (weighted average only; only who created it) |
 | GET    | `/api/training/runs/<id>/previews/`    | Segmentation runs: validation images with their mask and the predicted mask (`404` without) |
 | GET    | `/api/training/runs/<id>/previews/<name>` | One of those pictures as a PNG file           |
+| GET    | `/api/training/runs/<id>/huggingface/` | What publishing the run to the Hugging Face Hub would upload: files, sizes and the model card ([huggingface.md](huggingface.md#api)) |
+| POST   | `/api/training/runs/<id>/huggingface/` | Publish the run as a model repository `{hf_token, repo?, private?, license?, update_existing?}`; the token is used for this request only |
 | GET    | `/api/training/runs/<id>/explain/`     | Which explanations work for the run, and why the others do not |
 | POST   | `/api/training/runs/<id>/explain/`     | Explain the trained model `{method, sample? \| input?, input_scale?, target?, layer?, node?}` |
 
@@ -847,7 +856,10 @@ are reachable (`404` otherwise).
   the last points (`train_loss`, `val_loss`, `val_accuracy`, `val_rmse` …), its `epochs_done`
   the highest epoch or step.
 - `summary`: up to 64 numbers by name, e.g. `{"test_accuracy": 0.93}`; `test_*` become the
-  run's test metrics, all of them columns of the runs table.
+  run's test metrics, all of them columns of the runs table. The main numbers of a summary
+  (`val_loss`, `val_accuracy`, `val_rmse`, `val_r2` …, and the `test_*` ones) also become the
+  run's `metrics`, in place of those of the last point: a script whose result is not its last
+  epoch (a classical model fitted on learned features) reports it this way.
 
 **Limits and errors.** `400` with `detail` for anything malformed; `409` with `code`
 `finished` (the run ended, also when it was stopped in the app), `points_limit` (more than
@@ -909,7 +921,48 @@ use with its token's or app's budget, `caller` only with an API token or app. A 
 raise its own. `overage_enabled` needs a plan with `overage_price_per_cpu_hour` and, on a
 server with [paid plans](billing.md), a subscription that is paid and not cancelled.
 `upgrade_url` is the pricing page on such a server (else null); the `403` of a used-up
-allowance or a full storage carries it too.
+allowance or a full storage carries it too. `next_plans: {compute, storage}` are the next
+plans on sale with more compute and more storage (null: none, or no plans are sold).
+
+### Limits in answers
+
+A request that a limit refuses says which one, so that no client has to read the text:
+
+```json
+{"detail": "The monthly compute allowance of this account (Free plan) is used up: … The Starter plan (5.00 EUR per month) includes 10 CPU hours per month, 3 GB of storage, up to 60 CPU minutes per training and 1 training at a time: https://example.org/pricing?plan=starter",
+ "code": "budget_exceeded",
+ "limit": {"kind": "cpu_time", "used": 30.0, "limit": 30.0, "unit": "cpu_minutes",
+           "resets_at": "2026-12-01T00:00:00Z"},
+ "plan": {"key": "free", "name": "Free"},
+ "upgrade": {"key": "starter", "name": "Starter", "price": 5.0, "price_per_year": null,
+             "currency": "EUR", "cpu_hours_per_month": 10.0, "storage_gb": 3.0,
+             "cpu_minutes_per_run": 60.0, "concurrent_trainings": 1, "…": "…",
+             "url": "https://example.org/pricing?plan=starter"},
+ "overage": null}
+```
+
+| Status, `code` | `limit.kind` | Unit |
+| --- | --- | --- |
+| `403` `budget_exceeded` | `cpu_time` (the plan's compute of the month), `overage_cap`, `own_budget`, `token_budget`, `app_budget` | `cpu_minutes` |
+| `403` `estimate_too_high` | `run_time` (the most one training may use) or one of the above | `cpu_minutes` |
+| `403` `storage_quota_exceeded` | `storage` | `bytes` |
+| `403` `plan_limit_exceeded` | `search_trials`, `predict_file_rows`, `external_runs_per_month`, `collaborators` ([what plans gate](billing.md#what-plans-gate)); `used` is what was asked for | |
+| `403` `feature_not_in_plan` | `feature` (`limit.feature` names it: `share_comparisons`, `agent_write`) | |
+| `409` `concurrent_trainings_limit`, `queued_trainings_limit` | `concurrent_trainings`, `queued_trainings` | `trainings` |
+| `409` `server_busy` | none: the server trains for somebody else | |
+| `413` `upload_too_large` | `upload_size` | `bytes` |
+| `409` `runs_limit`, `active_limit`, `points_limit` (runs logged from scripts) | `external_runs`, `external_active_runs`, `external_points` | `runs`, `points` |
+
+`plan` is the account's plan (null on a server without plans). `upgrade` is the cheapest plan
+on sale that lifts the limit, with what it costs and includes and `url`, the pricing page
+with it preselected; it is **null on a server that sells no plans**, for budgets the user set
+and for limits of the server. `overage` (`{price_per_cpu_hour, currency}`) says that the
+account could switch on compute beyond its plan instead. `reserved: true` means that the
+rest is reserved by trainings that are still running, `confirm_email` (`{cpu_minutes}`) that
+the compute is the smaller one of an account whose e-mail address is not confirmed. The training check carries the same
+keys in `budget` when a start would be refused, and with `"warning_code":
+"estimate_above_limit"` when the estimate is above what the run may use. A run that a limit
+stopped has `limit_hint` (`{limit, plan, upgrade}`) for who started it.
 
 The check also takes the `config` (optional) to check what depends on it, e.g. `max_samples`
 against the row limit of a classical model. For classical models, only the Input layer's
@@ -960,13 +1013,16 @@ same `queue` object for a run that would be started now (plus `running` and `mes
 **Classical models** (Gaussian processes, SVMs, gradient boosting, see
 [training.md](training.md#classical-models))
 train with scikit-learn and do not need PyTorch. `GET /api/training/` describes them separately,
-because `available` and `reason` are about PyTorch:
+because `available` and `reason` are about PyTorch; `libraries` has the versions of XGBoost,
+LightGBM and CatBoost (`null`: not installed, their bricks cannot be trained here):
 
 ```json
 "classical": {
   "available": true, "reason": null, "sklearn_version": "1.9.1",
+  "libraries": { "xgboost": "3.4.1", "lightgbm": "4.7.0", "catboost": "1.2.10" },
   "max_rows": { "GaussianProcessRegressor": 5000, "GaussianProcessClassifier": 2000, "SVR": 50000, "SVC": 50000,
-                "HistGradientBoostingRegressor": 1000000, "HistGradientBoostingClassifier": 1000000 },
+                "HistGradientBoostingRegressor": 1000000, "HistGradientBoostingClassifier": 1000000,
+                "XGBClassifier": 1000000, … },
   "tuning": {
     "models": { "SVC": { "tunable": [ { "name": "C", "kind": "float", "min": 0, "min_exclusive": true, "scale": "log", "default": { "min": 0.1, "max": 100 }, … }, … ],
                          "default": { "C": { "min": 0.1, "max": 100 }, "gamma": { "min": 0.001, "max": 1 } }, "note": null }, … },
@@ -1143,6 +1199,7 @@ refused with `400` and `errors`, one message per row and column:
 **The prediction form.** `GET /api/training/runs/<id>/predict-form/` (everyone who can see the
 run) describes the inputs for the panel of the web app: `available` and `reason`, `kind`
 (`tabular`, `image`, `demo`), `task`, `class_names`, `max_rows` (64 per request),
+`max_form_rows` (300 rows of pasted CSV text),
 `budget_note` (set when a compute budget is used up), for tables `prepared` (`columns` with
 the training's mean and standard deviation, a few `samples` with their actual `target`) and,
 for runs from a preparation, `raw` (the source columns with `kind`, the `categories` of the
@@ -1158,6 +1215,66 @@ weights or its preprocessing is unknown (e.g. it failed early), `503` when train
 disabled, PyTorch (scikit-learn for classical models) is missing or other predictions are
 running (`Retry-After: 5`), `500` when the
 prediction itself fails or takes too long, `429` above the rate limit.
+
+### Predicting a file
+
+`POST /api/training/runs/<id>/predict-file/` predicts every row of a CSV file with a run
+trained on a table (neural, classical, hybrid or an ensemble of runs) and keeps a result file
+for the download; see [training.md](training.md#predicting-a-file) for how columns are
+matched and what happens to rows that cannot be predicted. It is a multipart form, like a
+dataset upload; everyone who can see the run may use it (read-only API tokens too):
+
+| Field | Default | Meaning |
+| ----- | ------- | ------- |
+| `file` | required | the CSV file (`.csv`, `.tsv`, `.txt`); delimiter and encoding are detected |
+| `columns` | `all` | `all`, or a JSON list of the file's columns that the result keeps, e.g. `["id"]` (`[]`: only the prediction) |
+| `prediction_column` | `prediction` | the name of the prediction column |
+| `output` | `label` | classifiers: `label` (the class, by the run's decision threshold), `probability` (of `class`) or `probabilities` (one column per class, named like the class) |
+| `class` | the second class of two | whose probability `probability` writes |
+| `input_format` | `auto` | `raw` (the columns of the source table of a data preparation) or `prepared` (the feature columns); `auto` takes what the header fits |
+
+```bash
+curl -H "Authorization: Bearer $TOKEN" -F file=@test.csv -F 'columns=["PassengerId"]' \
+     -F prediction_column=Survived https://example.com/api/training/runs/$RUN/predict-file/
+```
+
+```json
+{
+  "id": "5f0c…", "filename": "test-predictions.csv", "expires_at": "2026-11-19T13:00:00+00:00",
+  "keep_minutes": 60, "size_bytes": 2839,
+  "rows": 418, "predicted": 416, "failed": 2,
+  "problems": ["Row 7, 'Age': 'n/a' is not a number.", "Row 90, 'Fare': no value."],
+  "warnings": [], "warning_count": 0,
+  "columns": ["PassengerId", "Survived"], "preview": [["892", "no"], ["893", "yes"]],
+  "task": "classification", "output": "label", "input_format": "prepared", "has_header": true,
+  "class_counts": { "no": 266, "yes": 150 }, "decision_threshold": 0.5,
+  "target": null, "metrics": null, "metrics_note": null,
+  "ignored_columns": ["PassengerId", "Name"], "delimiter": ",", "encoding": "utf-8"
+}
+```
+
+`problems` and `warnings` list the first 20 messages (`failed` and `warning_count` count all),
+`preview` the first 20 rows of the result. `values` (`min`, `max`, `mean`) describes written
+values or probabilities, `class` names the class of `probability`. With the target column in
+the file, `target` names it and `metrics` measures the predictions on the rows that have a
+value there: `{"rows", "skipped", "accuracy", "log_loss", "roc_auc"}` (`roc_auc` for two
+classes) or `{"rows", "skipped", "rmse", "mae", "r2"}`; `skipped` counts target values that
+are no class of the model or no number.
+
+`GET /api/training/runs/<id>/predict-file/<result id>/` downloads the result (`text/csv`,
+UTF-8, the delimiter of the uploaded file) for who made it. **The download deletes it**; a
+second request, another user and a result older than `keep_minutes` get `404`. `DELETE` on the
+same address discards a result that is not wanted. The uploaded file is deleted when the
+prediction ends.
+
+Answers of the POST: `400 {"detail"}` when the file or the options do not fit (not a CSV
+file, a missing column, more rows than `BRICKDNN_PREDICT_FILE_MAX_ROWS`, no row that can be
+predicted, an unknown column in `columns` …) or the run was not trained on a table, `413`
+above `BRICKDNN_PREDICT_FILE_MAX_MB`, `403` with `"code": "budget_exceeded"` when a compute
+budget is used up, `409`, `503` and `429` as for `predict`, `500` when the prediction fails or
+takes longer than `BRICKDNN_PREDICT_FILE_TIMEOUT` seconds. The CPU time is recorded as a
+prediction of the run. `predict-form` says what a file may have: `file` (`max_mb`,
+`max_rows`, `keep_minutes`).
 
 ### Explanations
 
@@ -1257,6 +1374,15 @@ switched off (`BRICKDNN_DATA_URL_IMPORT=false`, `url_import: false` in `GET /api
 `BRICKDNN_DATA_URL_ALLOW_PRIVATE=true` allows private addresses for installations in a trusted
 network. Link imports count against the same rate limit as uploads. Details:
 [data preparation](data-preparation.md#security-of-link-imports).
+
+**Import from the Hugging Face Hub.** `POST /api/data/huggingface/files/` with
+`{"dataset": "hf://datasets/<owner>/<name>", "hf_token"?}` (also `<owner>/<name>` or the
+link of the dataset's page) lists the CSV, TSV, JSON, JSON Lines and Parquet files of a
+dataset with `size`, `format`, `config`, `split` and `ref`. Send a file's `ref`
+(`hf://datasets/<owner>/<name>/<path>`) as the `url` of the import above; `hf_token` (a
+Hugging Face access token, used for this request only and never stored) reads gated and
+private datasets. `403` when it is switched off (`huggingface: false` in `GET /api/data/`).
+See [huggingface.md](huggingface.md#importing-a-dataset-file).
 
 ```bash
 curl -X POST http://localhost:8080/api/data/sources/ -H "Authorization: Bearer $TOKEN" \

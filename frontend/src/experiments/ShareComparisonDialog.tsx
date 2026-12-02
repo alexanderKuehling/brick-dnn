@@ -16,6 +16,7 @@ import {
 } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
 import { api, type ComparisonOptions, type RunComparison, type RunRow } from '@/api';
+import { LimitNotice, limitOf, type Limit } from '@/billing/LimitNotice';
 import { useTranslation } from '@/i18n';
 import { formatDate } from '@/training/format';
 
@@ -25,18 +26,21 @@ export function comparisonUrl(token: string): string {
 
 /**
  * Share the selected runs read-only with a link: says what the link shows (and what not),
- * creates it, and lists the links shared before so they can be turned off.
+ * creates it, and lists the links shared before so they can be turned off. A link takes a
+ * limited number of runs: `rows` are the ones it gets, `selectedCount` how many are selected.
  */
 export function ShareComparisonDialog({
   opened,
   onClose,
   rows,
+  selectedCount = rows.length,
   columns,
   options,
 }: {
   opened: boolean;
   onClose: () => void;
   rows: RunRow[];
+  selectedCount?: number;
   columns: string[];
   options: ComparisonOptions;
 }) {
@@ -46,6 +50,7 @@ export function ShareComparisonDialog({
   const [creating, setCreating] = useState(false);
   const [created, setCreated] = useState<RunComparison | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [limit, setLimit] = useState<Limit | null>(null);
   const [existing, setExisting] = useState<RunComparison[] | null>(null);
 
   useEffect(() => {
@@ -64,6 +69,7 @@ export function ShareComparisonDialog({
   const create = async () => {
     setCreating(true);
     setError(null);
+    setLimit(null);
     try {
       const comparison = await api.training.comparisons.create({
         name: name.trim() || undefined,
@@ -76,6 +82,7 @@ export function ShareComparisonDialog({
       setExisting((list) => [comparison, ...(list ?? [])]);
     } catch (err) {
       setError((err as Error).message);
+      setLimit(limitOf(err));
     } finally {
       setCreating(false);
     }
@@ -96,7 +103,11 @@ export function ShareComparisonDialog({
   return (
     <Modal opened={opened} onClose={onClose} title={t('experiments.share.title')} size="lg">
       <Stack gap="sm">
-        <Text size="sm">{t('experiments.share.intro', { count: rows.length })}</Text>
+        <Text size="sm">
+          {t('experiments.share.intro', { count: rows.length })}
+          {selectedCount > rows.length &&
+            ` ${t('experiments.share.firstOnly', { shown: rows.length, total: selectedCount })}`}
+        </Text>
         <List size="sm" spacing={2}>
           <List.Item>{t('experiments.share.shows')}</List.Item>
           <List.Item>{t('experiments.share.hides')}</List.Item>
@@ -118,7 +129,9 @@ export function ShareComparisonDialog({
           checked={includeNotes}
           onChange={(event) => setIncludeNotes(event.currentTarget.checked)}
         />
-        {error && <Alert color="red">{error}</Alert>}
+        {error && (
+          <Alert color="red">{limit ? <LimitNotice info={limit} fallback={error} /> : error}</Alert>
+        )}
         {created ? (
           <Group gap="xs" wrap="nowrap">
             <TextInput

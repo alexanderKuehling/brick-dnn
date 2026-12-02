@@ -2,6 +2,7 @@ import { spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
+import { appShellPages, LEGAL_PAGES, legalInclude, renderAppShell } from './appPages.ts';
 import {
   checkDist,
   checkLandingHtml,
@@ -10,9 +11,15 @@ import {
   jsonLdTypes,
   LINK_PREVIEW_INCLUDE,
 } from './check.ts';
+import { COMMON } from './content/common.ts';
+import { de as landingDe } from './content/de.ts';
+import { en as landingEn } from './content/en.ts';
 import { BADGE_MARKDOWN, CITATION_BIBTEX, CITATION_TEXT } from './content/info.en.ts';
+import { pricingDe } from './content/pricing.de.ts';
+import { pricingEn } from './content/pricing.en.ts';
 import { EXAMPLES, EXAMPLES_FILE, type ExampleData } from './examples/data.ts';
 import { titleLines } from './examples/diagram.ts';
+import { guideArt, hasOwnGuideArt } from './guideArt.ts';
 import { IMAGE_DIR, imageSize, LOGO, OG_IMAGE, readImage, shotFiles } from './images.ts';
 import {
   allPages,
@@ -22,6 +29,7 @@ import {
   examplePath,
   GUIDE_COPY,
   INFO_COPY,
+  readingMinutes,
 } from './pages.ts';
 import { minifyCss, renderStatic, staticPage } from './plugin.ts';
 import {
@@ -44,18 +52,22 @@ import {
   DATA_PROTECTION_PATHS,
   EDITOR_PATH,
   EXAMPLES_PATHS,
+  FREE_CPU_MINUTES_UNCONFIRMED,
   GUIDES_PATHS,
   INLINE_SCRIPT,
   inlineScriptHash,
-  OVERAGE_PRICE,
+  ONE_LINER,
   PLANS,
+  PRICING_PATHS,
   pricingPath,
   RELEASE,
   REPOSITORY_URL,
   SECTION_IDS,
   SECURITY_PATHS,
   SECURITY_TXT_PATH,
+  SEMESTER_PASS,
   TEACHING_PATHS,
+  TEAM_ON_REQUEST,
 } from './site.ts';
 
 const FRONTEND = join(import.meta.dirname, '..');
@@ -91,6 +103,17 @@ const ASSETS: Assets = {
 };
 
 const LANGS = ['en', 'de'] as const;
+
+/** app.html as the build writes it: index.html with the bundle's script and stylesheet. */
+const APP_HTML = readFileSync(join(FRONTEND, 'index.html'), 'utf8')
+  .replace('<script type="module" src="/src/main.tsx"></script>', '')
+  .replace(
+    '</head>',
+    '<script type="module" crossorigin src="/assets/index-abc.js"></script>\n<link rel="stylesheet" crossorigin href="/assets/index-abc.css">\n</head>'
+  );
+const APP_SHELLS = new Map(
+  appShellPages().map((page) => [page.path, renderAppShell(APP_HTML, page, ASSETS)])
+);
 
 function parse(html: string): Document {
   return new DOMParser().parseFromString(html, 'text/html');
@@ -240,6 +263,16 @@ describe.each(LANGS)('landing page %s', (lang) => {
     expect(other.getAttribute('lang')).toBe(lang === 'en' ? 'de' : 'en');
   });
 
+  test('the facts under the hero: each with a check mark that is not read out', () => {
+    const facts = [...doc.querySelectorAll('.hero .facts li')];
+    expect(facts.map((fact) => fact.textContent)).toEqual(c.hero.facts);
+    for (const fact of facts) {
+      const ticks = fact.querySelectorAll('svg.tick');
+      expect(ticks).toHaveLength(1);
+      expect(ticks[0].getAttribute('aria-hidden')).toBe('true');
+    }
+  });
+
   test('the pricing table lists every plan', () => {
     const rows = [...doc.querySelectorAll('#pricing tbody tr')];
     expect(rows.map((row) => row.querySelector('th')!.textContent)).toEqual(
@@ -257,17 +290,103 @@ test('the plans are those of brickdnn.com (deploy/sites/brickdnn.com/settings.en
       key,
       name: plan.name,
       price: plan.price,
+      pricePerYear: plan.price_per_year ?? null,
       cpuHoursPerMonth: plan.cpu_hours_per_month,
       storageGb: plan.storage_gb,
       cpuMinutesPerRun: plan.cpu_minutes_per_run,
       concurrentTrainings: plan.concurrent_trainings,
+      overagePrice: plan.overage_price_per_cpu_hour ?? null,
+      searchTrials: plan.limits?.search_trials ?? null,
+      predictFileRows: plan.limits?.predict_file_rows ?? null,
+      externalRunsPerMonth: plan.limits?.external_runs_per_month ?? null,
+      collaborators: plan.limits?.collaborators ?? null,
+      paidFeatures:
+        (plan.features ?? []).includes('share_comparisons') &&
+        (plan.features ?? []).includes('agent_write'),
+      priority: plan.priority,
+      support: plan.support,
     }))
   ).toEqual(PLANS);
-  for (const plan of Object.values(plans) as any[]) {
-    if (plan.price) {
-      expect(plan.overage_price_per_cpu_hour).toBe(OVERAGE_PRICE);
-    }
+  // The semester pass, the free plan before its e-mail address is confirmed, the team offer.
+  const pass = plans[SEMESTER_PASS.plan];
+  expect({ price: pass.pass_price, months: pass.pass_months }).toEqual({
+    price: SEMESTER_PASS.price,
+    months: SEMESTER_PASS.months,
+  });
+  expect(plans.free.cpu_minutes_unconfirmed).toBe(FREE_CPU_MINUTES_UNCONFIRMED);
+  const onRequest = JSON.parse(settings.match(/^BRICKDNN_PLANS_ON_REQUEST=(.*)$/m)![1]);
+  expect(onRequest.find((offer: any) => offer.key === 'team')).toEqual({
+    key: 'team',
+    ...TEAM_ON_REQUEST,
+  });
+});
+
+test('the pricing copy states the approved prices, the pass and what plans gate', () => {
+  const de = pricingDe;
+  const text = JSON.stringify(de);
+  for (const expected of [
+    'Starter 90 €, Plus 240 €, Pro 690 €',
+    'für 6 Monate für 39 €',
+    '0,80 € (Starter), 0,70 € (Plus), 0,50 € (Pro)',
+    '149 € im Monat zuzüglich Umsatzsteuer für 5 Plätze',
+    'sind es 5 CPU-Minuten im Monat',
+  ]) {
+    expect(text).toContain(expected);
   }
+  expect(de.row(PLANS[1])).toEqual([
+    'Starter',
+    '9 €',
+    '12 CPU-Stunden',
+    '3 GB',
+    '1 CPU-Stunde',
+    '1',
+  ]);
+  expect(de.row(PLANS[0])[2]).toBe('1 CPU-Stunde');
+  const gates = de.sections.find((section) => section.id === 'unterschiede')!.html;
+  expect(gates).toContain(
+    '<th scope="row">Free</th><td>5</td><td>10.000</td><td>10</td><td>1</td>'
+  );
+  expect(gates).toContain('<th scope="row">Pro</th><td>unbegrenzt</td><td>1.000.000</td>');
+  const en = landingEn.pricing;
+  expect(en.row(PLANS[3])).toEqual(['Pro', '€69', '120 CPU hours', '25 GB', '6 CPU hours', '2']);
+  expect(en.row(PLANS[0])[2]).toBe('1 CPU hour');
+  expect(en.notes.join(' ')).toContain('Starter €90, Plus €240, Pro €690');
+  expect(en.notes.join(' ')).toContain('Starter for 6 months for €39, paid once');
+  expect(en.notes.join(' ')).toContain('€0.80 (Starter), €0.70 (Plus), €0.50 (Pro)');
+  expect(JSON.stringify(landingEn)).not.toContain('1 CPU hours');
+  expect(landingDe.pricing.notes.join(' ')).toContain('Starter 90 €, Plus 240 €, Pro 690 €');
+});
+
+test('the English pricing page has the sections and questions of the German one', () => {
+  expect(pricingEn.sections).toHaveLength(pricingDe.sections.length);
+  expect(pricingEn.faq.items).toHaveLength(pricingDe.faq.items.length);
+  expect(pricingEn.columns).toHaveLength(pricingDe.columns.length);
+  const text = JSON.stringify(pricingEn);
+  for (const expected of [
+    'Starter €90, Plus €240, Pro €690',
+    'Starter for 6 months for €39, paid once',
+    '€0.80 (Starter), €0.70 (Plus), €0.50 (Pro)',
+    '€149 per month plus VAT for 5 seats',
+    'it is 5 CPU minutes per month',
+    'trainings of Plus start before those of Free and Starter, those of Pro first',
+    'Free on every plan: building networks, exporting code',
+  ]) {
+    expect(text).toContain(expected);
+  }
+  expect(text).not.toContain('1 CPU hours');
+  expect(pricingEn.row(PLANS[1])).toEqual([
+    'Starter',
+    '€9',
+    '12 CPU hours',
+    '3 GB',
+    '1 CPU hour',
+    '1',
+  ]);
+  const gates = pricingEn.sections.find((section) => section.id === 'differences')!.html;
+  expect(gates).toContain(
+    '<th scope="row">Free</th><td>5</td><td>10,000</td><td>10</td><td>1</td>'
+  );
+  expect(gates).toContain('<th scope="row">Pro</th><td>unlimited</td><td>1,000,000</td>');
 });
 
 test('nginx.conf allows exactly the inline script on both landing pages', () => {
@@ -349,6 +468,9 @@ describe('the build check', () => {
       write(page.file, renderStatic(page, ASSETS));
     }
     write('app.html', APP_HTML);
+    for (const page of appShellPages()) {
+      write(page.file, APP_SHELLS.get(page.path)!);
+    }
     write('robots.txt', renderRobots());
     write('sitemap.xml', renderSitemap());
     write('llms.txt', renderLlms());
@@ -361,6 +483,8 @@ describe('the build check', () => {
       '/brand/link-preview.png',
       ASSETS.logo.src,
       ASSETS.ogImage.src,
+      '/assets/index-abc.js',
+      '/assets/index-abc.css',
       ...Object.values(ASSETS.images).flatMap((image) => image.sources.map((s) => s.src)),
     ]) {
       write(path);
@@ -497,7 +621,10 @@ test('the Open Graph image and the logo', () => {
 // ------------------------------------------------------------------------- content pages
 
 const PAGES = contentPages();
-const RENDERED = new Map(PAGES.map((page) => [page.path, renderStatic(page, ASSETS)]));
+const RENDERED = new Map([
+  ...PAGES.map((page) => [page.path, renderStatic(page, ASSETS)] as const),
+  ...APP_SHELLS,
+]);
 const KNOWN_PATHS = new Set([
   ...allPages().map((page) => page.path),
   EDITOR_PATH,
@@ -639,6 +766,109 @@ test('the content pages: every example and guide in both languages, unique title
     expect(
       CONTENT_FOLDERS.some((folder) => page.path.startsWith(folder)),
       page.path
+    ).toBe(true);
+  }
+});
+
+describe.each(LANGS)('the guides overview in %s', (lang) => {
+  const guides = GUIDE_COPY[lang].guides;
+  const doc = parse(RENDERED.get(GUIDES_PATHS[lang])!);
+  const cards = [...doc.querySelectorAll('.guide-grid > li.guide-card')];
+
+  test('has a card for every guide, in their order, each one link named by its title', () => {
+    expect(cards).toHaveLength(guides.length);
+    expect(doc.querySelectorAll('.guide-card')).toHaveLength(guides.length);
+    for (const [index, card] of cards.entries()) {
+      const guide = guides[index];
+      // One link, in the heading: landing.css stretches it over the card.
+      const links = card.querySelectorAll('a');
+      expect(links).toHaveLength(1);
+      expect(links[0].getAttribute('href')).toBe(`${GUIDES_PATHS[lang]}${guide.slug}/`);
+      expect(links[0].textContent).toBe(guide.short ?? guide.h1);
+      expect(links[0].parentElement!.tagName).toBe('H2');
+      expect(links[0].hasAttribute('aria-label')).toBe(false);
+      expect(card.querySelector('.summary')!.textContent).toBe(plainText(guide.summary));
+      expect(card.querySelector('.kicker')?.textContent).toBe(guide.topic);
+      expect(card.querySelector('.foot')!.textContent).toContain(
+        COMMON[lang].guide.readingTime(readingMinutes(guide))
+      );
+    }
+  });
+
+  test('the drawings and “Read guide” are decoration: hidden, and no images to load', () => {
+    for (const card of cards) {
+      const art = card.querySelectorAll('svg');
+      expect(art).toHaveLength(1);
+      expect(art[0].getAttribute('class')).toBe('art');
+      expect(art[0].getAttribute('aria-hidden')).toBe('true');
+      expect(art[0].querySelector('text, image, use, a')).toBeNull();
+      const go = card.querySelector('.go')!;
+      expect(go.textContent).toBe(COMMON[lang].guide.read);
+      expect(go.getAttribute('aria-hidden')).toBe('true');
+    }
+    expect(doc.querySelectorAll('main img')).toHaveLength(0);
+  });
+
+  test('opens with one sentence that names deep learning', () => {
+    const lead = doc.querySelector('.page-head .lead')!.textContent!;
+    expect(lead).toMatch(/deep[- ]learning/i);
+    expect(lead.match(/[.!?](\s|$)/g)).toHaveLength(1);
+    expect(lead.length).toBeLessThan(180);
+  });
+
+  test('fills its rows on a wide screen: three cards, or two wide ones', () => {
+    const wide = cards.filter((card) => card.classList.contains('wide')).length;
+    expect(wide % 2).toBe(0);
+    expect((cards.length - wide) % 3).toBe(0);
+    // The wide ones come first.
+    expect(cards.slice(0, wide).every((card) => card.classList.contains('wide'))).toBe(true);
+    // Two in a row on a tablet: the first alone if their number is odd.
+    expect(cards[0].classList.contains('first')).toBe(cards.length % 2 === 1);
+  });
+});
+
+test('the cards of the guides: reading time from the text, a drawing for any guide', () => {
+  for (const lang of LANGS) {
+    for (const guide of GUIDE_COPY[lang].guides) {
+      expect(readingMinutes(guide), guide.id).toBeGreaterThanOrEqual(2);
+      expect(readingMinutes(guide), guide.id).toBeLessThanOrEqual(30);
+      // The card is one link: its sentence has none of its own.
+      expect(guide.summary).not.toMatch(/<a\b/);
+    }
+  }
+  const guide = GUIDE_COPY.en.guides[0];
+  expect(readingMinutes({ ...guide, lead: 'Short.', sections: [] })).toBe(1);
+  for (const id of ['no-code', 'tabular', 'segmentation', 'imbalanced', 'gdpr']) {
+    expect(hasOwnGuideArt(id), id).toBe(true);
+  }
+  // Guides written later: by a word of their id, else the general drawing.
+  expect(hasOwnGuideArt('activation-functions')).toBe(true);
+  expect(guideArt('activation-functions')).not.toBe(guideArt('no-code'));
+  expect(hasOwnGuideArt('something-new')).toBe(false);
+  const drawings = [
+    ...GUIDE_COPY.en.guides.map((entry) => entry.id),
+    'activation-functions',
+    'parameters-features-data-points',
+    'something-new',
+  ].map(guideArt);
+  expect(new Set(drawings).size).toBe(drawings.length);
+  for (const svg of drawings) {
+    expect(svg).toMatch(/^<svg class="art" viewBox="0 0 320 160"/);
+    expect(svg).not.toMatch(/style=|<style|href=|url\(/);
+  }
+});
+
+test('the German pages show screenshots of the German app, the English ones of the English', () => {
+  for (const id of new Set([...shotIds(CONTENT.de), ...contentShotIds('de')])) {
+    expect(
+      shotFiles(id, 'de').every((file) => file.name.startsWith(`${id}.de-`)),
+      id
+    ).toBe(true);
+  }
+  for (const id of new Set([...shotIds(CONTENT.en), ...contentShotIds('en')])) {
+    expect(
+      shotFiles(id, 'en').every((file) => /^[a-z-]+-\d+\.webp$/.test(file.name)),
+      id
     ).toBe(true);
   }
 });
@@ -822,6 +1052,14 @@ test('one line about Brick DNN: the same tagline on the landing page, the app an
   expect(app).toContain(`<title>Brick DNN · ${tagline}</title>`);
   expect(readFileSync(join(REPO, 'README.md'), 'utf8')).toContain(tagline);
   expect(readFileSync(join(FRONTEND, 'scripts/brand-images.mjs'), 'utf8')).toContain(tagline);
+  // And one sentence about it: the landing pages, the app's page, the README, shared pages.
+  expect(app).toContain(`content="${ONE_LINER.en}"`);
+  expect(readFileSync(join(REPO, 'README.md'), 'utf8')).toContain(ONE_LINER.en);
+  for (const lang of LANGS) {
+    expect(CONTENT[lang].description.startsWith(ONE_LINER[lang])).toBe(true);
+    const brand = readFileSync(join(FRONTEND, `src/i18n/locales/${lang}/brand.ts`), 'utf8');
+    expect(brand).toContain(`what: '${ONE_LINER[lang]}'`);
+  }
   // Deep learning stays in what search engines read.
   for (const lang of LANGS) {
     expect(`${CONTENT[lang].title} ${CONTENT[lang].description}`).toMatch(/deep[- ]learning/i);
@@ -1006,6 +1244,85 @@ describe('the pages about Brick DNN', () => {
   });
 });
 
+// ---------------------------------------------------------------- the app's pages with text
+
+describe("the app's pages with their text (appPages.ts)", () => {
+  test('are /pricing and the legal pages, and pass the build check', () => {
+    expect(appShellPages().map((page) => page.path)).toEqual([...APP_PAGES]);
+    for (const page of appShellPages()) {
+      expect(checkPageHtml(page, APP_SHELLS.get(page.path)!), page.path).toEqual([]);
+      expect(page.description.length, page.path).toBeLessThanOrEqual(170);
+    }
+  });
+
+  test('are app.html with the page in #root, and nothing of the landing pages loaded', () => {
+    for (const [path, html] of APP_SHELLS) {
+      const doc = parse(html);
+      expect(doc.documentElement.lang, path).toBe('en');
+      expect(doc.querySelectorAll('title'), path).toHaveLength(1);
+      expect(doc.querySelectorAll('meta[name="description"]'), path).toHaveLength(1);
+      // Their own link preview, not the app's general one nor the include of shared links.
+      expect(doc.querySelectorAll('meta[property="og:title"]'), path).toHaveLength(1);
+      expect(html, path).not.toMatch(/link-preview|block name="preview"/);
+      expect(doc.querySelector('script[type="module"]')!.getAttribute('src')).toBe(
+        '/assets/index-abc.js'
+      );
+      // The app's stylesheet only (it hides .prerendered until React replaces it).
+      expect(
+        [...doc.querySelectorAll('link[rel="stylesheet"]')].map((link) => link.getAttribute('href'))
+      ).toEqual(['/assets/index-abc.css']);
+      const root = doc.getElementById('root')!;
+      expect(root.children).toHaveLength(1);
+      expect(root.firstElementChild!.className).toBe('prerendered');
+      for (const href of ['/imprint', '/privacy', '/terms', '/refund', '/accessibility']) {
+        expect(root.querySelector(`footer a[href="${href}"]`), `${path} ${href}`).not.toBeNull();
+      }
+      // The iOS script of index.html is still there, unchanged.
+      expect(html).toContain('document.querySelector(\'meta[name="viewport"]\').content');
+    }
+    const css = readFileSync(join(FRONTEND, 'src/global.css'), 'utf8');
+    expect(css).toMatch(/\.prerendered \{\s*display: none;\s*\}/);
+  });
+
+  test('/pricing: the English pricing page with the plans of site.ts', () => {
+    const html = APP_SHELLS.get('/pricing')!;
+    const doc = parse(html);
+    // The first table: the plans (the second is what else they differ in).
+    const rows = [...doc.querySelector('#root tbody')!.children].map((row) =>
+      [...row.children].map((cell) => cell.textContent)
+    );
+    expect(rows.map((row) => [row[0], row[1]])).toEqual(
+      PLANS.map((plan) => [plan.name, `€${plan.price}`])
+    );
+    expect(doc.querySelector('#root h1')!.textContent).toBe('Pricing and plans');
+    for (const plan of PLANS.filter((plan) => plan.overagePrice !== null)) {
+      expect(html).toContain(`€${plan.overagePrice!.toFixed(2)} (${plan.name})`);
+    }
+    expect(html).toContain(`${SEMESTER_PASS.months} months for €${SEMESTER_PASS.price}`);
+    expect(hreflangs(html)).toEqual({ en: '/pricing', de: '/de/preise/', 'x-default': '/pricing' });
+    expect(doc.querySelector('header .lang a[hreflang="de"]')!.getAttribute('href')).toBe(
+      PRICING_PATHS.de
+    );
+    const graph = ldJson(doc)['@graph'];
+    const app = graph.find((node) => node['@type'] === 'SoftwareApplication')!;
+    expect(app.offers.map((offer: any) => [offer.name, offer.price])).toEqual(
+      PLANS.map((plan) => [plan.name, String(plan.price)])
+    );
+  });
+
+  test("a legal page: the SSI directive in main, which nginx replaces by the server's text", () => {
+    for (const id of LEGAL_PAGES) {
+      const html = APP_SHELLS.get(`/${id}`)!;
+      const main = parse(html).querySelector('#root main')!;
+      expect(main.innerHTML, id).toContain(legalInclude(id));
+      expect(legalInclude(id)).toBe(
+        `<!--# block name="none" --><!--# endblock --><!--# include virtual="/api/legal/${id}/html/" stub="none" -->`
+      );
+      expect(main.textContent).toContain('in German');
+    }
+  });
+});
+
 test('the badge files are small SVG images with their text as the accessible name', () => {
   for (const [lang, alt] of [
     ['en', 'Open in Brick DNN'],
@@ -1056,4 +1373,116 @@ test('shared links: the app page has general tags and the include, nginx fills i
   expect(include).toMatch(/error_page [\d ]*\b404\b[\d ]*\b500\b[\d ]* = @no_link_preview;/);
   // Crawlers may read shared links (previews need that); the header keeps them out of indexes.
   expect(renderRobots()).not.toMatch(/Disallow: \/(share|compare)/);
+});
+
+test("nginx.conf serves the app's pages with their text, the legal texts with SSI", () => {
+  const nginx = readFileSync(join(FRONTEND, 'nginx.conf'), 'utf8');
+  const block = (start: string) => nginx.split(`${start} {`)[1].split('\n    }')[0];
+  const pricing = block('location = /pricing');
+  expect(pricing).toContain('try_files /prerendered/pricing.html /app.html;');
+  const legal = block(`location ~ ^/(${LEGAL_PAGES.join('|')})$`);
+  expect(legal).toContain('ssi on;');
+  expect(legal).toContain('try_files /prerendered/$1.html /app.html;');
+  for (const part of [pricing, legal]) {
+    // The app's headers, as for app.html (location /).
+    expect(part).toContain(`add_header Content-Security-Policy "frame-ancestors 'none'";`);
+    expect(part).toContain('include /etc/nginx/security-headers.conf;');
+  }
+  expect(block('location ^~ /prerendered/')).toContain('return 404;');
+  // The fragments are the API's (backend), which nginx passes on.
+  expect(nginx).toContain('location ~ ^/((api|admin|static)/|\\.well-known/oauth-) {');
+  for (const page of appShellPages()) {
+    expect(page.file).toBe(`prerendered/${page.path.slice(1)}.html`);
+  }
+});
+
+// ------------------------------------------- both pricing pages against brickdnn.com's settings
+
+describe.each([
+  ['en', '/pricing'],
+  ['de', '/de/preise/'],
+] as const)('the pricing page (%s, %s) states the plans of settings.env', (lang, path) => {
+  const settings = readFileSync(join(REPO, 'deploy/sites/brickdnn.com/settings.env'), 'utf8');
+  const plans: Record<string, any> = JSON.parse(settings.match(/^BRICKDNN_PLANS=(.*)$/m)![1]);
+  const onRequest: any[] = JSON.parse(settings.match(/^BRICKDNN_PLANS_ON_REQUEST=(.*)$/m)![1]);
+  const html = RENDERED.get(path)!;
+  const text = plainText(parse(html).querySelector('main')!.innerHTML).replace(/\s+/g, ' ');
+  const euro = (amount: number) => {
+    const digits = Number.isInteger(amount) ? String(amount) : amount.toFixed(2);
+    return lang === 'en' ? `€${digits}` : `${digits.replace('.', ',')} €`;
+  };
+  const count = (value: number) => value.toLocaleString(lang === 'en' ? 'en-US' : 'de-DE');
+  const words = {
+    en: {
+      unlimited: 'unlimited',
+      free: 'Free on every plan',
+      offers: { course: 'course licences', self_hosting: 'your own instance' },
+      months: (months: number) => `${months} months`,
+      refund: 'Within 14 days',
+      vat: 'All prices include VAT',
+    },
+    de: {
+      unlimited: 'unbegrenzt',
+      free: 'In jedem Tarif kostenlos',
+      offers: { course: 'Kurslizenzen', self_hosting: 'eigenen Instanz' },
+      months: (months: number) => `${months} Monate`,
+      refund: 'Innerhalb von 14 Tagen',
+      vat: 'Alle Preise enthalten die Umsatzsteuer',
+    },
+  }[lang];
+  const rows = [...parse(html).querySelectorAll('main tbody tr')].map((row) =>
+    [...row.children].map((cell) => cell.textContent)
+  );
+
+  test('the plans with their monthly and yearly prices and the overage', () => {
+    for (const plan of Object.values(plans)) {
+      expect(rows.some((row) => row[0] === plan.name && row[1] === euro(plan.price))).toBe(true);
+      if (plan.price_per_year) {
+        expect(text).toContain(`${plan.name} ${euro(plan.price_per_year)}`);
+      }
+      if (plan.overage_price_per_cpu_hour) {
+        expect(text).toContain(`${euro(plan.overage_price_per_cpu_hour)} (${plan.name})`);
+      }
+    }
+  });
+
+  test('the semester pass and the free plan before the address is confirmed', () => {
+    const passes = Object.values(plans).filter((plan) => plan.pass_price);
+    expect(passes.length).toBeGreaterThan(0);
+    for (const plan of passes) {
+      expect(text).toContain(plan.name);
+      expect(text).toContain(euro(plan.pass_price));
+      expect(text).toContain(words.months(plan.pass_months));
+    }
+    expect(text).toContain(`${plans.free.cpu_minutes_unconfirmed} CPU`);
+  });
+
+  test('what the plans gate, per plan', () => {
+    for (const plan of Object.values(plans)) {
+      const limits = plan.limits ?? {};
+      const cells = [
+        limits.search_trials,
+        limits.predict_file_rows,
+        limits.external_runs_per_month,
+        limits.collaborators,
+      ].map((value) => (value === undefined ? words.unlimited : count(value)));
+      expect(
+        rows.some((row) => row[0] === plan.name && row.slice(1, 5).join('|') === cells.join('|'))
+      ).toBe(true);
+    }
+  });
+
+  test('free on every plan, the offers on request, refund and VAT', () => {
+    expect(text).toContain(words.free);
+    for (const offer of onRequest) {
+      if (offer.key === 'team') {
+        expect(text).toContain(euro(offer.price));
+        expect(text).toContain(String(offer.seats));
+      } else {
+        expect(text).toContain(words.offers[offer.key as 'course' | 'self_hosting']);
+      }
+    }
+    expect(text).toContain(words.refund);
+    expect(text).toContain(words.vat);
+  });
 });

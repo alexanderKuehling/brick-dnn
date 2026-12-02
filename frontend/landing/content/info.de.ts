@@ -64,7 +64,7 @@ const teaching: InfoPage = {
     {
       id: 'rabatt',
       title: 'Tarife für Lehrveranstaltungen',
-      html: `<div class="prose"><p>Bauen und Exportieren kosten nichts, und der kostenlose Tarif reicht für kleine Trainings. Für größere gibt es <a href="${PRICING_DE_PATH}">monatliche Tarife</a>.</p></div>
+      html: `<div class="prose"><p>Bauen und Exportieren kosten nichts, und der kostenlose Tarif reicht für kleine Trainings. Für größere gibt es <a href="${PRICING_DE_PATH}">kostenpflichtige Tarife</a>, auch als Semesterpass.</p></div>
 <p class="discount">Für Lehre und Forschung gibt es auf Anfrage einen Rabatt: ${mail}.</p>`,
     },
     {
@@ -82,10 +82,10 @@ const about: InfoPage = {
   id: 'about',
   title: 'Über Brick DNN – wer es baut, wo die Daten liegen, wie Sie Hilfe bekommen',
   description:
-    'Brick DNN wird von einer Person gebaut und betrieben, einem unabhängigen Entwickler in Deutschland. Open Source, Daten in der Schweiz, Support per E-Mail.',
+    'Brick DNN wird von einer Person gebaut und betrieben. Open Source, Daten in der Schweiz, Support per E-Mail, und was geschieht, wenn der Dienst endet.',
   kicker: 'Über Brick DNN',
   h1: 'Wer hinter Brick DNN steht',
-  lead: 'Brick DNN wird von einer Person gebaut und betrieben. Ich bin Alexander Kühling, unabhängiger Entwickler in Deutschland.',
+  lead: 'Brick DNN wird von einer Person gebaut und betrieben: Ich bin Alexander Kühling und betreibe es als Einzelunternehmer.',
   sections: [
     {
       id: 'kurz',
@@ -95,7 +95,7 @@ const about: InfoPage = {
 <div><dt>Open Source</dt><dd>Die gesamte Anwendung liegt auf <a href="${REPOSITORY_URL}">GitHub</a> und steht unter der <a href="${REPOSITORY_URL}/blob/main/LICENSE">Apache-Lizenz 2.0</a>. Das <a href="${CHANGELOG_URL}">Änderungsprotokoll</a> (auf Englisch) zeigt, was sich wann geändert hat.</dd></div>
 <div><dt>Wo die Daten liegen</dt><dd>Auf einem Server von Infomaniak in Genf, Schweiz: die Anwendung, die Datenbank, hochgeladene Dateien und Trainingsergebnisse. Keine Cookies, kein Tracking. Einzelheiten stehen in der <a href="/privacy">Datenschutzerklärung</a> und auf der Seite <a href="${SECURITY_PATHS.de}">Sicherheit</a>.</dd></div>
 <div><dt>Support</dt><dd>Schreiben Sie an ${mail}. Fehler und Wünsche können Sie auch im <a href="${REPOSITORY_URL}/issues">Issue-Tracker</a> auf GitHub melden.</dd></div>
-<div><dt>Kostenpflichtige Tarife</dt><dd>Monatlich, kündbar zum Ende des bezahlten Monats. Innerhalb von 14 Tagen nach dem ersten Kauf eines Tarifs erhalten Sie auf Anfrage den vollen Betrag zurück, ohne Angabe von Gründen. Die Bedingungen stehen in der <a href="/refund">Erstattungsregel</a> und den <a href="/terms">Nutzungsbedingungen</a>.</dd></div>
+<div><dt>Kostenpflichtige Tarife</dt><dd>Monatlich oder jährlich bezahlt, oder einmalig als Semesterpass. Abos sind zum Ende des bezahlten Zeitraums kündbar. Innerhalb von 14 Tagen nach dem ersten Kauf eines Tarifs erhalten Sie auf Anfrage den vollen Betrag zurück, ohne Angabe von Gründen. Die Bedingungen stehen in der <a href="/refund">Erstattungsregel</a> und den <a href="/terms">Nutzungsbedingungen</a>.</dd></div>
 </dl>`,
     },
     {
@@ -105,7 +105,7 @@ const about: InfoPage = {
 <ul class="checks">
 <li><strong>90 Tage Vorlauf.</strong> Mindestens 90 Tage vor dem Ende kündige ich es an, per E-Mail an jedes Konto und auf dieser Website.</li>
 <li><strong>Exporte bis zum letzten Tag.</strong> In diesen 90 Tagen funktioniert alles weiter: Netze, Daten, Ergebnisse, trainierte Gewichte und Skripte lassen sich wie bisher herunterladen, und <em>Meine Daten herunterladen</em> liefert alles als ZIP-Datei.</li>
-<li><strong>Geld zurück für ungenutzte Zeit.</strong> Was Sie für die Zeit nach dem Ende bezahlt haben, erstatte ich anteilig.</li>
+<li><strong>Geld zurück für ungenutzte Zeit.</strong> Was Sie im Voraus für die Zeit nach dem Ende bezahlt haben, etwa den Rest eines Jahrestarifs oder Semesterpasses, erstatte ich anteilig.</li>
 <li><strong>Der Code bleibt.</strong> Der Quellcode bleibt unter der Apache-Lizenz 2.0 verfügbar; die letzte Version läuft also auf einem eigenen Server.</li>
 </ul></div>`,
     },

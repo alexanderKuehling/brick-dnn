@@ -492,6 +492,9 @@ a range or a list of values; each model starts with sensible defaults:
 | Model | Parameters (searched by default in bold) |
 | ----- | ---------------------------------------- |
 | Gradient boosting | **`learning_rate`** (0.01 to 0.3), `max_iter`, **`max_leaf_nodes`** (15 to 127), `max_depth` (`null`: no limit), **`min_samples_leaf`** (5 to 100), `l2_regularization`, and for the classifier `class_weight` (`none`, `balanced`) |
+| XGBoost | **`learning_rate`**, `n_estimators`, **`max_depth`** (3, 6, 9), **`min_child_weight`** (1 to 10), `subsample`, `colsample_bytree` (0.5 to 1), `reg_alpha`, `reg_lambda`, and for the classifier `scale_pos_weight` |
+| LightGBM | **`learning_rate`**, `n_estimators`, **`num_leaves`** (15 to 127), `max_depth`, **`min_child_samples`** (5 to 100), `subsample`, `colsample_bytree`, `reg_alpha`, `reg_lambda`, and for the classifier `class_weight` |
+| CatBoost | **`learning_rate`**, `iterations`, **`depth`** (4, 6, 8), **`l2_leaf_reg`** (1 to 10), and for the classifier `auto_class_weights` |
 | SVC, SVR | **`C`** (0.1 to 100), **`gamma`** (0.001 to 1; also `scale` and `auto` in a list), `kernel` (`linear`, `poly`, `rbf`, `sigmoid`), SVR `epsilon`, SVC `class_weight` |
 | Gaussian process regression | **`alpha`**, `normalize_y`, `n_restarts_optimizer` |
 | Gaussian process classification | **`n_restarts_optimizer`** |
@@ -568,11 +571,11 @@ who can see the run can use it, also viewers of a shared project:
   (numbers, a list of the known categories, a date picker for dates, true/false). **Use a
   sample** fills in a row of the validation data (of the dataset for uploaded CSV files, whose
   split is not stored) and shows its actual value next to the prediction. **Paste CSV rows**
-  takes a header line and up to 500 rows (pasted or from a file; `,` or `;` separated), sent in
-  requests of 64 rows; the results table can be downloaded as a CSV file with the inputs and
-  the predictions. Classification shows the class, its probability and the top 3 classes;
-  regression the value in the units of the target, a Gaussian process with ± its standard
-  deviation.
+  takes a header line and up to 300 rows (`,` or `;` separated), sent in requests of 64 rows;
+  the results table can be downloaded as a CSV file with the inputs and the predictions. More
+  rows are predicted from a file (below). Classification shows the class, its probability and
+  the top 3 classes; regression the value in the units of the target, a Gaussian process with
+  ± its standard deviation.
 - **Images** (built-in sets, image folders): drop or choose an image file; it is resized to
   the training size (and turned grayscale for one channel) in the browser, then normalised by
   the server like the training images. Grayscale sets of at most 64×64 pixels (MNIST,
@@ -583,6 +586,57 @@ who can see the run can use it, also viewers of a shared project:
 
 Errors of the server appear next to the field they are about. Predictions use compute; when a
 budget is used up, the panel says so and the server refuses them.
+
+### Predicting a file
+
+**Predict a file** in the same panel takes a whole CSV file, e.g. the test file of a
+competition: every run trained on a table can (neural networks, classical models, hybrid
+networks, ensembles of runs). The browser uploads the file as it is, the server predicts
+every row and keeps a result file to download. Once a file is chosen, the options of the
+result appear:
+
+- **Columns of the result**: all columns of the file (default) or only chosen ones, typically
+  an id, each followed by the prediction.
+- **Name of the prediction column** (`prediction`; the name of the target column when the
+  file does not have it).
+- Classifiers, **what is written**: the class, the probability of one class (for metrics such
+  as AUC or log loss; the second class of a binary classification by default) or the
+  probabilities of all classes, one column per class named like the class. The class follows
+  the run's decision threshold. Regressions write the value in the units of the target.
+
+The columns are matched by name; their order does not matter, and other columns (an id, a
+name …) are ignored by the model but can be kept in the result. A run trained on a dataset
+from the Data tab takes the columns of the imported source table and applies its data
+preparation with the values it learned (so missing values are filled as in the training,
+[raw rows](#raw-rows-for-datasets-from-the-data-tab)); a file with the prepared feature columns
+works too. Delimiter (`,` `;` tab `|`) and text encoding (UTF-8, UTF-16, Windows-1252) are
+detected like at the import, a file with `;` usually has decimal commas, and a file without a
+header line is read by position like a training file without one. A file without one of the
+model's columns is refused with the names of the missing columns.
+
+The result has the same rows in the same order (empty lines are no rows). A row that cannot
+be predicted (a value that is not a number, too few values, no value in a feature after the
+preparation) keeps its place with an empty prediction; the summary counts these rows and lists
+the first 20 with the reason. The panel shows the first 20 rows of the result, how many rows
+each class got (or the range of the values), warnings of the preparation (e.g. categories the
+training never saw) and, **if the file has the target column**, the metrics on it: accuracy,
+log loss and for two classes the ROC AUC, or RMSE, MAE and R². They are left out for a
+regression when the data preparation changes the target column, because the file's values are
+then in other units than the predictions.
+
+*A submission for a competition:* choose the test file, **Only chosen** with the id column,
+name the prediction column like the sample submission does, for a metric on probabilities
+choose the probability of the positive class, predict, download.
+
+Limits: a file may have `BRICKDNN_PREDICT_FILE_MAX_MB` (200 MB, and never more than a dataset
+upload, `BRICKDNN_MAX_UPLOAD_MB`) and `BRICKDNN_PREDICT_FILE_MAX_ROWS` (1,000,000) rows, and
+predicting it may take `BRICKDNN_PREDICT_FILE_TIMEOUT` (270) seconds; one file is predicted at
+a time per `BRICKDNN_MAX_PREDICTIONS`, in a process of its own that reads the file in chunks
+of 2,000 rows, so its memory does not grow with the file. The CPU time counts as a prediction
+against the budgets of who asks, like single predictions, and a used-up budget refuses the
+file. **Both files are temporary**: the uploaded file is deleted as soon as the prediction
+has ended, the result with its download, and at the latest
+`BRICKDNN_PREDICT_FILE_KEEP_MINUTES` (60) after it was made. They do not count as storage.
 
 ### Raw rows for datasets from the Data tab
 
@@ -953,6 +1007,8 @@ Besides neural networks, Brick DNN builds and trains classical models for tabula
 | Support vector classification | classes with probabilities (Platt scaling) | `SVC` |
 | Gradient boosting regression | predicts a number | `HistGradientBoostingRegressor` |
 | Gradient boosting classification | classes with probabilities | `HistGradientBoostingClassifier` |
+| XGBoost, LightGBM, CatBoost regression | predicts a number | `XGBRegressor`, `LGBMRegressor`, `CatBoostRegressor` |
+| XGBoost, LightGBM, CatBoost classification | classes with probabilities | `XGBClassifier`, `LGBMClassifier`, `CatBoostClassifier` |
 
 Connect the Input (shape: the number of feature columns) straight to the model; a Gaussian
 process may also take a kernel built from kernel bricks (`RBF`, `Matern`, `RationalQuadratic`,
@@ -979,6 +1035,37 @@ pipeline standardises them anyway (it does not change the splits), so the saved 
 the format of the other classical models. Missing values have to be filled in first (e.g. in
 the *Data* tab), as for the other models.
 
+**XGBoost, LightGBM and CatBoost**, the gradient boosting libraries of tabular competitions,
+are bricks too, each for regression and classification (`XGBRegressor`, `XGBClassifier`,
+`LGBMRegressor`, `LGBMClassifier`, `CatBoostRegressor`, `CatBoostClassifier`; examples
+*LightGBM classifier* and *XGBoost, LightGBM and CatBoost stacked*). Their settings are
+short: *Max. trees* (500, CatBoost 1,000), *Learning rate* (0.05), the size of the trees
+(XGBoost *Max. depth* 6 and *Min. child weight*; LightGBM *Max. leaves per tree* 31, *Max.
+depth* and *Min. rows per leaf*; CatBoost *Depth* 6), *Row sample* and *Column sample*
+(XGBoost, LightGBM), L1/L2 regularisation, *Early stopping rounds* (50; 0: off), *Random
+state* and for rare classes XGBoost's *Positive class weight* (`scale_pos_weight`, two
+classes: e.g. negatives / positives), LightGBM's *Class weights* (`balanced`) or CatBoost's
+(`Balanced`, `SqrtBalanced`). Early stopping hands the model the **validation rows** of the
+run: it stops adding trees when their loss has not improved for that many rounds and keeps
+the best round; the run reports the trees kept (*Boosting iterations*). The validation
+metrics are then a little optimistic; the test rows are never used. Without validation rows,
+in an ensemble and in a cross-validated search the models fit all their trees (the run log
+says so). Hard voting does not take `CatBoostClassifier`. `XGBClassifier` needs training
+rows of every class up to the last one (it learns class indices); LightGBM and CatBoost take
+any classes.
+
+The libraries are dependencies of the server (`xgboost-cpu`, `lightgbm`, `catboost` in
+`requirements.txt`; the Docker image installs `libgomp1` for LightGBM), but the `brickdnn`
+package does not need them: the analysis and the generated code work without them, and a
+brick whose library is missing gets the check *"XGBoost is not installed on this server, so
+XGBoost classification cannot be trained here. Install it with: pip install xgboost"*
+(`pip install "brickdnn[boosting]"` for the command line). Their fits use one thread on small
+data, like scikit-learn's gradient boosting, and otherwise `OMP_NUM_THREADS` (CatBoost does
+not read it, so the engine sets its `thread_count`). Text columns are one-hot encoded in the
+*Data* tab first, as for every classical model: the native categorical handling of CatBoost
+and LightGBM is not used yet. Explanations (permutation importance, feature attributions)
+work as for the other classical models.
+
 In the editor, the bricks are in the *Classical · scikit-learn* part of the palette. A Gaussian
 process has two inputs, *features* (from the Input) and *kernel*; kernel connections are
 dashed, and the editor refuses a kernel into a data input and data into a kernel input.
@@ -997,8 +1084,8 @@ history and API, but **fitted once instead of epoch by epoch**:
   classifiers take text labels, whole numbers (each value is a class) or the classes of a
   prepared dataset. The check explains mismatches, e.g. *"The target column 'species'
   contains text labels (3 classes), so this is a classification task: use
-  GaussianProcessClassifier, SVC or HistGradientBoostingClassifier instead of Support vector
-  regression."*
+  GaussianProcessClassifier, SVC, HistGradientBoostingClassifier, XGBClassifier,
+  LGBMClassifier or CatBoostClassifier instead of Support vector regression."*
 - **Split and scaling**: the same rules as for neural networks (validation split, test split,
   the split of a prepared dataset, *Max. samples*, *Seed*); the random split uses NumPy's
   generator, so the rows differ from a neural run with the same seed. The model is a
@@ -1008,7 +1095,8 @@ history and API, but **fitted once instead of epoch by epoch**:
   [hyperparameter search](#searching-a-classical-model) over the parameters of the brick.
   Epochs, batch size, learning rate, optimizer, weight decay, device, early stopping and the
   kept weights do not (a Gaussian process optimises its kernel hyperparameters itself).
-  Gradient boosting has an early stopping of its own, set on the brick.
+  Gradient boosting has an early stopping of its own, set on the brick (XGBoost, LightGBM
+  and CatBoost: on the validation rows).
 - **Size limits**: fitting a Gaussian process takes O(n³) time and O(n²) memory, an SVM
   between O(n²) and O(n³), gradient boosting about O(n) per tree. A Gaussian process
   classifier is much slower than a regression (its Laplace approximation is iterative, and it
@@ -1487,20 +1575,27 @@ object of plans by key; `BRICKDNN_DEFAULT_PLAN` is the plan of accounts without 
 | `queued_trainings` | Trainings of the account that may wait in the [queue](#the-training-queue) (missing: `BRICKDNN_QUEUE_MAX_WAITING`) |
 | `priority` | The place in the [queue](#the-training-queue): runs of plans with a higher priority start first (default 0) |
 | `overage_price_per_cpu_hour` | Offer compute beyond the allowance at this price (see below) |
+| `price_per_year`, `pass_price` and `pass_months` | With [paid plans](billing.md#paying-per-year): the price per year, and the plan for some months, paid once |
+| `cpu_minutes_unconfirmed` | The monthly compute until the account's e-mail address is confirmed (only on a server that sends e-mail; the limit message leads to the account page) |
+| `features`, `limits`, `support` | What only some plans include, how much of something a plan allows, and the help that comes with it: [what plans gate](billing.md#what-plans-gate). Enforced only where plans are sold |
 
 Without `BRICKDNN_PLANS` there is one plan whose limits are `BRICKDNN_BUDGET_CPU_MINUTES_PER_MONTH`,
 `BRICKDNN_BUDGET_CPU_MINUTES_PER_RUN` and `BRICKDNN_BUDGET_STORAGE_MB` — all unset by default,
 so a server of your own has **no limits** unless you configure them. brickdnn.com's plans are
 in [`deploy/sites/brickdnn.com/settings.env`](../deploy/sites/brickdnn.com/settings.env):
 
-| Plan | Price (EUR/month incl. VAT) | Compute | Storage | Per training | At a time | Priority |
-| ---- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Free | 0 | 0.5 CPU hours | 0.5 GB | 15 CPU min | 1 | 0 |
-| Starter | 5 | 10 CPU hours | 3 GB | 60 CPU min | 1 | 1 |
-| Plus | 14 | 30 CPU hours | 10 GB | 3 CPU hours | 1 | 2 |
-| Pro | 45 | 120 CPU hours | 50 GB | 8 CPU hours | 2 | 3 |
+| Plan | Price (EUR incl. VAT) per month / year | Compute | Storage | Per training | At a time | Priority | Overage per CPU hour |
+| ---- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Free | 0 | 1 CPU hour (5 CPU min until the e-mail address is confirmed) | 0.5 GB | 15 CPU min | 1 | 0 | – |
+| Starter | 9 / 90, or 39 once for 6 months | 12 CPU hours | 3 GB | 60 CPU min | 1 | 0 | 0.80 |
+| Plus | 24 / 240 | 40 CPU hours | 10 GB | 3 CPU hours | 1 | 1 | 0.70 |
+| Pro | 69 / 690 | 120 CPU hours | 25 GB | 6 CPU hours | 2 | 2 | 0.50 |
 
-The paid plans offer compute beyond the allowance at 0.40 EUR per CPU hour (*overage*). It is
+What else these plans differ in (trials of a search, rows of a file prediction, runs logged
+from scripts, people per network, sharing comparisons, access of API tokens) is in
+[billing.md](billing.md#what-plans-gate).
+
+The paid plans offer compute beyond the allowance at their price per CPU hour (*overage*). It is
 off for every account until its user switches it on on the account page (optionally with a cap
 in CPU hours); the ledger marks the part of the usage beyond the allowance (`overage`). With
 [paid plans](billing.md#overage-compute-beyond-the-allowance) it is billed to the account's
@@ -1541,7 +1636,8 @@ money.
   CPU time left, the storage quota must not be used up and the plan must allow another training
   at a time. Otherwise the start is refused (HTTP 403 with `code` `budget_exceeded` or
   `storage_quota_exceeded`, 409 for trainings at a time) with what is used, the limit, when it
-  resets and how to get more. With a [training queue](#the-training-queue), the trainings at
+  resets and how to get more: on a server that sells plans, the next plan that lifts the
+  limit ([billing.md](billing.md#where-limits-lead), [api.md](api.md#limits-in-answers)). With a [training queue](#the-training-queue), the trainings at
   a time do not refuse a start (the run waits for its turn); 409 then means that the account
   has as many runs waiting as it may.
 - The run gets what is left as its **limit** (at most the plan's limit per training), written
@@ -1568,7 +1664,10 @@ money.
   from a preparation need room in the storage quota.
 
 `GET /api/account/usage/` (and the MCP tool `get_usage`) shows this month's usage, the plan,
-limits, what is left and when it resets; see [api.md](api.md#usage-and-budgets).
+limits, what is left and when it resets; see [api.md](api.md#usage-and-budgets). The training
+panel shows the same in one line under the estimate ("Usage this month: 18 of 30 CPU min ·
+100 MB of 512 MB storage"), which says so from 80 % of a limit and at 100 %, and the estimate
+says how many trainings like the planned one fit into what is left.
 
 ## Configuration
 
@@ -1588,6 +1687,10 @@ limits, what is left and when it resets; see [api.md](api.md#usage-and-budgets).
 | `BRICKDNN_UPLOAD_RATE` | `60/hour` | Rate limit for uploads |
 | `BRICKDNN_MAX_PREDICTIONS` | `1` | Predictions running at the same time (all users) |
 | `BRICKDNN_PREDICT_RATE` | `120/hour` | Rate limit for predictions |
+| `BRICKDNN_PREDICT_FILE_MAX_MB` | `200` | Largest CSV file for [Predict a file](#predicting-a-file) (never more than `BRICKDNN_MAX_UPLOAD_MB`) |
+| `BRICKDNN_PREDICT_FILE_MAX_ROWS` | `1000000` | Most rows of such a file |
+| `BRICKDNN_PREDICT_FILE_TIMEOUT` | `270` | Seconds predicting a file may take (below gunicorn's 300) |
+| `BRICKDNN_PREDICT_FILE_KEEP_MINUTES` | `60` | Minutes a result that is not downloaded is kept |
 | `BRICKDNN_MCP_UPLOAD_MB` | `5` | Largest CSV file AI assistants can upload over MCP |
 | `BRICKDNN_INSTALL_TORCH` | `false` | Docker build: install PyTorch (CPU) into the backend image |
 | `BRICKDNN_GP_MAX_ROWS` | `5000` | Training rows a Gaussian process regression is fitted on at most (more are subsampled) |

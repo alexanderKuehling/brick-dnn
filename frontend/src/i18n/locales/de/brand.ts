@@ -5,7 +5,7 @@ export const brand: Messages<typeof en> = {
   madeWith: {
     region: 'Über Brick DNN',
     label: 'Erstellt mit Brick DNN',
-    what: 'Brick DNN ist ein Editor für neuronale Netze im Browser: aus Schichten bauen, trainieren und lesbaren PyTorch-Code exportieren.',
+    what: 'Das Deep-Learning-Praktikum für Kurse: neuronale Netze aus Bausteinen bauen, jede Tensorform sehen und den lesbaren PyTorch-Code behalten.',
     openCopy: 'Kopie im Editor öffnen',
     buildYourOwn: 'Eigenes Netz bauen',
   },

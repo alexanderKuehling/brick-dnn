@@ -6,9 +6,11 @@
 import {
   ABOUT_PATHS,
   CONTACT_EMAIL,
-  OVERAGE_PRICE,
+  FREE_CPU_MINUTES_UNCONFIRMED,
   PLANS,
+  SEMESTER_PASS,
   TEACHING_PATHS,
+  TEAM_ON_REQUEST,
   type PlanFacts,
 } from '../site.ts';
 import type { PricingPageContent } from './types.ts';
@@ -32,13 +34,40 @@ function cpuTime(minutes: number): string {
 const free = PLANS.find((plan) => plan.price === 0)!;
 const paid = PLANS.filter((plan) => plan.price > 0);
 const cheapest = paid[0];
+const passPlan = PLANS.find((plan) => plan.key === SEMESTER_PASS.plan)!;
+const overagePrices = paid
+  .filter((plan) => plan.overagePrice !== null)
+  .map((plan) => `${euro(plan.overagePrice!)} (${plan.name})`)
+  .join(', ');
+const yearlyPrices = paid
+  .filter((plan) => plan.pricePerYear !== null)
+  .map((plan) => `${plan.name} ${euro(plan.pricePerYear!)}`)
+  .join(', ');
+
+/** „5“, „unbegrenzt“ */
+function amount(value: number | null): string {
+  return value === null ? 'unbegrenzt' : value.toLocaleString('de-DE');
+}
+
+const SUPPORT: Record<PlanFacts['support'], string> = {
+  docs: 'Dokumentation und Anleitungen',
+  email: 'per E-Mail',
+  email_preferred: 'per E-Mail, bevorzugt beantwortet',
+  email_1_day: 'per E-Mail, Antwort innerhalb eines Werktags',
+};
+
+/** Was die Tarife außer Rechenzeit und Speicher unterscheidet, als Tabelle. */
+const gates = `<table><caption>Was die Tarife sonst unterscheidet</caption><thead><tr><th scope="col">Tarif</th><th scope="col">Versuche je Hyperparametersuche</th><th scope="col">Zeilen je Datei-Vorhersage</th><th scope="col">Läufe aus eigenen Skripten im Monat</th><th scope="col">Personen je geteiltem Netz</th><th scope="col">Hilfe</th></tr></thead><tbody>${PLANS.map(
+  (plan) =>
+    `<tr><th scope="row">${plan.name}</th><td>${amount(plan.searchTrials)}</td><td>${amount(plan.predictFileRows)}</td><td>${amount(plan.externalRunsPerMonth)}</td><td>${amount(plan.collaborators)}</td><td>${SUPPORT[plan.support]}</td></tr>`
+).join('')}</tbody></table>`;
 const mail = `<a href="mailto:${CONTACT_EMAIL}">${CONTACT_EMAIL}</a>`;
 
 export const pricingDe: PricingPageContent = {
   title: 'Preise von Brick DNN – Tarife für Training, Rechenzeit und Speicher',
   description: `Bauen und Code-Export sind kostenlos. Tarife ab ${euro(cheapest.price)} im Monat inkl. MwSt.: Rechenzeit, Speicher und Laufzeit je Training im Vergleich.`,
   h1: 'Preise und Tarife',
-  lead: `Netze bauen, prüfen und als Code exportieren ist kostenlos und geht ohne Konto. Die Tarife unterscheiden sich darin, wie viel Rechenzeit der Server jeden Monat für Ihre Trainings und Vorhersagen aufwendet und wie viel er für Sie speichert. Alle Preise gelten pro Monat und enthalten die Umsatzsteuer.`,
+  lead: `Netze bauen, prüfen und als Code exportieren ist kostenlos und geht ohne Konto. Die Tarife unterscheiden sich darin, wie viel Rechenzeit der Server jeden Monat für Ihre Trainings und Vorhersagen aufwendet und wie viel er für Sie speichert. Alle Preise gelten pro Monat und enthalten die Umsatzsteuer; bei jährlicher Zahlung kosten die Tarife weniger.`,
   caption: 'Tarife auf brickdnn.com, Preise pro Monat inklusive Umsatzsteuer',
   columns: [
     'Tarif',
@@ -65,7 +94,7 @@ export const pricingDe: PricingPageContent = {
     {
       id: 'kostenlos',
       title: 'Was kostenlos ist',
-      html: `<ul class="checks"><li>Netze und klassische Modelle bauen, die Formen prüfen lassen und den PyTorch- oder scikit-learn-Code exportieren: ohne Konto und ohne Grenze.</li><li>Der kostenlose Tarif ${free.name} für jedes Konto ohne Abo: ${cpuHours(free.cpuHoursPerMonth)} Rechenzeit im Monat, ${number(free.storageGb)} GB Speicher und bis zu ${cpuTime(free.cpuMinutesPerRun)} je Training. Das reicht etwa für ein U-Net auf den eingebauten Shapes-Daten oder ein kleines CNN auf MNIST. Eine Zahlungsmethode brauchen Sie dafür nicht.</li><li>Als Rechenzeit zählen nur Trainings und Vorhersagen (auch die Erklärungen eines trainierten Modells); Netzanalysen, Prüfungen und das Erzeugen von Code zählen nicht.</li></ul>`,
+      html: `<ul class="checks"><li>Netze und klassische Modelle bauen, die Formen prüfen lassen und den PyTorch- oder scikit-learn-Code exportieren: ohne Konto und ohne Grenze.</li><li>Der kostenlose Tarif ${free.name} für jedes Konto ohne Abo: ${cpuHours(free.cpuHoursPerMonth)} Rechenzeit im Monat, ${number(free.storageGb)} GB Speicher und bis zu ${cpuTime(free.cpuMinutesPerRun)} je Training. Das reicht etwa für ein U-Net auf den eingebauten Shapes-Daten oder ein kleines CNN auf MNIST. Eine Zahlungsmethode brauchen Sie dafür nicht. Bis Sie die E-Mail-Adresse Ihres Kontos bestätigt haben, sind es ${FREE_CPU_MINUTES_UNCONFIRMED} CPU-Minuten im Monat.</li><li>Als Rechenzeit zählen nur Trainings und Vorhersagen (auch die Erklärungen eines trainierten Modells); Netzanalysen, Prüfungen und das Erzeugen von Code zählen nicht.</li></ul>`,
     },
     {
       id: 'rechenzeit',
@@ -85,7 +114,22 @@ export const pricingDe: PricingPageContent = {
     {
       id: 'zusaetzlich',
       title: 'Zusätzliche Rechenzeit',
-      html: `<p>In den kostenpflichtigen Tarifen können Sie Rechenzeit über das Kontingent hinaus für ${euro(OVERAGE_PRICE)} je CPU-Stunde nutzen. Das ist ausgeschaltet, bis Sie es unter <strong>Account</strong> selbst einschalten, auf Wunsch mit einer Obergrenze in CPU-Stunden. Abgerechnet wird nach Ablauf des Kalendermonats über Ihr Abo, bei einer Kündigung oder Kontolöschung sofort. Ohne den Schalter endet ein Training, wenn das Kontingent aufgebraucht ist.</p>`,
+      html: `<p>In den kostenpflichtigen Tarifen können Sie Rechenzeit über das Kontingent hinaus je CPU-Stunde nutzen: ${overagePrices}. Das ist ausgeschaltet, bis Sie es unter <strong>Account</strong> selbst einschalten, auf Wunsch mit einer Obergrenze in CPU-Stunden. Abgerechnet wird nach Ablauf des Kalendermonats über Ihr Abo, bei einer Kündigung oder Kontolöschung sofort. Ohne den Schalter endet ein Training, wenn das Kontingent aufgebraucht ist.</p>`,
+    },
+    {
+      id: 'jahr-und-semester',
+      title: 'Jährlich zahlen und der Semesterpass',
+      html: `<p>Bei jährlicher Zahlung kosten die Tarife: ${yearlyPrices}. Tarif und monatliche Kontingente sind dieselben; ein laufendes Abo behält seine Zahlungsweise, auch wenn Sie den Tarif wechseln.</p><p>Der <strong>Semesterpass</strong> gibt den Tarif ${passPlan.name} für ${SEMESTER_PASS.months} Monate für ${euro(SEMESTER_PASS.price)}, einmalig bezahlt. Er ist kein Abo: Er verlängert sich nicht und muss nicht gekündigt werden; danach gilt wieder der kostenlose Tarif, und nichts wird gelöscht. Zusätzliche Rechenzeit über das Kontingent hinaus gibt es nur mit einem Abo.</p>`,
+    },
+    {
+      id: 'unterschiede',
+      title: 'Was die Tarife sonst unterscheidet',
+      html: `${gates}<ul class="checks"><li>Vergleiche von Läufen per Link teilen und voller Zugriff für API-Token und KI-Assistenten (Netze speichern, Trainings starten) gehören zu den kostenpflichtigen Tarifen. Im kostenlosen Tarif lesen, prüfen und sagen Token und Assistenten vorher, und Skripte protokollieren Läufe.</li><li>Ist der Server ausgelastet, starten Trainings von Plus vor denen von Starter und Free, die von Pro zuerst.</li><li>In jedem Tarif kostenlos: Netze bauen, Code exportieren, Beispiele und Anleitungen, Netze per Link teilen.</li><li>Was ein Konto oder ein Netz schon hat, bleibt bei einem Wechsel in einen kleineren Tarif erhalten; nur Neues ist dann begrenzt.</li></ul>`,
+    },
+    {
+      id: 'auf-anfrage',
+      title: 'Teams, Kurse und eigener Server',
+      html: `<p>Auf Anfrage: ein Team-Tarif (${euro(TEAM_ON_REQUEST.price)} im Monat zuzüglich Umsatzsteuer für ${TEAM_ON_REQUEST.seats} Plätze), Kurslizenzen für Lehrveranstaltungen und Unterstützung beim Betrieb einer eigenen Instanz. Schreiben Sie an ${mail}.</p>`,
     },
     {
       id: 'umsatzsteuer',
@@ -95,7 +139,7 @@ export const pricingDe: PricingPageContent = {
     {
       id: 'fortbestand',
       title: 'Wenn der Dienst endet',
-      html: `<p>Brick DNN wird von einer Person betrieben; die Frage ist also berechtigt. Sollte der gehostete Dienst einmal enden müssen, kündige ich das mindestens 90 Tage vorher an, per E-Mail an jedes Konto und auf dieser Website. Bis zum letzten Tag funktionieren alle Exporte, bezahlte Zeit nach dem Ende erstatte ich anteilig, und der Quellcode bleibt unter der Apache-Lizenz 2.0 verfügbar. Die Zusagen im Einzelnen: <a href="${ABOUT_PATHS.de}#fortbestand">Wenn der Dienst endet</a>.</p>`,
+      html: `<p>Brick DNN wird von einer Person betrieben; die Frage ist also berechtigt. Sollte der gehostete Dienst einmal enden müssen, kündige ich das mindestens 90 Tage vorher an, per E-Mail an jedes Konto und auf dieser Website. Bis zum letzten Tag funktionieren alle Exporte, im Voraus bezahlte Zeit nach dem Ende (etwa eines Jahrestarifs oder Semesterpasses) erstatte ich anteilig, und der Quellcode bleibt unter der Apache-Lizenz 2.0 verfügbar. Die Zusagen im Einzelnen: <a href="${ABOUT_PATHS.de}#fortbestand">Wenn der Dienst endet</a>.</p>`,
     },
     {
       id: 'lehre',
@@ -108,7 +152,7 @@ export const pricingDe: PricingPageContent = {
     items: [
       {
         question: 'Wie kündige ich?',
-        html: 'Jederzeit zum Ende des bezahlten Monats, unter <strong>Account</strong> oder im Kundenportal von Paddle. Bis dahin behalten Sie den Tarif und können die Kündigung zurücknehmen. Danach wird nichts mehr abgebucht.',
+        html: 'Jederzeit zum Ende des bezahlten Zeitraums (Monat oder Jahr), unter <strong>Account</strong> oder im Kundenportal von Paddle. Bis dahin behalten Sie den Tarif und können die Kündigung zurücknehmen. Danach wird nichts mehr abgebucht.',
       },
       {
         question: 'Kann ich den Tarif wechseln?',
@@ -131,8 +175,16 @@ export const pricingDe: PricingPageContent = {
         html: 'Nein. Jedes Konto ohne Abo hat den kostenlosen Tarif, ohne Zahlungsmethode und ohne Laufzeit.',
       },
       {
+        question: 'Was ist der Semesterpass?',
+        html: `${passPlan.name} für ${SEMESTER_PASS.months} Monate für ${euro(SEMESTER_PASS.price)}, einmalig bezahlt und ohne Abo. Er endet von selbst; ein zweiter Pass schließt an den ersten an.`,
+      },
+      {
+        question: 'Kann ich von monatlicher auf jährliche Zahlung wechseln?',
+        html: 'Nicht bei einem laufenden Abo. Kündigen Sie zum Ende des bezahlten Zeitraums und buchen Sie den Tarif danach mit der anderen Zahlungsweise.',
+      },
+      {
         question: 'Wird außer dem Monatspreis noch etwas berechnet?',
-        html: `Nur zusätzliche Rechenzeit, und nur, wenn Sie sie selbst einschalten (${euro(OVERAGE_PRICE)} je CPU-Stunde, bis zu Ihrer Obergrenze). Die Umsatzsteuer ist in allen Preisen enthalten.`,
+        html: `Nur zusätzliche Rechenzeit, und nur, wenn Sie sie selbst einschalten (je CPU-Stunde ${overagePrices}, bis zu Ihrer Obergrenze). Die Umsatzsteuer ist in allen Preisen enthalten.`,
       },
     ],
   },

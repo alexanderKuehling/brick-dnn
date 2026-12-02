@@ -108,7 +108,7 @@ Locally the URL is `http://localhost:8000/api/mcp/` (`make backend`) or
 | `list_approvals`        | read   |             | The approval requests of this token or app                      |
 | `list_data_sources`     | read   |             | Your imported data files, and what `import_data` accepts        |
 | `get_data_source`       | read   |             | One imported file: columns with types, import report, first rows |
-| `import_data`           | full   |             | Import a file (CSV/JSON text, base64 for Excel/Parquet …, or a public link) |
+| `import_data`           | full   |             | Import a file (CSV/JSON text, base64 for Excel/Parquet …, a public link, or a file of a dataset on the Hugging Face Hub: `hf://datasets/<owner>/<name>/<path>`) |
 | `delete_data_source`    | full   | yes         | Delete an imported file (owner; not while a preparation uses it) |
 | `list_data_preps`       | read   |             | Your data preparations and the ones shared with you             |
 | `get_data_prep`         | read   |             | One preparation: source, settings, steps, exported datasets     |
@@ -128,6 +128,7 @@ Locally the URL is `http://localhost:8000/api/mcp/` (`make backend`) or
 | `stop_training`         | full   |             | Stop a run after the current batch, or cancel a queued one (starter, project editors) |
 | `delete_training_run`   | full   | yes         | Delete a run with its weights (starter, project owner)          |
 | `get_weights_download`  | read   |             | Short-lived download link for the trained weights, with model code and preprocessing |
+| `publish_to_huggingface` | full  |             | Publish a finished run as a model repository on the Hugging Face Hub, with the user's access token for this call only ([huggingface.md](huggingface.md#mcp)) |
 | `predict`               | read   |             | Run a trained network on up to 64 samples, or on image files (base64) |
 | `set_decision_threshold` | full  |             | Binary classification: the threshold `predict` uses (0–1; who started the run) |
 | `create_ensemble`       | full   |             | Combine 2–10 finished runs of one dataset into an ensemble: weighted average or stacking ([Ensembles](#ensembles)) |
@@ -210,12 +211,13 @@ predict {run_id, inputs: ["c7 x2 m4 f9 a1 q5 z0 k3 ? x"]} → class "2", tokens
 ```
 
 **Classical models.** The same tools work for Gaussian processes, support vector machines and
-gradient boosting
+gradient boosting (scikit-learn's, XGBoost, LightGBM and CatBoost)
 ([graph-format.md](graph-format.md#classical-models)): the instructions and
 `list_layer_types` explain the kernel bricks (`RBF`, `WhiteKernel`, … combined with
 `KernelSum` and `KernelProduct`) and the models; `analyze_network` reports the kernel
 expression; `generate_pytorch_code` returns a scikit-learn script; `get_training_options`
-says under `classical` whether they can be trained and on how many rows at most;
+says under `classical` whether they can be trained, on how many rows at most and which of
+XGBoost, LightGBM and CatBoost are installed (`libraries`);
 `start_training` fits them once (only `val_split`, `test_split`, `max_samples` and `seed`
 apply; without validation rows the fit is measured on the test rows, or on its training rows);
 `get_training_run` shows the fitted kernel, the support vectors or the boosting iterations in
@@ -254,6 +256,12 @@ settings it uses, with the class weights it computed for `"balanced"` (before th
 reports it, from its `config`, whose other loss settings are left out). The losses in the
 history and the trials are that loss. `generate_pytorch_code` takes `loss` and its settings
 for the CSV training loop of the script.
+
+**Logging from the script.** Every training in a script of `generate_pytorch_code` (the CSV
+loop, a built-in text dataset, a classical fit, both phases of a hybrid network) logs to this
+Brick DNN as a run that ran elsewhere, but only with `BRICKDNN_TOKEN` set where it runs
+([experiments.md](experiments.md#runs-that-ran-elsewhere)); `log_to_brickdnn: false` leaves
+the client out, `tracking_project` names the saved network the runs belong to.
 
 An unknown parameter, a bad range, a grid of more than 100 combinations or a metric the data
 does not have are tool errors (`check_training`: `ok: false` for the metric) with a message
@@ -335,7 +343,9 @@ also the budget of the token or app the assistant uses; `check_training` (with `
 `tuning`) returns `estimate`, a rough estimate of the CPU time, and `budget`: whether a start
 would be allowed (`allowed`, `reason`), a `warning` if the run will probably be stopped by its
 limit, and `run_limit_cpu_minutes`, the most it may use. A refused start or prediction is a
-tool error that names the budget, how much is used, when it resets and who can raise it; a
+tool error that names the budget, how much is used, when it resets and who can raise it (on a
+server that sells plans also the next plan that lifts the limit, with its price and address;
+the same as JSON in the error's `structuredContent`: `code`, `limit`, `plan`, `upgrade`); a
 training that runs out stops by itself and keeps its weights (`get_training_run`:
 `usage.stop_reason` `budget` or `run_limit`). Only the user can change budgets, in the web app
 (account page, API tokens page): a token cannot raise its own. Checks, analyses and listings
@@ -633,7 +643,11 @@ app (API tokens page, next to its budget):
     preparation (with its data file) in a project. The upload or the new preparation is done
     right away for you alone; only the sharing waits;
   - `create_upload_link` for a training dataset with `project_id`: the link is made once
-    approved (and is valid for 15 minutes from then).
+    approved (and is valid for 15 minutes from then);
+  - `publish_to_huggingface`: uploading a run to the Hugging Face Hub. The assistant has
+    the access token and Brick DNN never stores it, so approving does not upload: it
+    allows the assistant to publish exactly what it asked for (run, repository, public or
+    private, licence) once within 24 hours, by calling the tool again with `approval_id`.
 
   MCP has no tools for share links of networks or for inviting people; with an API token the
   REST API has (see below).

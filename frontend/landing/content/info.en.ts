@@ -75,7 +75,7 @@ const teaching: InfoPage = {
     {
       id: 'discount',
       title: 'Plans for courses',
-      html: `<div class="prose"><p>Building and exporting cost nothing, and the free plan covers small trainings. For larger ones there are <a href="/pricing">monthly plans</a>.</p></div>
+      html: `<div class="prose"><p>Building and exporting cost nothing, and the free plan covers small trainings. For larger ones there are <a href="/pricing">paid plans</a>, also as a semester pass.</p></div>
 <p class="discount">Discounts for teaching and research are available on request: ${mail}.</p>`,
     },
     {
@@ -93,10 +93,10 @@ const about: InfoPage = {
   id: 'about',
   title: 'About Brick DNN – who builds it, where data lives, how to reach support',
   description:
-    'Brick DNN is built and run by one person, an independent developer in Germany. Open source under Apache 2.0, data on a server in Switzerland, support by e-mail.',
+    'Brick DNN is built and run by one person. Open source under Apache 2.0, data on a server in Switzerland, support by e-mail, and what happens if the service ends.',
   kicker: 'About',
   h1: 'Who is behind Brick DNN',
-  lead: 'Brick DNN is built and run by one person. I am Alexander Kühling, an independent developer in Germany.',
+  lead: 'Brick DNN is built and run by one person: I am Alexander Kühling, and I run it as a sole proprietor.',
   sections: [
     {
       id: 'facts',
@@ -106,7 +106,7 @@ const about: InfoPage = {
 <div><dt>Open source</dt><dd>The whole application is on <a href="${REPOSITORY_URL}">GitHub</a> under the <a href="${REPOSITORY_URL}/blob/main/LICENSE">Apache 2.0 licence</a>. The <a href="${CHANGELOG_URL}">changelog</a> lists what changed and when.</dd></div>
 <div><dt>Where data lives</dt><dd>On a server of Infomaniak in Geneva, Switzerland: the application, the database, uploaded files and training results. No cookies, no tracking. The <a href="/privacy">privacy policy</a> (in German) and the <a href="${SECURITY_PATHS.en}">security page</a> have the details.</dd></div>
 <div><dt>Support</dt><dd>Write to ${mail}. Bugs and wishes can also go to the <a href="${REPOSITORY_URL}/issues">issue tracker</a> on GitHub.</dd></div>
-<div><dt>Paid plans</dt><dd>Monthly, and cancellable at the end of each paid month. Within 14 days of your first purchase of a plan you get the full amount back on request, without giving a reason. The <a href="/refund">refund policy</a> and the <a href="/terms">terms</a> (in German) have the conditions.</dd></div>
+<div><dt>Paid plans</dt><dd>Paid per month or per year, or once for a semester pass. Subscriptions can be cancelled to the end of the period you paid for. Within 14 days of your first purchase of a plan you get the full amount back on request, without giving a reason. The <a href="/refund">refund policy</a> and the <a href="/terms">terms</a> (in German) have the conditions.</dd></div>
 </dl>`,
     },
     {
@@ -116,7 +116,7 @@ const about: InfoPage = {
 <ul class="checks">
 <li><strong>90 days’ notice.</strong> At least 90 days before the end, by e-mail to every account and on this site.</li>
 <li><strong>Exports until the last day.</strong> During these 90 days everything keeps working: networks, data, results, trained weights and scripts download as before, and <em>Download my data</em> gives you all of it as a ZIP file.</li>
-<li><strong>Money back for unused time.</strong> Whatever you paid for the time after the end is refunded in proportion.</li>
+<li><strong>Money back for unused time.</strong> Whatever you paid in advance for the time after the end, such as the rest of a yearly plan or a semester pass, is refunded in proportion.</li>
 <li><strong>The code stays.</strong> The source code remains available under the Apache 2.0 licence, so the last version can run on your own server.</li>
 </ul></div>`,
     },

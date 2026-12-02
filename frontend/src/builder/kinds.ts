@@ -14,7 +14,7 @@ import type {
   NodeAnalysis,
   OutputKind,
 } from '@/api/types';
-import { i18n } from '@/i18n';
+import { i18n, lowerCase } from '@/i18n';
 
 /** What a brick takes. Catalogues of older servers only know one tensor input. */
 export function inputSlots(spec: LayerSpec | undefined): InputSlot[] {
@@ -46,9 +46,21 @@ export function isClassicalSpec(spec: LayerSpec | undefined): boolean {
   return spec?.family === 'classical';
 }
 
-/** Gradient boosting (HistGradientBoostingRegressor or HistGradientBoostingClassifier). */
+/** XGBoost, LightGBM and CatBoost (regressors and classifiers). */
+export const BOOSTING_LIBRARY_TYPES = [
+  'XGBRegressor',
+  'XGBClassifier',
+  'LGBMRegressor',
+  'LGBMClassifier',
+  'CatBoostRegressor',
+  'CatBoostClassifier',
+];
+
+/** Gradient boosting: scikit-learn's HistGradientBoosting…, XGBoost, LightGBM, CatBoost. */
 export function isBoosting(type: string | null | undefined): boolean {
-  return Boolean(type?.startsWith('HistGradientBoosting'));
+  return (
+    Boolean(type?.startsWith('HistGradientBoosting')) || BOOSTING_LIBRARY_TYPES.includes(type ?? '')
+  );
 }
 
 /** Ensembles of classical models (VotingClassifier, StackingRegressor, …). */
@@ -120,7 +132,7 @@ export function connectionProblem(
       : i18n.t('builder.connect.onlyKernels', { target: target.label });
   }
   if (slot.kind !== kind) {
-    const values = { slot: slot.label.toLowerCase(), target: target.label };
+    const values = { slot: lowerCase(slot.label), target: target.label };
     return slot.kind === 'tensor'
       ? i18n.t('builder.connect.dataNot', { ...values, kind: kindWord(kind) })
       : i18n.t('builder.connect.onlyKind', { ...values, kind: kindWord(slot.kind) });

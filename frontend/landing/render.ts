@@ -2,6 +2,7 @@
  * The landing pages and the files for crawlers (robots.txt, sitemap.xml, llms.txt) as text.
  * Pure functions: plugin.ts writes their output into the build and serves it in development.
  */
+import { appShellPages } from './appPages.ts';
 import { COMMON } from './content/common.ts';
 import { de } from './content/de.ts';
 import { en } from './content/en.ts';
@@ -133,6 +134,10 @@ ${alternateLinks(PAGE_PATHS)}
 </head>`;
 }
 
+/** The check mark in front of each fact under the hero's buttons (drawn by landing.css). */
+const TICK =
+  '<svg class="tick" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path d="M3.5 8.5l3 3 6-7"/></svg>';
+
 function section(id: string, title: string, body: string, extraClass = ''): string {
   const cls = extraClass ? ` class="${extraClass}"` : '';
   return `<section id="${id}" aria-labelledby="${id}-title"${cls}><div class="wrap">
@@ -198,7 +203,7 @@ ${siteHeader(chrome, [
 <h1 id="hero-title">${escapeHtml(c.hero.title)}</h1>
 <p class="lead">${escapeHtml(c.hero.lead)}</p>
 <p class="cta"><a class="button" href="${EDITOR_PATH}">${escapeHtml(c.hero.primary)}</a> <a class="button secondary" href="${pricingPath(c.lang)}">${escapeHtml(c.hero.secondary)}</a></p>
-<ul class="facts">${c.hero.facts.map((fact) => `<li>${escapeHtml(fact)}</li>`).join('')}</ul>
+<ul class="facts">${c.hero.facts.map((fact) => `<li>${TICK}<span>${escapeHtml(fact)}</span></li>`).join('')}</ul>
 <figure class="shot">
 ${picture(assets.images[c.hero.image.id], c.hero.image.alt, 'hero', 1280, true)}
 <figcaption>${escapeHtml(c.hero.caption)}</figcaption>
@@ -330,7 +335,14 @@ export function renderSitemap(): string {
       .replace(/">/g, '"/>');
     return `<url><loc>${absolute(page.path)}</loc>${links ? `\n${links}\n` : ''}</url>`;
   });
-  const app = APP_PAGES.map((path) => `<url><loc>${absolute(path)}</loc></url>`);
+  // The app's pages, with the hreflang links of /pricing and /de/preise/.
+  const app = APP_PAGES.map((path) => {
+    const page = appShellPages().find((candidate) => candidate.path === path);
+    const links = alternateLinks(page?.alternates ?? {})
+      .replace(/<link rel="alternate"/g, '<xhtml:link rel="alternate"')
+      .replace(/">/g, '"/>');
+    return `<url><loc>${absolute(path)}</loc>${links ? `\n${links}\n` : ''}</url>`;
+  });
   return `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
 ${[...pages, ...app].join('\n')}

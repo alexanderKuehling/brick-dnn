@@ -3,7 +3,7 @@ export const experiments = {
   page: {
     title: 'Runs',
     intro:
-      'Every run of your networks and of the networks shared with you. Select up to 10 to compare their curves, settings and results.',
+      'Every run of your networks and of the networks shared with you. Select runs to compare their curves, settings and results.',
     share: 'Share comparison…',
     retry: 'Try again',
     loading: 'Loading the runs',
@@ -11,8 +11,9 @@ export const experiments = {
     empty: 'No runs yet. Train a network in the editor and it appears here.',
     count_one: '{{count}} run',
     count_other: '{{count}} runs',
-    selected_one: '{{count}} of {{max}} selected',
-    selected_other: '{{count}} of {{max}} selected',
+    selected_one: '{{count}} selected',
+    selected_other: '{{count}} selected',
+    clear: 'Clear',
     clearSelection: 'Clear the selection',
     tableLabel: 'Runs',
     page: 'Page {{page}}',
@@ -120,8 +121,7 @@ export const experiments = {
     star: 'Star',
     sortBy: 'Sort by {{label}}',
     select: 'Compare “{{name}}”',
-    full_one: 'At most {{count}} run can be compared',
-    full_other: 'At most {{count}} runs can be compared at a time',
+    selectAll: 'Select all runs on this page',
     starRun: 'Star “{{name}}”',
     starred: 'Starred',
     showTrials: 'Trials of “{{name}}”',
@@ -156,6 +156,7 @@ export const experiments = {
     lossesDifferTitle: 'The losses differ in kind',
     lossesDiffer:
       'These runs trained with different losses ({{losses}}). Their loss curves are not comparable: compare them by a metric such as accuracy or RMSE.',
+    firstOnly: 'The charts show the first {{shown}} of {{total}} selected runs.',
     tasksDifferTitle: 'Different tasks',
     tasksDiffer:
       'These runs solve different tasks (e.g. a classification and a regression): their curves measure different things.',
@@ -197,6 +198,7 @@ export const experiments = {
       'A read-only link to {{count}} run. Anyone with the link can look at it, without an account.',
     intro_other:
       'A read-only link to these {{count}} runs. Anyone with the link can look at them, without an account.',
+    firstOnly: 'They are the first {{shown}} of the {{total}} selected runs.',
     shows:
       'It shows the runs’ names, datasets, settings, results and curves, with the columns and charts as they are now.',
     hides:
@@ -241,7 +243,7 @@ export const experiments = {
     intro:
       'Train the exported script on your laptop or a GPU server, and its curves appear on the runs page next to the runs trained here, marked “ran elsewhere”.',
     step1:
-      'Export the network with “Export .py” (in the code view, “Log to Brick DNN” is on by default). The CSV training loop logs the loss and the metrics of every epoch, the settings and the test results.',
+      'Export the network with “Export .py” (in the code view, “Log to Brick DNN” is on by default). Its training logs the settings and the results: the loss and the metrics of every epoch of a neural network (a CSV file or a built-in text dataset) with the test results, the validation numbers of a classical model or an ensemble, and both for a hybrid network.',
     step2:
       'Create a token for it below; a token that may only log runs is enough. The token is never written into the script: set it in the environment.',
     step3:
@@ -250,7 +252,7 @@ export const experiments = {
     ownLoop: 'In a training loop of your own, the client of the brickdnn package does the same:',
     copyPython: 'Copy the Python code',
     privacy:
-      'Brick DNN stores what the script sends (settings, metrics per epoch, the name of the CSV file) with the run; it is deleted with the run or your account and is part of your data export.',
+      'Brick DNN stores what the script sends (settings, metrics per epoch, the final numbers, the name of the CSV file or dataset) with the run; it is deleted with the run or your account and is part of your data export.',
     codeSwitch: 'Log to Brick DNN',
     codeSwitchHelp: 'Only with the environment variable BRICKDNN_TOKEN',
     scopeLabel: 'Only log training runs',

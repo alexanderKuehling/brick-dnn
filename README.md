@@ -6,8 +6,7 @@
 
 <p align="center">
   <b>See every shape. Keep the code.</b><br />
-  The deep-learning lab for courses: build neural networks from bricks, see every tensor shape
-  and keep the readable PyTorch code.
+  The deep-learning lab for courses: build neural networks from bricks, see every tensor shape and keep the readable PyTorch code.
 </p>
 
 <p align="center">
@@ -18,6 +17,7 @@
   <a href="https://github.com/alexanderKuehling/brick-dnn/actions/workflows/ci.yml"><img src="https://github.com/alexanderKuehling/brick-dnn/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache%202.0-blue.svg" alt="Apache 2.0 license" /></a>
   <img src="https://img.shields.io/badge/python-3.10%2B-blue" alt="Python 3.10+" />
+  <a href="https://buymeacoffee.com/alexanderkzw"><img src="https://img.shields.io/badge/Buy%20me%20a%20coffee-support-FFDD00?logo=buymeacoffee&logoColor=black" alt="Buy me a coffee" /></a>
 </p>
 
 <p align="center">
@@ -98,6 +98,13 @@ Using Brick DNN in teaching or research? [CITATION.cff](CITATION.cff) says how t
   heatmaps, scatter plots and target analysis. Values are learned from the training rows only,
   and the result becomes a training dataset with a fixed train/validation/test split, a
   cleaned CSV file or a standalone pandas script. See [docs/data-preparation.md](docs/data-preparation.md).
+- **Hugging Face Hub**: publish a finished run as a model repository of your Hugging
+  Face account (weights as `model.safetensors` or the scikit-learn model, the generated
+  script, the network, the preprocessing and a model card with the results and code to
+  load it), and import a CSV, JSON or Parquet file of a dataset on the Hub
+  (`hf://datasets/<owner>/<name>`). Both only when you start them, with your own access
+  token, which is used for that request and never stored. See
+  [docs/huggingface.md](docs/huggingface.md).
 - **MCP server for AI assistants**: add Brick DNN as a connector in Claude (or another MCP
   client), sign in with OAuth, and let it build, check, save and train networks in your
   account, upload small CSV datasets, predict with trained networks and hand you their
@@ -109,7 +116,8 @@ Using Brick DNN in teaching or research? [CITATION.cff](CITATION.cff) says how t
   periodic, dot product, white noise and constant kernels, added and multiplied), and
   **support vector machines** (SVR, SVC) and **gradient boosting** (histogram-based
   decision trees, with balanced class weights for rare classes: a strong baseline for large
-  tables). They train on CSV files and prepared datasets with scikit-learn (no PyTorch
+  tables), also with **XGBoost, LightGBM and CatBoost** (early stopping on the validation
+  rows). They train on CSV files and prepared datasets with scikit-learn (no PyTorch
   needed), report the fitted kernel and its log marginal likelihood, the support vectors or
   the boosting iterations, predict with uncertainty (Gaussian processes) or class
   probabilities, and export as a scikit-learn script. **Ensembles** combine several of them
@@ -136,7 +144,9 @@ Using Brick DNN in teaching or research? [CITATION.cff](CITATION.cff) says how t
   when their losses differ in kind), plot a setting against a result or draw parallel
   coordinates, and share a comparison read-only with a link. **Train the exported script on
   your own machine or GPU** with `BRICKDNN_TOKEN` set, and its curves appear there too, marked
-  *ran elsewhere* (without the variable the script runs offline as before). See
+  *ran elsewhere*: a neural network's CSV loop or text dataset, a classical model's fit (its
+  settings and validation numbers) and both phases of a hybrid network (without the variable
+  the script runs offline as before). See
   [docs/experiments.md](docs/experiments.md).
 - **Explainable AI and learning aids**: explain a trained model's predictions with saliency
   maps, Grad-CAM and occlusion (images), Shapley values, integrated gradients and permutation
@@ -150,8 +160,8 @@ Using Brick DNN in teaching or research? [CITATION.cff](CITATION.cff) says how t
 - **Examples** to start from: MLP, CNN, residual block, U-Net (segmentation) and a U-Net
   classifier for Fashion-MNIST, LSTM and Transformer text classifiers,
   tabular regression, multi-input model, Gaussian process regression, SVM classifier, a
-  periodic Gaussian process, a gradient boosting classifier, and voting and stacking
-  ensembles of classical models.
+  periodic Gaussian process, a gradient boosting classifier, a LightGBM classifier, and
+  voting and stacking ensembles of classical models (one of XGBoost, LightGBM and CatBoost).
 - **Accounts and saved networks** (optional): building and exporting work without logging in.
   Networks can also be saved and opened as JSON files. Users download all their data or delete
   their account themselves; servers can show an imprint, privacy policy and terms of use and
@@ -455,7 +465,7 @@ brick-dnn/
 │       ├── i18n/            languages: English and German texts, switch, number formats
 │       └── pages/           login, sign-up, saved networks
 ├── deploy/                  server setup (Docker Compose, Caddy), legal templates
-├── docs/                    graph format, REST API, training, data, database, privacy, scaling
+├── docs/                    graph format, REST API, training, data, database, privacy, scaling, operations
 └── docker-compose.yml
 ```
 
@@ -486,6 +496,7 @@ All settings are environment variables, or lines in a file `.env` in the reposit
 | `BRICKDNN_DATA_MAX_UPLOAD_MB`  | `200`                      | Largest import in the Data tab (file, link or unpacked) |
 | `BRICKDNN_DATA_IMPORT_PROCESS_MB` | `20`                  | Imports from this size on are read in a process of their own, so running out of memory does not stop the web server |
 | `BRICKDNN_DATA_URL_IMPORT`     | `true`                     | Set to `false` to switch imports from links off      |
+| `BRICKDNN_HUGGINGFACE`         | `true`                     | Set to `false` to switch publishing runs to the Hugging Face Hub and importing its dataset files off; `BRICKDNN_HUGGINGFACE_MAX_UPLOAD_MB` (250), `_RATE` (`30/hour`), `_PROXY` ([docs/huggingface.md](docs/huggingface.md#settings)) |
 | `BRICKDNN_DATA_URL_ALLOW_PRIVATE` | `false`                 | Allow links to private network addresses (trusted local installations only) |
 | `BRICKDNN_INSTALL_TORCH`       | `false`                    | Docker build: include PyTorch (CPU) for training     |
 | `BRICKDNN_GP_MAX_ROWS`         | `5000`                     | Training rows a Gaussian process regression is fitted on at most |
@@ -519,6 +530,8 @@ All settings are environment variables, or lines in a file `.env` in the reposit
 | `BRICKDNN_PADDLE_ENV`          | – (paid plans off)         | `sandbox` or `live`: sell the plans with Paddle, see [docs/billing.md](docs/billing.md) |
 | `BRICKDNN_PADDLE_CLIENT_TOKEN` | –                          | Paddle's client-side token for the checkout (public) |
 | `BRICKDNN_PADDLE_PRICES`       | –                          | The Paddle price of each paid plan: `starter=pri_…,plus=pri_…` |
+| `BRICKDNN_PADDLE_PRICES_YEARLY` | –                         | Optional: the yearly Paddle price of plans that can be paid per year too (each needs `price_per_year` in `BRICKDNN_PLANS`) |
+| `BRICKDNN_PADDLE_PRICES_PASS`  | –                          | Optional: the one-time Paddle price of plans that can be bought for some months without a subscription (each needs `pass_price` and `pass_months` in `BRICKDNN_PLANS`) |
 | `BRICKDNN_PADDLE_OVERAGE_PRODUCT` | –                       | Paddle product that compute beyond the allowance is billed as |
 | `BRICKDNN_PADDLE_API_KEY`      | –                          | Paddle API key (secret; only in `.env`)              |
 | `BRICKDNN_PADDLE_WEBHOOK_SECRET` | –                        | Secret of Paddle's notification destination (secret; only in `.env`) |
@@ -534,7 +547,8 @@ All settings are environment variables, or lines in a file `.env` in the reposit
 | `VITE_API_URL`                 | same origin                | Build-time API URL if the UI is hosted separately    |
 
 The REST API is documented in [docs/api.md](docs/api.md), the MCP server and API tokens in
-[docs/mcp.md](docs/mcp.md), the database setup (SQLite,
+[docs/mcp.md](docs/mcp.md), publishing to and importing from the Hugging Face Hub in
+[docs/huggingface.md](docs/huggingface.md), the database setup (SQLite,
 PostgreSQL, Supabase) in [docs/database.md](docs/database.md). Running a server for other
 people: [docs/privacy.md](docs/privacy.md) explains what is stored and for how long, the
 legal pages (imprint, privacy policy, terms of use; templates in
@@ -544,8 +558,10 @@ reset, confirming addresses, notices) and two-factor login: [docs/email.md](docs
 Selling plans as
 subscriptions with Paddle (off unless configured): [docs/billing.md](docs/billing.md). The
 training queue and its worker: [docs/training.md](docs/training.md#the-training-queue); error
-monitoring with Sentry (off unless configured): [docs/monitoring.md](docs/monitoring.md); what
-comes after one server: [docs/scaling.md](docs/scaling.md).
+monitoring with Sentry (off unless configured): [docs/monitoring.md](docs/monitoring.md); the
+business report (sign-ups, paying accounts, compute against capacity):
+[docs/operations.md](docs/operations.md); what comes after one server:
+[docs/scaling.md](docs/scaling.md).
 
 ## Tests
 
@@ -575,9 +591,9 @@ Ideas for future versions, contributions welcome:
 
 Hi everyone,
 
-My name is Alexander Kühling and I am an MSc Computer Science student at ETHZ. I first became interested in data science in 2018, before the LLM, when I started training simple neural networks. I have always enjoyed experimenting with different structures and approaches, but it would take some time to set everything up and debug before I could test new approaches and networks. That's why I originally started this project.
+My name is Alexander Kühling and I am an MSc Computer Science student at ETHZ. I first became interested in data science in 2018 before everyone was talking about LLMs and I started training simple neural networks. I have always enjoyed experimenting with different structures and approaches without the time needed to bebug the channel counts and so on of the different layers. That's why I originally started this project.
 
-However, due to other commitments (school, university, other projects, etc.), I never had the time to finish it. However, as coding agents have improved, I have had the opportunity to complete the project in a reasonable amount of time. I'm now glad to be able to share the working code with you.
+However, due to other commitments (school, university, other projects, etc.), I never had the time to finish it. But, as coding agents have improved, I have had the opportunity to complete the project in a reasonable amount of time. I'm now glad to be able to share the working code with you.
 
 If you have any feedback or would like to request additional features, you can either email me at alexander.kuehling@brickdnn.com or create a GH issue. I hope I can help you save time or get started on a deep learning project you've always wanted to do, but could never find the time to write the code for.
 

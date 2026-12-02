@@ -6,15 +6,20 @@
  *
  * - Build: index.html (the app's page) is written as app.html; the static pages, their
  *   stylesheet and images (hashed, under assets/), robots.txt, sitemap.xml and llms.txt are
- *   added, and the result is checked (check.ts): a broken page fails the build.
+ *   added, and so are the app's pages with their text in them (appPages.ts: app.html with
+ *   /pricing or a legal page in it, under prerendered/). The result is checked (check.ts): a
+ *   broken page fails the build.
  * - `vite` (development) and `vite preview` serve the same addresses as nginx.conf does in
  *   production: the static pages at their paths (a path without its trailing slash redirected
- *   to the one with it), /?… redirected to /app?…, the app everywhere else.
+ *   to the one with it), /?… redirected to /app?…, the app everywhere else. `vite preview`
+ *   serves the app's pages of appPages.ts too, but cannot include the legal texts (nginx does
+ *   that with SSI), so they show without them, as without the backend.
  */
 import { readFileSync } from 'node:fs';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { join } from 'node:path';
 import type { Plugin } from 'vite';
+import { appShellPages, renderAppShell } from './appPages.ts';
 import { checkDist } from './check.ts';
 import { IMAGE_DIR, LOGO, OG_IMAGE, readImage, shotFiles } from './images.ts';
 import { allPages, contentShotIds, renderContentPage, type PageMeta } from './pages.ts';
@@ -98,6 +103,7 @@ function redirect(res: ServerResponse, status: number, location: string): void {
 }
 
 const PAGES = new Map(allPages().map((page) => [page.path, page]));
+const APP_SHELLS = new Map(appShellPages().map((page) => [page.path, page]));
 
 /** The static page at a path, if any. */
 export function staticPage(path: string): PageMeta | null {
@@ -192,7 +198,7 @@ export function landingPages(): Plugin {
         if (redirects(req, res)) {
           return;
         }
-        const page = staticPage(path);
+        const page = staticPage(path) ?? APP_SHELLS.get(path);
         if (page) {
           // The file of the page, as nginx serves it (try_files …/index.html).
           req.url = `/${page.file}${query ? `?${query}` : ''}`;
@@ -228,6 +234,13 @@ export function landingPages(): Plugin {
             type: 'asset',
             fileName: page.file,
             source: renderStatic(page, assets(page.lang, url)),
+          });
+        }
+        for (const page of appShellPages()) {
+          this.emitFile({
+            type: 'asset',
+            fileName: page.file,
+            source: renderAppShell(String(app.source), page, assets(page.lang, url)),
           });
         }
         for (const [fileName, text] of Object.entries(TEXT_FILES)) {

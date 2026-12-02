@@ -46,7 +46,7 @@ function loadPlaywright() {
 
 /** The layers of the drawing: a small CNN as the editor shows it (name, settings, shape). */
 const LAYERS = [
-  { name: 'Input', detail: '1 × 28 × 28', shape: '1 × 28 × 28', color: '#12b886' },
+  { name: 'Input', detail: 'MNIST', shape: '1 × 28 × 28', color: '#12b886' },
   { name: 'Conv2d', detail: '32 filters · 3×3', shape: '32 × 28 × 28', color: '#7950f2' },
   { name: 'MaxPool2d', detail: '2×2 · stride 2', shape: '32 × 14 × 14', color: '#7950f2' },
   { name: 'Flatten', detail: '', shape: '6272', color: '#4c6ef5' },
@@ -101,6 +101,8 @@ ${foot ? `<div class="foot">${foot}</div>` : ''}
 }
 
 const TAGLINE = 'See every shape. Keep the code.';
+/** The tagline in two lines, one sentence each. */
+const TITLE = TAGLINE.replace('. ', '.<br>');
 const LINE = 'Build neural networks from bricks. Read the PyTorch code they become.';
 
 const IMAGES = [
@@ -108,7 +110,7 @@ const IMAGES = [
     file: join(FRONTEND, 'public/brand/link-preview.png'),
     width: 1200,
     height: 630,
-    title: TAGLINE,
+    title: TITLE,
     lines: LINE,
     foot: '',
   },
@@ -116,7 +118,7 @@ const IMAGES = [
     file: join(FRONTEND, 'landing/images/og-image.jpg'),
     width: 1200,
     height: 630,
-    title: TAGLINE,
+    title: TITLE,
     lines: LINE,
     foot: 'brickdnn.com',
   },
@@ -124,8 +126,9 @@ const IMAGES = [
     file: join(FRONTEND, '../docs/images/social-preview.png'),
     width: 1280,
     height: 640,
-    title: TAGLINE,
-    lines: 'The deep-learning lab for courses: build networks from bricks in the browser, export readable PyTorch code.',
+    title: TITLE,
+    lines:
+      'The deep-learning lab for courses: build neural networks from bricks, see every tensor shape and keep the readable PyTorch code.',
     foot: 'Open source · Apache 2.0',
   },
 ];

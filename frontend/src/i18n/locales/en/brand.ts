@@ -3,7 +3,7 @@ export const brand = {
   madeWith: {
     region: 'About Brick DNN',
     label: 'Made with Brick DNN',
-    what: 'Brick DNN is an editor for neural networks in the browser: build from layers, train, and export readable PyTorch code.',
+    what: 'The deep-learning lab for courses: build neural networks from bricks, see every tensor shape and keep the readable PyTorch code.',
     openCopy: 'Open a copy in the editor',
     buildYourOwn: 'Build your own network',
   },

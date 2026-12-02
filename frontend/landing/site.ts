@@ -17,6 +17,16 @@ export const LICENSE_URL = 'https://www.apache.org/licenses/LICENSE-2.0';
 
 export type Lang = 'en' | 'de';
 
+/**
+ * The one line about Brick DNN. The landing pages' descriptions start with it, and the app's
+ * page (index.html), the README and the "Made with Brick DNN" line of shared pages
+ * (src/i18n/locales/<lang>/brand.ts) say the same; landing.test.ts compares them.
+ */
+export const ONE_LINER: Record<Lang, string> = {
+  en: 'The deep-learning lab for courses: build neural networks from bricks, see every tensor shape and keep the readable PyTorch code.',
+  de: 'Das Deep-Learning-Praktikum für Kurse: neuronale Netze aus Bausteinen bauen, jede Tensorform sehen und den lesbaren PyTorch-Code behalten.',
+};
+
 /** The path of each language's page. */
 export const PAGE_PATHS: Record<Lang, string> = { en: '/', de: '/de/' };
 
@@ -29,10 +39,11 @@ export const PAGE_PATHS: Record<Lang, string> = { en: '/', de: '/de/' };
 export const EXAMPLES_PATHS: Record<Lang, string> = { en: '/examples/', de: '/de/beispiele/' };
 export const GUIDES_PATHS: Record<Lang, string> = { en: '/guides/', de: '/de/anleitungen/' };
 /**
- * The German pricing page. English has none of its own: /pricing is the app's page (where
- * plans are bought), so the English landing page links there.
+ * The pricing pages. /de/preise/ is a content page; /pricing is also the app's page where plans
+ * are bought, so its text is written into the app's page (appPages.ts) and the app takes over.
  */
-export const PRICING_DE_PATH = '/de/preise/';
+export const PRICING_PATHS: Record<Lang, string> = { en: '/pricing', de: '/de/preise/' };
+export const PRICING_DE_PATH = PRICING_PATHS.de;
 /**
  * Pages about Brick DNN itself (content/info.<lang>.ts): for lecturers, who is behind it, and
  * how accounts and data are protected.
@@ -62,7 +73,7 @@ export const CONTENT_FOLDERS = [
 
 /** Where each language's visitors find the prices. */
 export function pricingPath(lang: Lang): string {
-  return lang === 'de' ? PRICING_DE_PATH : '/pricing';
+  return PRICING_PATHS[lang];
 }
 
 /** What changed and when: the proof that the project is alive. */
@@ -96,7 +107,11 @@ export function editorExampleUrl(id: string): string {
   return `${EDITOR_PATH}?example=${encodeURIComponent(id)}`;
 }
 
-/** Pages of the React app that the landing pages link to and the sitemap lists. */
+/**
+ * Pages of the React app that the landing pages link to and the sitemap lists. Each is sent
+ * with its text already in the HTML (appPages.ts): /pricing from the build, the legal pages
+ * with the server's texts (nginx.conf includes them with SSI).
+ */
 export const APP_PAGES = [
   '/pricing',
   '/imprint',
@@ -111,10 +126,24 @@ export interface PlanFacts {
   name: string;
   /** EUR per month incl. VAT. */
   price: number;
+  /** EUR per year incl. VAT, for plans that can be paid per year. */
+  pricePerYear: number | null;
   cpuHoursPerMonth: number;
   storageGb: number;
   cpuMinutesPerRun: number;
   concurrentTrainings: number;
+  /** Compute beyond the allowance, EUR per CPU hour (each account switches it on). */
+  overagePrice: number | null;
+  /** What the plan gates (settings.env "limits" and "features"); null: no limit. */
+  searchTrials: number | null;
+  predictFileRows: number | null;
+  externalRunsPerMonth: number | null;
+  collaborators: number | null;
+  /** Sharing comparisons of runs, and full access for API tokens and AI assistants. */
+  paidFeatures: boolean;
+  /** The place in the training queue: a higher number starts first. */
+  priority: number;
+  support: 'docs' | 'email' | 'email_preferred' | 'email_1_day';
 }
 
 /** brickdnn.com's plans (BRICKDNN_PLANS in deploy/sites/brickdnn.com/settings.env). */
@@ -123,42 +152,82 @@ export const PLANS: PlanFacts[] = [
     key: 'free',
     name: 'Free',
     price: 0,
-    cpuHoursPerMonth: 0.5,
+    pricePerYear: null,
+    cpuHoursPerMonth: 1,
     storageGb: 0.5,
     cpuMinutesPerRun: 15,
     concurrentTrainings: 1,
+    overagePrice: null,
+    searchTrials: 5,
+    predictFileRows: 10_000,
+    externalRunsPerMonth: 10,
+    collaborators: 1,
+    paidFeatures: false,
+    priority: 0,
+    support: 'docs',
   },
   {
     key: 'starter',
     name: 'Starter',
-    price: 5,
-    cpuHoursPerMonth: 10,
+    price: 9,
+    pricePerYear: 90,
+    cpuHoursPerMonth: 12,
     storageGb: 3,
     cpuMinutesPerRun: 60,
     concurrentTrainings: 1,
+    overagePrice: 0.8,
+    searchTrials: 20,
+    predictFileRows: 1_000_000,
+    externalRunsPerMonth: 200,
+    collaborators: 3,
+    paidFeatures: true,
+    priority: 0,
+    support: 'email',
   },
   {
     key: 'plus',
     name: 'Plus',
-    price: 14,
-    cpuHoursPerMonth: 30,
+    price: 24,
+    pricePerYear: 240,
+    cpuHoursPerMonth: 40,
     storageGb: 10,
     cpuMinutesPerRun: 180,
     concurrentTrainings: 1,
+    overagePrice: 0.7,
+    searchTrials: null,
+    predictFileRows: 1_000_000,
+    externalRunsPerMonth: null,
+    collaborators: 10,
+    paidFeatures: true,
+    priority: 1,
+    support: 'email_preferred',
   },
   {
     key: 'pro',
     name: 'Pro',
-    price: 45,
+    price: 69,
+    pricePerYear: 690,
     cpuHoursPerMonth: 120,
-    storageGb: 50,
-    cpuMinutesPerRun: 480,
+    storageGb: 25,
+    cpuMinutesPerRun: 360,
     concurrentTrainings: 2,
+    overagePrice: 0.5,
+    searchTrials: null,
+    predictFileRows: 1_000_000,
+    externalRunsPerMonth: null,
+    collaborators: null,
+    paidFeatures: true,
+    priority: 2,
+    support: 'email_1_day',
   },
 ];
 export const CURRENCY = 'EUR';
-/** Compute beyond a paid plan's allowance, EUR per CPU hour (each account switches it on). */
-export const OVERAGE_PRICE = 0.4;
+/** The semester pass: a plan for some months, paid once (settings.env pass_price, pass_months). */
+export const SEMESTER_PASS = { plan: 'starter', price: 39, months: 6 };
+/** The free plan's compute per month until the account's e-mail address is confirmed. */
+export const FREE_CPU_MINUTES_UNCONFIRMED = 5;
+/** Offers on request (BRICKDNN_PLANS_ON_REQUEST): EUR per month before VAT for so many seats. */
+export const TEAM_ON_REQUEST = { price: 149, seats: 5 };
 
 /**
  * The ids of the landing page's sections. A link to `/#<one of these>` stays on the page;

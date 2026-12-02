@@ -146,7 +146,8 @@ def test_names_are_escaped_and_shortened(ada, settings):
     title = tags(html)["title"]
     assert title.startswith('"><script>alert(1)</script><!--# include')
     assert title.endswith("… – a network built with Brick DNN")
-    assert len(title) == link_previews.MAX_NAME + len(" – a network built with Brick DNN")
+    # Cut to MAX_NAME characters with the ellipsis (a space before the cut is dropped).
+    assert len(title) <= link_previews.MAX_NAME + len(" – a network built with Brick DNN")
 
 
 def test_the_language_is_the_owners_else_the_requests(shared, comparison, ada):

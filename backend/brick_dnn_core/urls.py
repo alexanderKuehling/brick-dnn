@@ -10,10 +10,13 @@ from . import (
     data_views,
     experiments_views,
     explain_views,
+    hub_datasets,
+    hub_publish,
     legal,
     link_previews,
     mcp,
     oauth,
+    predict_file_views,
     projects,
     recovery,
     tracking,
@@ -148,6 +151,12 @@ urlpatterns = [
         legal.legal_page,
         name="legal-page",
     ),
+    # The same page as HTML, for the fully rendered /<page> (nginx includes it with SSI).
+    re_path(
+        r"^legal/(?P<page>imprint|privacy|terms|refund|accessibility)/html/$",
+        legal.legal_page_html,
+        name="legal-page-html",
+    ),
     # Networks shared by link (see projects.py).
     path("shared/<str:token>/", projects.SharedProjectView.as_view(), name="shared-project"),
     path(
@@ -184,6 +193,18 @@ urlpatterns = [
         name="training-run-preview-file",
     ),
     path("training/check/", views.training_check, name="training-check"),
+    # Publishing a run to the Hugging Face Hub (hub_publish.py).
+    path(
+        "training/runs/<uuid:pk>/huggingface/",
+        hub_publish.PublishView.as_view(),
+        name="training-run-huggingface",
+    ),
+    # The files of a dataset on the Hugging Face Hub (hub_datasets.py).
+    path(
+        "data/huggingface/files/",
+        hub_datasets.DatasetFilesView.as_view(),
+        name="data-huggingface-files",
+    ),
     # Runs trained elsewhere that a script logs with an API token (tracking.py).
     path("tracking/runs/", tracking.TrackingRunsView.as_view(), name="tracking-runs"),
     path("tracking/runs/<uuid:pk>/", tracking.TrackingRunView.as_view(), name="tracking-run"),
@@ -219,6 +240,17 @@ urlpatterns = [
         "training/runs/<str:pk>/explain/",
         explain_views.ExplainView.as_view(),
         name="training-run-explain",
+    ),
+    # Predictions for every row of an uploaded CSV file (predict_file_views.py).
+    path(
+        "training/runs/<str:pk>/predict-file/",
+        predict_file_views.PredictFileView.as_view(),
+        name="training-run-predict-file",
+    ),
+    path(
+        "training/runs/<str:pk>/predict-file/<str:result>/",
+        predict_file_views.PredictFileResultView.as_view(),
+        name="training-run-predict-file-result",
     ),
     path("", include(router.urls)),
 ]

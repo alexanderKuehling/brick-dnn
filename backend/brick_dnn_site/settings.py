@@ -269,6 +269,16 @@ TRAINING_RUNNER_COMMAND: list[str] | None = None
 # argument; None means [sys.executable, "-m", "brickdnn.training.predict"].
 TRAINING_MAX_PREDICTIONS = int(os.environ.get("BRICKDNN_MAX_PREDICTIONS", "1"))
 TRAINING_PREDICT_COMMAND: list[str] | None = None
+# "Predict a file" in the run view (predict_files.py): every row of an uploaded CSV file is
+# predicted by a process of its own. The file may have this many megabytes (and never more
+# than BRICKDNN_MAX_UPLOAD_MB) and rows, and the prediction may take this many seconds (it
+# blocks a web server worker meanwhile, so stay below gunicorn's 300 s). The result is deleted
+# when it is downloaded, and this many minutes after it was made at the latest.
+TRAINING_PREDICT_FILE_MAX_MB = float(os.environ.get("BRICKDNN_PREDICT_FILE_MAX_MB", "200"))
+TRAINING_PREDICT_FILE_MAX_ROWS = int(os.environ.get("BRICKDNN_PREDICT_FILE_MAX_ROWS", "1000000"))
+TRAINING_PREDICT_FILE_TIMEOUT = int(os.environ.get("BRICKDNN_PREDICT_FILE_TIMEOUT", "270"))
+TRAINING_PREDICT_FILE_KEEP_MINUTES = int(os.environ.get("BRICKDNN_PREDICT_FILE_KEEP_MINUTES", "60"))
+TRAINING_PREDICT_FILE_COMMAND: list[str] | None = None
 # Largest CSV text that AI assistants can upload with the MCP tool upload_dataset, in MB (at
 # most BRICKDNN_MAX_UPLOAD_MB). The MCP endpoint accepts requests of about twice this size
 # (JSON escapes the text), unlike other JSON requests (DATA_UPLOAD_MAX_MEMORY_SIZE).
@@ -308,6 +318,10 @@ def env_json(name: str):
 # there is one plan with the limits below; 0 or unset: unlimited (the default, e.g. for a
 # server of your own). Users can set lower budgets for their account and their API tokens.
 PLANS = env_json("BRICKDNN_PLANS")
+# Offers that are not sold in the app but named on the pricing page with a contact line, as
+# JSON: [{"key": "team", "price": 149, "seats": 5}, {"key": "course"}, {"key": "self_hosting"}]
+# ("price" per month before VAT, in BRICKDNN_PRICE_CURRENCY). Shown only with paid plans.
+PLANS_ON_REQUEST = env_json("BRICKDNN_PLANS_ON_REQUEST")
 DEFAULT_PLAN = os.environ.get("BRICKDNN_DEFAULT_PLAN", "").strip()
 BUDGET_CPU_MINUTES_PER_MONTH = env_number("BRICKDNN_BUDGET_CPU_MINUTES_PER_MONTH")
 # The most CPU time one training may use; it is stopped like after a stop request.
@@ -345,6 +359,15 @@ DATA_IMPORT_TIMEOUT = int(os.environ.get("BRICKDNN_DATA_IMPORT_TIMEOUT", "270"))
 # that import from servers in their own network).
 DATA_URL_IMPORT_ENABLED = env_bool("BRICKDNN_DATA_URL_IMPORT", True)
 DATA_URL_ALLOW_PRIVATE = env_bool("BRICKDNN_DATA_URL_ALLOW_PRIVATE", False)
+# The Hugging Face Hub (docs/huggingface.md): publishing trained runs as model repositories
+# and importing dataset files, both only when a user starts it, with the user's own access
+# token for that one request (never stored). BRICKDNN_HUGGINGFACE_URL points to another Hub
+# (a fake one in tests); BRICKDNN_HUGGINGFACE_PROXY sends the API requests through a proxy.
+HUGGINGFACE_ENABLED = env_bool("BRICKDNN_HUGGINGFACE", True)
+HUGGINGFACE_URL = os.environ.get("BRICKDNN_HUGGINGFACE_URL", "").strip() or "https://huggingface.co"
+HUGGINGFACE_PROXY = os.environ.get("BRICKDNN_HUGGINGFACE_PROXY", "").strip()
+# The files of one publish together (weights, script, model card ...), in megabytes.
+HUGGINGFACE_MAX_UPLOAD_MB = env_number("BRICKDNN_HUGGINGFACE_MAX_UPLOAD_MB", 250)
 # Rows in a preview sample (the data table and the charts): default and maximum.
 DATA_SAMPLE_ROWS = 5000
 DATA_MAX_SAMPLE_ROWS = 20000
@@ -357,6 +380,9 @@ REST_FRAMEWORK = {
     ],
     "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.AllowAny"],
     "DEFAULT_PARSER_CLASSES": ["brick_dnn_core.parsers.SafeJSONParser"],
+    # A budget or quota that refuses a request answers with its code, the limit and the next
+    # plan that lifts it, whichever view it comes through (budgets.py).
+    "EXCEPTION_HANDLER": "brick_dnn_core.budgets.exception_handler",
     # Number of reverse proxies in front of Django (1 with the bundled nginx). Rate limits
     # then use the address added by the proxy instead of a client-supplied X-Forwarded-For.
     "NUM_PROXIES": int(os.environ.get("BRICKDNN_NUM_PROXIES", "0")),
@@ -377,6 +403,8 @@ REST_FRAMEWORK = {
         "predict": os.environ.get("BRICKDNN_PREDICT_RATE", "120/hour"),
         # Previews of data preparations (one per change in the Data tab).
         "data": os.environ.get("BRICKDNN_DATA_RATE", "1200/hour"),
+        # Publishing runs to the Hugging Face Hub and listing the files of its datasets.
+        "huggingface": os.environ.get("BRICKDNN_HUGGINGFACE_RATE", "30/hour"),
         # Requests to the MCP server (one per tool call of an AI assistant).
         "mcp": os.environ.get("BRICKDNN_MCP_RATE", "600/hour"),
         # Inviting people to a project and changing its link.
@@ -495,6 +523,9 @@ REQUIRE_2FA_FOR_STAFF = env_bool("BRICKDNN_REQUIRE_2FA_FOR_STAFF", False)
 # privacy.md, terms.md, refund.md, accessibility.md), read on every request:
 # a page whose file is missing is not offered. With terms.md, sign-up asks to accept them.
 LEGAL_DIR = Path(os.environ.get("BRICKDNN_LEGAL_DIR", DATA_DIR / "legal"))
+# The language the files in LEGAL_DIR are written in (e.g. "de"; a translation
+# <page>.<language>.md has its own), for the fully rendered pages /terms etc. Empty: not said.
+LEGAL_LANGUAGE = os.environ.get("BRICKDNN_LEGAL_LANGUAGE", "").strip()
 # Automatic deletion by `manage.py purge_old_data` (the cleanup service of Docker Compose runs
 # it daily). 0 or unset: off. Data sources, datasets and finished training runs nobody has
 # used for this many days:
@@ -534,6 +565,13 @@ AGENT_LOG_DAYS = max(0, int(os.environ.get("BRICKDNN_AGENT_LOG_DAYS") or 90))
 PADDLE_ENV = os.environ.get("BRICKDNN_PADDLE_ENV", "").strip().lower()
 PADDLE_CLIENT_TOKEN = os.environ.get("BRICKDNN_PADDLE_CLIENT_TOKEN", "").strip()
 PADDLE_PRICES = os.environ.get("BRICKDNN_PADDLE_PRICES", "").strip()
+# Optional: the yearly Paddle price of plans that can be paid per year too, in the same form
+# (starter=pri_…,plus=pri_…). Such a plan needs "price_per_year" in BRICKDNN_PLANS.
+PADDLE_PRICES_YEARLY = os.environ.get("BRICKDNN_PADDLE_PRICES_YEARLY", "").strip()
+# Optional: the one-time Paddle price of plans that can be bought for some months without a
+# subscription (a semester pass), in the same form (starter=pri_…). Such a plan needs
+# "pass_price" and "pass_months" in BRICKDNN_PLANS.
+PADDLE_PRICES_PASS = os.environ.get("BRICKDNN_PADDLE_PRICES_PASS", "").strip()
 PADDLE_OVERAGE_PRODUCT = os.environ.get("BRICKDNN_PADDLE_OVERAGE_PRODUCT", "").strip()
 PADDLE_API_KEY = os.environ.get("BRICKDNN_PADDLE_API_KEY", "").strip()
 PADDLE_WEBHOOK_SECRETS = env_list("BRICKDNN_PADDLE_WEBHOOK_SECRET")

@@ -114,8 +114,8 @@ describe.each(['en', 'de'] as const)('the "made with" block in %s', (language) =
     expect(
       within(about).getByText(
         language === 'de'
-          ? /ist ein Editor für neuronale Netze im Browser/
-          : /is an editor for neural networks in the browser/
+          ? /Das Deep-Learning-Praktikum für Kurse/
+          : /The deep-learning lab for courses/
       )
     ).toBeVisible();
     const links = within(about).getAllByRole('link');
@@ -131,7 +131,9 @@ describe.each(['en', 'de'] as const)('the "made with" block in %s', (language) =
 });
 
 it('shows no "made with" block for a link that was turned off', async () => {
-  vi.mocked(api.training.comparisons.shared).mockRejectedValue(new ApiError(404, 'Not found'));
+  vi.mocked(api.training.comparisons.shared).mockRejectedValue(
+    new ApiError(404, null, 'Not found.')
+  );
   renderAt();
   expect(await screen.findByRole('alert')).toBeInTheDocument();
   expect(screen.queryByRole('region', { name: 'About Brick DNN' })).not.toBeInTheDocument();

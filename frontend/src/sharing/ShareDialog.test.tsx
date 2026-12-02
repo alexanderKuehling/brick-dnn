@@ -414,6 +414,8 @@ describe('the badge of a share link', () => {
     expect(screen.getByRole('img', { name: 'In Brick DNN öffnen' })).toHaveAttribute('src', badge);
     await user.click(screen.getByRole('button', { name: 'Markdown kopieren' }));
     expect(await navigator.clipboard.readText()).toBe(`[![In Brick DNN öffnen](${badge})](${url})`);
-    expect(await axeViolations()).toEqual([]);
+    // The badge's block (the dialog around it is checked elsewhere).
+    const block = screen.getByText('Badge für ein README oder eine Kursseite').parentElement!;
+    expect(await axeViolations(block)).toEqual([]);
   });
 });

@@ -416,6 +416,77 @@ export interface Plan {
   priority: number;
   /** Compute beyond the allowance, if the plan offers it (per CPU hour). */
   overage_price_per_cpu_hour: number | null;
+  /** Per year, where the plan can be paid per year too (billing); else null or missing. */
+  price_per_year?: number | null;
+  /** Features only some plans include (empty: no feature is tied to plans). */
+  features?: string[];
+  /**
+   * How much of something the plan allows, by name (`search_trials`, `predict_file_rows`,
+   * `external_runs_per_month`, `collaborators`); a name that is missing is unlimited.
+   */
+  limits?: Record<string, number>;
+  /** What help comes with the plan: `docs`, `email`, `email_preferred`, `email_1_day`. */
+  support?: string | null;
+  /** The plan for some months, paid once (a semester pass), where it is on sale. */
+  pass?: { price: number; months: number } | null;
+}
+
+/** A plan on sale that lifts a limit: what it costs and includes, and where to get it. */
+export interface PlanOffer extends Plan {
+  /** The pricing page with this plan preselected. */
+  url: string;
+}
+
+/** Which limit stopped (or would stop) a request. */
+export type LimitKind =
+  | 'cpu_time'
+  | 'overage_cap'
+  | 'own_budget'
+  | 'token_budget'
+  | 'app_budget'
+  | 'run_time'
+  | 'storage'
+  | 'concurrent_trainings'
+  | 'queued_trainings'
+  | 'upload_size'
+  | 'external_runs'
+  | 'external_active_runs'
+  | 'external_points'
+  | 'feature'
+  | 'search_trials'
+  | 'predict_file_rows'
+  | 'external_runs_per_month'
+  | 'collaborators'
+  | (string & {});
+
+/**
+ * What the answer of a refused request says about the limit besides its text: which limit,
+ * how much of it is used, the account's plan and the next plan on sale that lifts it.
+ */
+export interface LimitInfo {
+  limit: {
+    kind: LimitKind;
+    used?: number | null;
+    limit?: number | null;
+    unit?: 'cpu_minutes' | 'bytes' | 'trainings' | 'runs' | 'points' | null;
+    /** When a monthly budget resets. */
+    resets_at?: string | null;
+    /** With the kind `feature`: which one (`share_comparisons`, `agent_write`). */
+    feature?: string;
+  };
+  /**
+   * The compute is the smaller one of an account whose e-mail address is not confirmed:
+   * confirming it gives the plan's `cpu_minutes` per month.
+   */
+  confirm_email?: { cpu_minutes: number } | null;
+  /** The account's plan (null on a server without plans). */
+  plan?: { key: string; name: string } | null;
+  /** Null: no plan on sale lifts it (or the server sells none). */
+  upgrade?: PlanOffer | null;
+  /** The account could switch on compute beyond its allowance (account page). */
+  overage?: { price_per_cpu_hour: number; currency: string } | null;
+  /** What is left is reserved by trainings that are still running: waiting helps. */
+  reserved?: boolean;
 }
 
 /** GET /api/account/usage/: this month's usage, the limits and what is left. */
@@ -429,6 +500,8 @@ export interface Usage {
   plans?: Plan[];
   /** Where plans can be bought, on a server that sells them (the pricing page); else null. */
   upgrade_url?: string | null;
+  /** The next plan on sale with more compute and with more storage (null: none). */
+  next_plans?: { compute: PlanOffer | null; storage: PlanOffer | null };
   /** Compute beyond the monthly allowance (paid plans), switched on by the user. */
   overage?: {
     available: boolean;
@@ -498,7 +571,7 @@ export interface CostEstimate {
 }
 
 /** Whether the budgets allow a planned training, and how much it may use. */
-export interface BudgetCheck {
+export interface BudgetCheck extends Partial<LimitInfo> {
   allowed: boolean;
   /** Why a start would be refused. */
   reason: string | null;
@@ -512,12 +585,29 @@ export interface BudgetCheck {
   resets_at: string;
   /** budget_exceeded | estimate_too_high | storage_quota_exceeded, when not allowed. */
   code?: string;
+  /** With `warning`: the estimate is above what the run may use. */
+  warning_code?: 'estimate_above_limit';
 }
 
 /** The answer of the API when a budget or quota does not allow a request (HTTP 403). */
-export interface BudgetErrorBody {
+export interface BudgetErrorBody extends Partial<LimitInfo> {
   detail: string;
   code: 'budget_exceeded' | 'estimate_too_high' | 'storage_quota_exceeded';
+}
+
+/**
+ * The answer when a limit that is no budget refuses a request: trainings at a time or
+ * waiting in the queue (HTTP 409), a file above the upload limit (413).
+ */
+export interface LimitErrorBody extends Partial<LimitInfo> {
+  detail: string;
+  code:
+    | 'concurrent_trainings_limit'
+    | 'queued_trainings_limit'
+    | 'server_busy'
+    | 'upload_too_large'
+    | 'feature_not_in_plan'
+    | (string & {});
 }
 
 // --------------------------------------------------------------------------
@@ -1038,6 +1128,8 @@ export interface TrainingStatus {
   classical?: ClassicalCapabilities;
   /** Segmentation (a class for every pixel). Missing on servers without it. */
   segmentation?: SegmentationLimits;
+  /** Publishing finished runs to the Hugging Face Hub. Missing on older servers. */
+  huggingface?: HubCapabilities;
 }
 
 export interface ClassicalCapabilities {
@@ -2058,6 +2150,11 @@ export interface KernelBound {
 }
 
 export interface RunDetail extends RunSummary {
+  /**
+   * For a run that a limit stopped or kept from starting, for who started it: which limit
+   * and the next plan that lifts it. Null otherwise; missing on older servers.
+   */
+  limit_hint?: LimitInfo | null;
   graph: GraphDocument;
   plan: TrainingPlan | null;
   state: RunState | null;
@@ -2107,8 +2204,10 @@ export interface PredictionForm {
   class_names: string[] | null;
   /** Rows per request; more rows are sent in several requests. */
   max_rows: number;
-  /** Rows of a pasted or uploaded CSV file at most. */
+  /** Rows of pasted CSV text at most; more rows are predicted from a file. */
   max_form_rows: number;
+  /** Tabular: what a file to predict may have, and how long its result is kept. */
+  file?: { max_mb: number; max_rows: number; keep_minutes: number };
   max_top_k: number;
   /** Set when a compute budget is used up (the server refuses predictions then). */
   budget_note: string | null;
@@ -2143,6 +2242,63 @@ export interface PredictionForm {
     dataset: string | null;
     examples: TextExample[];
   };
+}
+
+/** What "Predict a file" writes for a classifier. */
+export type FileOutput = 'label' | 'probability' | 'probabilities';
+
+/** The options of the result file of POST /api/training/runs/<id>/predict-file/. */
+export interface PredictFileOptions {
+  /** The columns of the file that the result keeps (before the prediction). */
+  columns: 'all' | string[];
+  prediction_column: string;
+  /** Classifiers: the class, the probability of `class`, or one column per class. */
+  output?: FileOutput;
+  class?: string;
+}
+
+/** The answer of POST /api/training/runs/<id>/predict-file/: summary and preview. */
+export interface FilePrediction {
+  /** The result waits under this id until it is downloaded or expires. */
+  id: string;
+  filename: string;
+  expires_at: string;
+  keep_minutes: number;
+  size_bytes: number;
+  rows: number;
+  predicted: number;
+  /** Rows without a prediction; `problems` lists the first ones with the reason. */
+  failed: number;
+  problems: string[];
+  warnings: string[];
+  warning_count: number;
+  /** The header of the result and its first rows. */
+  columns: string[];
+  preview: string[][];
+  task: 'classification' | 'regression';
+  output: FileOutput | 'value';
+  input_format: 'raw' | 'prepared';
+  /** Classifiers: rows per predicted class. */
+  class_counts?: Record<string, number>;
+  /** `output` "probability": of which class. */
+  class?: string;
+  /** Values or probabilities written: their range. */
+  values?: { min: number; max: number; mean: number };
+  /** The target column of the file, if it has one, and the predictions measured on it. */
+  target: string | null;
+  metrics: {
+    rows: number;
+    skipped: number;
+    accuracy?: number;
+    log_loss?: number;
+    roc_auc?: number | null;
+    rmse?: number | null;
+    mae?: number | null;
+    r2?: number | null;
+  } | null;
+  metrics_note: string | null;
+  ignored_columns: string[];
+  decision_threshold: number | null;
 }
 
 export interface PredictedClass {
@@ -2261,6 +2417,8 @@ export interface DataStatus {
   file_types?: string[];
   /** Whether files can be imported from a link (the server downloads them). */
   url_import?: boolean;
+  /** Whether files of datasets on the Hugging Face Hub can be imported. */
+  huggingface?: boolean;
 }
 
 /**
@@ -2764,6 +2922,10 @@ export type BillingInfo =
       prices_include_tax: boolean;
       /** Compute beyond the allowance can be billed (plans offer overage). */
       overage_billed: boolean;
+      /** Some plan can be paid per year too (`price_per_year`). */
+      yearly?: boolean;
+      /** Offers the operator makes on request (teams, courses …): named, not sold here. */
+      on_request?: { key: string; price: number | null; seats: number | null }[];
       plans: BillingPlan[];
     };
 
@@ -2776,6 +2938,8 @@ export interface BillingSubscription {
   /** The plan it pays for. */
   plan: string | null;
   plan_name: string | null;
+  /** Paid every month or every year. */
+  interval?: BillingInterval;
   /** The next payment (null: it does not renew). */
   renews_at: string | null;
   /** Cancelled to the end of the paid period: when it ends. */
@@ -2798,6 +2962,8 @@ export interface BillingState {
   /** No limits apply: the account needs no plan. */
   unlimited: boolean;
   subscription: BillingSubscription | null;
+  /** A plan bought for some months without a subscription, while it runs. */
+  pass?: { plan: string; plan_name: string; until: string } | null;
   /** A checkout can be opened (no subscription yet, not unlimited). */
   can_subscribe: boolean;
   /** The account has a customer at Paddle (payment method, invoices). */
@@ -2805,9 +2971,13 @@ export interface BillingState {
   email_missing: boolean;
 }
 
+/** How often a subscription is paid. */
+export type BillingInterval = 'month' | 'year';
+
 /** POST /api/billing/checkout/: what Paddle's checkout is opened with. */
 export interface BillingCheckout {
   plan: string;
+  interval?: BillingInterval | 'pass';
   price_id: string;
   customer_id: string;
   custom_data: Record<string, string>;
@@ -2816,6 +2986,8 @@ export interface BillingCheckout {
 /** POST /api/billing/change-plan/ with `preview`: what changing the plan would cost. */
 export interface PlanChangePreview {
   plan: Plan;
+  /** The subscription's interval, which stays. */
+  interval?: BillingInterval;
   upgrade: boolean;
   /** Charged now, or credited to the next invoice; null if Paddle did not say. */
   now: { action: 'charge' | 'credit'; amount: number; currency: string } | null;
@@ -3163,4 +3335,91 @@ export interface SharedComparison {
   include_notes: boolean;
   runs: RunRow[];
   curves: RunCurve[];
+}
+
+// ---------------------------------------------------------------------------
+// The Hugging Face Hub (backend: hub_publish.py, hub_datasets.py)
+// ---------------------------------------------------------------------------
+
+/** GET /api/training/ → `huggingface`: publishing runs as model repositories. */
+export interface HubCapabilities {
+  publish: boolean;
+  max_upload_mb: number;
+  /** Licence identifiers of the Hub that can be chosen ("other" for anything else). */
+  licenses: string[];
+  default_license: string;
+  /** The Hub's address (https://huggingface.co). */
+  url: string;
+}
+
+export interface HubFile {
+  path: string;
+  /** Bytes; null if the Hub did not say. */
+  size: number | null;
+}
+
+/** GET /api/training/runs/<id>/huggingface/: what publishing would upload (nothing is sent). */
+export interface HubPublishPreview {
+  repo: string;
+  default_repo: string;
+  /** README.md (the model card) first; the size of the weights is approximate. */
+  files: HubFile[];
+  size: number;
+  max_upload_mb: number;
+  too_large: boolean;
+  model_card: string;
+  can_publish: boolean;
+}
+
+/** POST /api/training/runs/<id>/huggingface/. The token is used for this request only. */
+export interface HubPublishRequest {
+  hf_token: string;
+  /** "name" or "owner/name". */
+  repo: string;
+  private: boolean;
+  license: string;
+  update_existing: boolean;
+}
+
+export interface HubPublishResult {
+  repo_id: string;
+  url: string;
+  /** False: an existing repository was updated (its visibility stays as it was). */
+  created: boolean;
+  private: boolean | null;
+  license: string;
+  commit_url: string | null;
+  commit: string | null;
+  files: HubFile[];
+  size: number;
+}
+
+export interface HubDatasetFile {
+  path: string;
+  size: number | null;
+  format: 'csv' | 'json' | 'jsonl' | 'parquet';
+  config: string;
+  split: string | null;
+  /** hf://datasets/<owner>/<name>[@revision]/<path>: what the import is sent. */
+  ref: string;
+}
+
+/** POST /api/data/huggingface/files/: the files of a dataset that can be imported. */
+export interface HubDatasetFiles {
+  repo_id: string;
+  revision: string;
+  /** Listed from the Parquet files the Hub converted the dataset to. */
+  converted: boolean;
+  page: string;
+  private: boolean;
+  gated: false | 'auto' | 'manual';
+  files: HubDatasetFile[];
+  total: number;
+  truncated: boolean;
+  configs: string[];
+  splits: string[];
+  /** Chosen by the link (a viewer page), if any. */
+  config: string | null;
+  split: string | null;
+  max_upload_mb: number;
 }
