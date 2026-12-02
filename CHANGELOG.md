@@ -3,6 +3,29 @@
 ## Unreleased
 
 ### Added
+- **Positioning, logo and trust pages.** brickdnn.com describes Brick DNN in one line, the
+  same on the landing pages (English and German), the app's page, the README and shared pages:
+  "The deep-learning lab for courses: build neural networks from bricks, see every tensor
+  shape and keep the readable PyTorch code", with the tagline "See every shape. Keep the
+  code." / "Jede Form im Blick. Der Code gehört Ihnen." Swiss hosting, no tracking and
+  self-hosting stay as facts further down. A flat logo without studs (two connected layers;
+  favicon, app header, landing pages, preview images, README), drawn with the preview images
+  by `frontend/scripts/brand-images.mjs`. New pages in English and German: for lecturers
+  (`/teaching/`, `/de/lehre/`, with the citation of the new `CITATION.cff`), a fact sheet for
+  data-protection officers on what a course without student accounts leaves on the server
+  (`/teaching/data-protection/`, `/de/lehre/datenschutz/`), who builds and runs Brick DNN and
+  what happens if the service ends (`/about/`, `/de/ueber/`: 90 days' notice, exports until
+  the last day, a pro-rata refund of prepaid time, the code stays under Apache 2.0; also on
+  both pricing pages) and security (`/security/`, `/de/sicherheit/`), with
+  `/.well-known/security.txt`. All in the sitemap, the footer and llms.txt.
+- **Link previews and the badge.** Shared networks (`/share/…`) and comparisons (`/compare/…`)
+  unfold in chats with their name, what they are and a preview image served by the site
+  (`/brand/link-preview.png`): nginx includes the tags from the backend
+  (`GET /api/link-preview/<share|compare>/<token>/`, internal only), never the owner, and
+  keeps `noindex` for them; robots.txt no longer blocks `/share/` so that previews can be read.
+  Both pages end with a short "Made with Brick DNN" line and one way into the editor. The
+  share dialog offers an "Open in Brick DNN" badge (`/badge/open-in-brick-dnn.svg`, German
+  `….de.svg`) as Markdown and HTML; `docs/badge.md` describes it.
 - **XGBoost, LightGBM and CatBoost bricks.** The gradient boosting libraries of tabular
   competitions are classical model bricks, each for regression and classification
   (`XGBRegressor`, `XGBClassifier`, `LGBMRegressor`, `LGBMClassifier`, `CatBoostRegressor`,

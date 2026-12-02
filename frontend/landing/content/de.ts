@@ -1,4 +1,11 @@
-import { CONTACT_EMAIL, PLANS, SEMESTER_PASS, TEAM_ON_REQUEST, type PlanFacts } from '../site.ts';
+import {
+  CONTACT_EMAIL,
+  ONE_LINER,
+  PLANS,
+  SEMESTER_PASS,
+  TEAM_ON_REQUEST,
+  type PlanFacts,
+} from '../site.ts';
 import type { LandingContent } from './types.ts';
 
 /** 0.5 → "0,5" */
@@ -39,9 +46,8 @@ const mail = `<a href="mailto:${CONTACT_EMAIL}">${CONTACT_EMAIL}</a>`;
 export const de: LandingContent = {
   lang: 'de',
   locale: 'de_DE',
-  title: 'Brick DNN – Deep Learning in Europa, DSGVO-konform, mit PyTorch-Export',
-  description:
-    'Deep-Learning-Modelle im Browser aus Schichten bauen, DSGVO-konform auf einem Server in der Schweiz trainieren und lesbaren PyTorch-Code exportieren. Kostenloser Tarif.',
+  title: 'Brick DNN – das Deep-Learning-Praktikum für Kurse, mit PyTorch-Code',
+  description: `${ONE_LINER.de} Kostenloser Tarif.`,
   languageName: 'Deutsch',
   skipLink: 'Zum Inhalt springen',
   nav: {
@@ -53,8 +59,8 @@ export const de: LandingContent = {
     editor: 'Editor öffnen',
   },
   hero: {
-    title: 'Deep Learning in Europa: Netze aus Schichten bauen, PyTorch-Code exportieren.',
-    lead: 'Brick DNN ist ein Editor im Browser für Deep Learning und klassisches maschinelles Lernen. Sie verbinden Schichten auf einer Arbeitsfläche, sehen schon beim Bauen die Form jedes Tensors, trainieren auf einem Server in der Schweiz und erhalten ein lesbares Skript für PyTorch oder scikit-learn. Gemacht für Hochschulen, Forschende und Unternehmen, deren Trainingsdaten in Europa bleiben sollen.',
+    title: 'Jede Form im Blick. Der Code gehört Ihnen.',
+    lead: 'Neuronale Netze aus Bausteinen bauen und als lesbaren PyTorch-Code mitnehmen. Brick DNN ist ein Deep-Learning-Praktikum im Browser, gemacht für Lehrveranstaltungen: Studierende verbinden Schichten auf einer Arbeitsfläche, sehen die Form jedes Tensors und die Parameter jeder Schicht und nehmen ein lesbares Skript für PyTorch oder scikit-learn mit. Kleine und mittlere Modelle trainieren auf einem Server in der Schweiz; der exportierte Code läuft überall.',
     primary: 'Editor öffnen',
     secondary: 'Preise',
     facts: [
@@ -98,7 +104,7 @@ export const de: LandingContent = {
   useCases: {
     title: 'Deep Learning in Lehre, Forschung und Praxis',
     intro:
-      'Brick DNN wird in der Lehre eingesetzt, in der Forschung mit Tabellen und Bildern und überall dort, wo aus einer Architekturskizze lauffähiger Code werden soll.',
+      'Brick DNN ist für die Lehre gemacht, für die Forschung mit Tabellen und Bildern und für alle, die aus einer Architekturskizze lauffähigen Code machen wollen.',
     items: [
       {
         title: 'Deep Learning unterrichten',
@@ -360,7 +366,8 @@ export const de: LandingContent = {
     ],
   },
   footer: {
-    tagline: 'Deep Learning aus Bausteinen, in der Schweiz gehostet, mit lesbarem PyTorch-Code.',
+    tagline:
+      'Das Deep-Learning-Praktikum für Kurse: jede Form im Blick, der PyTorch-Code gehört Ihnen.',
     legalLabel: 'Rechtliches',
     legal: {
       imprint: 'Impressum',
@@ -388,5 +395,6 @@ export const de: LandingContent = {
     'Gemeinsames Bearbeiten geteilter Netze in Echtzeit',
     'MCP-Server für KI-Assistenten und REST-API',
   ],
-  ogImageAlt: 'Brick DNN: der Editor mit einem Faltungsnetz und der Form jeder Schicht.',
+  ogImageAlt:
+    'Brick DNN: See every shape. Keep the code. Daneben ein kleines Faltungsnetz aus Bausteinen, jeder mit seiner Ausgabeform.',
 };
