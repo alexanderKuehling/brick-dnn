@@ -9,6 +9,7 @@ const REPOSITORY = 'https://github.com/alexanderKuehling/brick-dnn';
 const DOCS = `${REPOSITORY}/blob/main/docs`;
 const DATE = '2026-11-16';
 const GDPR_DATE = '2026-11-17';
+const UPDATED_DATE = '2026-12-02';
 
 const index: GuideIndex = {
   title: 'Anleitungen: Deep Learning, Tabellendaten, Segmentierung, DSGVO – Brick DNN',
@@ -228,9 +229,9 @@ const guides: Guide[] = [
     topic: 'Bilder',
     summary:
       'Von einer ZIP-Datei mit Bildern und Masken zum trainierten U-Net, mit mittlerer IoU, Dice und den vorhergesagten Masken.',
-    lead: 'Segmentierung gibt jedem Pixel eine Klasse: Hintergrund, Straße, Zelle, Fehlstelle. Diese Anleitung trainiert ein U-Net in Brick DNN, zuerst auf den eingebauten Shapes-Daten, dann auf eigenen Bildern und Masken, und erklärt, wie Sie die Ergebnisse lesen.',
+    lead: 'Für ein Segmentierungsmodell gehört zu jedem Bild eine Maske, die jedem Pixel seine Klasse gibt (Hintergrund, Straße, Zelle, Fehlstelle), und das Netz, etwa ein U-Net, gibt Höhe und Breite des Bildes mit einem Kanal pro Klasse aus. Diese Anleitung trainiert ein U-Net in Brick DNN, zuerst auf den eingebauten Shapes-Daten, dann auf eigenen Bildern und Masken, und erklärt, wie Sie die Ergebnisse lesen.',
     published: DATE,
-    modified: DATE,
+    modified: UPDATED_DATE,
     type: 'HowTo',
     totalTime: 'PT20M',
     sections: [
@@ -302,9 +303,9 @@ const guides: Guide[] = [
     topic: 'Klassifikation',
     summary:
       'Warum die Genauigkeit täuscht, wenn eine Klasse selten ist, und die vier Stellschrauben dagegen: Gewichte, Focal Loss, Oversampling und die Schwelle.',
-    lead: 'Sind 2 % der Zeilen Betrugsfälle, ist ein Modell, das nie Betrug meldet, zu 98 % genau und trotzdem nutzlos. Diese Anleitung zeigt, wie Sie das Problem an den Metriken erkennen und an welcher der vier Stellschrauben Sie zuerst drehen.',
+    lead: 'Bei unausgewogenen Klassen bewerten Sie das Modell nach Balanced Accuracy, dem Recall der seltenen Klasse und PR AUC statt nach der Genauigkeit, verschieben zuerst die Entscheidungsschwelle und greifen erst zu Klassengewichten, Focal Loss oder Oversampling, wenn das nicht reicht. Sind 2 % der Zeilen Betrugsfälle, ist ein Modell, das nie Betrug meldet, zu 98 % genau und trotzdem nutzlos; diese Anleitung zeigt, wie Sie das an den Metriken erkennen und wann welche der vier Stellschrauben hilft.',
     published: DATE,
-    modified: DATE,
+    modified: UPDATED_DATE,
     type: 'Article',
     sections: [
       {
@@ -419,6 +420,79 @@ const guides: Guide[] = [
       },
     ],
     examples: ['tabular_regression', 'cnn_mnist', 'gradient_boosting_classifier'],
+  },
+  {
+    id: 'shape-errors',
+    slug: 'pytorch-shape-fehler',
+    title: 'Häufige Shape-Fehler in PyTorch und wie Sie sie beheben',
+    description:
+      'Shape-Fehler in PyTorch erklärt: mat1 and mat2 cannot be multiplied, batch_size, Kanäle von conv2d, Ziele von CrossEntropyLoss und view size, mit Lösung.',
+    h1: 'Häufige Shape-Fehler in PyTorch und wie Sie sie beheben',
+    short: 'Shape-Fehler in PyTorch',
+    topic: 'Fehlersuche',
+    summary:
+      'Die genauen Meldungen der häufigsten Shape-Fehler in PyTorch, ihre Ursache und wie Sie sie beheben.',
+    lead: 'Fast jeder Shape-Fehler in PyTorch bedeutet, dass eine Schicht für eine Tensorform gebaut wurde und eine andere bekommt: Geben Sie <code>x.shape</code> vor der fehlerhaften Zeile aus, vergleichen Sie es mit dem, was die Schicht erwartet (<code>in_features</code>, <code>in_channels</code>, das Ziel der Loss-Funktion), und ändern Sie die Schicht oder die Umformung davor. Unten stehen die häufigsten Meldungen, jeweils mit Ursache, Lösung und dem, was Brick DNN zeigt, bevor irgendetwas läuft.',
+    published: UPDATED_DATE,
+    modified: UPDATED_DATE,
+    type: 'Article',
+    sections: [
+      {
+        id: 'read',
+        title: 'So lesen Sie einen Shape-Fehler',
+        html: '<p>PyTorch-Tensoren tragen den Batch als erste Dimension: Ein Batch aus 32 Graustufenbildern mit 28 × 28 Pixeln hat die Form <code>[32, 1, 28, 28]</code>, die Ausgabe eines Klassifikators für 10 Klassen <code>[32, 10]</code>. Schichten kennen nur die Größen, mit denen sie angelegt wurden. Ein Widerspruch fällt deshalb erst auf, wenn Daten durch sie fließen, im Forward-Pass oder in der Loss-Funktion. Setzen Sie <code>print(x.shape)</code> in <code>forward</code> vor die fehlerhafte Schicht; die Zahlen der Meldung verraten meist, welche Seite falsch ist.</p><p>In Brick DNN zeigt jede Schicht schon beim Bauen ihre Ausgabeform: Der Editor prüft das Netz eine Viertelsekunde nach jeder Änderung erneut, markiert die Schicht, die nicht passt, mit einer Meldung, und die Schichten danach haben keine Form, bis der Fehler behoben ist.</p>',
+      },
+      {
+        id: 'mat1-mat2',
+        title: 'mat1 and mat2 shapes cannot be multiplied (32x1568 and 784x10)',
+        html: '<p><strong>Ursache:</strong> Die <code>in_features</code> einer <code>nn.Linear</code> (hier 784, die erste Zahl der zweiten Matrix) weichen von der Größe der letzten Dimension ihrer Eingabe ab (1568 = 32 Kanäle × 7 × 7 nach zwei Poolings), meist nach einer Änderung an den Faltungen davor.</p><p><strong>Lösung:</strong> Setzen Sie <code>in_features</code> auf die zweite Zahl der ersten Matrix, hier <code>nn.Linear(1568, 10)</code>, und flachen Sie den Tensor vorher ab (<code>nn.Flatten()</code>). <code>nn.LazyLinear(10)</code> leitet den Wert stattdessen aus dem ersten Batch ab.</p><p><strong>In Brick DNN:</strong> Die <em>Eingabemerkmale</em> einer Linear-Schicht bleiben leer und werden aus der eingehenden Form abgeleitet, daher kann das nicht passieren. Tragen Sie einen Wert ein, der nicht passt, wird die Schicht markiert: Der Wert sei auf 784 gesetzt, der eingehende Tensor habe aber 1568 Merkmale; leeren Sie das Feld, damit der Wert automatisch abgeleitet wird.</p>',
+      },
+      {
+        id: 'batch-size',
+        title: 'Expected input batch_size (128) to match target batch_size (32)',
+        html: '<p><strong>Ursache:</strong> Die Ausgabe des Netzes hat eine andere erste Dimension als die Zielwerte. Fast immer hat eine Umformung wie <code>x.view(-1, 784)</code> Merkmale in den Batch verschoben: Ein Batch aus 32 Feature-Maps <code>[32, 16, 14, 14]</code> enthält 32 × 3136 Werte, und <code>view(-1, 784)</code> macht daraus 128 Zeilen.</p><p><strong>Lösung:</strong> Flachen Sie alles außer dem Batch ab, mit <code>x.flatten(1)</code>, <code>x.view(x.size(0), -1)</code> oder <code>nn.Flatten()</code>, und setzen Sie die nächste Linear-Schicht auf die entstehende Größe (3136).</p><p><strong>In Brick DNN:</strong> Flatten und Reshape behalten immer den Batch: Der erzeugte Code verwendet <code>nn.Flatten()</code> und <code>x.reshape(x.size(0), …)</code>. Ein Reshape, dessen Zielform eine andere Zahl von Werten hat, wird markiert: <q>(16, 14, 14) (3136 Werte) lässt sich nicht in (784) (784 Werte) umformen.</q> Hat eine Ausgabe mehr Dimensionen, als die Daten erlauben (eine Linear-Schicht nach einer Faltung ohne Flatten ergibt <code>(32, 7, 10)</code>), lehnt die Prüfung vor dem Training sie mit einer Meldung ab, die mit <q>Das Netz gibt die Form (32, 7, 10) aus, aber</q> beginnt und sagt, wie viele Werte die letzte Schicht ausgeben sollte.</p>',
+      },
+      {
+        id: 'channels',
+        title:
+          'Given groups=1, weight of size [16, 1, 3, 3], expected input[32, 3, 28, 28] to have 1 channels, but got 3 channels instead',
+        html: '<p><strong>Ursache:</strong> Die <code>in_channels</code> einer <code>nn.Conv2d</code> (1, die zweite Zahl des Gewichts) weichen von der Kanaldimension ihrer Eingabe ab (3): Farbbilder erreichen ein Netz für Graustufenbilder, oder eine Faltung folgt auf eine mit anderen <code>out_channels</code>. Die verwandte Meldung <q>Expected 3D (unbatched) or 4D (batched) input to conv2d, but got input of size: [32, 784]</q> bedeutet, dass flache Vektoren eine Faltung erreichen.</p><p><strong>Lösung:</strong> Setzen Sie <code>in_channels</code> auf die Kanäle der Eingabe (oder auf die <code>out_channels</code> der Schicht davor), oder wandeln Sie die Bilder um, etwa mit <code>transforms.Grayscale()</code>. Eine flache Eingabe muss erst in die Form <code>[N, C, H, W]</code> gebracht werden.</p><p><strong>In Brick DNN:</strong> Die <em>Eingabekanäle</em> werden wie die Eingabemerkmale abgeleitet; ein eingetragener Wert, der nicht passt, wird mit der Zahl der eingehenden Kanäle gemeldet. Eine flache Eingabe wird markiert mit <q>Conv2d erwartet eine 3-D (Kanäle, Höhe, Breite) Eingabe, bekam aber die Form (784).</q> Für das Training werden Bilder in die Kanäle der Input-Schicht umgewandelt und auf ihre Höhe und Breite skaliert.</p>',
+      },
+      {
+        id: 'target-dtype',
+        title: 'expected scalar type Long but found Float',
+        html: '<p><strong>Ursache:</strong> <code>nn.CrossEntropyLoss</code> hat die Klassen als Gleitkommazahlen bekommen. Bei einem Score pro Klasse erwartet sie den Index der richtigen Klasse als ganze Zahl (<code>torch.long</code>).</p><p><strong>Lösung:</strong> Wandeln Sie die Zielwerte mit <code>y.long()</code> um, oder legen Sie sie als <code>torch.tensor(labels, dtype=torch.long)</code> an. Sind die Zielwerte wirklich Dezimalzahlen, ist es eine Regression: eine Ausgabe und <code>nn.MSELoss</code>.</p><p><strong>In Brick DNN:</strong> Das Training bildet die Zielwerte selbst, einen Klassenindex pro Zeile (Textlabels werden alphabetisch nummeriert). Eine Zielspalte mit Dezimalzahlen für ein Netz mit einer Ausgabe pro Klasse wird vor dem Start abgelehnt: <q>Die Zielspalte &#39;price&#39; enthält Dezimalzahlen, also eine Regressionsaufgabe. Geben Sie der letzten Schicht 1 Ausgabe oder verwenden Sie Klassenindizes 0..9 als Zielwerte.</q></p>',
+      },
+      {
+        id: 'target-shape',
+        title: '0D or 1D target tensor expected, multi-target not supported',
+        html: '<p><strong>Ursache:</strong> Die Klassen haben die Form <code>[32, 1]</code> statt <code>[32]</code>, oft weil sie als Spalte einer Tabelle gelesen wurden. Die verwandte Meldung <q>IndexError: Target 10 is out of bounds.</q> bedeutet, dass ein Klassenindex nicht kleiner ist als die Zahl der Ausgaben, etwa Labels von 1 bis 10 bei 10 Ausgaben.</p><p><strong>Lösung:</strong> Entfernen Sie die überzählige Dimension mit <code>y.squeeze(1)</code> oder <code>y.view(-1)</code>. Klassenindizes laufen von 0 bis zur Zahl der Klassen − 1: Ziehen Sie von Labels, die bei 1 beginnen, 1 ab, oder geben Sie der letzten Schicht mehr Ausgaben.</p><p><strong>In Brick DNN:</strong> Die Zielwerte haben immer einen Index pro Zeile, und ihr Bereich wird vor dem Training geprüft: <q>Die Zielspalte &#39;label&#39; enthält Werte von 1 bis 10, aber bei 10 Ausgaben müssen die Klassenindizes zwischen 0 und 9 liegen. Setzen Sie die letzte Schicht auf 11 Ausgaben oder nummerieren Sie die Klassen neu.</q></p>',
+      },
+      {
+        id: 'view',
+        title:
+          "view size is not compatible with input tensor's size and stride (at least one dimension spans across two contiguous subspaces). Use .reshape(...) instead.",
+        html: '<p><strong>Ursache:</strong> <code>.view()</code> kopiert nie Daten und funktioniert daher nur bei einem Tensor, dessen Werte in der Reihenfolge der neuen Form im Speicher liegen. Nach <code>transpose</code>, <code>permute</code> oder manchem Slicing ist das nicht der Fall.</p><p><strong>Lösung:</strong> Verwenden Sie <code>.reshape()</code>, das bei Bedarf kopiert, oder rufen Sie vor <code>.view()</code> <code>.contiguous()</code> auf. Zum Abflachen ist <code>x.flatten(1)</code> richtig.</p><p><strong>In Brick DNN:</strong> Der erzeugte Code ruft <code>.view()</code> nicht auf: Flatten wird zu <code>nn.Flatten()</code> und Reshape zu <code>x.reshape(…)</code>, das exportierte Skript löst diesen Fehler also nicht aus. Er kann trotzdem auftreten, wenn Sie dem Skript von Hand ein Transpose und ein <code>view</code> hinzufügen.</p>',
+      },
+    ],
+    faq: {
+      title: 'Fragen',
+      items: [
+        {
+          question: 'Warum meldet PyTorch Shape-Fehler erst, wenn der Code läuft?',
+          html: 'Eine Schicht wie <code>nn.Linear(784, 10)</code> speichert nur ihre eigenen Größen; welche Form die Daten haben, steht erst fest, wenn ein Tensor durch sie fließt. Ein Widerspruch zeigt sich deshalb im Forward-Pass oder in der Loss-Funktion, oft erst nachdem die Daten geladen sind.',
+        },
+        {
+          question: 'Wie finde ich die Form nach jeder Schicht heraus?',
+          html: 'Geben Sie <code>x.shape</code> nach jedem Schritt von <code>forward</code> aus, oder registrieren Sie einen Forward-Hook an den Modulen und geben Sie die Formen ihrer Ausgaben aus. In Brick DNN zeigt jede Schicht schon beim Bauen ihre Ausgabeform und Parameterzahl auf der Arbeitsfläche.',
+        },
+        {
+          question: 'Braucht Brick DNN PyTorch, um die Formen zu prüfen?',
+          html: 'Nein. Die Prüfung berechnet jede Form aus den Schichten und ihren Einstellungen, ohne einen Tensor durch das Netz zu schicken. Das exportierte Skript ist gewöhnliches PyTorch mit denselben Schichten und Einstellungen.',
+        },
+      ],
+    },
+    examples: ['cnn_mnist', 'tabular_regression', 'resnet_block'],
   },
 ];
 

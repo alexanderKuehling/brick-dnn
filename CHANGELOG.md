@@ -3,6 +3,18 @@
 ## Unreleased
 
 ### Added
+- **Landing pages for AI answer engines.** `robots.txt` names the crawlers of ChatGPT, Claude,
+  Perplexity, Google and Apple (GPTBot, OAI-SearchBot, ChatGPT-User, ClaudeBot, Claude-User,
+  Claude-SearchBot, PerplexityBot, Perplexity-User, Google-Extended, Applebot-Extended) and
+  CCBot and allows them the public pages, with the same disallowed app, API and share paths as
+  every crawler. The organisation and the application in every page's JSON-LD share the site's
+  one-liner as description and the GitHub repository as `sameAs`. A guide can end with
+  questions and answers, which its FAQPage JSON-LD repeats. New guide in English and German:
+  *Common PyTorch shape errors and how to fix them* (`mat1 and mat2 shapes cannot be
+  multiplied`, batch size, conv2d channels, CrossEntropyLoss targets, `view size is not
+  compatible`), each with its cause, the fix and the message Brick DNN shows before anything
+  runs. The segmentation and imbalanced-classes guides open with a direct answer, and
+  `llms.txt` also links the examples and guides overviews, pricing and every legal page.
 - **XGBoost, LightGBM and CatBoost bricks.** The gradient boosting libraries of tabular
   competitions are classical model bricks, each for regression and classification
   (`XGBRegressor`, `XGBClassifier`, `LGBMRegressor`, `LGBMClassifier`, `CatBoostRegressor`,

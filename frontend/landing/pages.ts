@@ -631,6 +631,7 @@ export function readingMinutes(entry: Guide): number {
       part.image?.caption ?? '',
       part.after ?? '',
     ]),
+    ...(entry.faq?.items ?? []).flatMap((item) => [item.question, item.html]),
   ].join(' ');
   const words = plainText(html).split(' ').filter(Boolean).length;
   return Math.max(1, Math.round(words / READING_SPEED));
@@ -659,6 +660,17 @@ function renderGuide(page: PageMeta, assets: Assets): string {
       `<div class="prose">${part.html}</div>${steps}${image}${part.after ? `<div class="prose">${part.after}</div>` : ''}`
     );
   });
+  if (entry.faq) {
+    sections.push(
+      section(
+        'faq',
+        entry.faq.title,
+        `<div class="faq">${entry.faq.items
+          .map((item) => `<div><h3>${escapeHtml(item.question)}</h3><p>${item.html}</p></div>`)
+          .join('\n')}</div>`
+      )
+    );
+  }
   const others = GUIDE_COPY[lang].guides.filter((other) => other.id !== entry.id);
   const main = `${breadcrumbs(lang, crumbs)}
 <article class="doc guide">
@@ -669,7 +681,10 @@ function renderGuide(page: PageMeta, assets: Assets): string {
 <p class="byline">${escapeHtml(t.by)} ${escapeHtml(AUTHOR.name)} · ${escapeHtml(t.updated)} <time datetime="${entry.modified}">${escapeHtml(t.date(entry.modified))}</time></p>
 </header>
 <div class="guide-layout">
-<nav class="toc" aria-labelledby="toc-title"><h2 id="toc-title">${escapeHtml(t.guide.contents)}</h2><ol>${entry.sections
+<nav class="toc" aria-labelledby="toc-title"><h2 id="toc-title">${escapeHtml(t.guide.contents)}</h2><ol>${[
+    ...entry.sections,
+    ...(entry.faq ? [{ id: 'faq', title: entry.faq.title }] : []),
+  ]
     .map((part) => `<li><a href="#${part.id}">${escapeHtml(part.title)}</a></li>`)
     .join('')}</ol></nav>
 <div class="guide-text">
@@ -722,6 +737,21 @@ ${section('more', t.guide.moreGuides, guideCards(others, lang))}
           position: index + 1,
         }))
       ),
+    });
+  }
+  if (entry.faq) {
+    graph.push({
+      '@type': 'FAQPage',
+      '@id': `${url}#faq`,
+      url,
+      name: entry.faq.title,
+      inLanguage: lang,
+      isPartOf: { '@id': WEBSITE_ID },
+      mainEntity: entry.faq.items.map((item) => ({
+        '@type': 'Question',
+        name: item.question,
+        acceptedAnswer: { '@type': 'Answer', text: plainText(item.html) },
+      })),
     });
   }
   graph.push(breadcrumbList(crumbs));

@@ -14,6 +14,12 @@ export const CONTACT_EMAIL = 'alexander.kuehling@brickdnn.com';
 export const REPOSITORY_URL = 'https://github.com/alexanderKuehling/brick-dnn';
 export const DOCS_URL = `${REPOSITORY_URL}/tree/main/docs`;
 export const LICENSE_URL = 'https://www.apache.org/licenses/LICENSE-2.0';
+/**
+ * The site's one-liner: the English footer's tagline and the description of the organisation
+ * and of the application in every page's JSON-LD (the same everywhere, so they read as one).
+ */
+export const TAGLINE =
+  'Deep learning from bricks, hosted in Switzerland, with readable PyTorch code.';
 
 export type Lang = 'en' | 'de';
 

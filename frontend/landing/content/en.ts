@@ -1,4 +1,11 @@
-import { CONTACT_EMAIL, PLANS, SEMESTER_PASS, TEAM_ON_REQUEST, type PlanFacts } from '../site.ts';
+import {
+  CONTACT_EMAIL,
+  PLANS,
+  SEMESTER_PASS,
+  TAGLINE,
+  TEAM_ON_REQUEST,
+  type PlanFacts,
+} from '../site.ts';
 import type { LandingContent } from './types.ts';
 
 function euro(amount: number): string {
@@ -358,7 +365,7 @@ export const en: LandingContent = {
     ],
   },
   footer: {
-    tagline: 'Deep learning from bricks, hosted in Switzerland, with readable PyTorch code.',
+    tagline: TAGLINE,
     legalLabel: 'Legal',
     legal: {
       imprint: 'Imprint',

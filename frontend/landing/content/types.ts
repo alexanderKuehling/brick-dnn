@@ -83,7 +83,7 @@ export interface LandingContent {
     contact: string;
     language: string;
   };
-  /** The application's description in the JSON-LD. */
+  /** A longer description of the application (llms.txt quotes the English one). */
   appDescription: string;
   /** Features in the JSON-LD (plain text). */
   featureList: string[];
@@ -171,6 +171,11 @@ export interface Guide {
   /** ISO 8601 duration of a HowTo, e.g. PT20M. */
   totalTime?: string;
   sections: GuideSection[];
+  /**
+   * Questions and answers shown after the sections (with an h3 for each question); the page's
+   * FAQPage JSON-LD repeats exactly these.
+   */
+  faq?: { title: string; items: Question[] };
   examples: string[];
 }
 
