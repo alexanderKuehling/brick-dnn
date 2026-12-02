@@ -8,7 +8,16 @@ from brickdnn.graph import MAX_EDGES, MAX_NODES
 
 from . import languages, legal, site_admins
 from .api_tokens import EXPIRY_DAYS, SCOPES
-from .models import ApiToken, DataPrep, Dataset, DataSource, Project, TrainingRun, UserProfile
+from .models import (
+    SIGNUP_SOURCES,
+    ApiToken,
+    DataPrep,
+    Dataset,
+    DataSource,
+    Project,
+    TrainingRun,
+    UserProfile,
+)
 
 User = get_user_model()
 
@@ -92,10 +101,13 @@ class RegisterSerializer(serializers.ModelSerializer):
     language = serializers.ChoiceField(
         choices=languages.LANGUAGE_CHOICES, required=False, write_only=True
     )
+    # The page of the website the sign-up link was on (its ?src=). Anything but a known page
+    # is dropped without an error: the sign-up must not fail over it.
+    source = serializers.CharField(required=False, allow_blank=True, write_only=True)
 
     class Meta:
         model = User
-        fields = ["username", "email", "password", "accept_terms", "language"]
+        fields = ["username", "email", "password", "accept_terms", "language", "source"]
 
     def validate_email(self, value: str) -> str:
         return clean_email(value)
@@ -118,12 +130,17 @@ class RegisterSerializer(serializers.ModelSerializer):
 
     def create(self, validated_data):
         accepted = validated_data.pop("accept_terms", False)
+        source = validated_data.pop("source", "")
         language = validated_data.pop("language", None) or languages.request_language(
             self.context.get("request")
         )
         user = User.objects.create_user(**validated_data)
         versions = getattr(self, "legal_versions", {})
-        profile = UserProfile(user=user, language=language)
+        profile = UserProfile(
+            user=user,
+            language=language,
+            signup_source=source if source in SIGNUP_SOURCES else None,
+        )
         if accepted and versions.get("terms"):
             profile.terms_accepted_at = timezone.now()
             profile.terms_version = versions["terms"]

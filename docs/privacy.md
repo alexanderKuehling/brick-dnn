@@ -10,7 +10,7 @@ are in [`deploy/legal/`](../deploy/legal/README.md). None of this is legal advic
 
 | Data | Where | Kept until |
 | ---- | ----- | ---------- |
-| **Accounts:** username, e-mail address, password hash, sign-up, last login and last activity, accepted terms of use (time and version) | database | the account is deleted: by its owner, an admin, or the purge of inactive accounts |
+| **Accounts:** username, e-mail address, password hash, sign-up, last login and last activity, accepted terms of use (time and version), which page of the website the sign-up link was on (`signup_source`, e.g. `agents`; from the link's `?src=`, for the business report; no tracking) | database | the account is deleted: by its owner, an admin, or the purge of inactive accounts |
 | **Logins:** refresh tokens (with their id, user and expiry) | database | 7 days after their last use; `purge_old_data` removes expired ones daily. Access tokens (30 minutes) are not stored |
 | **E-mail** (only with [e-mail set up](email.md)): when and which address was confirmed, whether the address dates from before addresses were confirmed, when the account was last warned of its deletion. The e-mails themselves are not stored | database | with the account; a changed address is unconfirmed again |
 | **Two-factor authentication** (optional): the TOTP secret (encrypted with a key derived from `DJANGO_SECRET_KEY`), when it was set up, the time step of the last code used, the recovery codes as SHA-256 hashes | database | turned off by the user, or with the account |
@@ -33,8 +33,10 @@ are in [`deploy/legal/`](../deploy/legal/README.md). None of this is legal advic
 | **Access log** (nginx): shortened IP address, time, path without query string, status, size, duration, user agent | Docker's container logs | at most 3 × 10 MB per container |
 
 The browser keeps the login (`brickdnn:tokens`), the builder's draft (`brickdnn:draft`), the
-last training settings and data preparation and the colour scheme in `localStorage`. The
-landing pages (`/`, `/de/`) read and store nothing. The app
+last training settings and data preparation and the colour scheme in `localStorage`, and
+until an account is created the `?src=` of a sign-up link in `sessionStorage`
+(`brickdnn:signup-source`, that tab only). The landing pages (`/`, `/de/`) read and store
+nothing. The app
 sets no cookies (the Django admin at `/admin/` does, for the operator), loads nothing from
 other servers and has no analytics. It sends e-mails only if the operator sets up an
 e-mail provider ([email.md](email.md)), and only about the account: links to confirm the

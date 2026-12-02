@@ -20,6 +20,7 @@ import { alternateLinks, siteFooter, siteHeader, type Chrome } from './layout.ts
 import { allPages, llmsSections } from './pages.ts';
 import {
   absolute,
+  AGENTS_PATHS,
   APP_PAGES,
   CONTACT_EMAIL,
   DOCS_URL,
@@ -33,6 +34,7 @@ import {
   SECURITY_ADVISORY_URL,
   SECURITY_PATHS,
   SECURITY_TXT_PATH,
+  signupUrl,
   SITE_URL,
   TEACHING_PATHS,
   type Lang,
@@ -187,6 +189,7 @@ function body(c: LandingContent, assets: Assets): string {
     alternates: PAGE_PATHS,
     area: 'home',
     favicon: assets.favicon,
+    source: 'home',
   };
 
   return `<body>
@@ -202,7 +205,7 @@ ${siteHeader(chrome, [
 <section class="hero" aria-labelledby="hero-title"><div class="wrap">
 <h1 id="hero-title">${escapeHtml(c.hero.title)}</h1>
 <p class="lead">${escapeHtml(c.hero.lead)}</p>
-<p class="cta"><a class="button" href="${EDITOR_PATH}">${escapeHtml(c.hero.primary)}</a> <a class="button secondary" href="${pricingPath(c.lang)}">${escapeHtml(c.hero.secondary)}</a></p>
+<p class="cta"><a class="button" href="${signupUrl('home')}">${escapeHtml(c.hero.primary)}</a> <a class="button secondary" href="${pricingPath(c.lang)}">${escapeHtml(c.hero.secondary)}</a></p>
 <ul class="facts">${c.hero.facts.map((fact) => `<li>${TICK}<span>${escapeHtml(fact)}</span></li>`).join('')}</ul>
 <figure class="shot">
 ${picture(assets.images[c.hero.image.id], c.hero.image.alt, 'hero', 1280, true)}
@@ -411,6 +414,7 @@ ${llmsSections()}
 - [Pricing in German](${absolute(pricingPath('de'))})
 - [Documentation](${DOCS_URL}): training, data preparation, MCP server, REST API
 - [MCP server](${REPOSITORY_URL}/blob/main/docs/mcp.md): connecting AI assistants
+- [For AI agents](${absolute(AGENTS_PATHS.en)}): Brick DNN as a deep-learning environment for Claude and other MCP clients
 - [Source code](${REPOSITORY_URL}) (Apache 2.0)
 - [Privacy policy](${absolute('/privacy')}) (German), [imprint](${absolute('/imprint')}), [terms](${absolute('/terms')})
 - Contact: ${CONTACT_EMAIL}

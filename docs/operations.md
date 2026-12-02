@@ -26,8 +26,8 @@ accounts only and follows the admin's rules, two-factor authentication included
 
 **Nothing is tracked for it.** Every number is a count or a sum over rows the service keeps
 anyway: accounts, training runs, the usage ledger, what Paddle reported about subscriptions,
-share links. There are no page views, no events and no identifiers, and the report names no
-account. It is computed when it is asked for; nothing is stored.
+share links, and the page of the website an account signed up from. There are no page views,
+no events and no identifiers, and the report names no account. It is computed when it is asked for; nothing is stored.
 
 Periods are calendar days, weeks from Monday and calendar months in UTC, the running one
 included (marked *running*: its numbers still grow).
@@ -60,6 +60,22 @@ included (marked *running*: its numbers still grow).
 | CPU h capacity, Used | What the training workers could have delivered: slots × CPU threads of each worker for the time it ran. Without the training queue: trainings at a time × the CPU threads of the server, around the clock |
 | Runs logged | Runs logged from scripts elsewhere ([experiments.md](experiments.md#runs-that-ran-elsewhere)) created in the period |
 | Links shared | Comparisons of runs shared, and network links switched on, in the period |
+
+**By source**
+
+The accounts that signed up in the shown periods (from the start of the oldest one until now),
+by the page of the website whose sign-up link they followed. The links of the landing pages
+carry `?src=` (`home`, `agents` for the page for AI agents, `guide`, `example`); the app keeps
+the value for the browser tab and sends it once with the sign-up, and the server stores it on
+the profile (`UserProfile.signup_source`; any other value is dropped). `none` is every other
+way in, and accounts from before sources were stored. Visits are not counted, so there is no
+rate against visitors: compare the pages by sign-ups, activation and paying accounts.
+
+| Column | Counted as |
+| --- | --- |
+| Sign-ups | Accounts created in the shown periods that came from that page |
+| Activated | As above: first training within 7 days of signing up |
+| Paying now, MRR now | Of those, the ones with a paid subscription now, and its estimated MRR |
 
 With paid plans off (`manage.py billing_sync --check`), the subscription columns are left out.
 

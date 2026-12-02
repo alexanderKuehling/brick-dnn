@@ -591,6 +591,15 @@ class Comment(models.Model):
         return f"{self.author} on {self.project.name}: {self.text[:40]}"
 
 
+# The pages of the website whose sign-up links carry a source (frontend/landing: ?src=).
+SIGNUP_SOURCES = {
+    "home": "Home page",
+    "agents": "Page for AI agents",
+    "guide": "A guide",
+    "example": "An example page",
+}
+
+
 class UserProfile(models.Model):
     """What Brick DNN keeps about an account besides Django's user: when it was last used
     (for deleting inactive accounts, see retention.py) and which terms it accepted."""
@@ -681,6 +690,16 @@ class UserProfile(models.Model):
         blank=True,
         choices=[("en", "English"), ("de", "Deutsch")],
         help_text="Language of the app and of e-mails. Empty: not chosen (English e-mails).",
+    )
+    # The page of the website whose sign-up link the account came from (the link's ``?src=``,
+    # sent once with the sign-up; see SIGNUP_SOURCES). Null: none or an unknown one. Only for
+    # the business report's numbers per page: nothing about visits is recorded.
+    signup_source = models.CharField(
+        max_length=16,
+        null=True,
+        blank=True,
+        choices=list(SIGNUP_SOURCES.items()),
+        help_text="The page of the website the sign-up link was on. Empty: none or unknown.",
     )
     # Settings of the app that follow the user from browser to browser, e.g. the columns of
     # the runs table (``{"runs_columns": [...]}``, see experiments.py). Null: the defaults.

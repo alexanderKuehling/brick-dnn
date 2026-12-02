@@ -22,6 +22,11 @@ docs/operations.md says how to read it.
 
 **Now**: accounts, paying accounts by plan, MRR, storage against the disk, links that are on.
 
+**By source**: the accounts that signed up in the shown periods, by the page of the website
+whose sign-up link they followed (``UserProfile.signup_source``, the link's ``?src=``): how
+many, how many were activated, and how many pay now with what MRR. Visits are not counted
+(that would need tracking), so there are no rates against visitors.
+
 Honest limits, which the report states itself (``notes``):
 
 - Deleted accounts take their rows with them (and unused runs are deleted after a while), so
@@ -50,6 +55,7 @@ from django.utils import timezone
 from . import billing, budgets
 from . import training_queue as queue
 from .models import (
+    SIGNUP_SOURCES,
     BillingCustomer,
     BillingEvent,
     Dataset,
@@ -437,6 +443,48 @@ def _now(cfg: billing.Config, now: datetime) -> dict[str, Any]:
     }
 
 
+NO_SOURCE = "none"
+
+
+def _sources(start: datetime, now: datetime, cfg: billing.Config) -> list[dict[str, Any]]:
+    """The accounts that signed up from ``start`` to ``now`` by the page they came from:
+    sign-ups, activated, and paying now with the MRR (None without paid plans)."""
+    cohort = list(
+        _accounts()
+        .filter(date_joined__gte=start, date_joined__lt=now)
+        .values_list("pk", "date_joined", "profile__signup_source")
+    )
+    ids = [pk for pk, _, _ in cohort]
+    first = _first_trainings(ids)
+    deadline = timedelta(days=ACTIVATION_DAYS)
+    live: dict[int, BillingCustomer] = {}
+    if cfg.enabled:
+        live = {
+            customer.user_id: customer
+            for customer in BillingCustomer.objects.filter(
+                environment=cfg.environment, status__in=billing.ENTITLED, user__in=ids
+            )
+        }
+    plans = budgets.plans()
+    rows = {
+        key: {"source": key, "signups": 0, "activated": 0, "paying": 0, "mrr": 0.0}
+        for key in [*SIGNUP_SOURCES, NO_SOURCE]
+    }
+    for pk, joined, source in cohort:
+        row = rows[source if source in SIGNUP_SOURCES else NO_SOURCE]
+        row["signups"] += 1
+        row["activated"] += pk in first and first[pk] - joined <= deadline
+        if pk in live:
+            customer = live[pk]
+            row["paying"] += 1
+            row["mrr"] += _monthly(plans.get(customer.plan), cfg.interval_of(customer.price_id))
+    for row in rows.values():
+        row["activation_rate"] = _share(row["activated"], row["signups"])
+        row["paying"] = row["paying"] if cfg.enabled else None
+        row["mrr"] = round(row["mrr"], 2) if cfg.enabled else None
+    return list(rows.values())
+
+
 def notes(cfg: billing.Config) -> list[str]:
     """What the reader has to know to read the numbers honestly."""
     lines = [
@@ -450,6 +498,10 @@ def notes(cfg: billing.Config) -> list[str]:
         "what the training workers could have used while they ran.",
         "Shared links: comparisons of runs and network links switched on in the period (a "
         "network link from before this was recorded has no date).",
+        "By source: the accounts that signed up in the shown periods, by the page of the "
+        "website whose sign-up link they followed (?src= on the link, stored once at sign-up); "
+        "none: another way in, or an account from before sources were stored. Visits are not "
+        "counted, so there are no rates against visitors.",
     ]
     if cfg.enabled:
         lines += [
@@ -458,6 +510,7 @@ def notes(cfg: billing.Config) -> list[str]:
             "Paying accounts and MRR of a period are its end, read from Paddle's "
             "notifications; “now” is each subscription as last reported.",
             "Converted: of the accounts created in the period, how many have paid since.",
+            "By source: paying accounts and MRR are those of now.",
         ]
     else:
         lines.append("Paid plans are off on this server: no subscription numbers.")
@@ -473,6 +526,7 @@ def report(period: str = "month", count: int | None = None, now: datetime | None
     count = max(1, min(count or PERIODS[period], MAX_PERIODS))
     cfg = billing.config()
     events = _events(cfg) if cfg.enabled else []
+    periods = bounds(period, count, now)
     return {
         "generated_at": now.astimezone(dt_timezone.utc).isoformat(),
         "period": period,
@@ -480,9 +534,8 @@ def report(period: str = "month", count: int | None = None, now: datetime | None
         "currency": settings.PRICE_CURRENCY,
         "activation_days": ACTIVATION_DAYS,
         "now": _now(cfg, now),
-        "periods": [
-            _row(period, start, end, now, events, cfg) for start, end in bounds(period, count, now)
-        ],
+        "periods": [_row(period, start, end, now, events, cfg) for start, end in periods],
+        "sources": _sources(periods[0][0], now, cfg),
         "notes": notes(cfg),
     }
 
@@ -549,6 +602,25 @@ def columns(data: dict[str, Any]) -> list[tuple[str, list[str]]]:
     return found
 
 
+def source_columns(data: dict[str, Any]) -> list[tuple[str, list[str]]]:
+    """The sign-ups by source as columns of text, like :func:`columns`."""
+    rows = data["sources"]
+    found: list[tuple[str, list[str]]] = [
+        ("Source", [row["source"] for row in rows]),
+        ("Sign-ups", [_number(row["signups"]) for row in rows]),
+        (
+            "Activated",
+            [f"{row['activated']} ({_percent(row['activation_rate'])})" for row in rows],
+        ),
+    ]
+    if data["billing"]:
+        found += [
+            ("Paying now", [_number(row["paying"]) for row in rows]),
+            (f"MRR now ({data['currency']})", [_number(row["mrr"], 2) for row in rows]),
+        ]
+    return found
+
+
 def summary(data: dict[str, Any]) -> list[tuple[str, str]]:
     """The numbers of now as ``(label, text)``."""
     now = data["now"]
@@ -603,17 +675,25 @@ def summary(data: dict[str, Any]) -> list[tuple[str, str]]:
     return lines
 
 
+def _table(table: list[tuple[str, list[str]]]) -> list[str]:
+    """Columns of text as aligned lines, the headings first."""
+    widths = [max(len(head), *(len(cell) for cell in cells)) for head, cells in table]
+    lines = [[head for head, _ in table]]
+    lines += [[cells[index] for _, cells in table] for index in range(len(table[0][1]))]
+    return [
+        "  ".join(f"{cell:<{w}}" for cell, w in zip(line, widths, strict=True)).rstrip()
+        for line in lines
+    ]
+
+
 def text(data: dict[str, Any]) -> str:
     """The report as plain text for a terminal."""
     out = [f"Brick DNN business report, {data['generated_at'][:16].replace('T', ' ')} UTC", ""]
     width = max(len(label) for label, _ in summary(data))
     out += [f"{label + ':':<{width + 2}}{value}" for label, value in summary(data)]
     out += ["", f"By {data['period']}:"]
-    table = columns(data)
-    widths = [max(len(head), *(len(cell) for cell in cells)) for head, cells in table]
-    lines = [[head for head, _ in table]]
-    lines += [[cells[index] for _, cells in table] for index in range(len(data["periods"]))]
-    for line in lines:
-        out.append("  ".join(f"{cell:<{w}}" for cell, w in zip(line, widths, strict=True)).rstrip())
+    out += _table(columns(data))
+    out += ["", f"By source (sign-ups since {data['periods'][0]['start'][:10]}):"]
+    out += _table(source_columns(data))
     out += ["", *(f"- {line}" for line in data["notes"])]
     return "\n".join(out)

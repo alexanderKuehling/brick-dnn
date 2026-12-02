@@ -30,6 +30,7 @@ from brick_dnn_core.models import (
     TrainingRun,
     TrainingWorker,
     UsageRecord,
+    UserProfile,
 )
 
 from . import plan_fixtures  # noqa: E402
@@ -339,6 +340,44 @@ def test_without_paid_plans_there_are_no_subscription_numbers(site):
     assert "Paid plans are off on this server: no subscription numbers." in text
 
 
+def test_sign_ups_by_the_page_they_came_from(history):
+    """ada came from the page for AI agents and pays for Pro, cleo from the home page;
+    ben and dora have no source."""
+    UserProfile.objects.update_or_create(user=history["ada"], defaults={"signup_source": "agents"})
+    UserProfile.objects.update_or_create(user=history["cleo"], defaults={"signup_source": "home"})
+    data = business_report.report("month", 3, NOW)
+    rows = {row["source"]: row for row in data["sources"]}
+    assert list(rows) == ["home", "agents", "guide", "example", "none"]
+    assert rows["agents"] == {
+        "source": "agents",
+        "signups": 1,
+        "activated": 1,
+        "activation_rate": 1.0,
+        "paying": 1,
+        "mrr": 37.5,
+    }
+    assert (rows["home"]["signups"], rows["home"]["activated"], rows["home"]["paying"]) == (1, 1, 0)
+    assert (rows["none"]["signups"], rows["none"]["activated"], rows["none"]["paying"]) == (2, 0, 0)
+    assert rows["guide"]["signups"] == 0 and rows["guide"]["activation_rate"] is None
+    # Only the shown periods: ada (September) is not counted in November's report.
+    rows = {row["source"]: row for row in business_report.report("month", 1, NOW)["sources"]}
+    assert rows["agents"]["signups"] == 0 and rows["none"]["signups"] == 1
+
+    text = business_report.text(data)
+    assert "By source (sign-ups since 2026-09-01):" in text
+    line = next(line for line in text.splitlines() if line.startswith("agents"))
+    assert line.split() == ["agents", "1", "1", "(100", "%)", "1", "37.50"]
+
+
+def test_sources_without_paid_plans(site):
+    ada = account("ada", at(11, 2))
+    UserProfile.objects.create(user=ada, signup_source="guide")
+    data = business_report.report("month", 1, NOW)
+    guide = next(row for row in data["sources"] if row["source"] == "guide")
+    assert (guide["signups"], guide["paying"], guide["mrr"]) == (1, None, None)
+    assert "MRR now" not in business_report.text(data)
+
+
 # --------------------------------------------------------------------------- #
 # The command
 # --------------------------------------------------------------------------- #
@@ -411,6 +450,7 @@ def test_the_admin_page_is_for_staff_only(history):
     page = response.content.decode()
     assert "Business report" in page and "Estimated MRR" in page and "37.50 EUR" in page
     assert "Sign-ups" in page and "By month" in page and 'href="?period=week"' in page
+    assert "By source (sign-ups since 2026-" in page and "MRR now (EUR)" in page
     assert "ada" not in page.replace("metadata", "")  # no account is named
     # Other periods, and nonsense falls back to months.
     assert "2026-W" in staff.get(URL, {"period": "week"}).content.decode()

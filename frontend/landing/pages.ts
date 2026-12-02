@@ -8,12 +8,15 @@
  * - the guides (/guides/, /de/anleitungen/);
  * - the pricing page (/de/preise/ here; the English one at /pricing is also the app's page,
  *   so it is written into the app's page instead, see appPages.ts);
+ * - the page for AI agents (/agents/, /de/agents/): Brick DNN through its MCP server.
  * - the pages about Brick DNN itself: for lecturers (/teaching/, /de/lehre/), who is behind
  *   it (/about/, /de/ueber/) and security (/security/, /de/sicherheit/).
  *
  * Like the landing pages they are plain HTML and CSS without any script, and load nothing from
  * elsewhere.
  */
+import { agentsDe } from './content/agents.de.ts';
+import { agentsEn } from './content/agents.en.ts';
 import { COMMON } from './content/common.ts';
 import { de as landingDe } from './content/de.ts';
 import { en as landingEn } from './content/en.ts';
@@ -26,6 +29,7 @@ import { infoEn } from './content/info.en.ts';
 import { pricingDe } from './content/pricing.de.ts';
 import { pricingEn } from './content/pricing.en.ts';
 import type {
+  AgentsPageContent,
   ExampleCopy,
   ExampleGallery,
   Guide,
@@ -66,6 +70,7 @@ import {
 import {
   ABOUT_PATHS,
   absolute,
+  AGENTS_PATHS,
   AUTHOR,
   DATA_PROTECTION_PATHS,
   EDITOR_PATH,
@@ -73,10 +78,13 @@ import {
   EXAMPLES_PATHS,
   GUIDES_PATHS,
   LICENSE_URL,
+  MCP_URL,
   PAGE_PATHS,
   PLANS,
   PRICING_PATHS,
+  pricingPath,
   SECURITY_PATHS,
+  signupUrl,
   TEACHING_PATHS,
   type Lang,
 } from './site.ts';
@@ -91,6 +99,7 @@ export const GUIDE_COPY: Record<Lang, { index: GuideIndex; guides: Guide[] }> = 
   en: guidesEn,
   de: guidesDe,
 };
+export const AGENTS_COPY: Record<Lang, AgentsPageContent> = { en: agentsEn, de: agentsDe };
 export const INFO_COPY: Record<Lang, InfoPage[]> = { en: infoEn, de: infoDe };
 const INFO_PATHS: Record<InfoPage['id'], Record<Lang, string>> = {
   teaching: TEACHING_PATHS,
@@ -111,6 +120,7 @@ export type PageKind =
   | 'guides'
   | 'guide'
   | 'pricing'
+  | 'agents'
   | 'info'
   | 'app-pricing'
   | 'legal';
@@ -223,6 +233,16 @@ export function contentPages(): PageMeta[] {
     }
   }
   for (const lang of LANGS) {
+    pages.push({
+      kind: 'agents',
+      path: AGENTS_PATHS[lang],
+      lang,
+      title: AGENTS_COPY[lang].title,
+      description: AGENTS_COPY[lang].description,
+      alternates: AGENTS_PATHS,
+      types: ['WebPage', 'SoftwareApplication', 'BreadcrumbList'],
+      file: fileOf(AGENTS_PATHS[lang]),
+    });
     for (const info of INFO_COPY[lang]) {
       const path = INFO_PATHS[info.id][lang];
       pages.push({
@@ -559,7 +579,7 @@ function renderExample(page: PageMeta, assets: Assets): string {
 <p class="kicker">${escapeHtml(COMMON[lang].nav.examples)} · ${escapeHtml(t.frameworks[framework])}</p>
 <h1>${escapeHtml(copy.h1)}</h1>
 <p class="lead">${copy.lead}</p>
-<p class="cta"><a class="button" href="${editorExampleUrl(example.id)}">${escapeHtml(t.openEditor)}</a> <a class="button secondary" href="#code">${escapeHtml(t.toCode)}</a></p>
+<p class="cta"><a class="button" href="${escapeHtml(editorExampleUrl(example.id, 'example'))}">${escapeHtml(t.openEditor)}</a> <a class="button secondary" href="#code">${escapeHtml(t.toCode)}</a></p>
 <dl class="facts-list">${facts.map(([term, value]) => `<div><dt>${escapeHtml(term)}</dt><dd>${escapeHtml(value)}</dd></div>`).join('')}</dl>
 </header>
 ${section('what', t.whatTitle, `<div class="prose">${copy.what.map((html) => `<p>${html}</p>`).join('\n')}</div>`)}
@@ -579,7 +599,7 @@ ${section(
   t.codeTitle,
   `<div class="prose"><p>${t.codeIntro(framework, filename, csvLoop)}</p></div>
 <pre class="code" tabindex="0" aria-label="${escapeHtml(`${t.codeLabel}: ${filename}`)}"><code>${highlightPython(example.code)}</code></pre>
-<p class="cta"><a class="button" href="${editorExampleUrl(example.id)}">${escapeHtml(t.openEditor)}</a></p>`
+<p class="cta"><a class="button" href="${escapeHtml(editorExampleUrl(example.id, 'example'))}">${escapeHtml(t.openEditor)}</a></p>`
 )}
 ${section('related', t.relatedTitle, exampleCards(copy.related, lang))}
 ${guides.length ? section('guides', t.guidesTitle, guideCards(guides, lang)) : ''}
@@ -718,7 +738,7 @@ ${sections.join('\n')}
 </div>
 ${section('examples', t.guide.relatedExamples, exampleCards(entry.examples, lang))}
 ${section('more', t.guide.moreGuides, guideCards(others, lang))}
-<p class="cta"><a class="button" href="${EDITOR_PATH}">${escapeHtml(t.guide.tryIt)}</a></p>
+<p class="cta"><a class="button" href="${signupUrl('guide')}">${escapeHtml(t.guide.tryIt)}</a></p>
 </article>`;
 
   const images = contentImages(entry, assets);
@@ -892,6 +912,80 @@ function renderPricing(page: PageMeta, assets: Assets): string {
   return shell(page, assets, 'pricing', main, graph, 'website');
 }
 
+// ------------------------------------------------------------------------------ agents
+
+function renderAgents(page: PageMeta, assets: Assets): string {
+  const lang = page.lang;
+  const c = AGENTS_COPY[lang];
+  const crumbs: Crumb[] = [homeCrumb(lang), { name: COMMON[lang].nav.agents, path: page.path }];
+  // No script on these pages: the snippets are selected with one click (landing.css).
+  const snippet = (label: string, code: string) =>
+    `<pre class="snippet copy" tabindex="0" aria-label="${escapeHtml(label)}"><code>${escapeHtml(code)}</code></pre>`;
+  const signup = signupUrl('agents');
+  const main = `${breadcrumbs(lang, crumbs)}
+<article class="doc agents">
+<header class="page-head">
+<p class="kicker">${escapeHtml(c.kicker)}</p>
+<h1>${escapeHtml(c.h1)}</h1>
+<p class="lead">${escapeHtml(c.lead)}</p>
+<p class="cta"><a class="button" href="${signup}">${escapeHtml(c.primary)}</a> <a class="button secondary" href="#connect">${escapeHtml(c.secondary)}</a></p>
+</header>
+${section(
+  'how-it-works',
+  c.steps.title,
+  `<ol class="howto">${c.steps.items
+    .map((step) => `<li><h3>${escapeHtml(step.title)}</h3><p>${step.html}</p></li>`)
+    .join('\n')}</ol>
+<figure class="frame">${picture(assets.images[c.image.id], c.image.alt, 'article', 736)}<figcaption>${escapeHtml(c.image.caption)}</figcaption></figure>`
+)}
+${section(
+  'connect',
+  c.connect.title,
+  `<div class="prose"><p>${c.connect.intro}</p></div>
+${c.connect.ways
+  .map(
+    (way) =>
+      `<div class="prose way"><h3>${escapeHtml(way.title)}</h3><p>${way.html}</p>${way.snippet ? snippet(way.snippet.label, way.snippet.code) : ''}${way.after ? `<p>${way.after}</p>` : ''}</div>`
+  )
+  .join('\n')}`
+)}
+${section(
+  'prompts',
+  c.prompts.title,
+  `<p class="intro">${escapeHtml(c.prompts.intro)}</p>
+<ul class="prompts">${c.prompts.items
+    .map(
+      (item) =>
+        `<li><blockquote><p>${escapeHtml(item.prompt)}</p></blockquote><p>${item.html}</p></li>`
+    )
+    .join('\n')}</ul>`
+)}
+${section(
+  'guard-rails',
+  c.guards.title,
+  `<p class="intro">${escapeHtml(c.guards.intro)}</p>
+<ul class="grid two">${c.guards.items
+    .map((item) => `<li><h3>${escapeHtml(item.title)}</h3><p>${item.html}</p></li>`)
+    .join('\n')}</ul>`
+)}
+${section(
+  'pricing',
+  c.pricing.title,
+  `<div class="prose"><p>${c.pricing.html}</p></div>
+<p class="cta"><a class="button" href="${signup}">${escapeHtml(c.primary)}</a> <a class="button secondary" href="${pricingPath(lang)}">${escapeHtml(c.pricing.button)}</a></p>`
+)}
+</article>`;
+  const graph = [
+    webPage(page, 'WebPage', {
+      about: { '@id': SOFTWARE_ID },
+      primaryImageOfPage: absolute(assets.images[c.image.id].sources.at(-1)!.src),
+    }),
+    softwareApplication(),
+    breadcrumbList(crumbs),
+  ];
+  return shell(page, assets, 'agents', main, graph, 'website');
+}
+
 // ------------------------------------------------------------------------------ about Brick DNN
 
 function renderInfo(page: PageMeta, assets: Assets): string {
@@ -943,6 +1037,8 @@ export function renderContentPage(page: PageMeta, assets: Assets): string {
       return renderGuideIndex(page, assets);
     case 'pricing':
       return renderPricing(page, assets);
+    case 'agents':
+      return renderAgents(page, assets);
     case 'info':
       return renderInfo(page, assets);
     default:
@@ -959,10 +1055,12 @@ export function llmsSections(): string {
   const guides = GUIDE_COPY.en.guides.map(
     (entry) => `- [${entry.h1}](${absolute(guidePath('en', entry))}): ${plainText(entry.summary)}`
   );
+  const agents = AGENTS_COPY.en;
   const info = INFO_COPY.en.map(
     (entry) => `- [${entry.h1}](${absolute(INFO_PATHS[entry.id].en)}): ${entry.description}`
   );
   const german = [
+    `- [${COMMON.de.nav.agents}](${absolute(AGENTS_PATHS.de)}): the page for AI agents in German`,
     ...INFO_COPY.de.map(
       (entry) =>
         `- [${entry.h1}](${absolute(INFO_PATHS[entry.id].de)}): the page “${COMMON.en.nav[entry.id]}” in German`
@@ -971,7 +1069,19 @@ export function llmsSections(): string {
     `- [Anleitungen](${absolute(GUIDES_PATHS.de)}): the guides in German`,
     `- [Preise](${absolute(PRICING_PATHS.de)}): plans, limits and billing in German`,
   ];
-  return `## Examples
+  return `## ${COMMON.en.nav.agents}
+
+${agents.lead} The MCP server is at ${MCP_URL}; the page is ${absolute(AGENTS_PATHS.en)}.
+
+${agents.steps.items.map((step, index) => `${index + 1}. **${step.title}**: ${plainText(step.html)}`).join('\n')}
+
+${agents.guards.title}:
+
+${agents.guards.items.map((item) => `- **${item.title}**: ${plainText(item.html)}`).join('\n')}
+
+${plainText(agents.pricing.html)}
+
+## Examples
 
 Every built-in example has a page with its layers, their output shapes and parameter counts, a diagram and the generated code (${absolute(EXAMPLES_PATHS.en)}). Each opens in the editor at ${absolute(EDITOR_PATH)}?example= followed by the id of the example, e.g. ${absolute(editorExampleUrl('unet'))}.
 

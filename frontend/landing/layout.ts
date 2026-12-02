@@ -11,6 +11,7 @@ import { escapeHtml } from './html.ts';
 import {
   ABOUT_PATHS,
   absolute,
+  AGENTS_PATHS,
   CONTACT_EMAIL,
   EDITOR_PATH,
   EXAMPLES_PATHS,
@@ -19,14 +20,35 @@ import {
   pricingPath,
   REPOSITORY_URL,
   SECURITY_PATHS,
+  signupUrl,
   TEACHING_PATHS,
   type Lang,
+  type SignupSource,
 } from './site.ts';
 
 const LANDING: Record<Lang, LandingContent> = { en, de };
 
 /** The part of the site a page belongs to, marked in the navigation. */
-export type Area = 'home' | 'examples' | 'guides' | 'pricing' | 'info';
+export type Area = 'home' | 'examples' | 'guides' | 'pricing' | 'agents' | 'info';
+
+/**
+ * The source the links into the editor carry on the pages of an area (site.ts, signupUrl);
+ * the landing page names its own (Chrome.source), the app's legal pages none.
+ */
+const AREA_SOURCES: Record<Area, SignupSource | null> = {
+  home: null,
+  examples: 'example',
+  guides: 'guide',
+  pricing: null,
+  agents: 'agents',
+  info: null,
+};
+
+/** The editor, with the page's source on the link. */
+function editorLink(chrome: Chrome): string {
+  const source = chrome.source ?? AREA_SOURCES[chrome.area];
+  return source ? signupUrl(source) : EDITOR_PATH;
+}
 
 export interface Chrome {
   lang: Lang;
@@ -36,6 +58,8 @@ export interface Chrome {
   fallback?: Partial<Record<Lang, string>>;
   area: Area;
   favicon: string;
+  /** The source of the links into the editor, if not the area's. */
+  source?: SignupSource;
 }
 
 /** The links of the language switch: the page in the other language, or its nearest page. */
@@ -93,7 +117,7 @@ ${items.join('\n')}
 </ul></nav>
 <div class="actions">
 ${languageSwitch(chrome.lang, c.footer.language, switchTargets(chrome))}
-<a class="button small" href="${EDITOR_PATH}">${escapeHtml(c.nav.editor)}</a>
+<a class="button small" href="${editorLink(chrome)}">${escapeHtml(c.nav.editor)}</a>
 </div>
 </div></header>`;
 }
@@ -109,7 +133,8 @@ ${siteLinks(chrome.lang)
   .map((link) => `<li><a href="${link.href}">${escapeHtml(link.label)}</a></li>`)
   .join('\n')}
 <li><a href="${TEACHING_PATHS[chrome.lang]}">${escapeHtml(t.nav.teaching)}</a></li>
-<li><a href="${EDITOR_PATH}">${escapeHtml(t.nav.editor)}</a></li>
+<li><a href="${AGENTS_PATHS[chrome.lang]}">${escapeHtml(t.nav.agents)}</a></li>
+<li><a href="${editorLink(chrome)}">${escapeHtml(t.nav.editor)}</a></li>
 </ul></nav>
 <nav aria-label="${escapeHtml(c.footer.legalLabel)}"><ul>
 <li><a href="/imprint">${escapeHtml(legal.imprint)}</a></li>

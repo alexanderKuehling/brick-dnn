@@ -16,6 +16,8 @@ export interface CommonTexts {
     guides: string;
     pricing: string;
     editor: string;
+    /** The page for AI agents (footer, breadcrumbs). */
+    agents: string;
     /** The pages about Brick DNN itself (info.<lang>.ts), in the footer and the breadcrumbs. */
     teaching: string;
     about: string;
@@ -124,6 +126,7 @@ export const COMMON: Record<Lang, CommonTexts> = {
       examples: 'Examples',
       guides: 'Guides',
       pricing: 'Pricing',
+      agents: 'For AI agents',
       editor: 'Editor',
       teaching: 'Teaching',
       about: 'About',
@@ -212,6 +215,7 @@ export const COMMON: Record<Lang, CommonTexts> = {
       examples: 'Beispiele',
       guides: 'Anleitungen',
       pricing: 'Preise',
+      agents: 'Für KI-Agenten',
       editor: 'Editor',
       teaching: 'Lehre',
       about: 'Über Brick DNN',

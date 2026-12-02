@@ -427,19 +427,19 @@ msgstr "Ihre E-Mail-Adresse ist bereits bestätigt."
 msgid "We sent a link to %(email)s."
 msgstr "Wir haben einen Link an %(email)s geschickt."
 
-#: brick_dnn_core/serializers.py:81
+#: brick_dnn_core/serializers.py:90
 msgid "An account with this e-mail address exists already."
 msgstr "Es gibt bereits ein Konto mit dieser E-Mail-Adresse."
 
-#: brick_dnn_core/serializers.py:67
+#: brick_dnn_core/serializers.py:76
 msgid "Enter your e-mail address."
 msgstr "Geben Sie Ihre E-Mail-Adresse ein."
 
-#: brick_dnn_core/serializers.py:106
+#: brick_dnn_core/serializers.py:118
 msgid "A user with that username already exists."
 msgstr "Dieser Benutzername ist bereits vergeben."
 
-#: brick_dnn_core/serializers.py:113
+#: brick_dnn_core/serializers.py:125
 msgid "Please agree to the terms of use to create an account."
 msgstr ""
 "Bitte stimmen Sie den Nutzungsbedingungen zu, um ein Konto zu erstellen."
