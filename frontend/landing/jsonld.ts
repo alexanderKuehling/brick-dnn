@@ -7,10 +7,10 @@ import {
   CONTACT_EMAIL,
   CURRENCY,
   EDITOR_PATH,
+  ONE_LINER,
   PLANS,
   REPOSITORY_URL,
   SITE_URL,
-  TAGLINE,
 } from './site.ts';
 
 export const ORGANIZATION_ID = `${SITE_URL}/#organization`;
@@ -28,7 +28,7 @@ export function organization(assets: Assets): object {
     '@id': ORGANIZATION_ID,
     name: 'Brick DNN',
     url: `${SITE_URL}/`,
-    description: TAGLINE,
+    description: ONE_LINER.en,
     logo: {
       '@type': 'ImageObject',
       url: absolute(assets.logo.src),
@@ -53,7 +53,7 @@ export function softwareApplication(extra: object = {}): object {
     '@id': SOFTWARE_ID,
     name: 'Brick DNN',
     url: absolute(EDITOR_PATH),
-    description: TAGLINE,
+    description: ONE_LINER.en,
     sameAs: [REPOSITORY_URL],
     applicationCategory: 'DeveloperApplication',
     applicationSubCategory: 'Deep learning',

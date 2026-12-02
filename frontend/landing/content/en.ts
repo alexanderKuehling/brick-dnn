@@ -1,8 +1,8 @@
 import {
   CONTACT_EMAIL,
+  ONE_LINER,
   PLANS,
   SEMESTER_PASS,
-  TAGLINE,
   TEAM_ON_REQUEST,
   type PlanFacts,
 } from '../site.ts';
@@ -45,9 +45,8 @@ const mail = `<a href="mailto:${CONTACT_EMAIL}">${CONTACT_EMAIL}</a>`;
 export const en: LandingContent = {
   lang: 'en',
   locale: 'en_US',
-  title: 'Brick DNN – deep learning hosted in Europe, with PyTorch code export',
-  description:
-    'Build deep-learning models from layers in the browser, train them GDPR-compliant on a server in Switzerland and export readable PyTorch code. Free plan available.',
+  title: 'Brick DNN – the deep-learning lab for courses, with readable PyTorch code',
+  description: `${ONE_LINER.en} Free plan.`,
   languageName: 'English',
   skipLink: 'Skip to content',
   nav: {
@@ -59,8 +58,8 @@ export const en: LandingContent = {
     editor: 'Open the editor',
   },
   hero: {
-    title: 'Deep learning in Europe: build networks from layers, export the PyTorch code.',
-    lead: 'Brick DNN is a browser-based editor for deep learning and classical machine learning. You connect layers on a canvas, see the shape of every tensor while you build, train on a server in Switzerland and take away a readable PyTorch or scikit-learn script. It is made for universities, researchers and companies that want their training data to stay in Europe.',
+    title: 'See every shape. Keep the code.',
+    lead: 'Build neural networks from bricks and read the PyTorch code they become. Brick DNN is a deep-learning lab in the browser, made for courses: students connect layers on a canvas, see the shape of every tensor and the parameters of every layer, and leave with a PyTorch or scikit-learn script they can read. Small and medium models train on a server in Switzerland; the exported code runs anywhere.',
     primary: 'Open the editor',
     secondary: 'Pricing',
     facts: [
@@ -104,7 +103,7 @@ export const en: LandingContent = {
   useCases: {
     title: 'Deep learning for teaching, research and practice',
     intro:
-      'Brick DNN is used for teaching, for research with tabular and image data, and for getting from an architecture sketch to working code.',
+      'Brick DNN is made for teaching, for research with tabular and image data, and for getting from an architecture sketch to working code.',
     items: [
       {
         title: 'Teaching deep learning',
@@ -365,7 +364,7 @@ export const en: LandingContent = {
     ],
   },
   footer: {
-    tagline: TAGLINE,
+    tagline: 'The deep-learning lab for courses: see every shape, keep the PyTorch code.',
     legalLabel: 'Legal',
     legal: {
       imprint: 'Imprint',
@@ -393,5 +392,6 @@ export const en: LandingContent = {
     'Live collaboration on shared networks',
     'MCP server for AI assistants and REST API',
   ],
-  ogImageAlt: 'Brick DNN: the editor with a convolutional network and the shape of every layer.',
+  ogImageAlt:
+    'Brick DNN: See every shape. Keep the code. Next to it a small convolutional network as bricks, each with its output shape.',
 };
