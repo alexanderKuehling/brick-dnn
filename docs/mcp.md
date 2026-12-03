@@ -66,6 +66,11 @@ Log in, open the account menu → **API tokens** and create a token:
   predict with trained networks and download their weights, but change nothing.
   **Only log training runs** may do nothing but log trainings that run on your own machine
   into Brick DNN ([experiments.md](experiments.md#runs-that-ran-elsewhere)): not for MCP.
+- Full access works on every plan, the free one included: a token or app may do what the
+  account may do in the web app, within the same limits of the plan (compute per month, the
+  most per training, storage, trials per search, …), approvals and budgets. A server can make
+  agents read-only on some plans with the plan feature `agent_write`
+  ([billing.md](billing.md#what-plans-gate)); brickdnn.com does not.
 - Choose an expiry (7, 30, 90 days, 1 year or never). You can revoke a token at any time;
   apps using it stop working immediately.
 - The token (`bdnn_…`) is shown **once**. Treat it like a password.

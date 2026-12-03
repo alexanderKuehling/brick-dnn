@@ -14,6 +14,14 @@ export function limitOf(source: unknown): Limit | null {
   return info.limit && typeof info.limit.kind === 'string' ? (info as Limit) : null;
 }
 
+/**
+ * The printable price sheet of the offers on request in the language of the app (a static
+ * page of the site, frontend/landing/site.ts OFFERS_PATHS).
+ */
+export function offersPath(language: string): string {
+  return language === 'de' ? '/de/preise/angebote/' : '/pricing/offers/';
+}
+
 /** "/pricing?plan=starter": the pricing page of this app with the plan preselected. */
 export function pricingPath(plan?: string | null): string {
   return plan ? `/pricing?plan=${encodeURIComponent(plan)}` : '/pricing';

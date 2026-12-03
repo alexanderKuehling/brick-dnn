@@ -131,7 +131,9 @@ def test_the_plans_of_brickdnn_com(site):
     assert [p.limit("external_runs_per_month") for p in plans.values()] == [10, 200, None, None]
     assert [p.limit("collaborators") for p in plans.values()] == [1, 3, 10, None]
     assert free.features == ()
-    assert all(p.features == ("share_comparisons", "agent_write") for p in (starter, plus, pro))
+    assert all(p.features == ("share_comparisons",) for p in (starter, plus, pro))
+    # Agents may do on every plan what the web app may: no plan lists agent_write.
+    assert not any("agent_write" in p.features for p in plans.values())
     assert [p.support for p in plans.values()] == [
         "docs",
         "email",
@@ -275,7 +277,7 @@ def test_more_trials_need_the_plan_that_has_them(selling, web, ada, controlled):
 
 
 def test_search_trials_over_mcp(selling, ada, controlled):
-    budgets.set_plan(ada, "starter")  # full access for agents, 20 trials
+    budgets.set_plan(ada, "starter")  # 20 trials
     agent, _ = token_client(ada)
     result, text = call(
         agent,
@@ -439,11 +441,53 @@ def test_people_who_have_access_keep_it_after_a_downgrade(selling, web, ada):
 
 
 # --------------------------------------------------------------------------- #
-# API tokens and AI assistants: read only on the free plan
+# API tokens and AI assistants: what the web app may, on every plan
 # --------------------------------------------------------------------------- #
 
 
-def test_agents_read_only_on_the_free_plan(selling, ada, controlled):
+def test_agents_on_the_free_plan_do_what_the_web_app_does(selling, ada, controlled):
+    agent, _ = token_client(ada)
+    assert budgets.has_feature(ada, "agent_write") is True
+    # Saving networks and starting trainings work on Free, through MCP and the REST API.
+    result, _ = call(agent, "save_project", name="Net", graph=DEMO_GRAPH)
+    assert "isError" not in result
+    response = agent.post("/api/projects/", {"name": "Two", "graph": DEMO_GRAPH}, format="json")
+    assert response.status_code == 201
+    result, _ = call(agent, "start_training", graph=DEMO_GRAPH, dataset=RANDOM, config=QUICK)
+    assert "isError" not in result
+    assert TrainingRun.objects.filter(owner=ada).count() == 1
+    # With the free plan's limits: five trials per search, as in the web app.
+    result, text = call(
+        agent,
+        "start_training",
+        graph=DEMO_GRAPH,
+        dataset=RANDOM,
+        config=QUICK,
+        tuning={**SEARCH, "trials": 6},
+    )
+    assert result["isError"] is True
+    assert "Your plan (Free) searches with up to 5 trials" in text
+    assert result["structuredContent"]["upgrade"]["key"] == "starter"
+    # What is paid in the web app is paid for agents too.
+    response = agent.post("/api/training/comparisons/", {"runs": []}, format="json")
+    assert response.status_code == 403
+    assert response.data["code"] == "feature_not_in_plan"
+    assert response.data["limit"]["feature"] == "share_comparisons"
+    # A read-only token stays read-only, whatever the plan.
+    reader, _ = token_client(ada, "reader", read_only=True)
+    result, text = call(reader, "save_project", name="Three", graph=DEMO_GRAPH)
+    assert result["isError"] is True and "read-only" in text
+
+
+def test_a_server_can_still_make_agents_read_only_on_some_plans(selling, ada, controlled):
+    """``agent_write`` is a feature like the others: once a plan lists it, tokens and apps of
+    the plans without it read, check and predict (brickdnn.com lists it nowhere)."""
+    selling.PLANS = {
+        key: {**plan, "features": [*plan.get("features", []), "agent_write"]}
+        if key != "free"
+        else plan
+        for key, plan in selling.PLANS.items()
+    }
     agent, token = token_client(ada)
     assert token.read_only is False  # the token itself has full access
     # Reading, checking and generating work.
@@ -451,7 +495,6 @@ def test_agents_read_only_on_the_free_plan(selling, ada, controlled):
     assert "isError" not in result
     result, _ = call(agent, "analyze_network", graph=DEMO_GRAPH)
     assert "isError" not in result
-    assert agent.get("/api/projects/").status_code == 200
     assert agent.post("/api/analyze/", DEMO_GRAPH, format="json").status_code == 200
     # Changing things does not, with the plan that allows it.
     result, text = call(agent, "save_project", name="Net", graph=DEMO_GRAPH)
@@ -460,16 +503,10 @@ def test_agents_read_only_on_the_free_plan(selling, ada, controlled):
         "Changing things with an API token or a connected app is not part of your plan (Free); "
         "it comes with Starter, Plus, Pro."
     )
-    assert result["structuredContent"]["code"] == "feature_not_in_plan"
     assert result["structuredContent"]["limit"]["feature"] == "agent_write"
-    assert result["structuredContent"]["upgrade"]["key"] == "starter"
-    result, _ = call(agent, "start_training", graph=DEMO_GRAPH, dataset=RANDOM, config=QUICK)
-    assert result["isError"] is True and not TrainingRun.objects.exists()
-    # The REST API with the same token.
     response = agent.post("/api/projects/", {"name": "Net", "graph": DEMO_GRAPH}, format="json")
     assert response.status_code == 403
     assert response.data["code"] == "feature_not_in_plan"
-    assert response.data["upgrade"]["key"] == "starter"
     assert not Project.objects.exists()
     # The write tools stay listed: the assistant learns why when it calls one.
     listed = agent.post(
@@ -478,16 +515,10 @@ def test_agents_read_only_on_the_free_plan(selling, ada, controlled):
         content_type="application/json",
     ).json()["result"]["tools"]
     assert "save_project" in {tool["name"] for tool in listed}
-
-
-def test_agents_have_full_access_on_paid_plans(selling, ada, controlled):
+    # A paid plan has full access; the web app is never read-only, whatever the plan.
     budgets.set_plan(ada, "starter")
-    agent, _ = token_client(ada)
     result, _ = call(agent, "save_project", name="Net", graph=DEMO_GRAPH)
     assert "isError" not in result
-    response = agent.post("/api/projects/", {"name": "Two", "graph": DEMO_GRAPH}, format="json")
-    assert response.status_code == 201
-    # The web app is never read-only, whatever the plan.
     budgets.set_plan(ada, "free")
     web = client_of(ada)
     assert (

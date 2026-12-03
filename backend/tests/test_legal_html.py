@@ -127,14 +127,45 @@ def markdown_words(markdown: str) -> str:
     return words(re.sub(r"[*`\[]|^#+|^>", "", text, flags=re.M))
 
 
-@pytest.mark.parametrize("page", ["terms", "refund", "privacy", "accessibility"])
-def test_pages_of_brickdnn_com(settings, page):
+@pytest.mark.parametrize(
+    ("page", "language", "file"),
+    [
+        ("terms", "de", "terms.md"),
+        ("refund", "de", "refund.md"),
+        ("privacy", "de", "privacy.md"),
+        ("accessibility", "de", "accessibility.md"),
+        # The English translations, for English readers (the German text is binding).
+        ("terms", "en", "terms.en.md"),
+        ("privacy", "en", "privacy.en.md"),
+        # Bilingual pages without a translation of their own: the same file in English.
+        ("refund", "en", "refund.md"),
+    ],
+)
+def test_pages_of_brickdnn_com(settings, page, language, file):
     """The texts in the repository come out whole: every paragraph's words are in the HTML."""
     settings.LEGAL_DIR = SITE_LEGAL
     settings.LEGAL_LANGUAGE = "de"
-    html = Client().get(f"/api/legal/{page}/html/").content.decode()
+    response = Client().get(f"/api/legal/{page}/html/", HTTP_ACCEPT_LANGUAGE=language)
+    html = response.content.decode()
     assert html.count("<h1>") == 1
+    if file.endswith(".en.md"):
+        assert html.startswith('<article class="doc legal" lang="en">')
+        assert response["Content-Language"] == "en"
     rendered = html_words(html)
-    for paragraph in (SITE_LEGAL / f"{page}.md").read_text(encoding="utf-8").split("\n\n"):
+    for paragraph in (SITE_LEGAL / file).read_text(encoding="utf-8").split("\n\n"):
         expected = markdown_words(paragraph)
         assert expected in rendered, expected[:80]
+
+
+@pytest.mark.parametrize("page", ["terms", "privacy"])
+def test_the_english_translations_follow_the_german_texts(page):
+    """Same date, same sections, and they say which version is binding."""
+    german = (SITE_LEGAL / f"{page}.md").read_text(encoding="utf-8")
+    english = (SITE_LEGAL / f"{page}.en.md").read_text(encoding="utf-8")
+    assert "> This is a translation; the German version is legally binding." in english
+    date = re.search(r"^Stand: (\d+)\. Dezember (\d{4})$", german, re.M)
+    assert date and f"Last updated: {date[1]} December {date[2]}" in english
+    sections = re.compile(r"^## (\d+)\.", re.M)
+    assert sections.findall(english) == sections.findall(german)
+    links = re.compile(r"\]\((/[a-z]+)\)")
+    assert sorted(links.findall(english)) == sorted(links.findall(german))

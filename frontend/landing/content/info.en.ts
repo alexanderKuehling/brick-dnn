@@ -104,9 +104,9 @@ const about: InfoPage = {
       html: `<dl class="glance">
 <div><dt>One person</dt><dd>I write the software, run the server and answer the e-mails myself. The <a href="/imprint">imprint</a> (in German) has the legal details.</dd></div>
 <div><dt>Open source</dt><dd>The whole application is on <a href="${REPOSITORY_URL}">GitHub</a> under the <a href="${REPOSITORY_URL}/blob/main/LICENSE">Apache 2.0 licence</a>. The <a href="${CHANGELOG_URL}">changelog</a> lists what changed and when.</dd></div>
-<div><dt>Where data lives</dt><dd>On a server of Infomaniak in Geneva, Switzerland: the application, the database, uploaded files and training results. No cookies, no tracking. The <a href="/privacy">privacy policy</a> (in German) and the <a href="${SECURITY_PATHS.en}">security page</a> have the details.</dd></div>
+<div><dt>Where data lives</dt><dd>On a server of Infomaniak in Geneva, Switzerland: the application, the database, uploaded files and training results. No cookies, no tracking. The <a href="/privacy">privacy policy</a> and the <a href="${SECURITY_PATHS.en}">security page</a> have the details.</dd></div>
 <div><dt>Support</dt><dd>Write to ${mail}. Bugs and wishes can also go to the <a href="${REPOSITORY_URL}/issues">issue tracker</a> on GitHub.</dd></div>
-<div><dt>Paid plans</dt><dd>Paid per month or per year, or once for a semester pass. Subscriptions can be cancelled to the end of the period you paid for. Within 14 days of your first purchase of a plan you get the full amount back on request, without giving a reason. The <a href="/refund">refund policy</a> and the <a href="/terms">terms</a> (in German) have the conditions.</dd></div>
+<div><dt>Paid plans</dt><dd>Paid per month or per year, or once for a semester pass. Subscriptions can be cancelled to the end of the period you paid for. Within 14 days of your first purchase of a plan you get the full amount back on request, without giving a reason. The <a href="/refund">refund policy</a> and the <a href="/terms">terms</a> have the conditions.</dd></div>
 </dl>`,
     },
     {
@@ -141,7 +141,7 @@ const security: InfoPage = {
 <div><dt>Tokens</dt><dd>API tokens for scripts and AI assistants are stored as hashes and shown once. A token can be limited to reading, and the activity page lists what each token and connected app did.</dd></div>
 <div><dt>Backups</dt><dd>The database is backed up every hour and every day. The backups are copied to a second, separate storage in Switzerland (Swiss Backup by Infomaniak) and deleted there after 35 days at the latest.</dd></div>
 <div><dt>Training</dt><dd>A training runs code that Brick DNN generates from checked layer settings: numbers, choices and names, never Python code that a user supplies. Uploaded ZIP files are unpacked with checks against path traversal, links and oversized contents.</dd></div>
-<div><dt>Server</dt><dd>One server of Infomaniak in Geneva, Switzerland, with the database on the same machine. The <a href="/privacy">privacy policy</a> (in German) names every other provider and what it receives.</dd></div>
+<div><dt>Server</dt><dd>One server of Infomaniak in Geneva, Switzerland, with the database on the same machine. The <a href="/privacy">privacy policy</a> names every other provider and what it receives.</dd></div>
 <div><dt>These pages</dt><dd>Static HTML with a strict Content-Security-Policy. They load nothing from other servers.</dd></div>
 <div><dt>Status</dt><dd>An automatic check on GitHub asks the site a few times a day whether it answers (it is scheduled every 15 minutes, but GitHub starts scheduled runs far less often). Its <a href="${UPTIME_URL}">runs</a> are public, and so is every <a href="${OUTAGES_URL}">outage</a> it reported.</dd></div>
 </dl>`,
@@ -162,7 +162,7 @@ const dataProtection: InfoPage = {
     'For data-protection officers and IT: what brickdnn.com processes when a course uses it without student accounts, where it is stored and for how long.',
   kicker: 'Fact sheet',
   h1: 'Data protection in a course',
-  lead: 'For data-protection officers and IT departments: what brickdnn.com processes when a course uses it. The <a href="/privacy">privacy policy</a> (in German) is the binding text; this page sums it up.',
+  lead: 'For data-protection officers and IT departments: what brickdnn.com processes when a course uses it. The <a href="/privacy">privacy policy</a> is the binding text (in German; an English translation is on the same page); this page sums it up.',
   sections: [
     {
       id: 'without-accounts',

@@ -320,7 +320,8 @@ def env_json(name: str):
 PLANS = env_json("BRICKDNN_PLANS")
 # Offers that are not sold in the app but named on the pricing page with a contact line, as
 # JSON: [{"key": "team", "price": 149, "seats": 5}, {"key": "course"}, {"key": "self_hosting"}]
-# ("price" per month before VAT, in BRICKDNN_PRICE_CURRENCY). Shown only with paid plans.
+# ("price" per month as invoiced by the operator, in BRICKDNN_PRICE_CURRENCY; the app does not
+# say whether VAT is added). Shown only with paid plans.
 PLANS_ON_REQUEST = env_json("BRICKDNN_PLANS_ON_REQUEST")
 DEFAULT_PLAN = os.environ.get("BRICKDNN_DEFAULT_PLAN", "").strip()
 BUDGET_CPU_MINUTES_PER_MONTH = env_number("BRICKDNN_BUDGET_CPU_MINUTES_PER_MONTH")

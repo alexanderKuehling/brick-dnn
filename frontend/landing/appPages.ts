@@ -47,12 +47,11 @@ const LEGAL_META: Record<LegalPageId, { title: string; description: string }> = 
   privacy: {
     title: 'Privacy policy – Brick DNN',
     description:
-      'How Brick DNN handles personal data: what is stored, where, for how long and your rights (in German).',
+      'How Brick DNN handles personal data: what is stored, where, for how long and your rights.',
   },
   terms: {
     title: 'Terms of use – Brick DNN',
-    description:
-      'The terms of use of Brick DNN, including the conditions of the paid plans (in German).',
+    description: 'The terms of use of Brick DNN, including the conditions of the paid plans.',
   },
   refund: {
     title: 'Refund policy – Brick DNN',

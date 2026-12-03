@@ -1592,8 +1592,9 @@ in [`deploy/sites/brickdnn.com/settings.env`](../deploy/sites/brickdnn.com/setti
 | Pro | 69 / 690 | 120 CPU hours | 25 GB | 6 CPU hours | 2 | 2 | 0.50 |
 
 What else these plans differ in (trials of a search, rows of a file prediction, runs logged
-from scripts, people per network, sharing comparisons, access of API tokens) is in
-[billing.md](billing.md#what-plans-gate).
+from scripts, people per network, sharing comparisons) is in
+[billing.md](billing.md#what-plans-gate). API tokens and AI assistants have full access on
+every plan of brickdnn.com, Free included, within the same limits as the web app.
 
 The paid plans offer compute beyond the allowance at their price per CPU hour (*overage*). It is
 off for every account until its user switches it on on the account page (optionally with a cap

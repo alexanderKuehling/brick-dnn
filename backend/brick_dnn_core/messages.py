@@ -147,6 +147,20 @@ EXTRA_TEMPLATES = (
     "log(1 + x) makes them more even.",
     "A Yeo-Johnson transform makes it more even.",
     "A Yeo-Johnson transform makes them more even.",
+    # Why a run stopped at its limit (budgets.run_limit): the worker stores the message the
+    # Django side wrote into the job, with the budget's label and the CPU minutes as values.
+    "Stopped: the compute budget ran out ({0}; {1} were left when the run started).",
+    "Stopped: this run used {0}, {1}.",
+    "the most one training may use on this server",
+    "the most one training may use with the {0} plan",
+    "the monthly compute allowance of this account",
+    "the monthly compute allowance of this account ({0} plan)",
+    "the monthly allowance and the overage cap of this account",
+    "the monthly budget set for this account",
+    "the monthly budget of the API token “{0}”",
+    "the monthly budget of the connected app “{0}”",
+    "{0} CPU minute",
+    "{0} CPU minutes",
     # Stored with a run by the Django side (training_queue.py, training_service.py).
     "Starting …",
     "Not started: {0}",

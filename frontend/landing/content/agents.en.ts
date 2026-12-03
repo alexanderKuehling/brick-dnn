@@ -145,7 +145,7 @@ export const agentsEn: AgentsPageContent = {
   },
   pricing: {
     title: 'Pricing',
-    html: `Connecting an agent is free. On the ${free.name} plan it can look up layers, analyse networks, generate code, check trainings and predict with your trained networks. Saving networks, uploading data and starting trainings through an agent need a paid plan, from ${starter.name} at €${starter.price} a month or €${SEMESTER_PASS.price} for ${SEMESTER_PASS.months} months. Trainings use the compute of your plan.`,
+    html: `Connecting an agent is free, and on the free plan ${free.name} an agent may do what you may do in the web app: save networks, upload small datasets within your ${free.storageGb} GB of storage, start trainings within ${free.cpuHoursPerMonth} CPU ${free.cpuHoursPerMonth === 1 ? 'hour' : 'hours'} of compute per month and up to ${free.cpuMinutesPerRun} CPU minutes per training, and predict with your trained networks. The same limits, approvals and budgets apply as in the web app. Paid plans, from ${starter.name} at €${starter.price} a month or €${SEMESTER_PASS.price} for ${SEMESTER_PASS.months} months, add more compute and storage, longer trainings, more trials per search, more people to share a network with and sharing comparisons of runs, for you and your agents alike.`,
     button: 'Plans and prices',
   },
 };
