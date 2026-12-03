@@ -683,6 +683,8 @@
   the charts and metrics.
 
 ### Changed
+- **Landing pages: new screenshots** of the current app in English and German (new logo, Runs tab,
+  language switch); the data preparation shot starts at the date parts again.
 - **brickdnn.com: new plans.** Free (1 CPU hour per month, 5 CPU minutes until the e-mail
   address is confirmed), Starter €9 per month or €90 per year (12 CPU hours; or €39 once for
   6 months), Plus €24 / €240 (40 CPU hours), Pro €69 / €690 (120 CPU hours, 25 GB, 6 CPU hours
