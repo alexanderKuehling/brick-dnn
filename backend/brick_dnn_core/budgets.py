@@ -1284,6 +1284,13 @@ def estimate_verdict(estimate: Estimate | None, limit: RunLimit) -> tuple[str | 
     return None, None
 
 
+# What a refusal, warning or stopped run says about its limit besides the message
+# (:func:`limit_data`, :meth:`Budget.data`). "confirm_email": the limit is the smaller
+# allowance of an account whose e-mail address is not confirmed, so the app can say that
+# confirming it helps instead of only "used up".
+HINT_KEYS = ("limit", "plan", "upgrade", "overage", "confirm_email")
+
+
 def estimate_hint(actor: Actor, estimate: Estimate, limit: RunLimit) -> dict[str, Any]:
     """``{"limit", "plan", "upgrade", …}`` for a run whose estimate exceeds what it may use
     (``limit``): which limit that is, and the next plan with room for the whole training."""
@@ -1291,7 +1298,7 @@ def estimate_hint(actor: Actor, estimate: Estimate, limit: RunLimit) -> dict[str
         return {
             key: value
             for key, value in limit.budget.data(estimate.cpu_seconds).items()
-            if key in ("limit", "plan", "upgrade", "overage", "upgrade_url")
+            if key in (*HINT_KEYS, "upgrade_url")
         }
     user = actor.user
     needed = {
@@ -1364,13 +1371,7 @@ def estimate_data(actor: Actor, estimate: Estimate | None, exclude: Any = None) 
         limit = run_limit(actor, exclude=exclude)
     except BudgetError as exc:
         budget.update(allowed=False, reason=exc.message, code=exc.data["code"])
-        budget.update(
-            {
-                key: exc.data[key]
-                for key in ("limit", "plan", "upgrade", "overage")
-                if key in exc.data
-            }
-        )
+        budget.update({key: exc.data[key] for key in HINT_KEYS if key in exc.data})
     else:
         refusal, warning, hint = estimate_check(actor, estimate, limit)
         budget.update(
@@ -1491,9 +1492,6 @@ def over_budget(run: TrainingRun) -> tuple[str, str] | None:
         if budget.exhausted:
             return "budget", f"Stopped: {budget.exhausted_message()}"
     return None
-
-
-HINT_KEYS = ("limit", "plan", "upgrade", "overage")
 
 
 def stop_hint(run: TrainingRun) -> dict[str, Any] | None:

@@ -361,8 +361,7 @@ export function ActivityItem({
               <Badge
                 key={entry.id}
                 size="sm"
-                variant="outline"
-                color="gray"
+                variant="default"
                 radius="sm"
                 className={classes.count}
                 aria-label={i18n.t('ui.activity.ActivityItem.callsInARow', {
