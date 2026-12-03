@@ -3,6 +3,14 @@
 ## Unreleased
 
 ### Added
+- **English terms of use and privacy policy on brickdnn.com.** `terms.en.md` and
+  `privacy.en.md` in `deploy/sites/brickdnn.com/legal/` are faithful translations of the German
+  texts (same sections and date, "This is a translation; the German version is legally
+  binding" at the top). The app in English and the fully rendered `/terms` and `/privacy` for
+  English readers (and crawlers, which send no language) show them; German readers and the
+  German app keep the German text, and sign-up still stores the version of the German file.
+  The English imprint stays a file on the server like the German one; the template is
+  `deploy/legal/imprint.en.example.md`.
 - **Landing pages for AI answer engines.** `robots.txt` names the crawlers of ChatGPT, Claude,
   Perplexity, Google and Apple (GPTBot, OAI-SearchBot, ChatGPT-User, ClaudeBot, Claude-User,
   Claude-SearchBot, PerplexityBot, Perplexity-User, Google-Extended, Applebot-Extended) and

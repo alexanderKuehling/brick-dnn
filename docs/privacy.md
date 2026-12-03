@@ -95,7 +95,12 @@ page in a second language goes next to the page itself as `<page>.<language>.md`
 app shows the file of its language and otherwise the page itself. A page written in both
 languages with the sections `## English` and `## Deutsch` (like `refund.md` of brickdnn.com)
 shows the section of the app's language, with a link to show both. The version that sign-up
-stores as accepted is always the one of `<page>.md`.
+stores as accepted is always the one of `<page>.md`. The fully rendered page (below) takes
+the file of the request's `Accept-Language` the same way, so readers without the app
+(crawlers, which send none, are English) get it too. brickdnn.com has English translations of
+its German terms and privacy policy (`terms.en.md`, `privacy.en.md`, each saying that the
+German text is binding); its English imprint, like the German one, is a file on the server
+(template: `deploy/legal/imprint.en.example.md`).
 
 The app renders a safe subset of Markdown into React elements: headings, paragraphs (a single
 line break stays a line break, for addresses: write a paragraph on one line, as the templates

@@ -9,6 +9,7 @@ Hintergründe (auf Englisch) stehen in [docs/privacy.md](../../docs/privacy.md).
 | Vorlage                | Datei auf dem Server | Seite      |
 | ---------------------- | -------------------- | ---------- |
 | `imprint.example.md`   | `imprint.md`         | `/imprint` |
+| `imprint.en.example.md` | `imprint.en.md` (englische Übersetzung) | `/imprint` auf Englisch |
 | `privacy.example.md`   | `privacy.md`         | `/privacy` |
 | `terms.example.md`     | `terms.md`           | `/terms`   |
 | –                      | `refund.md`          | `/refund`  |
@@ -36,6 +37,16 @@ Der Ordner ist `BRICKDNN_LEGAL_DIR`:
   ```
 
 - **Ohne Docker:** `backend/data/legal/` (oder ein eigener Pfad in `BRICKDNN_LEGAL_DIR`).
+
+Übersetzungen liegen daneben als `<Seite>.<Sprache>.md` (z. B. `privacy.en.md`): Wer die App
+oder die Seite auf Englisch liest, bekommt sie, alle anderen `<Seite>.md`. brickdnn.com hat
+`terms.en.md` und `privacy.en.md` im Repository; das englische Impressum liegt wie das deutsche
+nur auf dem Server:
+
+```bash
+scp deploy/legal/imprint.en.example.md root@SERVER:/srv/brick-dnn/legal/imprint.en.md
+ssh root@SERVER nano /srv/brick-dnn/legal/imprint.en.md   # Angaben wie in imprint.md eintragen
+```
 
 Änderungen gelten sofort, ohne Neustart. Fehlt eine Datei (oder ist sie leer), wird die Seite
 nicht verlinkt. Liegt `terms.md` vor, müssen neue Konten die Bedingungen bei der Registrierung
