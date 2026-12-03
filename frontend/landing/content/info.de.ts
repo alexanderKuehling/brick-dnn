@@ -45,7 +45,7 @@ const teaching: InfoPage = {
       id: 'kurs',
       title: 'Worauf sich ein Kurs verlassen kann',
       html: `<ul class="grid two">
-<li><h3>Kein Konto für Studierende</h3><p>Netze bauen, prüfen und den Code exportieren geht ohne Konto. Eine Übung kann also stattfinden, ohne dass sich jemand registriert. Für das Training auf dem Server braucht es ein kostenloses Konto (${number(free.cpuHoursPerMonth)} CPU-Stunden im Monat).</p></li>
+<li><h3>Kein Konto für Studierende</h3><p>Netze bauen, prüfen und den Code exportieren geht ohne Konto. Eine Übung kann also stattfinden, ohne dass sich jemand registriert. Für das Training auf dem Server braucht es ein kostenloses Konto (${number(free.cpuHoursPerMonth)} CPU-${free.cpuHoursPerMonth === 1 ? 'Stunde' : 'Stunden'} im Monat).</p></li>
 <li><h3>Aufgaben als Link</h3><p>Teilen Sie ein Netz per Link als Ausgangspunkt einer Aufgabe. Wer ihn öffnet, sieht die Schichten und den Code und kann eine Kopie im Editor öffnen. Vergleiche von Trainingsläufen lassen sich genauso teilen, nur zum Ansehen, etwa für einen Bericht oder die Besprechung im Kurs.</p></li>
 <li><h3>Code, der überall läuft</h3><p>Jedes Netz wird zu einer PyTorch-Datei, klassische Modelle zu einem scikit-learn-Skript. Der Code importiert nichts aus Brick DNN und läuft im Notebook, auf dem Laptop oder auf dem Cluster des Instituts.</p></li>
 <li><h3>Eingebaute Datensätze</h3><p>MNIST, Fashion-MNIST und CIFAR-10 für Bilder, <em>Sentiment</em>, <em>Key lookup</em> und <em>Topics</em> für Text, <em>Shapes</em> und <em>Cells</em> für die Segmentierung. Die erste Übung kommt ohne Upload aus.</p></li>
@@ -132,7 +132,7 @@ const security: InfoPage = {
 <div><dt>Training</dt><dd>Ein Training führt Code aus, den Brick DNN aus geprüften Einstellungen der Schichten erzeugt: Zahlen, Auswahlwerte und Namen, nie Python-Code von Nutzerinnen und Nutzern. Hochgeladene ZIP-Dateien werden mit Prüfungen gegen Pfadangriffe, Verknüpfungen und übergroße Inhalte entpackt.</dd></div>
 <div><dt>Server</dt><dd>Ein Server von Infomaniak in Genf, Schweiz, mit der Datenbank auf derselben Maschine. Die <a href="/privacy">Datenschutzerklärung</a> nennt alle weiteren Dienstleister und was sie erhalten.</dd></div>
 <div><dt>Diese Seiten</dt><dd>Statisches HTML mit einer strengen Content-Security-Policy. Sie laden nichts von anderen Servern.</dd></div>
-<div><dt>Status</dt><dd>Eine automatische Prüfung fragt alle 15 Minuten, ob die Website antwortet. Ihre <a href="${UPTIME_URL}">Läufe</a> sind öffentlich, ebenso jeder <a href="${OUTAGES_URL}">Ausfall</a>, den sie gemeldet hat (beides auf GitHub, auf Englisch).</dd></div>
+<div><dt>Status</dt><dd>Eine automatische Prüfung auf GitHub fragt einige Male am Tag, ob die Website antwortet (geplant ist sie alle 15 Minuten, GitHub startet geplante Läufe aber deutlich seltener). Ihre <a href="${UPTIME_URL}">Läufe</a> sind öffentlich, ebenso jeder <a href="${OUTAGES_URL}">Ausfall</a>, den sie gemeldet hat (beides auf GitHub, auf Englisch).</dd></div>
 </dl>`,
     },
     {

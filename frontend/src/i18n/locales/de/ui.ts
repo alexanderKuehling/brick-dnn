@@ -73,7 +73,7 @@ export const ui: Messages<typeof en> = {
       twoFactorAuthentication: 'Zwei-Faktor-Authentifizierung',
       typeYourUsernameToConfirm: 'Geben Sie zur Bestätigung Ihren Benutzernamen „{{username}}“ ein',
       uploadsAndFinishedTrainingsNobody:
-        'Uploads und abgeschlossene Trainings, die {{uploadDays}} Tage lang niemand verwendet hat, werden automatisch gelöscht.',
+        'Uploads und abgeschlossene Trainings, die {{uploadDays}} Tage lang niemand verwendet hat, werden automatisch gelöscht. ',
       usageBudget: 'Nutzung & Budget',
       username: 'Benutzername',
       usernamesCannotBeChanged: 'Benutzernamen können nicht geändert werden.',
@@ -3688,13 +3688,13 @@ export const ui: Messages<typeof en> = {
       plan: 'Tarif {{name}}',
       save: 'Speichern',
       setAMonthlyBudgetTo:
-        'Legen Sie ein Monatsbudget fest, um zu begrenzen, was Ihr Konto verbrauchen darf.',
+        'Legen Sie ein Monatsbudget fest, um zu begrenzen, was Ihr Konto verbrauchen darf. ',
       storage: 'Speicher',
       text: '{{name}}{{value}}: {{limits}}',
       unlimited: 'Unbegrenzt',
       used: '{{label}}: {{round}} % verbraucht',
       yourAccount: 'Ihr Konto',
-      yourMonthlyBudget: 'Ihr Monatsbudget: {{own_budget}}.',
+      yourMonthlyBudget: 'Ihr Monatsbudget: {{own_budget}}. ',
       yourPlanAllowsPerMonth: 'Ihr Tarif erlaubt {{allowance}} pro Monat',
     },
     format: {

@@ -275,8 +275,12 @@ function Comparison({ plans }: { plans: BillingPlan[] }) {
       <Title order={3} size="h5" id="plans-compare" mb="xs">
         {i18n.t('plans.pricing.compare')}
       </Title>
-      {/* Wider than a phone: the table scrolls sideways inside its own region. */}
-      <ScrollArea type="auto" tabIndex={0} aria-labelledby="plans-compare" role="region">
+      {/* Wider than a phone: the table scrolls sideways inside its own region. What scrolls
+          is the viewport, so the keyboard has to reach that. */}
+      <ScrollArea
+        type="auto"
+        viewportProps={{ tabIndex: 0, role: 'region', 'aria-labelledby': 'plans-compare' }}
+      >
         <Table withTableBorder verticalSpacing={6} miw={560}>
           <Table.Caption>{i18n.t('plans.pricing.compareCaption')}</Table.Caption>
           <Table.Thead>

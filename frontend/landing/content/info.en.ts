@@ -56,7 +56,7 @@ const teaching: InfoPage = {
       id: 'course',
       title: 'What a course can rely on',
       html: `<ul class="grid two">
-<li><h3>No account for students</h3><p>Building networks, checking them and exporting the code work without an account, so a lab can run without any student signing up. Training on the server needs a free account (${free.cpuHoursPerMonth} CPU hours per month).</p></li>
+<li><h3>No account for students</h3><p>Building networks, checking them and exporting the code work without an account, so a lab can run without any student signing up. Training on the server needs a free account (${free.cpuHoursPerMonth} CPU ${free.cpuHoursPerMonth === 1 ? 'hour' : 'hours'} per month).</p></li>
 <li><h3>Assignments as links</h3><p>Share a network with a link as the starting point of an exercise. Whoever opens it sees the layers and the code and can open a copy in the editor. Training runs compared side by side are shared the same way, read-only, for a report or a discussion in class.</p></li>
 <li><h3>Code that runs anywhere</h3><p>Every network exports as one PyTorch file, classical models as a scikit-learn script. The code imports nothing from Brick DNN and runs in a notebook, on a laptop or on the institute’s cluster.</p></li>
 <li><h3>Datasets built in</h3><p>MNIST, Fashion-MNIST and CIFAR-10 for images, <em>Sentiment</em>, <em>Key lookup</em> and <em>Topics</em> for text, <em>Shapes</em> and <em>Cells</em> for segmentation. A first exercise needs no upload.</p></li>
@@ -143,7 +143,7 @@ const security: InfoPage = {
 <div><dt>Training</dt><dd>A training runs code that Brick DNN generates from checked layer settings: numbers, choices and names, never Python code that a user supplies. Uploaded ZIP files are unpacked with checks against path traversal, links and oversized contents.</dd></div>
 <div><dt>Server</dt><dd>One server of Infomaniak in Geneva, Switzerland, with the database on the same machine. The <a href="/privacy">privacy policy</a> (in German) names every other provider and what it receives.</dd></div>
 <div><dt>These pages</dt><dd>Static HTML with a strict Content-Security-Policy. They load nothing from other servers.</dd></div>
-<div><dt>Status</dt><dd>An automatic check asks the site every 15 minutes whether it answers. Its <a href="${UPTIME_URL}">runs</a> are public, and so is every <a href="${OUTAGES_URL}">outage</a> it reported.</dd></div>
+<div><dt>Status</dt><dd>An automatic check on GitHub asks the site a few times a day whether it answers (it is scheduled every 15 minutes, but GitHub starts scheduled runs far less often). Its <a href="${UPTIME_URL}">runs</a> are public, and so is every <a href="${OUTAGES_URL}">outage</a> it reported.</dd></div>
 </dl>`,
     },
     {

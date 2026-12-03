@@ -4,18 +4,21 @@
  *
  * - number fields write decimals with a comma in German (`NumberInput` returns numbers, so
  *   what is sent to the API keeps its point);
- * - the buttons of confirmation dialogs (`modals.openConfirmModal`).
+ * - the buttons of confirmation dialogs (`modals.openConfirmModal`);
+ * - the name of the close button of dialogs and side panels, which is only an icon.
  */
 import { useMemo } from 'react';
 import {
+  Drawer,
   MantineProvider,
   mergeThemeOverrides,
+  Modal,
   NumberInput,
   type MantineThemeOverride,
 } from '@mantine/core';
 import { ModalsProvider } from '@mantine/modals';
 import { cssVariablesResolver, theme } from '@/theme';
-import { useLanguage, useTranslation, type Language } from './index';
+import { i18n, useLanguage, useTranslation, type Language } from './index';
 
 export function numberSeparators(language: Language): {
   decimalSeparator: string;
@@ -27,11 +30,14 @@ export function numberSeparators(language: Language): {
 }
 
 export function localizedTheme(language: Language): MantineThemeOverride {
+  const closeButtonProps = { 'aria-label': i18n.t('common.close', { lng: language }) };
   return mergeThemeOverrides(theme, {
     components: {
       NumberInput: NumberInput.extend({
         defaultProps: { decimalSeparator: numberSeparators(language).decimalSeparator },
       }),
+      Modal: Modal.extend({ defaultProps: { closeButtonProps } }),
+      Drawer: Drawer.extend({ defaultProps: { closeButtonProps } }),
     },
   });
 }
