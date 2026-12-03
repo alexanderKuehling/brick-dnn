@@ -8,11 +8,11 @@ build-backend = "setuptools.build_meta"
 #   pip install "./backend[classic]"   ->   plus scikit-learn for classical models only
 [project]
 name = "brickdnn"
-version = "1.1.0"
+version = "1.2.0"
 description = "Build neural networks and classical models from bricks and export clean, runnable PyTorch and scikit-learn code."
 readme = "README.md"
 license = "Apache-2.0"
-requires-python = ">=3.10"
+requires-python = ">=3.12"
 authors = [{ name = "Alexander Kühling" }]
 keywords = ["pytorch", "neural-network", "code-generation", "deep-learning", "visual-programming", "scikit-learn", "gaussian-process"]
 classifiers = [

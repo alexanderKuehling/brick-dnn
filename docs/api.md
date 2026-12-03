@@ -8,7 +8,7 @@ need an account; saved networks, training and data preparation do.
 | Method | Path              | Description                                                   |
 | ------ | ----------------- | ------------------------------------------------------------- |
 | GET    | `/api/`           | Index of endpoints and version                                |
-| GET    | `/api/health/`    | `{"status": "ok", "version": "1.1.0", "checks": {...}}`, see below |
+| GET    | `/api/health/`    | `{"status": "ok", "version": "1.2.0", "checks": {...}}`, see below |
 | GET    | `/api/layers/`    | `{"categories": [...], "layers": [LayerSpec, ...]}`           |
 | GET    | `/api/examples/`  | Example networks `[{id, name, description, graph}]`           |
 | POST   | `/api/analyze/`   | Validate a graph, infer shapes                                |
@@ -20,7 +20,7 @@ Whether the server works, cheap enough for frequent checks (Docker's health chec
 workflow in [deploy/server](../deploy/server/README.md#monitoring)):
 
 ```json
-{ "status": "degraded", "version": "1.1.0", "checks": { "database": "ok", "worker": "failed", "disk": "ok" } }
+{ "status": "degraded", "version": "1.2.0", "checks": { "database": "ok", "worker": "failed", "disk": "ok" } }
 ```
 
 | Check      | Fails when                                                                 |

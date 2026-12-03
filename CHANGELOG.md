@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 1.2.0 (2026-12-03)
+
 ### Added
 - **Price sheet of the offers on request** at `/pricing/offers/` and `/de/preise/angebote/`:
   the team plan, course licences and support for a server of one's own, each with what it

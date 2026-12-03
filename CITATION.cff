@@ -9,8 +9,8 @@ abstract: >-
 authors:
   - family-names: "Kühling"
     given-names: "Alexander"
-version: "1.1.0"
-date-released: "2026-11-09"
+version: "1.2.0"
+date-released: "2026-12-03"
 license: Apache-2.0
 repository-code: "https://github.com/alexanderKuehling/brick-dnn"
 url: "https://brickdnn.com"

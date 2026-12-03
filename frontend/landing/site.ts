@@ -127,7 +127,7 @@ export const OUTAGES_URL = `${REPOSITORY_URL}/issues?q=label%3Aoutage`;
 /** Where a security problem is reported in private (SECURITY.md). */
 export const SECURITY_ADVISORY_URL = `${REPOSITORY_URL}/security/advisories/new`;
 /** The latest release, as CITATION.cff in the repository has it (landing.test.ts compares). */
-export const RELEASE = { version: '1.1.0', date: '2026-11-09' };
+export const RELEASE = { version: '1.2.0', date: '2026-12-03' };
 /**
  * The "Open in Brick DNN" badge (public/badge/, docs/badge.md), by the language of its text.
  * The files keep their names: READMEs and course pages elsewhere point at them.
