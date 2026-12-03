@@ -18,7 +18,7 @@ export const TEXTS = {
     howDataFlows: 'How data flows',
     next: 'Next',
     code: 'Code',
-    fillMissing: 'Fill missing values',
+    dateParts: 'Date parts',
     goToColumn: 'Go to column',
     predictions: 'Predictions',
     generatedCode: 'Generated code',
@@ -40,7 +40,7 @@ export const TEXTS = {
     howDataFlows: 'Wie die Daten fließen',
     next: 'Weiter',
     code: 'Code',
-    fillMissing: 'Fehlende Werte auffüllen',
+    dateParts: 'Datumsbestandteile',
     goToColumn: 'Zur Spalte',
     predictions: 'Vorhersagen',
     yourDatasets: 'Ihre Datensätze',
@@ -218,11 +218,13 @@ export const SHOTS = [
     // Tabular research data: the preparation's steps and the prepared table.
     id: 'data-prep',
     display: 600,
-    viewport: [1440, 940],
+    // Low enough for the steps' list to scroll the second step to the top.
+    viewport: [1440, 800],
     path: (ctx) => `/data/${ctx.prep}`,
     async take(page, ctx) {
       await page.waitForTimeout(1500);
-      await scrollIntoTop(page.getByText(t(ctx, 'fillMissing')).first(), 10);
+      // The steps from the date parts on (fill, outliers and categories below).
+      await scrollIntoTop(page.getByText(t(ctx, 'dateParts')).first(), 10);
       // The table from the measurements on (after the date parts and categories).
       await page.getByPlaceholder(t(ctx, 'goToColumn')).click();
       await page.getByRole('option', { name: 'rainfall_mm' }).click();

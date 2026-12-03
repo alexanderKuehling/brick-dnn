@@ -683,6 +683,8 @@
   the charts and metrics.
 
 ### Changed
+- **Landing pages: new screenshots** of the current app in English and German (new logo, Runs tab,
+  language switch); the data preparation shot starts at the date parts again.
 - **brickdnn.com legal texts aligned with the plans and sign-up sources** (as of 3 December
   2026). Terms: prices per month or per year and one-time passes for a fixed number of months;
   subscriptions renew by the period chosen, passes do not renew; cancellation, plan changes
