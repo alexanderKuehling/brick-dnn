@@ -1,6 +1,6 @@
 # Datenschutzerklärung
 
-Stand: 19. November 2026
+Stand: 3. Dezember 2026
 
 ## 1. Verantwortlicher
 
@@ -51,6 +51,8 @@ Wenn Sie ein Konto anlegen, speichere ich:
 - ob und wann Sie die Nutzungsbedingungen akzeptiert haben (mit deren Version).
 
 Die E-Mail-Adresse dient dazu, dass andere Sie zu ihren Netzen einladen können; sie wird anderen Nutzern nicht angezeigt. Ihr Benutzername ist für Personen sichtbar, mit denen Sie zusammenarbeiten.
+
+Bei der Registrierung speichere ich, von welcher Seite meiner Website der Registrierungslink kam (z. B. der Seite für KI-Agenten), wenn der Link diese Angabe enthält; dafür legt die App diese Angabe bis zur Registrierung nur im Sitzungsspeicher des Browser-Tabs ab. Ich nutze sie ausschließlich, um zu zählen, wie viele Konten über welche Seite entstanden sind; Besuche werden nicht erfasst, es gibt keine Cookies, kein Tracking und keine Dritten.
 
 **E-Mails.** Die App sendet E-Mails nur zu Ihrem Konto: einen Link zur Bestätigung Ihrer E-Mail-Adresse (bei der Registrierung und nach einer Änderung), auf Ihren Wunsch einen Link zum Zurücksetzen des Passworts, kurze Sicherheitshinweise (Passwort geändert, E-Mail-Adresse geändert – dieser Hinweis geht an die bisherige Adresse –, Zwei-Faktor-Anmeldung ein- oder ausgeschaltet, neues API-Token, neu verbundene App) und eine Erinnerung, bevor ein inaktives Konto gelöscht wird (Abschnitt 11). Keine Werbung, keine Newsletter. Gespeichert wird, ob und wann Ihre Adresse bestätigt wurde und wann zuletzt an die Löschung erinnert wurde; die E-Mails selbst werden auf dem Server nicht gespeichert. Für den Versand setze ich den E-Mail-Versanddienstleister **Brevo** (Sendinblue SAS, 106 boulevard Haussmann, 75008 Paris, Frankreich) ein. Er erhält Ihre E-Mail-Adresse, Ihren Benutzernamen und den Inhalt der E-Mail und protokolliert Zustellung und Zustellfehler; mit ihm besteht ein Vertrag zur Auftragsverarbeitung nach Art. 28 DSGVO. Die Daten werden in der EU verarbeitet; soweit Unterauftragnehmer von Brevo Daten in Drittländer übermitteln, geschieht das auf Grundlage der EU-Standardvertragsklauseln (Art. 46 Abs. 2 lit. c DSGVO). Rechtsgrundlage: Art. 6 Abs. 1 lit. b DSGVO, für Sicherheitshinweise und Erinnerungen auch lit. f (Schutz Ihres Kontos).
 
