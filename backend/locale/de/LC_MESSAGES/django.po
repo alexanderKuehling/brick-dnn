@@ -7908,6 +7908,69 @@ msgstr "Eine Yeo-Johnson-Transformation macht sie gleichmäßiger."
 
 #: brickdnn
 msgctxt "brickdnn"
+msgid ""
+"Stopped: the compute budget ran out ({0}; {1} were left when the run started)."
+msgstr ""
+"Angehalten: Das Rechenbudget ist aufgebraucht ({0}; beim Start des Laufs waren noch {1} übrig)."
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "Stopped: this run used {0}, {1}."
+msgstr "Angehalten: Dieser Lauf hat {0} verbraucht, {1}."
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "the most one training may use on this server"
+msgstr "das Höchste, was ein Training auf diesem Server verbrauchen darf"
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "the most one training may use with the {0} plan"
+msgstr "das Höchste, was ein Training im Tarif {0} verbrauchen darf"
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "the monthly compute allowance of this account"
+msgstr "das monatliche Rechenkontingent dieses Kontos"
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "the monthly compute allowance of this account ({0} plan)"
+msgstr "das monatliche Rechenkontingent dieses Kontos (Tarif {0})"
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "the monthly allowance and the overage cap of this account"
+msgstr ""
+"das monatliche Kontingent und die Obergrenze für zusätzliche Rechenzeit dieses Kontos"
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "the monthly budget set for this account"
+msgstr "das für dieses Konto festgelegte Monatsbudget"
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "the monthly budget of the API token “{0}”"
+msgstr "das Monatsbudget des API-Tokens „{0}“"
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "the monthly budget of the connected app “{0}”"
+msgstr "das Monatsbudget der verbundenen App „{0}“"
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "{0} CPU minute"
+msgstr "{0} CPU-Minute"
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "{0} CPU minutes"
+msgstr "{0} CPU-Minuten"
+
+#: brickdnn
+msgctxt "brickdnn"
 msgid "Starting …"
 msgstr "Wird gestartet …"
 

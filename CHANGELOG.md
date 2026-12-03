@@ -1309,6 +1309,11 @@
   without one keep working.
 
 ### Fixed
+- **German message of a run that a limit stopped.** "Stopped: the compute budget ran out (…;
+  … were left when the run started)" and "Stopped: this run used …, the most one training may
+  use with the … plan" stayed English in the German app. They are translation templates now
+  (`messages.EXTRA_TEMPLATES`), with the budget's name (the plan's allowance, the own budget,
+  the budget of a token or app) and the CPU minutes in them translated too.
 - **Before the launch: what a walk through the site as a new user turned up.**
   - *The free allowance before the e-mail address is confirmed.* When the 5 CPU minutes of an
     unconfirmed account were used up, the training panel only said that this month's compute
