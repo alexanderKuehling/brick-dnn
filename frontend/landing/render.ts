@@ -29,6 +29,7 @@ import {
   GUIDES_PATHS,
   INLINE_SCRIPT,
   LICENSE_URL,
+  OFFERS_PATHS,
   PAGE_PATHS,
   PLANS,
   pricingPath,
@@ -443,13 +444,14 @@ ${llmsSections()}
 - [Examples](${absolute(EXAMPLES_PATHS.en)}): every built-in example with its layers, shapes and code
 - [Guides](${absolute(GUIDES_PATHS.en)}): practical guides, listed above
 - [Pricing](${absolute('/pricing')}): plans, limits and billing
+- [Offers on request](${absolute(OFFERS_PATHS.en)}): price sheet of the team plan, course licences and support for your own server
 - [Landing page in German](${absolute(PAGE_PATHS.de)})
 - [Pricing in German](${absolute(pricingPath('de'))})
 - [Documentation](${DOCS_URL}): training, data preparation, MCP server, REST API
 - [MCP server](${REPOSITORY_URL}/blob/main/docs/mcp.md): connecting AI assistants
 - [For AI agents](${absolute(AGENTS_PATHS.en)}): Brick DNN as a deep-learning environment for Claude and other MCP clients
 - [Source code](${REPOSITORY_URL}) (Apache 2.0)
-- [Privacy policy](${absolute('/privacy')}) (German), [imprint](${absolute('/imprint')}), [terms](${absolute('/terms')}), [refund policy](${absolute('/refund')}), [accessibility](${absolute('/accessibility')})
+- [Privacy policy](${absolute('/privacy')}), [imprint](${absolute('/imprint')}), [terms](${absolute('/terms')}), [refund policy](${absolute('/refund')}), [accessibility](${absolute('/accessibility')}); privacy policy and terms in English translation, the German texts are binding
 - Contact: ${CONTACT_EMAIL}
 `;
 }

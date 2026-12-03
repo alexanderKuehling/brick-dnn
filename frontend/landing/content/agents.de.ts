@@ -146,7 +146,7 @@ export const agentsDe: AgentsPageContent = {
   },
   pricing: {
     title: 'Preise',
-    html: `Einen Agenten zu verbinden ist kostenlos. Im Tarif ${free.name} kann er Layer nachschlagen, Netze analysieren, Code erzeugen, Trainings prüfen und mit Ihren trainierten Netzen vorhersagen. Netze speichern, Daten hochladen und Trainings starten kann ein Agent in einem kostenpflichtigen Tarif, ab ${starter.name} für ${starter.price} € im Monat oder ${SEMESTER_PASS.price} € für ${SEMESTER_PASS.months} Monate. Trainings nutzen die Rechenzeit Ihres Tarifs.`,
+    html: `Einen Agenten zu verbinden ist kostenlos, und im kostenlosen Tarif ${free.name} darf ein Agent, was Sie in der Web-App dürfen: Netze speichern, kleine Datensätze in Ihren ${String(free.storageGb).replace('.', ',')} GB Speicher hochladen, Trainings im Rahmen von ${free.cpuHoursPerMonth} CPU-${free.cpuHoursPerMonth === 1 ? 'Stunde' : 'Stunden'} Rechenzeit im Monat und bis zu ${free.cpuMinutesPerRun} CPU-Minuten je Training starten und mit Ihren trainierten Netzen vorhersagen. Es gelten dieselben Grenzen, Freigaben und Budgets wie in der Web-App. Kostenpflichtige Tarife, ab ${starter.name} für ${starter.price} € im Monat oder ${SEMESTER_PASS.price} € für ${SEMESTER_PASS.months} Monate, bringen mehr Rechenzeit und Speicher, längere Trainings, mehr Versuche je Suche, mehr Personen je geteiltem Netz und das Teilen von Vergleichen, für Sie und Ihre Agenten gleichermaßen.`,
     button: 'Tarife und Preise',
   },
 };

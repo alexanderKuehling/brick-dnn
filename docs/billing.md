@@ -76,7 +76,7 @@ exists. Accounts with a subscription are never deleted for inactivity.
 | `BRICKDNN_PADDLE_PRICES` | site settings or `.env` | `starter=pri_…,plus=pri_…,pro=pri_…`: the Paddle price of each paid plan. Several prices of one plan are separated by `\|`: the first is sold, the others stay valid for whoever subscribed to them (after a price change) |
 | `BRICKDNN_PADDLE_PRICES_YEARLY` | site settings or `.env`, optional | `plus=pri_…,pro=pri_…`: the yearly Paddle price of the plans that can be paid per year too ([Paying per year](#paying-per-year)). Unset: plans are sold per month only |
 | `BRICKDNN_PADDLE_PRICES_PASS` | site settings or `.env`, optional | `starter=pri_…`: the one-time Paddle price of the plans that can be bought for some months without a subscription ([a semester pass](#a-plan-for-some-months-paid-once)). Unset: no pass is offered |
-| `BRICKDNN_PLANS_ON_REQUEST` | site settings, optional | Offers named on the pricing page with a contact line and not sold in the app, as JSON: `[{"key": "team", "price": 149, "seats": 5}, {"key": "course"}, {"key": "self_hosting"}]` (`price` per month before VAT) |
+| `BRICKDNN_PLANS_ON_REQUEST` | site settings, optional | Offers named on the pricing page with a contact line and not sold in the app, as JSON: `[{"key": "team", "price": 149, "seats": 5}, {"key": "course"}, {"key": "self_hosting"}]` (`price` per month as the operator invoices it; the pricing page shows it with the wording of its language file, e.g. brickdnn.com's small-business note, never "incl. VAT") |
 | `BRICKDNN_PADDLE_OVERAGE_PRODUCT` | site settings or `.env` | Paddle product (`pro_…`) that overage is billed as; empty: overage is not offered |
 | `BRICKDNN_PADDLE_API_KEY` | **`.env` only** | Server-side API key (secret) |
 | `BRICKDNN_PADDLE_WEBHOOK_SECRET` | **`.env` only** | Secret of the notification destination (secret); two separated by a comma while rotating |
@@ -255,7 +255,7 @@ how much of something it allows (`"limits"`, a name that is missing is unlimited
 ```json
 "free":    {"…": "…", "limits": {"search_trials": 5, "predict_file_rows": 10000,
                                  "external_runs_per_month": 10, "collaborators": 1}},
-"starter": {"…": "…", "features": ["share_comparisons", "agent_write"],
+"starter": {"…": "…", "features": ["share_comparisons"],
             "limits": {"search_trials": 20, "predict_file_rows": 1000000,
                        "external_runs_per_month": 200, "collaborators": 3}}
 ```
@@ -267,7 +267,7 @@ how much of something it allows (`"limits"`, a name that is missing is unlimited
 | `external_runs_per_month` (limit) | Runs logged from own scripts per calendar month | `POST /api/tracking/runs/` |
 | `collaborators` (limit) | People one network is shared with (of its owner's plan). Sharing by link is not limited | inviting somebody to a network |
 | `share_comparisons` (feature) | Sharing a comparison of runs by link | creating a shared comparison |
-| `agent_write` (feature) | API tokens and connected apps (MCP) may change things. Without it they read, analyse, generate code, check a training, predict and log runs from scripts; the web app is never read-only | every write of the REST API with an API token, every MCP tool that changes something |
+| `agent_write` (feature) | API tokens and connected apps (MCP) may change things. Without it they read, analyse, generate code, check a training, predict and log runs from scripts; the web app is never read-only. brickdnn.com lists it in no plan: there agents may do on every plan, Free included, what the web app may, with the same limits, approvals and budgets | every write of the REST API with an API token, every MCP tool that changes something |
 
 Rules that hold for all of them:
 
@@ -284,7 +284,10 @@ Rules that hold for all of them:
   sale that allows it. The message names that plan with its price and address; MCP errors
   carry the JSON as `structuredContent`.
 - Always free, on every plan: building networks, exporting code, the examples and guides,
-  sharing networks by link.
+  sharing networks by link. On brickdnn.com also API tokens and AI assistants (MCP) with full
+  access: what an account may do in the web app, its agents may do too, within the same
+  compute, storage, per-training cap and named limits; what is paid in the web app (sharing
+  comparisons, more search trials, more collaborators) is paid for agents too.
 
 The queue priority (`priority`) and the help that comes with a plan (`"support"`: `docs`,
 `email`, `email_preferred`, `email_1_day`) are shown on the pricing page in the same table.

@@ -3,6 +3,17 @@
 ## Unreleased
 
 ### Added
+- **Price sheet of the offers on request** at `/pricing/offers/` and `/de/preise/angebote/`:
+  the team plan, course licences and support for a server of one's own, each with what it
+  includes, its price (the team plan from `BRICKDNN_PLANS_ON_REQUEST`, the others quoted) and
+  how it is invoiced, made to be printed or saved as a PDF (the site's header and footer are
+  left out in print). A static content page like the others (hreflang pair, JSON-LD,
+  sitemap, `llms.txt`, nginx with the strict CSP); linked from the line about these offers
+  on both pricing pages and in the app.
+- **What each paid plan gives, as a list.** The pricing pages (`/pricing`, `/de/preise/`)
+  list per paid plan its compute, storage, longest training, trainings at a time, queue,
+  extra compute, limits, sharing comparisons, agents and help; the cards of the app's pricing
+  page add sharing comparisons, what agents may do and the help to their lines.
 - **English terms of use and privacy policy on brickdnn.com.** `terms.en.md` and
   `privacy.en.md` in `deploy/sites/brickdnn.com/legal/` are faithful translations of the German
   texts (same sections and date, "This is a translation; the German version is legally
@@ -691,6 +702,21 @@
   the charts and metrics.
 
 ### Changed
+- **AI agents on the Free plan may do what the web app may.** brickdnn.com no longer lists
+  the plan feature `agent_write`: API tokens and connected apps (MCP) of every account, Free
+  included, may save networks, upload data, start trainings and predict, within the same
+  compute, storage, per-training cap, named limits, approvals and budgets as the web app.
+  What is paid in the web app stays paid for agents (sharing comparisons, more trials per
+  search, more people per network). A server can still make agents read-only on some plans
+  by listing the feature. The pricing pages, the page for AI agents (whose "Create a free
+  account" now opens the sign-up form with `?src=agents`), the token dialog and docs say so.
+- **The team offer without "plus VAT".** The operator of brickdnn.com is a small business
+  under § 19 UStG and invoices the offers on request directly: the team plan is "€149 per
+  month for 5 seats, invoiced directly (small business under § 19 UStG, no VAT shown)" on the
+  pricing pages, the landing pages and in the app. The plans sold through Paddle stay
+  "incl. VAT".
+- **The English pages no longer call the terms and privacy policy German-only**: they are
+  translated, and the footer note says the German versions are binding.
 - **Legal pages are links in the app's header.** The menu behind the info button (and the
   page menu on phones) opens imprint, privacy policy, terms, refund policy and accessibility
   statement as real links, so they can be opened in a new tab and are found as links on every

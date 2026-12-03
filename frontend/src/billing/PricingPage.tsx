@@ -31,12 +31,12 @@ import {
 } from '@/api';
 import { useAuth } from '@/auth/AuthContext';
 import { EDITOR_PATH } from '@/components/RedirectToEditor';
-import { currentLocale, i18n, Trans, useTranslation } from '@/i18n';
+import { currentLanguage, currentLocale, i18n, Trans, useTranslation } from '@/i18n';
 import { LegalLinks } from '@/legal/LegalLinks';
 import { legalPages, useLegalInfo } from '@/legal/useLegalInfo';
 import { ChangePlanDialog } from './ChangePlanDialog';
 import { formatDay, formatPrice, listText, planAmount, planLines } from './format';
-import { pricingPath } from './limits';
+import { offersPath, pricingPath } from './limits';
 import { loadPaddle } from './paddle';
 import { useBillingStatus } from './useBillingInfo';
 import { useSubscribe } from './useSubscribe';
@@ -94,7 +94,7 @@ function PlanCard({
   const amount = planAmount(plan, yearly ? 'year' : 'month') ?? 0;
   const currency = plan.currency ?? info.currency;
   const saving = yearly ? yearlySaving(plan) : null;
-  const now = new Map(
+  const now = new Map<string, string | null>(
     (compareWith && !current ? planLines(compareWith) : []).map((line) => [line.key, line.amount])
   );
   return (
@@ -156,7 +156,10 @@ function PlanCard({
             </ThemeIcon>
           }
         >
-          {planLines(plan, { overage: info.overage_billed, priority }).map((line) => {
+          {[
+            ...planLines(plan, { overage: info.overage_billed, priority }),
+            ...extraLines(plan, info.plans),
+          ].map((line) => {
             const before = now.get(line.key);
             return (
               <List.Item key={line.key}>
@@ -188,6 +191,36 @@ function PlanCard({
       </Stack>
     </Paper>
   );
+}
+
+/**
+ * What a card lists besides compute and storage: sharing comparisons, what API tokens and AI
+ * assistants may do (full access unless some plan gates it, `agent_write`) and the help.
+ */
+function extraLines(plan: BillingPlan, plans: BillingPlan[]) {
+  const lines: { key: string; text: string; amount: string | null }[] = [];
+  if (plan.features?.includes('share_comparisons')) {
+    lines.push({
+      key: 'share_comparisons',
+      text: i18n.t('plans.pricing.rows.share_comparisons'),
+      amount: null,
+    });
+  }
+  const gated = plans.some((other) => other.features?.includes('agent_write'));
+  if (!gated || plan.features?.includes('agent_write')) {
+    lines.push({ key: 'agents', text: i18n.t('plans.pricing.agentsLine'), amount: null });
+  }
+  const support = SUPPORT.find((key) => key === plan.support);
+  if (support) {
+    lines.push({
+      key: 'support',
+      text: i18n.t('plans.pricing.helpLine', {
+        support: i18n.t(`plans.pricing.support.${support}`),
+      }),
+      amount: null,
+    });
+  }
+  return lines;
 }
 
 /** "5", "10,000" or "Unlimited" for a named limit of a plan. */
@@ -645,6 +678,8 @@ export function PricingPage() {
                 ) : (
                   <span />
                 ),
+                // The printable price sheet of these offers: a static page of the site.
+                sheet: <Anchor href={offersPath(currentLanguage())} size="sm" />,
               }}
             />
           </Text>

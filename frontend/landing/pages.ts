@@ -26,8 +26,8 @@ import { guidesDe } from './content/guides.de.ts';
 import { guidesEn } from './content/guides.en.ts';
 import { infoDe } from './content/info.de.ts';
 import { infoEn } from './content/info.en.ts';
-import { pricingDe } from './content/pricing.de.ts';
-import { pricingEn } from './content/pricing.en.ts';
+import { offersDe, pricingDe } from './content/pricing.de.ts';
+import { offersEn, pricingEn } from './content/pricing.en.ts';
 import type {
   AgentsPageContent,
   ExampleCopy,
@@ -36,6 +36,7 @@ import type {
   GuideIndex,
   InfoPage,
   LandingContent,
+  OffersPageContent,
   PricingPageContent,
 } from './content/types.ts';
 import {
@@ -79,10 +80,12 @@ import {
   GUIDES_PATHS,
   LICENSE_URL,
   MCP_URL,
+  OFFERS_PATHS,
   PAGE_PATHS,
   PLANS,
   PRICING_PATHS,
   pricingPath,
+  registerUrl,
   SECURITY_PATHS,
   signupUrl,
   TEACHING_PATHS,
@@ -120,6 +123,7 @@ export type PageKind =
   | 'guides'
   | 'guide'
   | 'pricing'
+  | 'offers'
   | 'agents'
   | 'info'
   | 'app-pricing'
@@ -268,6 +272,18 @@ export function contentPages(): PageMeta[] {
     types: ['FAQPage', 'BreadcrumbList'],
     file: fileOf(PRICING_PATHS.de),
   });
+  for (const lang of LANGS) {
+    pages.push({
+      kind: 'offers',
+      path: OFFERS_PATHS[lang],
+      lang,
+      title: OFFERS_COPY[lang].title,
+      description: OFFERS_COPY[lang].description,
+      alternates: OFFERS_PATHS,
+      types: ['WebPage', 'BreadcrumbList'],
+      file: fileOf(OFFERS_PATHS[lang]),
+    });
+  }
   return pages;
 }
 
@@ -942,6 +958,53 @@ function renderPricing(page: PageMeta, assets: Assets): string {
   return shell(page, assets, 'pricing', main, graph, 'website');
 }
 
+// ------------------------------------------------------------------------------ offers on request
+
+const OFFERS_COPY: Record<Lang, OffersPageContent> = { en: offersEn, de: offersDe };
+
+/**
+ * The price sheet of the offers on request: one table and how an offer is invoiced, made to
+ * be printed or saved as a PDF (landing.css hides the site's header and footer in print).
+ */
+function renderOffers(page: PageMeta, assets: Assets): string {
+  const lang = page.lang;
+  const c = OFFERS_COPY[lang];
+  const crumbs: Crumb[] = [
+    homeCrumb(lang),
+    { name: COMMON[lang].nav.pricing, path: PRICING_PATHS[lang] },
+    { name: c.h1, path: page.path },
+  ];
+  const rows = c.offers
+    .map(
+      (offer) =>
+        `<tr id="${offer.key}"><th scope="row">${escapeHtml(offer.name)}</th><td>${offer.html}</td><td>${escapeHtml(offer.price)}</td></tr>`
+    )
+    .join('\n');
+  const main = `${breadcrumbs(lang, crumbs)}
+<article class="doc offers">
+<header class="page-head">
+<h1>${escapeHtml(c.h1)}</h1>
+<p class="lead">${c.lead}</p>
+</header>
+<div class="table" role="region" aria-labelledby="offers-caption" tabindex="0">
+<table>
+<caption id="offers-caption">${escapeHtml(c.caption)}</caption>
+<thead><tr>${c.columns.map((column) => `<th scope="col">${escapeHtml(column)}</th>`).join('')}</tr></thead>
+<tbody>
+${rows}
+</tbody>
+</table>
+</div>
+${c.sections.map((part) => section(part.id, part.title, `<div class="prose">${part.html}</div>`)).join('\n')}
+<p class="note print-hint">${escapeHtml(c.print)}</p>
+</article>`;
+  const graph = [
+    webPage(page, 'WebPage', { about: { '@id': SOFTWARE_ID } }),
+    breadcrumbList(crumbs),
+  ];
+  return shell(page, assets, 'pricing', main, graph, 'website');
+}
+
 // ------------------------------------------------------------------------------ agents
 
 function renderAgents(page: PageMeta, assets: Assets): string {
@@ -951,7 +1014,8 @@ function renderAgents(page: PageMeta, assets: Assets): string {
   // No script on these pages: the snippets are selected with one click (landing.css).
   const snippet = (label: string, code: string) =>
     `<pre class="snippet copy" tabindex="0" aria-label="${escapeHtml(label)}"><code>${escapeHtml(code)}</code></pre>`;
-  const signup = signupUrl('agents');
+  // "Create a free account" leads to the sign-up form.
+  const signup = registerUrl('agents');
   const main = `${breadcrumbs(lang, crumbs)}
 <article class="doc agents">
 <header class="page-head">
@@ -1067,6 +1131,8 @@ export function renderContentPage(page: PageMeta, assets: Assets): string {
       return renderGuideIndex(page, assets);
     case 'pricing':
       return renderPricing(page, assets);
+    case 'offers':
+      return renderOffers(page, assets);
     case 'agents':
       return renderAgents(page, assets);
     case 'info':
@@ -1098,6 +1164,7 @@ export function llmsSections(): string {
     `- [Beispiele](${absolute(EXAMPLES_PATHS.de)}): the example gallery in German`,
     `- [Anleitungen](${absolute(GUIDES_PATHS.de)}): the guides in German`,
     `- [Preise](${absolute(PRICING_PATHS.de)}): plans, limits and billing in German`,
+    `- [Angebote auf Anfrage](${absolute(OFFERS_PATHS.de)}): the price sheet of the offers on request in German`,
   ];
   return `## ${COMMON.en.nav.agents}
 

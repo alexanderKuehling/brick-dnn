@@ -221,6 +221,25 @@ export interface PricingPageContent {
   faq: { title: string; items: Question[] };
 }
 
+/**
+ * The printable price sheet of the offers on request (/pricing/offers/, /de/preise/angebote/):
+ * the document a payment provider's review asks for where prices are not on the pricing page.
+ */
+export interface OffersPageContent {
+  title: string;
+  description: string;
+  h1: string;
+  /** HTML. */
+  lead: string;
+  caption: string;
+  columns: [string, string, string];
+  /** One per offer of BRICKDNN_PLANS_ON_REQUEST (`key`); `html` is what it includes. */
+  offers: { key: string; name: string; html: string; price: string }[];
+  sections: { id: string; title: string; html: string }[];
+  /** How to print it or save it as a PDF (HTML). */
+  print: string;
+}
+
 /** A request to an agent and what it then does through the MCP server (agents.<lang>.ts). */
 export interface AgentPrompt {
   /** What the user types, plain text. */

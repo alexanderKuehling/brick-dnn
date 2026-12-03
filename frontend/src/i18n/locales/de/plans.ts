@@ -192,10 +192,13 @@ export const plans: Messages<typeof en> = {
       email_1_day: 'Per E-Mail innerhalb eines Werktags',
     },
     alwaysFree:
-      'In jedem Tarif kostenlos: Netze bauen, Code exportieren, Beispiele und Anleitungen, Netze per Link teilen.',
-    onRequest: 'Auf Anfrage: {{offers}}. <contact>Schreiben Sie uns</contact>.',
+      'In jedem Tarif kostenlos: Netze bauen, Code exportieren, Beispiele und Anleitungen, Netze per Link teilen, KI-Agenten verbinden.',
+    agentsLine: 'API-Token und KI-Assistenten (MCP), die dürfen, was Sie hier dürfen',
+    helpLine: 'Hilfe: {{support}}',
+    onRequest:
+      'Auf Anfrage: {{offers}}. <contact>Schreiben Sie uns</contact> oder sehen Sie im <sheet>Preisblatt dieser Angebote</sheet> nach.',
     offers: {
-      team: 'ein Team-Tarif ({{price}} pro Monat zuzüglich MwSt. für {{seats}} Plätze)',
+      team: 'ein Team-Tarif ({{price}} pro Monat für {{seats}} Plätze, Rechnung direkt; Kleinunternehmer nach § 19 UStG, ohne Umsatzsteuer)',
       teamPlain: 'ein Team-Tarif',
       course: 'Kurslizenzen',
       self_hosting: 'Unterstützung für einen eigenen Server',
