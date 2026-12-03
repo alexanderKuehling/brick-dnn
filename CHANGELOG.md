@@ -683,6 +683,16 @@
   the charts and metrics.
 
 ### Changed
+- **brickdnn.com legal texts aligned with the plans and sign-up sources** (as of 3 December
+  2026). Terms: prices per month or per year and one-time passes for a fixed number of months;
+  subscriptions renew by the period chosen, passes do not renew; cancellation, plan changes
+  and account deletion refer to the end of the period paid for. Shutting the whole service
+  down (section 6) is announced at least 90 days ahead by e-mail and on the website, with
+  export of all content until then, pro-rata refunds of prepaid periods beyond the end and
+  the source code remaining available under the Apache License 2.0; section 2 and the refund
+  policy (German and English) refer to it. Privacy policy: the website page a sign-up link
+  came from, kept only in the tab's session storage until registration and used solely to
+  count accounts per page (no visit tracking, cookies or third parties).
 - **brickdnn.com: new plans.** Free (1 CPU hour per month, 5 CPU minutes until the e-mail
   address is confirmed), Starter €9 per month or €90 per year (12 CPU hours; or €39 once for
   6 months), Plus €24 / €240 (40 CPU hours), Pro €69 / €690 (120 CPU hours, 25 GB, 6 CPU hours
