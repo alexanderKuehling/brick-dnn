@@ -280,7 +280,7 @@ export const en: LandingContent = {
         html: 'Technical error reports of the app go to Sentry’s EU region without user name, e-mail address or account ID; e-mails about your account are sent through Brevo in the EU. Hosting, database, e-mail and error reports run under data processing agreements. Payments go through Paddle, only if you buy a plan.',
       },
     ],
-    more: 'The privacy policy (in German) lists every provider, purpose and retention period.',
+    more: 'The privacy policy lists every provider, purpose and retention period.',
   },
   teaching: {
     title: 'For universities and research',
@@ -316,8 +316,8 @@ export const en: LandingContent = {
     notes: [
       `Paid per year: ${yearlyPrices}. A semester pass gives ${passPlan.name} for ${SEMESTER_PASS.months} months for ${euro(SEMESTER_PASS.price)}, paid once, without a subscription.`,
       `Paid plans can add compute beyond the allowance per CPU hour, only if you switch it on: ${overagePrices}.`,
-      'Paid plans also include longer hyperparameter searches, file predictions with up to a million rows, more runs logged from your own scripts, more people per shared network, shared comparisons of runs and full access for API tokens and AI assistants. Plus and Pro start first when the server is busy.',
-      `Teams (${euro(TEAM_ON_REQUEST.price)} per month plus VAT for ${TEAM_ON_REQUEST.seats} seats), course licences and support for your own server are available on request.`,
+      'Paid plans also include longer hyperparameter searches, file predictions with up to a million rows, more runs logged from your own scripts, more people per shared network and shared comparisons of runs. API tokens and AI assistants may do on every plan, Free included, what you may do in the web app. Plus and Pro start first when the server is busy.',
+      `Teams at ${euro(TEAM_ON_REQUEST.price)} per month for ${TEAM_ON_REQUEST.seats} seats, invoiced directly (small business under § 19 UStG, no VAT shown), course licences and support for your own server are available on request.`,
       'Subscriptions are cancellable to the end of the period you paid for. Payment and invoices are handled by Paddle.',
     ],
     more: 'All details on the pricing page',
@@ -373,7 +373,8 @@ export const en: LandingContent = {
       refund: 'Refund policy',
       accessibility: 'Accessibility',
     },
-    legalNote: 'Imprint, privacy policy and terms are in German.',
+    legalNote:
+      'Privacy policy and terms are translations; the German versions are legally binding.',
     source: 'Source code on GitHub',
     contact: 'Contact',
     language: 'Language',

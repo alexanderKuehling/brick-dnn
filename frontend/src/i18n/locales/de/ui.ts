@@ -2487,7 +2487,8 @@ export const ui: Messages<typeof en> = {
       giveTheTokenAName: 'Geben Sie dem Token einen Namen.',
       name: 'Name',
       never: 'Nie',
-      readAndChangeYourNetworks: 'Ihre Netze lesen und ändern, Trainings starten und stoppen.',
+      readAndChangeYourNetworks:
+        'Ihre Netze lesen und ändern, Daten hochladen, Trainings starten und stoppen: was Sie in der Web-App dürfen, in jedem Tarif, im Rahmen seiner Grenzen und Ihrer Budgets.',
       readOnly: 'Nur lesen',
       readYourNetworksAndTraining:
         'Ihre Netze und Trainingsläufe lesen, Netze analysieren und Code erzeugen. Ändert nichts.',

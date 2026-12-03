@@ -1,4 +1,4 @@
-import { Fragment, useState } from 'react';
+import { useState } from 'react';
 import {
   IconAccessible,
   IconActivity,
@@ -190,11 +190,14 @@ export function AppHeader() {
                 </Tooltip>
               </Menu.Target>
               <Menu.Dropdown>
+                {/* Real links (imprint, privacy, terms, refunds, accessibility), so that they
+                    can be opened in a new tab and are found as links. */}
                 {legal.map((page) => (
                   <Menu.Item
                     key={page}
+                    component={Link}
+                    to={`/${page}`}
                     leftSection={LEGAL_ICONS[page]}
-                    onClick={() => navigate(`/${page}`)}
                   >
                     {t(`legal.labels.${page}`)}
                   </Menu.Item>
@@ -392,9 +395,16 @@ function PhoneMenu({
           </Box>
           {legal.length > 0 && <Menu.Divider />}
           {legal.map((page) => (
-            <Fragment key={page}>
-              {item(`/${page}`, t(`legal.labels.${page}`), LEGAL_ICONS[page])}
-            </Fragment>
+            <Menu.Item
+              key={page}
+              component={Link}
+              to={`/${page}`}
+              leftSection={LEGAL_ICONS[page]}
+              fw={isActive(`/${page}`) ? 600 : undefined}
+              aria-current={isActive(`/${page}`) ? 'page' : undefined}
+            >
+              {t(`legal.labels.${page}`)}
+            </Menu.Item>
           ))}
         </Menu.Dropdown>
       </Menu>

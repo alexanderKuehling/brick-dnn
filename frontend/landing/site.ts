@@ -45,6 +45,17 @@ export const GUIDES_PATHS: Record<Lang, string> = { en: '/guides/', de: '/de/anl
  */
 export const PRICING_PATHS: Record<Lang, string> = { en: '/pricing', de: '/de/preise/' };
 export const PRICING_DE_PATH = PRICING_PATHS.de;
+/**
+ * The printable price sheet of the offers on request (team, course licences, support for a
+ * server of one's own), linked from the pricing pages' line about them: a content page, also
+ * below /pricing, which nginx.conf serves as a folder of its own.
+ */
+export const OFFERS_PATHS: Record<Lang, string> = {
+  en: '/pricing/offers/',
+  de: '/de/preise/angebote/',
+};
+/** When the prices of the price sheet were last checked (it says "As of …"). */
+export const OFFERS_DATE: Record<Lang, string> = { en: '3 December 2026', de: '3. Dezember 2026' };
 /** The page for AI agents: Brick DNN used through its MCP server (agents.<lang>.ts). */
 export const AGENTS_PATHS: Record<Lang, string> = { en: '/agents/', de: '/de/agents/' };
 /**
@@ -67,6 +78,7 @@ export const CONTENT_FOLDERS = [
   TEACHING_PATHS.en,
   ABOUT_PATHS.en,
   SECURITY_PATHS.en,
+  OFFERS_PATHS.en,
   EXAMPLES_PATHS.de,
   GUIDES_PATHS.de,
   PRICING_DE_PATH,
@@ -89,6 +101,14 @@ export type SignupSource = 'home' | 'agents' | 'guide' | 'example';
 /** The editor, as a sign-up link of a page. */
 export function signupUrl(source: SignupSource): string {
   return `${EDITOR_PATH}?src=${source}`;
+}
+
+/**
+ * The app's sign-up form, as a sign-up link of a page: for buttons that say "Create a free
+ * account". The app keeps `?src=` on every route (main.tsx) and opens the editor afterwards.
+ */
+export function registerUrl(source: SignupSource): string {
+  return `/register?src=${source}`;
 }
 
 /** Where each language's visitors find the prices. */
@@ -159,8 +179,11 @@ export interface PlanFacts {
   predictFileRows: number | null;
   externalRunsPerMonth: number | null;
   collaborators: number | null;
-  /** Sharing comparisons of runs, and full access for API tokens and AI assistants. */
-  paidFeatures: boolean;
+  /**
+   * Sharing comparisons of runs by link (the plan feature share_comparisons). API tokens and AI
+   * assistants have full access on every plan, the free one included: what the web app may do.
+   */
+  shareComparisons: boolean;
   /** The place in the training queue: a higher number starts first. */
   priority: number;
   support: 'docs' | 'email' | 'email_preferred' | 'email_1_day';
@@ -182,7 +205,7 @@ export const PLANS: PlanFacts[] = [
     predictFileRows: 10_000,
     externalRunsPerMonth: 10,
     collaborators: 1,
-    paidFeatures: false,
+    shareComparisons: false,
     priority: 0,
     support: 'docs',
   },
@@ -200,7 +223,7 @@ export const PLANS: PlanFacts[] = [
     predictFileRows: 1_000_000,
     externalRunsPerMonth: 200,
     collaborators: 3,
-    paidFeatures: true,
+    shareComparisons: true,
     priority: 0,
     support: 'email',
   },
@@ -218,7 +241,7 @@ export const PLANS: PlanFacts[] = [
     predictFileRows: 1_000_000,
     externalRunsPerMonth: null,
     collaborators: 10,
-    paidFeatures: true,
+    shareComparisons: true,
     priority: 1,
     support: 'email_preferred',
   },
@@ -236,7 +259,7 @@ export const PLANS: PlanFacts[] = [
     predictFileRows: 1_000_000,
     externalRunsPerMonth: null,
     collaborators: null,
-    paidFeatures: true,
+    shareComparisons: true,
     priority: 2,
     support: 'email_1_day',
   },
@@ -246,7 +269,12 @@ export const CURRENCY = 'EUR';
 export const SEMESTER_PASS = { plan: 'starter', price: 39, months: 6 };
 /** The free plan's compute per month until the account's e-mail address is confirmed. */
 export const FREE_CPU_MINUTES_UNCONFIRMED = 5;
-/** Offers on request (BRICKDNN_PLANS_ON_REQUEST): EUR per month before VAT for so many seats. */
+/**
+ * Offers on request (BRICKDNN_PLANS_ON_REQUEST): EUR per month for so many seats, invoiced by
+ * the operator directly. The operator is a small business under § 19 UStG
+ * (Kleinunternehmer): the invoice shows no VAT, so the pages never say "plus VAT" for it.
+ * The plans sold through Paddle are incl. VAT.
+ */
 export const TEAM_ON_REQUEST = { price: 149, seats: 5 };
 
 /**

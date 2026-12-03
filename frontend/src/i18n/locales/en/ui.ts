@@ -2422,7 +2422,8 @@ export const ui = {
       giveTheTokenAName: 'Give the token a name.',
       name: 'Name',
       never: 'Never',
-      readAndChangeYourNetworks: 'Read and change your networks, start and stop trainings.',
+      readAndChangeYourNetworks:
+        'Read and change your networks, upload data, start and stop trainings: what you may do in the web app, on every plan, within its limits and your budgets.',
       readOnly: 'Read only',
       readYourNetworksAndTraining:
         'Read your networks and training runs, analyse networks and generate code. Changes nothing.',

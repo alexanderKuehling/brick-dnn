@@ -440,6 +440,22 @@ def test_run_messages_in_german():
         ),
         # A value that only looks like a metric stays as it is.
         "Finished: accuracy unknown": "Abgeschlossen: accuracy unknown",
+        # A run stopped at its limit (budgets.run_limit), with the budget's label as a value.
+        "Stopped: the compute budget ran out (the monthly compute allowance of this account "
+        "(Free plan); 12 CPU minutes were left when the run started).": (
+            "Angehalten: Das Rechenbudget ist aufgebraucht (das monatliche Rechenkontingent "
+            "dieses Kontos (Tarif Free); beim Start des Laufs waren noch 12 CPU-Minuten übrig)."
+        ),
+        "Stopped: the compute budget ran out (the monthly budget of the API token “agent”; "
+        "1 CPU minute were left when the run started).": (
+            "Angehalten: Das Rechenbudget ist aufgebraucht (das Monatsbudget des API-Tokens "
+            "„agent“; beim Start des Laufs waren noch 1 CPU-Minute übrig)."
+        ),
+        "Stopped: this run used 15 CPU minutes, the most one training may use with the Free "
+        "plan.": (
+            "Angehalten: Dieser Lauf hat 15 CPU-Minuten verbraucht, das Höchste, was ein "
+            "Training im Tarif Free verbrauchen darf."
+        ),
     }
     with translation.override("de"):
         for english, german in cases.items():

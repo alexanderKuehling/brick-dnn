@@ -62,10 +62,12 @@ import {
   GUIDES_PATHS,
   INLINE_SCRIPT,
   inlineScriptHash,
+  OFFERS_PATHS,
   ONE_LINER,
   PLANS,
   PRICING_PATHS,
   pricingPath,
+  registerUrl,
   RELEASE,
   REPOSITORY_URL,
   SECTION_IDS,
@@ -309,9 +311,7 @@ test('the plans are those of brickdnn.com (deploy/sites/brickdnn.com/settings.en
       predictFileRows: plan.limits?.predict_file_rows ?? null,
       externalRunsPerMonth: plan.limits?.external_runs_per_month ?? null,
       collaborators: plan.limits?.collaborators ?? null,
-      paidFeatures:
-        (plan.features ?? []).includes('share_comparisons') &&
-        (plan.features ?? []).includes('agent_write'),
+      shareComparisons: (plan.features ?? []).includes('share_comparisons'),
       priority: plan.priority,
       support: plan.support,
     }))
@@ -337,7 +337,7 @@ test('the pricing copy states the approved prices, the pass and what plans gate'
     'Starter 90 €, Plus 240 €, Pro 690 €',
     'für 6 Monate für 39 €',
     '0,80 € (Starter), 0,70 € (Plus), 0,50 € (Pro)',
-    '149 € im Monat zuzüglich Umsatzsteuer für 5 Plätze',
+    '149 € pro Monat für 5 Plätze, Rechnung direkt (Kleinunternehmer nach § 19 UStG, ohne Umsatzsteuer)',
     'sind es 5 CPU-Minuten im Monat',
   ]) {
     expect(text).toContain(expected);
@@ -375,7 +375,7 @@ test('the English pricing page has the sections and questions of the German one'
     'Starter €90, Plus €240, Pro €690',
     'Starter for 6 months for €39, paid once',
     '€0.80 (Starter), €0.70 (Plus), €0.50 (Pro)',
-    '€149 per month plus VAT for 5 seats',
+    '€149 per month for 5 seats, invoiced directly (small business under § 19 UStG, no VAT shown)',
     'it is 5 CPU minutes per month',
     'trainings of Plus start before those of Free and Starter, those of Pro first',
     'Free on every plan: building networks, exporting code',
@@ -695,6 +695,8 @@ const RENDERED = new Map([
 const KNOWN_PATHS = new Set([
   ...allPages().map((page) => page.path),
   EDITOR_PATH,
+  // The app's sign-up form (site.ts, registerUrl).
+  '/register',
   ...APP_PAGES,
   SECURITY_TXT_PATH,
 ]);
@@ -805,7 +807,7 @@ describe.each(PAGES.map((page) => [page.path, page] as const))('content page %s'
         const [path, query] = href.split('#')[0].split('?');
         expect(KNOWN_PATHS.has(path), href).toBe(true);
         if (query) {
-          expect(path).toBe(EDITOR_PATH);
+          expect([EDITOR_PATH, '/register']).toContain(path);
           const params = new URLSearchParams(query);
           if (params.has('example')) {
             expect(EXAMPLES.map((example) => example.id)).toContain(params.get('example'));
@@ -1304,10 +1306,11 @@ describe('the pages about Brick DNN', () => {
       expect(end).toMatch(/Apache/);
       expect(end).toMatch(lang === 'en' ? /refunded in proportion/ : /erstatte ich anteilig/);
     }
-    // English visitors are told that the legal texts are in German.
+    // The imprint is German; privacy policy and terms have an English translation.
     const about = html(ABOUT_PATHS.en);
-    for (const page of ['imprint', 'privacy', 'terms']) {
-      expect(about).toMatch(new RegExp(`href="/${page}">[^<]+</a> \\(in German\\)`));
+    expect(about).toMatch(/href="\/imprint">[^<]+<\/a> \(in German\)/);
+    for (const page of ['privacy', 'terms']) {
+      expect(about).not.toMatch(new RegExp(`href="/${page}">[^<]+</a> \\(in German\\)`));
     }
     // The German pricing page has the commitments too.
     expect(text('/de/preise/')).toMatch(/mindestens 90 Tage/);
@@ -1437,7 +1440,7 @@ describe("the app's pages with their text (appPages.ts)", () => {
       expect(legalInclude(id)).toBe(
         `<!--# block name="none" --><!--# endblock --><!--# include virtual="/api/legal/${id}/html/" stub="none" -->`
       );
-      expect(main.textContent).toContain('in German');
+      expect(main.textContent).toContain('the German versions are legally binding');
     }
   });
 });
@@ -1538,7 +1541,7 @@ describe.each([
       offers: { course: 'course licences', self_hosting: 'your own instance' },
       months: (months: number) => `${months} months`,
       refund: 'Within 14 days',
-      vat: 'All prices include VAT',
+      vat: 'All prices of the plans include VAT',
     },
     de: {
       unlimited: 'unbegrenzt',
@@ -1546,7 +1549,7 @@ describe.each([
       offers: { course: 'Kurslizenzen', self_hosting: 'eigenen Instanz' },
       months: (months: number) => `${months} Monate`,
       refund: 'Innerhalb von 14 Tagen',
-      vat: 'Alle Preise enthalten die Umsatzsteuer',
+      vat: 'Alle Preise der Tarife enthalten die Umsatzsteuer',
     },
   }[lang];
   const rows = [...parse(html).querySelectorAll('main tbody tr')].map((row) =>
@@ -1603,6 +1606,55 @@ describe.each([
     }
     expect(text).toContain(words.refund);
     expect(text).toContain(words.vat);
+    // The operator is a small business (§ 19 UStG): the offers on request add no VAT.
+    expect(text).toContain('§ 19 UStG');
+    expect(text).not.toMatch(/plus VAT|zuzüglich Umsatzsteuer|zzgl\. MwSt/);
+    // The price sheet of the offers on request is linked.
+    expect(parse(html).querySelector(`main a[href="${OFFERS_PATHS[lang]}"]`)).not.toBeNull();
+  });
+
+  test('what each paid plan gives, as deliverables', () => {
+    const doc = parse(html);
+    const id = lang === 'en' ? 'what-you-get' : 'leistungen';
+    const headings = [...doc.querySelectorAll(`#${id} h3`)].map((h3) => h3.textContent!);
+    const paid = PLANS.filter((plan) => plan.price > 0);
+    expect(headings).toHaveLength(paid.length);
+    for (const [index, plan] of paid.entries()) {
+      expect(headings[index]).toContain(plan.name);
+      expect(headings[index]).toContain(euro(plan.price));
+    }
+    expect(doc.querySelectorAll(`#${id} ul.checks > li`).length).toBeGreaterThan(paid.length * 6);
+  });
+});
+
+describe.each(LANGS)('the price sheet of the offers on request in %s', (lang) => {
+  const html = RENDERED.get(OFFERS_PATHS[lang])!;
+  const doc = parse(html);
+  const settings = readFileSync(join(REPO, 'deploy/sites/brickdnn.com/settings.env'), 'utf8');
+  const onRequest: any[] = JSON.parse(settings.match(/^BRICKDNN_PLANS_ON_REQUEST=(.*)$/m)![1]);
+
+  test('every offer of the settings with what it includes and its price', () => {
+    const rows = [...doc.querySelectorAll('main tbody tr')];
+    expect(rows.map((row) => row.id)).toEqual(onRequest.map((offer) => offer.key));
+    const team = doc.querySelector('main tr#team')!.textContent!;
+    expect(team).toContain(
+      lang === 'en' ? '€149 per month for 5 seats' : '149 € pro Monat für 5 Plätze'
+    );
+    for (const row of rows) {
+      expect(row.textContent).toContain('§ 19 UStG');
+    }
+    expect(html).not.toMatch(/plus VAT|zuzüglich Umsatzsteuer|zzgl\. MwSt/);
+  });
+
+  test('links the pricing page and the legal pages, and can be printed', () => {
+    expect(doc.querySelector(`main a[href="${PRICING_PATHS[lang]}"]`)).not.toBeNull();
+    for (const page of ['/terms', '/privacy', '/refund', '/imprint']) {
+      expect(doc.querySelector(`footer a[href="${page}"]`), page).not.toBeNull();
+    }
+    expect(doc.querySelector('main .print-hint')).not.toBeNull();
+    expect(
+      doc.querySelector(`link[rel="alternate"][hreflang="${lang === 'en' ? 'de' : 'en'}"]`)
+    ).not.toBeNull();
   });
 });
 
@@ -1613,13 +1665,15 @@ describe.each(LANGS)('the page for AI agents in %s', (lang) => {
   test('headline, one-liner and the sign-up links, which name the page', () => {
     expect(doc.querySelector('h1')!.textContent).toBe(c.h1);
     expect(doc.querySelector('.page-head .lead')!.textContent).toBe(c.lead);
-    const signups = [...doc.querySelectorAll('main a.button')].filter((a) =>
-      a.getAttribute('href')!.startsWith(EDITOR_PATH)
+    // "Create a free account" leads to the sign-up form.
+    const signups = [...doc.querySelectorAll('main a.button')].filter(
+      (a) => a.textContent === c.primary
     );
     expect(signups.length).toBeGreaterThanOrEqual(2);
     for (const a of signups) {
-      expect(a.getAttribute('href')).toBe(signupUrl('agents'));
+      expect(a.getAttribute('href')).toBe(registerUrl('agents'));
     }
+    expect(registerUrl('agents')).toBe('/register?src=agents');
     expect(doc.querySelector('.site-header a.button')!.getAttribute('href')).toBe(
       signupUrl('agents')
     );
@@ -1651,6 +1705,18 @@ describe.each(LANGS)('the page for AI agents in %s', (lang) => {
       expect(doc.querySelector('main')!.textContent).toContain(tool);
       expect(docs).toContain(`\`${tool}\``);
     }
+  });
+
+  test('what the free plan includes for agents, said plainly', () => {
+    const text = doc.querySelector('#pricing')!.textContent!;
+    const expected = {
+      en: ['save networks', 'start trainings', '15 CPU minutes per training', 'same limits'],
+      de: ['Netze speichern', 'Trainings', '15 CPU-Minuten je Training', 'dieselben Grenzen'],
+    }[lang];
+    for (const words of expected) {
+      expect(text).toContain(words);
+    }
+    expect(text).not.toMatch(/need a paid plan|in einem kostenpflichtigen Tarif/);
   });
 
   test('how it works, three prompts, the guard rails and the pricing pointer', () => {

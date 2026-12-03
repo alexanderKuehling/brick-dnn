@@ -7,13 +7,17 @@ import {
   ABOUT_PATHS,
   CONTACT_EMAIL,
   FREE_CPU_MINUTES_UNCONFIRMED,
+  OFFERS_DATE,
+  OFFERS_PATHS,
   PLANS,
+  PRICING_PATHS,
+  REPOSITORY_URL,
   SEMESTER_PASS,
   TEACHING_PATHS,
   TEAM_ON_REQUEST,
   type PlanFacts,
 } from '../site.ts';
-import type { PricingPageContent } from './types.ts';
+import type { OffersPageContent, PricingPageContent } from './types.ts';
 
 function number(value: number): string {
   return String(value).replace('.', ',');
@@ -62,6 +66,49 @@ const gates = `<table><caption>Was die Tarife sonst unterscheidet</caption><thea
     `<tr><th scope="row">${plan.name}</th><td>${amount(plan.searchTrials)}</td><td>${amount(plan.predictFileRows)}</td><td>${amount(plan.externalRunsPerMonth)}</td><td>${amount(plan.collaborators)}</td><td>${SUPPORT[plan.support]}</td></tr>`
 ).join('')}</tbody></table>`;
 const mail = `<a href="mailto:${CONTACT_EMAIL}">${CONTACT_EMAIL}</a>`;
+/** Der Team-Tarif, wie ihn der Betreiber als Kleinunternehmer (§ 19 UStG) berechnet. */
+const team = `${euro(TEAM_ON_REQUEST.price)} pro Monat für ${TEAM_ON_REQUEST.seats} Plätze, Rechnung direkt (Kleinunternehmer nach § 19 UStG, ohne Umsatzsteuer)`;
+const withFeatures = PLANS.filter((plan) => plan.shareComparisons);
+const highest = Math.max(...PLANS.map((plan) => plan.priority));
+
+/** „Starter, Plus und Pro“ */
+function names(plans: PlanFacts[]): string {
+  const all = plans.map((plan) => plan.name);
+  return all.length < 2 ? all.join('') : `${all.slice(0, -1).join(', ')} und ${all.at(-1)}`;
+}
+
+/** Was jeder kostenpflichtige Tarif bietet, als Liste von Leistungen. */
+const deliverables = paid
+  .map((plan) => {
+    const items = [
+      `${cpuHours(plan.cpuHoursPerMonth)} Rechenzeit im Monat für Trainings und Vorhersagen auf dem Server`,
+      `${number(plan.storageGb)} GB Speicher für Daten, Trainingsdatensätze und trainierte Modelle`,
+      `Bis zu ${cpuTime(plan.cpuMinutesPerRun)} je Training, ${plan.concurrentTrainings === 1 ? 'ein Training' : `${plan.concurrentTrainings} Trainings`} gleichzeitig`,
+      ...(plan.priority === highest
+        ? ['Trainings starten zuerst, wenn der Server ausgelastet ist']
+        : plan.priority > 0
+          ? ['Trainings starten vor denen günstigerer Tarife, wenn der Server ausgelastet ist']
+          : []),
+      ...(plan.overagePrice !== null
+        ? [
+            `Zusätzliche Rechenzeit über das Kontingent hinaus, wenn Sie sie einschalten: ${euro(plan.overagePrice)} je CPU-Stunde`,
+          ]
+        : []),
+      `Hyperparametersuchen mit ${plan.searchTrials === null ? 'beliebig vielen' : `bis zu ${amount(plan.searchTrials)}`} Versuchen; Datei-Vorhersagen mit bis zu ${amount(plan.predictFileRows)} Zeilen`,
+      `${plan.externalRunsPerMonth === null ? 'Beliebig viele' : amount(plan.externalRunsPerMonth)} Läufe im Monat aus eigenen Skripten`,
+      `Netze mit ${plan.collaborators === null ? 'beliebig vielen Personen' : `bis zu ${amount(plan.collaborators)} Personen`} teilen`,
+      ...(plan.shareComparisons ? ['Vergleiche von Läufen per Link teilen'] : []),
+      'API-Token und KI-Assistenten (MCP), die dürfen, was Sie in der Web-App dürfen',
+      `Hilfe: ${SUPPORT[plan.support]}`,
+    ];
+    const yearly = plan.pricePerYear !== null ? ` oder ${euro(plan.pricePerYear)} im Jahr` : '';
+    const pass =
+      plan.key === SEMESTER_PASS.plan
+        ? `Auch als Semesterpass: ${SEMESTER_PASS.months} Monate für ${euro(SEMESTER_PASS.price)}, einmalig bezahlt.`
+        : '';
+    return `<h3>${plan.name}: ${euro(plan.price)} im Monat${yearly}</h3><ul class="checks">${items.map((item) => `<li>${item}</li>`).join('')}</ul>${pass ? `<p>${pass}</p>` : ''}`;
+  })
+  .join('');
 
 export const pricingDe: PricingPageContent = {
   title: 'Preise von Brick DNN – Tarife für Training, Rechenzeit und Speicher',
@@ -91,6 +138,11 @@ export const pricingDe: PricingPageContent = {
     button: 'Zur Preisseite der App',
   },
   sections: [
+    {
+      id: 'leistungen',
+      title: 'Was ein kostenpflichtiger Tarif bietet',
+      html: `<p>Jeder kostenpflichtige Tarif enthält alles, was der kostenlose Tarif enthält, und dazu Folgendes. Die Preise enthalten die Umsatzsteuer.</p>${deliverables}`,
+    },
     {
       id: 'kostenlos',
       title: 'Was kostenlos ist',
@@ -124,17 +176,17 @@ export const pricingDe: PricingPageContent = {
     {
       id: 'unterschiede',
       title: 'Was die Tarife sonst unterscheidet',
-      html: `${gates}<ul class="checks"><li>Vergleiche von Läufen per Link teilen und voller Zugriff für API-Token und KI-Assistenten (Netze speichern, Trainings starten) gehören zu den kostenpflichtigen Tarifen. Im kostenlosen Tarif lesen, prüfen und sagen Token und Assistenten vorher, und Skripte protokollieren Läufe.</li><li>Ist der Server ausgelastet, starten Trainings von Plus vor denen von Starter und Free, die von Pro zuerst.</li><li>In jedem Tarif kostenlos: Netze bauen, Code exportieren, Beispiele und Anleitungen, Netze per Link teilen.</li><li>Was ein Konto oder ein Netz schon hat, bleibt bei einem Wechsel in einen kleineren Tarif erhalten; nur Neues ist dann begrenzt.</li></ul>`,
+      html: `${gates}<ul class="checks"><li>Vergleiche von Läufen per Link teilen gehört zu ${names(withFeatures)}.</li><li>API-Token und KI-Assistenten (MCP) dürfen in jedem Tarif, auch in ${free.name}, was Sie in der Web-App dürfen: Netze speichern, Daten hochladen, Trainings starten und vorhersagen, mit denselben Grenzen, Freigaben und Budgets.</li><li>Ist der Server ausgelastet, starten Trainings von Plus vor denen von Starter und Free, die von Pro zuerst.</li><li>In jedem Tarif kostenlos: Netze bauen, Code exportieren, Beispiele und Anleitungen, Netze per Link teilen, KI-Agenten verbinden.</li><li>Was ein Konto oder ein Netz schon hat, bleibt bei einem Wechsel in einen kleineren Tarif erhalten; nur Neues ist dann begrenzt.</li></ul>`,
     },
     {
       id: 'auf-anfrage',
       title: 'Teams, Kurse und eigener Server',
-      html: `<p>Auf Anfrage: ein Team-Tarif (${euro(TEAM_ON_REQUEST.price)} im Monat zuzüglich Umsatzsteuer für ${TEAM_ON_REQUEST.seats} Plätze), Kurslizenzen für Lehrveranstaltungen und Unterstützung beim Betrieb einer eigenen Instanz. Schreiben Sie an ${mail}.</p>`,
+      html: `<p>Auf Anfrage: ein Team-Tarif zu ${team}, Kurslizenzen für Lehrveranstaltungen und Unterstützung beim Betrieb einer eigenen Instanz. Schreiben Sie an ${mail}.</p><p>Was jedes Angebot enthält und wie es berechnet wird, steht im <a href="${OFFERS_PATHS.de}">Preisblatt der Angebote auf Anfrage</a>, das Sie drucken oder als PDF speichern können.</p>`,
     },
     {
       id: 'umsatzsteuer',
       title: 'Umsatzsteuer, Zahlung und Rechnung',
-      html: '<p>Alle Preise enthalten die Umsatzsteuer. Verkäufer der Tarife ist Paddle.com Market Ltd (Paddle) als Händler (Merchant of Record): Paddle zeigt den Bezahlvorgang, nimmt die Zahlung an, berechnet und führt die Umsatzsteuer Ihres Landes ab und stellt die Rechnung aus. Ihre Zahlungsdaten geben Sie nur bei Paddle ein; Brick DNN erfährt lediglich, welches Abo Ihr Konto hat. Zahlungsmethode und Rechnungen finden Sie im Kundenportal von Paddle, das <strong>Account</strong> verlinkt.</p>',
+      html: '<p>Alle Preise der Tarife enthalten die Umsatzsteuer. Verkäufer der Tarife ist Paddle.com Market Ltd (Paddle) als Händler (Merchant of Record): Paddle zeigt den Bezahlvorgang, nimmt die Zahlung an, berechnet und führt die Umsatzsteuer Ihres Landes ab und stellt die Rechnung aus. Ihre Zahlungsdaten geben Sie nur bei Paddle ein; Brick DNN erfährt lediglich, welches Abo Ihr Konto hat. Zahlungsmethode und Rechnungen finden Sie im Kundenportal von Paddle, das <strong>Account</strong> verlinkt.</p><p>Die Angebote auf Anfrage werden nicht über Paddle verkauft: Der Betreiber stellt sie direkt in Rechnung, als Kleinunternehmer nach § 19 UStG ohne Umsatzsteuer.</p>',
     },
     {
       id: 'fortbestand',
@@ -188,4 +240,45 @@ export const pricingDe: PricingPageContent = {
       },
     ],
   },
+};
+
+/** Das druckbare Preisblatt der Angebote auf Anfrage (/de/preise/angebote/). */
+export const offersDe: OffersPageContent = {
+  title: 'Angebote auf Anfrage – Preisblatt für Teams und Kurse | Brick DNN',
+  description: `Preisblatt der Angebote von Brick DNN auf Anfrage: ein Team-Tarif zu ${euro(TEAM_ON_REQUEST.price)} pro Monat für ${TEAM_ON_REQUEST.seats} Plätze, Kurslizenzen und Unterstützung für einen eigenen Server.`,
+  h1: 'Angebote auf Anfrage: Preisblatt',
+  lead: `Die Tarife für eine Person (Free, Starter, Plus, Pro) werden in der App gebucht; ihre Preise stehen auf der <a href="${PRICING_PATHS.de}">Preisseite</a>. Dieses Blatt nennt die Angebote, die stattdessen per E-Mail vereinbart werden: was sie enthalten, was sie kosten und wie sie berechnet werden. Stand: ${OFFERS_DATE.de}.`,
+  caption: 'Angebote auf Anfrage und ihre Preise',
+  columns: ['Angebot', 'Leistungen', 'Preis'],
+  offers: [
+    {
+      key: 'team',
+      name: 'Team-Tarif',
+      html: `<ul><li>Bis zu ${TEAM_ON_REQUEST.seats} Konten für die Mitglieder eines Teams oder einer Arbeitsgruppe</li><li>Rechenzeit, Speicher und Grenzen je Platz, wie im Angebot vereinbart</li><li>Netze im Team teilen, API-Token und KI-Assistenten für jedes Mitglied</li><li>Eine Rechnung im Monat für das ganze Team; Hilfe per E-Mail</li></ul>`,
+      price: team,
+    },
+    {
+      key: 'course',
+      name: 'Kurslizenz',
+      html: '<ul><li>Brick DNN für eine Lehrveranstaltung: Konten für die Teilnehmenden für das Semester</li><li>Rechenzeit und Speicher passend zu den Übungen des Kurses, wie im Angebot vereinbart</li></ul>',
+      price:
+        'Nach Angebot je Kurs, nach Zahl der Teilnehmenden und Dauer; Rechnung direkt (Kleinunternehmer nach § 19 UStG, ohne Umsatzsteuer)',
+    },
+    {
+      key: 'self_hosting',
+      name: 'Unterstützung für einen eigenen Server',
+      html: `<ul><li>Hilfe beim Installieren, Aktualisieren und Betreiben von Brick DNN auf einem eigenen Server (die Software ist <a href="${REPOSITORY_URL}">Open Source</a> unter der Apache-2.0-Lizenz und kostenlos nutzbar)</li><li>Antworten per E-Mail im vereinbarten Umfang</li></ul>`,
+      price:
+        'Nach Angebot, je nach vereinbartem Umfang; Rechnung direkt (Kleinunternehmer nach § 19 UStG, ohne Umsatzsteuer)',
+    },
+  ],
+  sections: [
+    {
+      id: 'ablauf',
+      title: 'Wie ein Angebot vereinbart und berechnet wird',
+      html: `<ul class="checks"><li>Schreiben Sie an ${mail}, was Sie brauchen. Sie erhalten ein schriftliches Angebot per E-Mail mit Umfang, Preis und Laufzeit; es beginnt, wenn Sie es annehmen.</li><li>Der Betreiber, Alexander Kühling, stellt die Angebote direkt in Rechnung. Als Kleinunternehmer nach § 19 UStG berechnet er keine Umsatzsteuer und weist keine aus.</li><li>Es gelten die <a href="/terms">Nutzungsbedingungen</a>, die <a href="/privacy">Datenschutzerklärung</a> und das <a href="/imprint">Impressum</a> wie für jedes Konto.</li><li>Lehre und Forschung erhalten auf Anfrage einen Nachlass.</li></ul>`,
+    },
+  ],
+  print:
+    'Drucken Sie diese Seite oder speichern Sie sie als PDF mit der Druckfunktion Ihres Browsers (Strg+P oder ⌘P).',
 };

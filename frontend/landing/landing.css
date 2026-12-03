@@ -1697,3 +1697,29 @@ pre code {
 .hljs-variable {
   color: var(--code-builtin);
 }
+
+/* Printed or saved as a PDF (the price sheet of the offers on request, /pricing/offers/): the
+   page's content in black on white, without the site's navigation. */
+@media print {
+  :root {
+    --bg: #fff;
+    --bg-soft: #fff;
+    --text: #000;
+  }
+
+  .skip,
+  .site-header,
+  .site-footer,
+  .crumbs,
+  .print-hint {
+    display: none;
+  }
+
+  .table {
+    overflow: visible;
+  }
+
+  tr {
+    break-inside: avoid;
+  }
+}

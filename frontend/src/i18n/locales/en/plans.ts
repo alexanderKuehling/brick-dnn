@@ -192,10 +192,13 @@ export const plans = {
       email_1_day: 'By e-mail within one working day',
     },
     alwaysFree:
-      'Free on every plan: building networks, exporting code, examples and guides, sharing networks by link.',
-    onRequest: 'On request: {{offers}}. <contact>Write to us</contact>.',
+      'Free on every plan: building networks, exporting code, examples and guides, sharing networks by link, connecting AI agents.',
+    agentsLine: 'API tokens and AI assistants (MCP) that may do what you may do here',
+    helpLine: 'Help: {{support}}',
+    onRequest:
+      'On request: {{offers}}. <contact>Write to us</contact>, or see the <sheet>price sheet of these offers</sheet>.',
     offers: {
-      team: 'a team plan ({{price}} per month plus VAT for {{seats}} seats)',
+      team: 'a team plan ({{price}} per month for {{seats}} seats, invoiced directly; small business under § 19 UStG, no VAT shown)',
       teamPlain: 'a team plan',
       course: 'course licences',
       self_hosting: 'support for your own server',

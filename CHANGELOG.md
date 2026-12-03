@@ -5,6 +5,25 @@
 ## 1.2.0 (2026-12-03)
 
 ### Added
+- **Price sheet of the offers on request** at `/pricing/offers/` and `/de/preise/angebote/`:
+  the team plan, course licences and support for a server of one's own, each with what it
+  includes, its price (the team plan from `BRICKDNN_PLANS_ON_REQUEST`, the others quoted) and
+  how it is invoiced, made to be printed or saved as a PDF (the site's header and footer are
+  left out in print). A static content page like the others (hreflang pair, JSON-LD,
+  sitemap, `llms.txt`, nginx with the strict CSP); linked from the line about these offers
+  on both pricing pages and in the app.
+- **What each paid plan gives, as a list.** The pricing pages (`/pricing`, `/de/preise/`)
+  list per paid plan its compute, storage, longest training, trainings at a time, queue,
+  extra compute, limits, sharing comparisons, agents and help; the cards of the app's pricing
+  page add sharing comparisons, what agents may do and the help to their lines.
+- **English terms of use and privacy policy on brickdnn.com.** `terms.en.md` and
+  `privacy.en.md` in `deploy/sites/brickdnn.com/legal/` are faithful translations of the German
+  texts (same sections and date, "This is a translation; the German version is legally
+  binding" at the top). The app in English and the fully rendered `/terms` and `/privacy` for
+  English readers (and crawlers, which send no language) show them; German readers and the
+  German app keep the German text, and sign-up still stores the version of the German file.
+  The English imprint stays a file on the server like the German one; the template is
+  `deploy/legal/imprint.en.example.md`.
 - **Landing pages for AI answer engines.** `robots.txt` names the crawlers of ChatGPT, Claude,
   Perplexity, Google and Apple (GPTBot, OAI-SearchBot, ChatGPT-User, ClaudeBot, Claude-User,
   Claude-SearchBot, PerplexityBot, Perplexity-User, Google-Extended, Applebot-Extended) and
@@ -685,6 +704,25 @@
   the charts and metrics.
 
 ### Changed
+- **AI agents on the Free plan may do what the web app may.** brickdnn.com no longer lists
+  the plan feature `agent_write`: API tokens and connected apps (MCP) of every account, Free
+  included, may save networks, upload data, start trainings and predict, within the same
+  compute, storage, per-training cap, named limits, approvals and budgets as the web app.
+  What is paid in the web app stays paid for agents (sharing comparisons, more trials per
+  search, more people per network). A server can still make agents read-only on some plans
+  by listing the feature. The pricing pages, the page for AI agents (whose "Create a free
+  account" now opens the sign-up form with `?src=agents`), the token dialog and docs say so.
+- **The team offer without "plus VAT".** The operator of brickdnn.com is a small business
+  under § 19 UStG and invoices the offers on request directly: the team plan is "€149 per
+  month for 5 seats, invoiced directly (small business under § 19 UStG, no VAT shown)" on the
+  pricing pages, the landing pages and in the app. The plans sold through Paddle stay
+  "incl. VAT".
+- **The English pages no longer call the terms and privacy policy German-only**: they are
+  translated, and the footer note says the German versions are binding.
+- **Legal pages are links in the app's header.** The menu behind the info button (and the
+  page menu on phones) opens imprint, privacy policy, terms, refund policy and accessibility
+  statement as real links, so they can be opened in a new tab and are found as links on every
+  page of the app.
 - **Landing pages: new screenshots** of the current app in English and German (new logo, Runs tab,
   language switch); the data preparation shot starts at the date parts again.
 - **brickdnn.com legal texts aligned with the plans and sign-up sources** (as of 3 December
@@ -1311,6 +1349,11 @@
   without one keep working.
 
 ### Fixed
+- **German message of a run that a limit stopped.** "Stopped: the compute budget ran out (…;
+  … were left when the run started)" and "Stopped: this run used …, the most one training may
+  use with the … plan" stayed English in the German app. They are translation templates now
+  (`messages.EXTRA_TEMPLATES`), with the budget's name (the plan's allowance, the own budget,
+  the budget of a token or app) and the CPU minutes in them translated too.
 - **Before the launch: what a walk through the site as a new user turned up.**
   - *The free allowance before the e-mail address is confirmed.* When the 5 CPU minutes of an
     unconfirmed account were used up, the training panel only said that this month's compute

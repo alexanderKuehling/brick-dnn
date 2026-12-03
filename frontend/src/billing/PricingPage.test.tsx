@@ -687,16 +687,44 @@ test('plans without gates have no such table', async () => {
   expect(screen.queryByText(/On request/)).not.toBeInTheDocument();
 });
 
+test('each card lists what the plan gives: comparisons, agents and help', async () => {
+  vi.mocked(api.billing.info).mockResolvedValue(GATED);
+  renderPage();
+  await screen.findByRole('heading', { name: 'Plans and prices' });
+  const starter = card('Starter');
+  expect(starter.getByText('Sharing comparisons of runs by link')).toBeInTheDocument();
+  expect(starter.getByText('Help: By e-mail')).toBeInTheDocument();
+  // Here only paid plans list agent_write: the free card does not promise agents.
+  const agents = 'API tokens and AI assistants (MCP) that may do what you may do here';
+  expect(starter.getByText(agents)).toBeInTheDocument();
+  expect(card('Free').queryByText(agents)).not.toBeInTheDocument();
+});
+
+test('without a plan that gates agents, every card says agents may do what the web app may', async () => {
+  renderPage();
+  await screen.findByRole('heading', { name: 'Plans and prices' });
+  for (const name of ['Free', 'Starter']) {
+    expect(
+      card(name).getByText('API tokens and AI assistants (MCP) that may do what you may do here')
+    ).toBeInTheDocument();
+  }
+});
+
 test('teams, courses and support for own servers are named with a contact, not sold', async () => {
   vi.mocked(api.billing.info).mockResolvedValue(GATED);
   renderPage();
   await screen.findByRole('heading', { name: 'Plans and prices' });
   expect(
     screen.getByText(
-      /On request: a team plan \(€149 per month plus VAT for 5 seats\), course licences, and support for your own server\./
+      /On request: a team plan \(€149 per month for 5 seats, invoiced directly; small business under § 19 UStG, no VAT shown\), course licences, and support for your own server\./
     )
   ).toBeInTheDocument();
   expect(screen.getByRole('link', { name: 'Write to us' })).toHaveAttribute('href', '/imprint');
+  // The printable price sheet of these offers (a static page of the site).
+  expect(screen.getByRole('link', { name: 'price sheet of these offers' })).toHaveAttribute(
+    'href',
+    '/pricing/offers/'
+  );
   expect(screen.queryByRole('button', { name: /team/i })).not.toBeInTheDocument();
 });
 
@@ -771,9 +799,13 @@ test('the comparison is German in the German app', async () => {
   expect(within(table).getByText('Per E-Mail innerhalb eines Werktags')).toBeInTheDocument();
   expect(
     screen.getByText(
-      /Auf Anfrage: ein Team-Tarif \(149 € pro Monat zuzüglich MwSt\. für 5 Plätze\), Kurslizenzen und Unterstützung für einen eigenen Server\./
+      /Auf Anfrage: ein Team-Tarif \(149 € pro Monat für 5 Plätze, Rechnung direkt; Kleinunternehmer nach § 19 UStG, ohne Umsatzsteuer\), Kurslizenzen und Unterstützung für einen eigenen Server\./
     )
   ).toBeInTheDocument();
+  expect(screen.getByRole('link', { name: 'Preisblatt dieser Angebote' })).toHaveAttribute(
+    'href',
+    '/de/preise/angebote/'
+  );
   expect(
     within(screen.getByRole('region', { name: 'Tarif Starter' })).getByText(
       /Oder einmalig: 39 € für 6 Monate, ohne Abonnement\./
