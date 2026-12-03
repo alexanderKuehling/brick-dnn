@@ -55,6 +55,18 @@ jobs:
             echo "CHANGELOG.md has no section '## $VERSION (…)'." >&2
             exit 1
           fi
+          # GitHub refuses release notes over 125000 characters: cut a long section at an
+          # entry and point to the full list in CHANGELOG.md.
+          if [ "$(wc -m < notes.md)" -gt 120000 ]; then
+            python3 - "$VERSION" <<'PY'
+          import sys
+          text = open("notes.md", encoding="utf-8").read()
+          head = text[:120000].rsplit("\n- ", 1)[0]
+          url = f"https://github.com/${{ github.repository }}/blob/v{sys.argv[1]}/CHANGELOG.md"
+          open("notes.md", "w", encoding="utf-8").write(
+              head + f"\n\n…\n\nThe full list is in [CHANGELOG.md]({url}).\n")
+          PY
+          fi
       - name: Create the release
         env:
           GH_TOKEN: ${{ github.token }}
