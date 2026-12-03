@@ -16,7 +16,7 @@
 <p align="center">
   <a href="https://github.com/alexanderKuehling/brick-dnn/actions/workflows/ci.yml"><img src="https://github.com/alexanderKuehling/brick-dnn/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache%202.0-blue.svg" alt="Apache 2.0 license" /></a>
-  <img src="https://img.shields.io/badge/python-3.10%2B-blue" alt="Python 3.10+" />
+  <img src="https://img.shields.io/badge/python-3.12%2B-blue" alt="Python 3.12+" />
   <a href="https://buymeacoffee.com/alexanderkzw"><img src="https://img.shields.io/badge/Buy%20me%20a%20coffee-support-FFDD00?logo=buymeacoffee&logoColor=black" alt="Buy me a coffee" /></a>
 </p>
 
@@ -234,7 +234,7 @@ quarters of the server): [deploy/server/README.md](deploy/server/README.md).
 
 ### For development
 
-You need Python 3.10+ and Node.js 22.22.2+ (or 24.15+).
+You need Python 3.12+ and Node.js 22.22.2+ (or 24.15+).
 
 ```bash
 # 1. API on http://127.0.0.1:8000
@@ -591,7 +591,7 @@ Ideas for future versions, contributions welcome:
 
 Hi everyone,
 
-My name is Alexander Kühling and I am an MSc Computer Science student at ETHZ. I first became interested in data science in 2018 before everyone was talking about LLMs and I started training simple neural networks. I have always enjoyed experimenting with different structures and approaches without the time needed to bebug the channel counts and so on of the different layers. That's why I originally started this project.
+My name is Alexander Kühling and I am an MSc Computer Science student at ETHZ. I first became interested in data science in 2018 before everyone was talking about LLMs and I started training simple neural networks. I have always enjoyed experimenting with different structures and approaches without the time needed to debug the channel counts and so on of the different layers. That's why I originally started this project.
 
 However, due to other commitments (school, university, other projects, etc.), I never had the time to finish it. But, as coding agents have improved, I have had the opportunity to complete the project in a reasonable amount of time. I'm now glad to be able to share the working code with you.
 
@@ -606,7 +606,9 @@ Please read [CONTRIBUTING.md](CONTRIBUTING.md) first.
 
 ## Support
 
-Brick DNN is free and open source. If it helps you, you can
+Brick DNN is open source (Apache 2.0): building, checking and exporting code are free, and you can
+run your own instance. The paid plans on [brickdnn.com](https://brickdnn.com/pricing) pay for the
+server and further development. If the project helps you, you can also
 [buy me a coffee](https://buymeacoffee.com/alexanderkzw) ☕ — thank you!
 
 ## History

@@ -76,7 +76,7 @@ In development (`npm run dev`) there is no nginx, so shared links show the gener
 The repository has a [`CITATION.cff`](../CITATION.cff); GitHub shows it as "Cite this
 repository". In short:
 
-> Kühling, A. (2026). Brick DNN (Version 1.1.0) [Computer software]. https://github.com/alexanderKuehling/brick-dnn
+> Kühling, A. (2026). Brick DNN (Version 1.2.0) [Computer software]. https://github.com/alexanderKuehling/brick-dnn
 
 Exported scripts name Brick DNN and its address in their first line, so code that ends up in
 a course repository or a paper's supplement says where it came from.

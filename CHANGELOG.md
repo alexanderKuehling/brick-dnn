@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 1.2.0 (2026-12-03)
+
 ### Added
 - **Landing pages for AI answer engines.** `robots.txt` names the crawlers of ChatGPT, Claude,
   Perplexity, Google and Apple (GPTBot, OAI-SearchBot, ChatGPT-User, ClaudeBot, Claude-User,
