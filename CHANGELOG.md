@@ -1309,6 +1309,26 @@
   without one keep working.
 
 ### Fixed
+- **Before the launch: what a walk through the site as a new user turned up.**
+  - *The free allowance before the e-mail address is confirmed.* When the 5 CPU minutes of an
+    unconfirmed account were used up, the training panel only said that this month's compute
+    is used up and comes back next month. The check before a training
+    (`POST /api/training/check/`) and the hint of a run a budget stopped now carry
+    `confirm_email` like the refusal of a start does, so the app says that confirming the
+    address gives the plan's whole allowance and links to the account page.
+  - *Accessibility (axe, WCAG 2.2 AA).* The close button of every dialog and side panel has
+    a name (it was an unnamed icon in 17 dialogs); the table that compares the plans on
+    `/pricing` can be scrolled with the keyboard on a phone (the scrolling element is the
+    one that takes the focus); the link *Usage & budget* in a message about a limit has the
+    colour of its text (too faint on a stopped run in the dark scheme), and the grey outline
+    badges of the agent activity page are readable in the light scheme.
+  - *Without JavaScript*, `/pricing` and the legal pages showed an empty page although their
+    text is in the HTML: the app's stylesheet hides it until the app starts. A `<noscript>`
+    style in `index.html` shows it.
+  - *Texts.* "1 CPU hours per month" on `/teaching/` and `/de/lehre/`; missing spaces
+    between sentences on the German account page; the security page said the uptime check
+    asks every 15 minutes, while its public runs show that GitHub starts it a few times a
+    day.
 - **English left in the German app.** Many texts did not go through the translations and
   stayed English in German: the undo notification after the training check adapts a network
   ("10 tokens … from 'Key lookup'"), the tiles and notes of the metrics of a run, counts and

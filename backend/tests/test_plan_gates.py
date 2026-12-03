@@ -523,6 +523,12 @@ def test_the_free_allowance_is_smaller_until_the_address_is_confirmed(selling, a
     assert data["upgrade"] is None and "upgrade_url" not in data
     assert "Confirm the e-mail address of your account (account page) to use the whole 1 CPU "
     assert "hour per month of your plan." in data["detail"]
+    # The check before a training says the same, so that the app can point to the account
+    # page instead of only "used up".
+    check = web.post(
+        "/api/training/check/", {"graph": DEMO_GRAPH, "dataset": {"kind": "random"}}, format="json"
+    ).data["budget"]
+    assert check["allowed"] is False and check["confirm_email"] == {"cpu_minutes": 60.0}
 
     recovery.mark_verified(ada)
     limits = budgets.limits_for(User.objects.get(pk=ada.pk))

@@ -12,7 +12,8 @@ body {
 /*
  * The text of /pricing and the legal pages in the first response (landing/appPages.ts), for
  * readers without JavaScript and CSS. The app replaces it when it starts; until then it is
- * hidden, so nobody sees it flash by unstyled.
+ * hidden, so nobody sees it flash by unstyled. Without JavaScript it is shown (a <noscript>
+ * style in index.html), because the app never comes.
  */
 .prerendered {
   display: none;

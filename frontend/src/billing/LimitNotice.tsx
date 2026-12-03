@@ -187,17 +187,21 @@ export function UpgradeButton({
   );
 }
 
-/** "Usage & budget" on the account page, where own budgets and the overage limit are set. */
+/**
+ * "Usage & budget" on the account page, where own budgets and the overage limit are set. In
+ * the colour of the text around it (the link is underlined): the link colour is too faint on
+ * the orange of a stopped run in the dark scheme (WCAG 1.4.3).
+ */
 function AccountAnchor({ newTab }: { newTab: boolean }) {
   useTranslation();
   const label = i18n.t('plans.upgrade.usageAndBudget');
   return newTab ? (
-    <Anchor href="/account" target="_blank" rel="noopener" size="sm">
+    <Anchor href="/account" target="_blank" rel="noopener" size="sm" c="inherit">
       {label}
       <VisuallyHidden> {i18n.t('plans.upgrade.newTab')}</VisuallyHidden>
     </Anchor>
   ) : (
-    <Anchor component={Link} to="/account" size="sm">
+    <Anchor component={Link} to="/account" size="sm" c="inherit">
       {label}
     </Anchor>
   );

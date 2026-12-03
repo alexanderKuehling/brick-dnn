@@ -52,6 +52,17 @@
     <meta name="twitter:image:alt" content="Brick DNN: See every shape. Keep the code. Next to it a small convolutional network as bricks." />
     <!--# endblock -->
     <!--# include virtual="/api/link-preview/$preview_kind/$preview_token/" stub="preview" -->
+    <!-- Without JavaScript the app never starts and so never replaces the text that /pricing
+         and the legal pages come with (landing/appPages.ts; hidden by src/global.css until
+         the app shows the page): show that text then, instead of an empty page. The
+         selector outweighs the one of the stylesheet, which the build links after this. -->
+    <noscript>
+      <style>
+        #root .prerendered {
+          display: block;
+        }
+      </style>
+    </noscript>
   </head>
   <body>
     <div id="root"></div>

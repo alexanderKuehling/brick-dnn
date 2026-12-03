@@ -210,7 +210,8 @@ function ApprovalCard({
             >
               {approval.agent.name}
             </Badge>
-            <Badge variant="outline" color="gray" radius="sm">
+            {/* "default", not a grey outline: grey text on white is too faint (WCAG 1.4.3). */}
+            <Badge variant="default" radius="sm">
               {CATEGORY_LABELS[approval.category]}
             </Badge>
             <Text span size="xs" c="dimmed">
