@@ -691,6 +691,10 @@
   the charts and metrics.
 
 ### Changed
+- **Legal pages are links in the app's header.** The menu behind the info button (and the
+  page menu on phones) opens imprint, privacy policy, terms, refund policy and accessibility
+  statement as real links, so they can be opened in a new tab and are found as links on every
+  page of the app.
 - **Landing pages: new screenshots** of the current app in English and German (new logo, Runs tab,
   language switch); the data preparation shot starts at the date parts again.
 - **brickdnn.com legal texts aligned with the plans and sign-up sources** (as of 3 December
