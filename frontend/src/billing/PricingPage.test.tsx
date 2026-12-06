@@ -570,7 +570,6 @@ const GATED: BillingEnabled = {
   on_request: [
     { key: 'team', price: 149, seats: 5 },
     { key: 'course', price: null, seats: null },
-    { key: 'self_hosting', price: null, seats: null },
   ],
   plans: [
     {
@@ -710,13 +709,13 @@ test('without a plan that gates agents, every card says agents may do what the w
   }
 });
 
-test('teams, courses and support for own servers are named with a contact, not sold', async () => {
+test('teams and courses are named with a contact, not sold', async () => {
   vi.mocked(api.billing.info).mockResolvedValue(GATED);
   renderPage();
   await screen.findByRole('heading', { name: 'Plans and prices' });
   expect(
     screen.getByText(
-      /On request: a team plan \(€149 per month for 5 seats, invoiced directly; small business under § 19 UStG, no VAT shown\), course licences, and support for your own server\./
+      /On request: a team plan \(€149 per month for 5 seats, invoiced directly; small business under § 19 UStG, no VAT shown\) and course licences\./
     )
   ).toBeInTheDocument();
   expect(screen.getByRole('link', { name: 'Write to us' })).toHaveAttribute('href', '/imprint');
@@ -799,7 +798,7 @@ test('the comparison is German in the German app', async () => {
   expect(within(table).getByText('Per E-Mail innerhalb eines Werktags')).toBeInTheDocument();
   expect(
     screen.getByText(
-      /Auf Anfrage: ein Team-Tarif \(149 € pro Monat für 5 Plätze, Rechnung direkt; Kleinunternehmer nach § 19 UStG, ohne Umsatzsteuer\), Kurslizenzen und Unterstützung für einen eigenen Server\./
+      /Auf Anfrage: ein Team-Tarif \(149 € pro Monat für 5 Plätze, Rechnung direkt; Kleinunternehmer nach § 19 UStG, ohne Umsatzsteuer\) und Kurslizenzen\./
     )
   ).toBeInTheDocument();
   expect(screen.getByRole('link', { name: 'Preisblatt dieser Angebote' })).toHaveAttribute(

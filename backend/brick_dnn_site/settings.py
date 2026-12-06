@@ -319,7 +319,7 @@ def env_json(name: str):
 # server of your own). Users can set lower budgets for their account and their API tokens.
 PLANS = env_json("BRICKDNN_PLANS")
 # Offers that are not sold in the app but named on the pricing page with a contact line, as
-# JSON: [{"key": "team", "price": 149, "seats": 5}, {"key": "course"}, {"key": "self_hosting"}]
+# JSON: [{"key": "team", "price": 149, "seats": 5}, {"key": "course"}]
 # ("price" per month as invoiced by the operator, in BRICKDNN_PRICE_CURRENCY; the app does not
 # say whether VAT is added). Shown only with paid plans.
 PLANS_ON_REQUEST = env_json("BRICKDNN_PLANS_ON_REQUEST")

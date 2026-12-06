@@ -13,7 +13,6 @@ import {
   OFFERS_PATHS,
   PLANS,
   PRICING_PATHS,
-  REPOSITORY_URL,
   SEMESTER_PASS,
   TEACHING_PATHS,
   TEAM_ON_REQUEST,
@@ -193,8 +192,8 @@ export const pricingEn: PricingPageContent = {
     },
     {
       id: 'on-request',
-      title: 'Teams, courses and your own server',
-      html: `<p>On request: a team plan at ${team}, course licences for teaching and support for running your own instance. Write to ${mail}.</p><p>What each offer includes and how it is invoiced is on the <a href="${OFFERS_PATHS.en}">price sheet of the offers on request</a>, which you can print or save as a PDF.</p>`,
+      title: 'Teams and courses',
+      html: `<p>On request: a team plan at ${team}, and course licences for teaching. Write to ${mail}.</p><p>What each offer includes and how it is invoiced is on the <a href="${OFFERS_PATHS.en}">price sheet of the offers on request</a>, which you can print or save as a PDF.</p>`,
     },
     {
       id: 'vat',
@@ -258,7 +257,7 @@ export const pricingEn: PricingPageContent = {
 /** The printable price sheet of the offers on request (/pricing/offers/). */
 export const offersEn: OffersPageContent = {
   title: 'Offers on request – price sheet for teams and courses | Brick DNN',
-  description: `Price sheet of Brick DNN’s offers on request: a team plan at ${euro(TEAM_ON_REQUEST.price)} per month for ${TEAM_ON_REQUEST.seats} seats, course licences and support for your own server.`,
+  description: `Price sheet of Brick DNN’s offers on request: a team plan at ${euro(TEAM_ON_REQUEST.price)} per month for ${TEAM_ON_REQUEST.seats} seats and course licences.`,
   h1: 'Offers on request: price sheet',
   lead: `Brick DNN’s plans for one person (Free, Starter, Plus, Pro) are bought in the app; their prices are on the <a href="${PRICING_PATHS.en}">pricing page</a>. This sheet lists the offers that are agreed by e-mail instead: what each includes, what it costs and how it is invoiced. As of ${OFFERS_DATE.en}.`,
   caption: 'Offers on request and their prices',
@@ -276,13 +275,6 @@ export const offersEn: OffersPageContent = {
       html: '<ul><li>Brick DNN for a course or lecture: accounts for the participants for the term</li><li>Compute and storage sized for the course’s exercises, as agreed in the offer</li></ul>',
       price:
         'Quoted per course, by the number of participants and the length of the term; invoiced directly (small business under § 19 UStG, no VAT shown)',
-    },
-    {
-      key: 'self_hosting',
-      name: 'Support for your own server',
-      html: `<ul><li>Help with installing, updating and running Brick DNN on a server of your own (the software is <a href="${REPOSITORY_URL}">open source</a> under the Apache 2.0 licence and free to run)</li><li>Answers by e-mail within the agreed scope</li></ul>`,
-      price:
-        'Quoted by the agreed scope; invoiced directly (small business under § 19 UStG, no VAT shown)',
     },
   ],
   sections: [

@@ -317,7 +317,7 @@ export const en: LandingContent = {
       `Paid per year: ${yearlyPrices}. A semester pass gives ${passPlan.name} for ${SEMESTER_PASS.months} months for ${euro(SEMESTER_PASS.price)}, paid once, without a subscription.`,
       `Paid plans can add compute beyond the allowance per CPU hour, only if you switch it on: ${overagePrices}.`,
       'Paid plans also include longer hyperparameter searches, file predictions with up to a million rows, more runs logged from your own scripts, more people per shared network and shared comparisons of runs. API tokens and AI assistants may do on every plan, Free included, what you may do in the web app. Plus and Pro start first when the server is busy.',
-      `Teams at ${euro(TEAM_ON_REQUEST.price)} per month for ${TEAM_ON_REQUEST.seats} seats, invoiced directly (small business under § 19 UStG, no VAT shown), course licences and support for your own server are available on request.`,
+      `Teams at ${euro(TEAM_ON_REQUEST.price)} per month for ${TEAM_ON_REQUEST.seats} seats, invoiced directly (small business under § 19 UStG, no VAT shown) and course licences are available on request.`,
       'Subscriptions are cancellable to the end of the period you paid for. Payment and invoices are handled by Paddle.',
     ],
     more: 'All details on the pricing page',

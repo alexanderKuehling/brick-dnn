@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Removed
+- **brickdnn.com no longer offers support for running one's own server.** The offer was a
+  service, not software, and is gone from the pricing page, the price sheet of the offers on
+  request and `BRICKDNN_PLANS_ON_REQUEST`. What is offered on request is the team plan and
+  course licences. Brick DNN stays open source and can still be run on one's own server.
+
 ## 1.2.0 (2026-12-03)
 
 ### Added
