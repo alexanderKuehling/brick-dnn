@@ -153,12 +153,11 @@ def test_the_site_can_be_switched_on_with_its_prices(selling):
     assert offered["starter"]["pass"] == {"price": 39, "months": 6}
     assert offered["plus"]["pass"] is None and offered["free"]["pass"] is None
     assert offered["pro"]["support"] == "email_1_day"
-    # Teams, courses and support for own servers are named, not sold here.
+    # Teams and courses are named, not sold here.
     selling.PLANS_ON_REQUEST = json.loads(site_setting("BRICKDNN_PLANS_ON_REQUEST"))
     assert billing.info()["on_request"] == [
         {"key": "team", "price": 149, "seats": 5},
         {"key": "course", "price": None, "seats": None},
-        {"key": "self_hosting", "price": None, "seats": None},
     ]
     assert offered["free"]["limits"]["search_trials"] == 5
 

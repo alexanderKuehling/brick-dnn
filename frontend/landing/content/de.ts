@@ -319,7 +319,7 @@ export const de: LandingContent = {
       `Bei jährlicher Zahlung: ${yearlyPrices}. Der Semesterpass gibt ${passPlan.name} für ${SEMESTER_PASS.months} Monate für ${euro(SEMESTER_PASS.price)}, einmalig bezahlt und ohne Abo.`,
       `In den kostenpflichtigen Tarifen ist zusätzliche Rechenzeit über das Kontingent hinaus je CPU-Stunde möglich, nur wenn Sie sie selbst einschalten: ${overagePrices}.`,
       'Die kostenpflichtigen Tarife enthalten außerdem längere Hyperparametersuchen, Datei-Vorhersagen mit bis zu einer Million Zeilen, mehr protokollierte Läufe aus eigenen Skripten, mehr Personen je geteiltem Netz und geteilte Vergleiche von Läufen. API-Token und KI-Assistenten dürfen in jedem Tarif, auch in Free, was Sie in der Web-App dürfen. Plus und Pro starten zuerst, wenn der Server ausgelastet ist.',
-      `Teams zu ${euro(TEAM_ON_REQUEST.price)} pro Monat für ${TEAM_ON_REQUEST.seats} Plätze, Rechnung direkt (Kleinunternehmer nach § 19 UStG, ohne Umsatzsteuer), Kurslizenzen und Unterstützung für einen eigenen Server gibt es auf Anfrage.`,
+      `Teams zu ${euro(TEAM_ON_REQUEST.price)} pro Monat für ${TEAM_ON_REQUEST.seats} Plätze, Rechnung direkt (Kleinunternehmer nach § 19 UStG, ohne Umsatzsteuer) und Kurslizenzen gibt es auf Anfrage.`,
       'Abos sind zum Ende des bezahlten Zeitraums kündbar. Zahlung und Rechnung übernimmt Paddle.',
     ],
     more: 'Alle Details auf der Preisseite',

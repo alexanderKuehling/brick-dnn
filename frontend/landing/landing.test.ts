@@ -1538,7 +1538,7 @@ describe.each([
     en: {
       unlimited: 'unlimited',
       free: 'Free on every plan',
-      offers: { course: 'course licences', self_hosting: 'your own instance' },
+      offers: { course: 'course licences' },
       months: (months: number) => `${months} months`,
       refund: 'Within 14 days',
       vat: 'All prices of the plans include VAT',
@@ -1546,7 +1546,7 @@ describe.each([
     de: {
       unlimited: 'unbegrenzt',
       free: 'In jedem Tarif kostenlos',
-      offers: { course: 'Kurslizenzen', self_hosting: 'eigenen Instanz' },
+      offers: { course: 'Kurslizenzen' },
       months: (months: number) => `${months} Monate`,
       refund: 'Innerhalb von 14 Tagen',
       vat: 'Alle Preise der Tarife enthalten die Umsatzsteuer',
@@ -1601,7 +1601,7 @@ describe.each([
         expect(text).toContain(euro(offer.price));
         expect(text).toContain(String(offer.seats));
       } else {
-        expect(text).toContain(words.offers[offer.key as 'course' | 'self_hosting']);
+        expect(text).toContain(words.offers[offer.key as 'course']);
       }
     }
     expect(text).toContain(words.refund);

@@ -201,7 +201,6 @@ export const plans: Messages<typeof en> = {
       team: 'ein Team-Tarif ({{price}} pro Monat für {{seats}} Plätze, Rechnung direkt; Kleinunternehmer nach § 19 UStG, ohne Umsatzsteuer)',
       teamPlain: 'ein Team-Tarif',
       course: 'Kurslizenzen',
-      self_hosting: 'Unterstützung für einen eigenen Server',
     },
     planLabel: 'Tarif {{name}}',
   },

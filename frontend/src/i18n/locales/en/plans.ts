@@ -201,7 +201,6 @@ export const plans = {
       team: 'a team plan ({{price}} per month for {{seats}} seats, invoiced directly; small business under § 19 UStG, no VAT shown)',
       teamPlain: 'a team plan',
       course: 'course licences',
-      self_hosting: 'support for your own server',
     },
     planLabel: '{{name}} plan',
   },

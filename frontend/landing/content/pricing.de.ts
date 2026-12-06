@@ -11,7 +11,6 @@ import {
   OFFERS_PATHS,
   PLANS,
   PRICING_PATHS,
-  REPOSITORY_URL,
   SEMESTER_PASS,
   TEACHING_PATHS,
   TEAM_ON_REQUEST,
@@ -180,8 +179,8 @@ export const pricingDe: PricingPageContent = {
     },
     {
       id: 'auf-anfrage',
-      title: 'Teams, Kurse und eigener Server',
-      html: `<p>Auf Anfrage: ein Team-Tarif zu ${team}, Kurslizenzen für Lehrveranstaltungen und Unterstützung beim Betrieb einer eigenen Instanz. Schreiben Sie an ${mail}.</p><p>Was jedes Angebot enthält und wie es berechnet wird, steht im <a href="${OFFERS_PATHS.de}">Preisblatt der Angebote auf Anfrage</a>, das Sie drucken oder als PDF speichern können.</p>`,
+      title: 'Teams und Kurse',
+      html: `<p>Auf Anfrage: ein Team-Tarif zu ${team} und Kurslizenzen für Lehrveranstaltungen. Schreiben Sie an ${mail}.</p><p>Was jedes Angebot enthält und wie es berechnet wird, steht im <a href="${OFFERS_PATHS.de}">Preisblatt der Angebote auf Anfrage</a>, das Sie drucken oder als PDF speichern können.</p>`,
     },
     {
       id: 'umsatzsteuer',
@@ -245,7 +244,7 @@ export const pricingDe: PricingPageContent = {
 /** Das druckbare Preisblatt der Angebote auf Anfrage (/de/preise/angebote/). */
 export const offersDe: OffersPageContent = {
   title: 'Angebote auf Anfrage – Preisblatt für Teams und Kurse | Brick DNN',
-  description: `Preisblatt der Angebote von Brick DNN auf Anfrage: ein Team-Tarif zu ${euro(TEAM_ON_REQUEST.price)} pro Monat für ${TEAM_ON_REQUEST.seats} Plätze, Kurslizenzen und Unterstützung für einen eigenen Server.`,
+  description: `Preisblatt der Angebote von Brick DNN auf Anfrage: ein Team-Tarif zu ${euro(TEAM_ON_REQUEST.price)} pro Monat für ${TEAM_ON_REQUEST.seats} Plätze und Kurslizenzen.`,
   h1: 'Angebote auf Anfrage: Preisblatt',
   lead: `Die Tarife für eine Person (Free, Starter, Plus, Pro) werden in der App gebucht; ihre Preise stehen auf der <a href="${PRICING_PATHS.de}">Preisseite</a>. Dieses Blatt nennt die Angebote, die stattdessen per E-Mail vereinbart werden: was sie enthalten, was sie kosten und wie sie berechnet werden. Stand: ${OFFERS_DATE.de}.`,
   caption: 'Angebote auf Anfrage und ihre Preise',
@@ -263,13 +262,6 @@ export const offersDe: OffersPageContent = {
       html: '<ul><li>Brick DNN für eine Lehrveranstaltung: Konten für die Teilnehmenden für das Semester</li><li>Rechenzeit und Speicher passend zu den Übungen des Kurses, wie im Angebot vereinbart</li></ul>',
       price:
         'Nach Angebot je Kurs, nach Zahl der Teilnehmenden und Dauer; Rechnung direkt (Kleinunternehmer nach § 19 UStG, ohne Umsatzsteuer)',
-    },
-    {
-      key: 'self_hosting',
-      name: 'Unterstützung für einen eigenen Server',
-      html: `<ul><li>Hilfe beim Installieren, Aktualisieren und Betreiben von Brick DNN auf einem eigenen Server (die Software ist <a href="${REPOSITORY_URL}">Open Source</a> unter der Apache-2.0-Lizenz und kostenlos nutzbar)</li><li>Antworten per E-Mail im vereinbarten Umfang</li></ul>`,
-      price:
-        'Nach Angebot, je nach vereinbartem Umfang; Rechnung direkt (Kleinunternehmer nach § 19 UStG, ohne Umsatzsteuer)',
     },
   ],
   sections: [

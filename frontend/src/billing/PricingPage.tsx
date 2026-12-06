@@ -617,7 +617,7 @@ export function PricingPage() {
     return failed ? <Failed retry={retry} /> : <NotSold />;
   }
   const overage = info.overage_billed && info.plans.some((p) => p.overage_price_per_cpu_hour);
-  // Teams, courses, support for own servers: named with a contact, not sold here.
+  // Teams and courses: named with a contact, not sold here.
   const offers = (info.on_request ?? []).flatMap((offer) => {
     if (offer.key === 'team') {
       return offer.price && offer.seats
@@ -629,9 +629,7 @@ export function PricingPage() {
           ]
         : [i18n.t('plans.pricing.offers.teamPlain')];
     }
-    return offer.key === 'course' || offer.key === 'self_hosting'
-      ? [i18n.t(`plans.pricing.offers.${offer.key}`)]
-      : [];
+    return offer.key === 'course' ? [i18n.t(`plans.pricing.offers.${offer.key}`)] : [];
   });
   return (
     <Container size="lg" py="xl">

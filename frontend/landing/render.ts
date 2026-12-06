@@ -444,7 +444,7 @@ ${llmsSections()}
 - [Examples](${absolute(EXAMPLES_PATHS.en)}): every built-in example with its layers, shapes and code
 - [Guides](${absolute(GUIDES_PATHS.en)}): practical guides, listed above
 - [Pricing](${absolute('/pricing')}): plans, limits and billing
-- [Offers on request](${absolute(OFFERS_PATHS.en)}): price sheet of the team plan, course licences and support for your own server
+- [Offers on request](${absolute(OFFERS_PATHS.en)}): price sheet of the team plan and course licences
 - [Landing page in German](${absolute(PAGE_PATHS.de)})
 - [Pricing in German](${absolute(pricingPath('de'))})
 - [Documentation](${DOCS_URL}): training, data preparation, MCP server, REST API
