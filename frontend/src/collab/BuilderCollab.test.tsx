@@ -298,6 +298,8 @@ describe('History and comments in the builder', () => {
     await screen.findByRole('button', { name: 'Comments (1 open)' });
     const layer = screen.getByTestId('layer-Linear').closest('.react-flow__node');
     fireEvent.keyDown(layer!, { key: 'Enter' });
+    // jsdom's window is 1024 px wide: the inspector is a drawer opened from the toolbar there.
+    await userEvent.click(screen.getByRole('button', { name: 'Show properties' }));
 
     await userEvent.click(await screen.findByRole('button', { name: 'Add comment' }));
     await userEvent.type(

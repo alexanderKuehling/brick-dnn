@@ -54,6 +54,8 @@
   The prerendered `/pricing` and `/de/preise/` show the plans as cards too, with the table
   folded away below them; the table of what else the plans differ in no longer widens the page
   on a phone, and without JavaScript `/pricing` has a few styles of its own.
+- Frontend development tools upgraded to jsdom 31, stylelint 18 and
+  stylelint-config-standard-scss 18.
 
 ### Removed
 - **brickdnn.com no longer offers support for running one's own server.** The offer was a

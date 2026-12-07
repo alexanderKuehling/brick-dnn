@@ -63,6 +63,15 @@ async function select(id: string) {
   await waitFor(() => expect(layer(id)).toHaveClass('selected'));
 }
 
+/**
+ * Open the properties panel. jsdom's window is 1024 px wide: below the `lg` breakpoint, where
+ * the panel is a drawer opened from the toolbar instead of a sidebar.
+ */
+async function showProperties() {
+  await userEvent.click(screen.getByRole('button', { name: 'Show properties' }));
+  return screen.findByRole('dialog', { name: 'Properties' });
+}
+
 /** The connections as saved in the draft: "source → target" by id or, for new layers, type. */
 async function savedEdges(count: number): Promise<string[]> {
   let edges: string[] = [];
@@ -150,7 +159,8 @@ describe('The builder with the keyboard', () => {
     renderBuilder();
     await screen.findByTestId('layer-Input');
     await select('fc2');
-    const panel = screen.getAllByTestId('connections')[0];
+    const drawer = await showProperties();
+    const panel = within(drawer).getByTestId('connections');
     expect(within(panel).getAllByText('None')).toHaveLength(2);
 
     // "Add input from …": only layers that can feed it are offered.
@@ -162,7 +172,7 @@ describe('The builder with the keyboard', () => {
     expect(announced()).toHaveTextContent('Connected hidden to head.');
 
     // Removing it again.
-    const panelNow = screen.getAllByTestId('connections')[0];
+    const panelNow = within(drawer).getByTestId('connections');
     await userEvent.click(
       within(panelNow).getByRole('button', { name: 'Remove the connection from hidden to head' })
     );
@@ -186,7 +196,8 @@ describe('The builder with the keyboard', () => {
     renderBuilder();
     await screen.findByTestId('layer-Input');
     await select('fc1');
-    await userEvent.click(screen.getAllByRole('button', { name: 'Delete layer' })[0]);
+    const drawer = await showProperties();
+    await userEvent.click(within(drawer).getByRole('button', { name: 'Delete layer' }));
     await waitFor(() => expect(loadDraft()!.doc.nodes).toHaveLength(2));
     expect(announced()).toHaveTextContent('Deleted hidden.');
     await waitFor(() => expect(layer('in')).toHaveFocus());
@@ -195,7 +206,8 @@ describe('The builder with the keyboard', () => {
   it('lists the layers in the summary; choosing one selects it on the canvas', async () => {
     renderBuilder();
     await screen.findByTestId('layer-Input');
-    const list = screen.getAllByRole('list', { name: /Layers of the network/ })[0];
+    const drawer = await showProperties();
+    const list = within(drawer).getByRole('list', { name: /Layers of the network/ });
     expect(
       within(list)
         .getAllByRole('listitem')

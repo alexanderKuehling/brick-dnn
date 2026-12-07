@@ -189,6 +189,15 @@ function select(testId: string) {
   fireEvent.keyDown(layer!, { key: 'Enter' });
 }
 
+/**
+ * Open the properties panel. jsdom's window is 1024 px wide: below the `lg` breakpoint, where
+ * the panel is a drawer opened from the toolbar instead of a sidebar.
+ */
+async function showProperties() {
+  await userEvent.click(screen.getByRole('button', { name: 'Show properties' }));
+  return screen.findByRole('dialog', { name: 'Properties' });
+}
+
 const nameInput = () => screen.getByRole('textbox', { name: 'Network name' });
 const liveStatus = () => screen.getByRole('status');
 
@@ -255,6 +264,7 @@ describe('Live editing in the builder', () => {
     await screen.findByRole('status');
 
     select('layer-Linear');
+    await showProperties();
     const field = await screen.findByRole('textbox', { name: 'Output features' });
     await userEvent.clear(field);
     await userEvent.type(field, '64');
@@ -294,6 +304,7 @@ describe('Live editing in the builder', () => {
     renderBuilder();
     const socket = await connect();
     select('layer-Linear');
+    await showProperties();
     expect(await screen.findByRole('textbox', { name: 'Output features' })).toHaveValue('2');
 
     receive(socket, {
@@ -323,6 +334,7 @@ describe('Live editing in the builder', () => {
     renderBuilder();
     const socket = await connect();
     select('layer-Linear');
+    await showProperties();
     await screen.findByRole('textbox', { name: 'Output features' });
 
     receive(socket, {
@@ -335,7 +347,10 @@ describe('Live editing in the builder', () => {
     });
     await waitFor(() => expect(screen.queryByTestId('layer-Linear')).not.toBeInTheDocument());
     expect(screen.queryByRole('textbox', { name: 'Output features' })).not.toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Model' })).toBeInTheDocument();
+    // The drawer with its settings closes.
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog', { name: 'Properties' })).not.toBeInTheDocument()
+    );
     expect(notifications.show).toHaveBeenCalledWith(
       expect.objectContaining({ message: 'maria deleted the layer you had selected.' })
     );
@@ -352,8 +367,13 @@ describe('Live editing in the builder', () => {
       user: MARIA,
       state: { selected: ['fc'] },
     });
-    // Phones and wide screens have their own avatars.
-    expect(await screen.findAllByRole('button', { name: /Here now: maria, alex/ })).toHaveLength(2);
+    // Phones and wider screens have their own avatars; jsdom's window (1024 px) shows the latter.
+    const avatars = await screen.findAllByRole('button', {
+      name: /Here now: maria, alex/,
+      hidden: true,
+    });
+    expect(avatars).toHaveLength(2);
+    expect(screen.getAllByRole('button', { name: /Here now: maria, alex/ })).toHaveLength(1);
     const layer = screen.getByTestId('layer-Linear');
     expect(within(layer).getByText('maria')).toBeInTheDocument();
     expect(layer).toHaveAttribute('data-remote');
