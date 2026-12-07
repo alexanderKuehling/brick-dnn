@@ -155,7 +155,7 @@ export const pricingDe: PricingPageContent = {
   ],
   buy: {
     title: 'Einen Tarif buchen',
-    html: 'Gebucht wird auf der <a href="/pricing">Preisseite der App</a>: Melden Sie sich an, wählen Sie einen Tarif, und Paddle öffnet den Bezahlvorgang. Der Tarif gilt, sobald die Zahlung bestätigt ist, meist nach wenigen Sekunden. Unter <strong>Account</strong> sehen Sie danach Ihren Tarif, wann er sich verlängert, und können ihn wechseln oder kündigen.',
+    html: 'Gebucht wird auf der <a href="/pricing">Preisseite der App</a>: Melden Sie sich an, wählen Sie einen Tarif, und Paddle öffnet den Bezahlvorgang. Der Tarif gilt, sobald die Zahlung bestätigt ist, meist nach wenigen Sekunden. Unter <strong>Konto</strong> sehen Sie danach Ihren Tarif, wann er sich verlängert, und können ihn wechseln oder kündigen.',
     button: 'Zur Preisseite der App',
   },
   sections: [
@@ -187,7 +187,7 @@ export const pricingDe: PricingPageContent = {
     {
       id: 'zusaetzlich',
       title: 'Zusätzliche Rechenzeit',
-      html: `<p>In den kostenpflichtigen Tarifen können Sie Rechenzeit über das Kontingent hinaus je CPU-Stunde nutzen: ${overagePrices}. Das ist ausgeschaltet, bis Sie es unter <strong>Account</strong> selbst einschalten, auf Wunsch mit einer Obergrenze in CPU-Stunden. Abgerechnet wird nach Ablauf des Kalendermonats über Ihr Abo, bei einer Kündigung oder Kontolöschung sofort. Ohne den Schalter endet ein Training, wenn das Kontingent aufgebraucht ist.</p>`,
+      html: `<p>In den kostenpflichtigen Tarifen können Sie Rechenzeit über das Kontingent hinaus je CPU-Stunde nutzen: ${overagePrices}. Das ist ausgeschaltet, bis Sie es unter <strong>Konto</strong> selbst einschalten, auf Wunsch mit einer Obergrenze in CPU-Stunden. Abgerechnet wird nach Ablauf des Kalendermonats über Ihr Abo, bei einer Kündigung oder Kontolöschung sofort. Ohne den Schalter endet ein Training, wenn das Kontingent aufgebraucht ist.</p>`,
     },
     {
       id: 'jahr-und-semester',
@@ -207,7 +207,7 @@ export const pricingDe: PricingPageContent = {
     {
       id: 'umsatzsteuer',
       title: 'Umsatzsteuer, Zahlung und Rechnung',
-      html: '<p>Alle Preise der Tarife enthalten die Umsatzsteuer. Verkäufer der Tarife ist Paddle.com Market Ltd (Paddle) als Händler (Merchant of Record): Paddle zeigt den Bezahlvorgang, nimmt die Zahlung an, berechnet und führt die Umsatzsteuer Ihres Landes ab und stellt die Rechnung aus. Ihre Zahlungsdaten geben Sie nur bei Paddle ein; Brick DNN erfährt lediglich, welches Abo Ihr Konto hat. Zahlungsmethode und Rechnungen finden Sie im Kundenportal von Paddle, das <strong>Account</strong> verlinkt.</p><p>Die Angebote auf Anfrage werden nicht über Paddle verkauft: Der Betreiber stellt sie direkt in Rechnung, als Kleinunternehmer nach § 19 UStG ohne Umsatzsteuer.</p>',
+      html: '<p>Alle Preise der Tarife enthalten die Umsatzsteuer. Verkäufer der Tarife ist Paddle.com Market Ltd (Paddle) als Händler (Merchant of Record): Paddle zeigt den Bezahlvorgang, nimmt die Zahlung an, berechnet und führt die Umsatzsteuer Ihres Landes ab und stellt die Rechnung aus. Ihre Zahlungsdaten geben Sie nur bei Paddle ein; Brick DNN erfährt lediglich, welches Abo Ihr Konto hat. Zahlungsmethode und Rechnungen finden Sie im Kundenportal von Paddle, das die Seite <strong>Konto</strong> verlinkt.</p><p>Die Angebote auf Anfrage werden nicht über Paddle verkauft: Der Betreiber stellt sie direkt in Rechnung, als Kleinunternehmer nach § 19 UStG ohne Umsatzsteuer.</p>',
     },
     {
       id: 'fortbestand',
@@ -225,7 +225,7 @@ export const pricingDe: PricingPageContent = {
     items: [
       {
         question: 'Wie kündige ich?',
-        html: 'Jederzeit zum Ende des bezahlten Zeitraums (Monat oder Jahr), unter <strong>Account</strong> oder im Kundenportal von Paddle. Bis dahin behalten Sie den Tarif und können die Kündigung zurücknehmen. Danach wird nichts mehr abgebucht.',
+        html: 'Jederzeit zum Ende des bezahlten Zeitraums (Monat oder Jahr), unter <strong>Konto</strong> oder im Kundenportal von Paddle. Bis dahin behalten Sie den Tarif und können die Kündigung zurücknehmen. Danach wird nichts mehr abgebucht.',
       },
       {
         question: 'Kann ich den Tarif wechseln?',

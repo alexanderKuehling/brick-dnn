@@ -6,7 +6,7 @@
  * until then no request goes to Paddle.
  */
 import type { BillingCheckout, BillingEnabled } from '@/api';
-import { i18n } from '@/i18n';
+import { currentLanguage, i18n } from '@/i18n';
 
 export const PADDLE_SCRIPT_URL = 'https://cdn.paddle.com/paddle/v2/paddle.js';
 
@@ -27,6 +27,7 @@ interface PaddleJs {
         displayMode: 'overlay';
         theme: 'light' | 'dark';
         allowLogout: boolean;
+        locale: string;
       };
     }) => void;
     close: () => void;
@@ -99,6 +100,7 @@ export function loadPaddle(info: BillingEnabled): Promise<PaddleJs> {
 /**
  * Opens Paddle's checkout for the plan the server prepared (`api.billing.checkout`): its
  * price, for the account's customer at Paddle. The customer cannot be swapped in the overlay.
+ * It speaks the app's language (Paddle would otherwise follow the browser's).
  */
 export async function openCheckout(
   info: BillingEnabled,
@@ -112,7 +114,7 @@ export async function openCheckout(
     items: [{ priceId: checkout.price_id, quantity: 1 }],
     customer: { id: checkout.customer_id },
     customData: checkout.custom_data,
-    settings: { displayMode: 'overlay', theme, allowLogout: false },
+    settings: { displayMode: 'overlay', theme, allowLogout: false, locale: currentLanguage() },
   });
 }
 

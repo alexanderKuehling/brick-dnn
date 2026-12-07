@@ -11,7 +11,7 @@
  *   broken page fails the build.
  * - `vite` (development) and `vite preview` serve the same addresses as nginx.conf does in
  *   production: the static pages at their paths (a path without its trailing slash redirected
- *   to the one with it), /?… redirected to /app?…, the app everywhere else. `vite preview`
+ *   to the one with it), /?example=… redirected to /app?…, the app everywhere else. `vite preview`
  *   serves the app's pages of appPages.ts too, but cannot include the legal texts (nginx does
  *   that with SSI), so they show without them, as without the backend.
  */
@@ -33,7 +33,7 @@ import {
   shotIds,
   type Assets,
 } from './render.ts';
-import { EDITOR_PATH, SECURITY_TXT_PATH, SITE_URL, type Lang } from './site.ts';
+import { EDITOR_PARAM, EDITOR_PATH, SECURITY_TXT_PATH, SITE_URL, type Lang } from './site.ts';
 
 const CSS_FILE = join(import.meta.dirname, 'landing.css');
 /** Where development serves the stylesheet and images (the build hashes them instead). */
@@ -118,13 +118,14 @@ export function renderStatic(page: PageMeta, pageAssets: Assets): string {
 }
 
 /**
- * The redirects of nginx.conf: `/?…` → `/app?…` (old links into the editor), a static page's
+ * The redirects of nginx.conf: `/?example=…` → `/app?…` (links into the editor; any other
+ * query shows the landing page), a static page's
  * path without its trailing slash → with it (`/de` → `/de/`, `/examples/unet` →
  * `/examples/unet/`, keeping the query). Returns whether it answered.
  */
 function redirects(req: IncomingMessage, res: ServerResponse): boolean {
   const [path, query] = (req.url ?? '/').split(/\?(.*)/s);
-  if (path === '/' && query) {
+  if (path === '/' && query && new URLSearchParams(query).get(EDITOR_PARAM)) {
     redirect(res, 302, `${EDITOR_PATH}?${query}`);
     return true;
   }

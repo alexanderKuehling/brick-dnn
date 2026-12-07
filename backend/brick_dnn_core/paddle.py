@@ -285,6 +285,12 @@ class PaddleClient:
         }
         return self.request("POST", f"/subscriptions/{quote(subscription_id)}/charge", body)
 
+    # -- transactions -------------------------------------------------------- #
+
+    def get_transaction(self, transaction_id: str) -> dict[str, Any]:
+        """A transaction (a payment), e.g. the one a refund belongs to."""
+        return self.request("GET", f"/transactions/{quote(transaction_id)}")
+
     # -- catalog (for checking the configuration) ---------------------------- #
 
     def get_price(self, price_id: str) -> dict[str, Any]:

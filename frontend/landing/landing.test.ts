@@ -56,6 +56,7 @@ import {
   CHANGELOG_URL,
   CONTENT_FOLDERS,
   DATA_PROTECTION_PATHS,
+  EDITOR_PARAM,
   EDITOR_PATH,
   EXAMPLES_PATHS,
   FREE_CPU_MINUTES_UNCONFIRMED,
@@ -338,7 +339,7 @@ test('the pricing copy states the approved prices, the pass and what plans gate'
     'für 6 Monate für 39 €',
     '0,80 € (Starter), 0,70 € (Plus), 0,50 € (Pro)',
     '149 € pro Monat für 5 Plätze, Rechnung direkt (Kleinunternehmer nach § 19 UStG, ohne Umsatzsteuer)',
-    'sind es 5 CPU-Minuten im Monat',
+    'sind es 10 CPU-Minuten im Monat',
   ]) {
     expect(text).toContain(expected);
   }
@@ -376,7 +377,7 @@ test('the English pricing page has the sections and questions of the German one'
     'Starter for 6 months for €39, paid once',
     '€0.80 (Starter), €0.70 (Plus), €0.50 (Pro)',
     '€149 per month for 5 seats, invoiced directly (small business under § 19 UStG, no VAT shown)',
-    'it is 5 CPU minutes per month',
+    'it is 10 CPU minutes per month',
     'trainings of Plus start before those of Free and Starter, those of Pro first',
     'Free on every plan: building networks, exporting code',
   ]) {
@@ -402,7 +403,9 @@ test('nginx.conf allows exactly the inline script on both landing pages', () => 
   const nginx = readFileSync(join(FRONTEND, 'nginx.conf'), 'utf8');
   const hashes = nginx.match(/'sha256-[^']+'/g);
   expect(hashes).toEqual([inlineScriptHash(), inlineScriptHash()]);
-  expect(nginx).toMatch(/location = \/ \{[^}]*return 302 \/app\?\$args;/);
+  // Only links with the editor's parameter go on to /app; other queries show the page.
+  expect(EDITOR_PARAM).toBe('example');
+  expect(nginx).toMatch(/location = \/ \{\s*if \(\$arg_example\) \{\s*return 302 \/app\?\$args;/);
   expect(nginx).toContain('try_files $uri /app.html;');
 });
 
@@ -439,11 +442,17 @@ describe('the inline script', () => {
     expect(run('/de/')).toBeNull();
     expect(run('/#faq')).toBeNull();
     expect(run('/#pricing')).toBeNull();
+    // Links shared with tracking parameters show the landing page, not the editor.
+    expect(run('/?utm_source=newsletter&utm_medium=email')).toBeNull();
+    expect(run('/?fbclid=IwAR0abc')).toBeNull();
+    expect(run('/?ref=producthunt')).toBeNull();
+    expect(run('/?sample=1')).toBeNull();
+    expect(run('/?example=')).toBeNull();
   });
 
   test('sends old links into the editor on to /app', () => {
-    expect(run('/?project=5')).toBe('/app?project=5');
-    expect(run('/?a=1#b')).toBe('/app?a=1#b');
+    expect(run('/?example=unet')).toBe('/app?example=unet');
+    expect(run('/?utm_source=x&example=mlp#b')).toBe('/app?utm_source=x&example=mlp#b');
     expect(run('/#token=abc')).toBe('/app#token=abc');
     // Only on /: the German page had no old links.
     expect(run('/de/#token=abc')).toBeNull();
@@ -454,7 +463,8 @@ describe('the inline script', () => {
     expect(run('/', valid)).toBeNull();
     expect(run('/de/', valid)).toBeNull();
     expect(run('/#faq', valid)).toBeNull();
-    expect(run('/?project=5', valid)).toBe('/app?project=5');
+    expect(run('/?ref=x', valid)).toBeNull();
+    expect(run('/?example=unet', valid)).toBe('/app?example=unet');
   });
 });
 
