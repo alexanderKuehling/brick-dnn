@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { fireEvent, render, screen, userEvent, within } from '@test-utils';
 import type { ColumnInfo, PipelineStep, PrepSettings, SplitInfo, StepReport } from '@/api/types';
+import { theme } from '@/theme';
 import { CATALOG, OTHER_SOURCE, PREP, SOURCE, STEP_REPORTS } from '../fixtures';
 import { reportsById } from '../steps';
 import { PipelineEditor, type PipelineEditorProps } from './PipelineEditor';
@@ -475,7 +476,7 @@ describe('PipelineEditor', () => {
     );
     expect(within(item).queryByLabelText('Word number')).not.toBeInTheDocument();
     const pattern = within(item).getByLabelText('Pattern');
-    expect(pattern).toHaveStyle({ fontFamily: 'var(--mantine-font-family-monospace)' });
+    expect(pattern).toHaveStyle({ fontFamily: theme.fontFamilyMonospace });
     await userEvent.type(pattern, '^\\w');
     expect(steps[0].params).toMatchObject({ part: 'pattern', pattern: '^\\w' });
 

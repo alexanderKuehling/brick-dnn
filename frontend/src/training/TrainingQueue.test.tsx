@@ -436,8 +436,11 @@ describe('the toolbar', () => {
     expect(
       await screen.findByText('“Small CNN”: Queued — position 3, starts in about 4 minutes')
     ).toBeInTheDocument();
-    // The icon-only button of phones names it too.
-    expect(screen.getByRole('button', { name: 'Training: Queued #3' })).toBeInTheDocument();
+    // The icon-only button of phones names it too. jsdom's window is 1024 px wide, so it is
+    // hidden, and a hidden element has no accessible name to find it by role.
+    const phoneButton = screen.getByLabelText('Training: Queued #3');
+    expect(phoneButton).toHaveRole('button');
+    expect(phoneButton).not.toBeVisible();
   });
 });
 
