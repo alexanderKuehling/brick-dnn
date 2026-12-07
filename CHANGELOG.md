@@ -3,6 +3,10 @@
 ## Unreleased
 
 ### Fixed
+- **Connecting an MCP client no longer shows up as a failed agent action.** Claude and other
+  clients open the optional event stream with GET and end their session with DELETE; the
+  server answers both with 405, as the protocol allows, and the agent activity no longer logs
+  them as "Could not send a request to the MCP server".
 - **A full refund ends the plan at once, as the refund policy says.** When Paddle reports a
   refund of the whole payment for a plan as approved (`adjustment.created` or
   `adjustment.updated`, action `refund`, type `full`), the server reads the refunded

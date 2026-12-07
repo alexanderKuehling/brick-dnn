@@ -1252,6 +1252,11 @@ def _record_request(request, response, started: float) -> None:
         # here (too large, not JSON, wrong origin ...).
         if status_code < 400 or getattr(request, "_agent_calls", None):
             return
+        # Clients open the optional event stream with GET and end their session with DELETE;
+        # the server offers neither and answers 405, as the protocol allows. That is part of
+        # connecting, not a failed request of an agent.
+        if request.method in ("GET", "DELETE", "HEAD", "OPTIONS"):
+            return
         source, method, writes = "mcp", "", False
         error = _mcp_error(response)
         route = "mcp"

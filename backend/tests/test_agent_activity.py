@@ -225,6 +225,15 @@ def test_mcp_requests_that_never_reach_a_tool(ada, settings):
     assert broken.error.startswith("Parse error")
 
 
+def test_connecting_clients_probing_the_event_stream_are_not_logged(ada):
+    client, _, _ = token_client(ada)
+    # Claude and other clients try GET (event stream) and DELETE (end of session); both are
+    # answered 405 and are no failed actions.
+    assert client.get("/api/mcp/", HTTP_ACCEPT="text/event-stream").status_code == 405
+    assert client.delete("/api/mcp/").status_code == 405
+    assert log(ada) == []
+
+
 def test_apps_connected_with_oauth_are_logged_by_connection(ada):
     _, tokens = sign_in(website(), client_name="Claude")
     app = APIClient()
