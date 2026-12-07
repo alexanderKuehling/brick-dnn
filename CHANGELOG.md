@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Fixed
+- **Connecting an MCP client no longer shows up as a failed agent action.** Claude and other
+  clients open the optional event stream with GET and end their session with DELETE; the
+  server answers both with 405, as the protocol allows, and the agent activity no longer logs
+  them as "Could not send a request to the MCP server".
+
 ### Changed
 - **The cores of a training are shown, so its CPU time adds up.** CPU time counts every
   processor core a training uses: on 4 cores, a minute of training is up to 4 CPU minutes. The
