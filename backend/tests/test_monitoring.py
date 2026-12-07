@@ -69,3 +69,12 @@ def test_init_passes_the_options_and_ignores_access_logs(monkeypatch):
     assert monitoring.init_sentry({"BRICKDNN_SENTRY_DSN": DSN}) is True
     assert started[0]["dsn"] == DSN and started[0]["send_default_pii"] is False
     assert "django.channels.server" in ignored
+
+
+def test_the_installed_sdk_takes_the_options():
+    # The options are only used on servers with a DSN, never in the test suite: build a
+    # client from them so that an SDK update that drops one fails here, not at the deploy.
+    import sentry_sdk
+
+    found = monitoring.options({"BRICKDNN_SENTRY_DSN": "https://key@o1.ingest.sentry.io/1"})
+    sentry_sdk.Client(**found)

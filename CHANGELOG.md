@@ -3,6 +3,10 @@
 ## Unreleased
 
 ### Fixed
+- **The backend starts again with Sentry configured.** The dependency update allowed
+  sentry-sdk 3, which no longer accepts `send_default_pii` and stopped the backend at start-up
+  on servers with a DSN. sentry-sdk stays below 3 until the options are moved to the new SDK, and
+  a test now builds a Sentry client from the options, so an SDK that drops one fails in CI.
 - **Connecting an MCP client no longer shows up as a failed agent action.** Claude and other
   clients open the optional event stream with GET and end their session with DELETE; the
   server answers both with 405, as the protocol allows, and the agent activity no longer logs
