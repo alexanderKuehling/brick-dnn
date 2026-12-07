@@ -272,6 +272,8 @@ export function UsageSection() {
       ? of(formatCpu(compute.used, ''), formatCpu(compute.limit))
       : noLimit(formatCpu(compute.used));
   const money = cost && (limitCost && compute.limit !== null ? of(cost, limitCost) : cost);
+  // CPU time counts every core: say how many a training uses (missing on older servers).
+  const cores = compute.cores_per_training ?? 0;
 
   const save = async (budget: number | null) => {
     setUsage(await api.account.setBudget(budget));
@@ -285,10 +287,20 @@ export function UsageSection() {
         used={compute.used}
         limit={compute.limit}
         value={money ? `${computeValue} (${money})` : computeValue}
-        detail={i18n.t('ui.usage.UsageSection.cpuTimeOfTrainingsAnd', {
-          breakdown: breakdown(usage),
-          resets,
-        })}
+        detail={
+          <>
+            {i18n.t('ui.usage.UsageSection.cpuTimeOfTrainingsAnd', {
+              breakdown: breakdown(usage),
+              resets,
+            })}
+            {cores > 0 && (
+              <>
+                <br />
+                {i18n.t('plans.cores.usage', { count: cores })}
+              </>
+            )}
+          </>
+        }
       />
       <Meter
         label={i18n.t('ui.usage.UsageSection.storage')}

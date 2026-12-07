@@ -183,8 +183,10 @@ columns_offset or types ask for more.
 
 Trainings and predictions use compute (CPU time), which can be limited per month: for the
 account, and for your API token or app. get_usage shows what is left; check_training
-estimates what a training will use. A training stops by itself (keeping its weights) when
-the budget runs out. Only the user can raise budgets, in the web app.
+estimates what a training will use. CPU time counts every processor core: a training on 4
+cores uses up to 4 CPU minutes per minute (cores_per_training in get_training_options,
+usage.cores of a run). A training stops by itself (keeping its weights) when the budget runs
+out. Only the user can raise budgets, in the web app.
 
 A server may queue trainings: start_training then returns the run as queued, with its
 position and a rough estimate of the wait (queue), and it trains when a worker is free.
@@ -528,6 +530,9 @@ def get_training_options(request: Request, args: dict[str, Any]) -> Any:
         # in the description of create_upload_link.
         "segmentation": capabilities["segmentation"],
         "max_concurrent_runs": capabilities["max_concurrent_runs"],
+        # The processor cores one training may use at once: plans count CPU time, so a
+        # minute of training is up to this many CPU minutes.
+        "cores_per_training": capabilities["cores_per_training"],
         "upload_dataset_max_mb": _megabytes(upload_limit()),
     }
 
@@ -2063,7 +2068,8 @@ TOOLS: dict[str, Tool] = {
             "Input layer and the last layer to make it fit. Pass config to also check the "
             "settings (e.g. max_samples against the row limit of classical models). Also "
             "returns estimate (the rough CPU time the training would use, in CPU minutes, "
-            "with a low-high range) and budget: whether the compute budgets allow it "
+            "with a low-high range, and cores: the processor cores it may use at once, so a "
+            "minute of training is up to that many CPU minutes) and budget: whether the compute budgets allow it "
             "(allowed, reason, warning, run_limit_cpu_minutes: the most it may use). Pass "
             "config and tuning as for start_training for a precise estimate (it counts the "
             "trials, and the folds of a cross-validation); the check refuses an objective "
@@ -2183,7 +2189,9 @@ TOOLS: dict[str, Tool] = {
             "the end of the log if "
             "it failed. include adds history (metrics per epoch, at most 50 evenly spaced "
             "epochs plus the best and the last), graph, plan, log (the last log_lines "
-            "lines), trials and preprocessing.",
+            "lines), trials and preprocessing. usage has the CPU minutes it used and cores: "
+            "the processor cores it may use at once (CPU minutes grow up to that many times "
+            "as fast as the clock).",
             get_training_run,
             {
                 "id": {"type": "string"},

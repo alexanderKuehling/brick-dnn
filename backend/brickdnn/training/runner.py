@@ -87,6 +87,7 @@ class StateReporter(Reporter):
     ):
         self.run_dir = Path(run_dir)
         self.state: dict[str, Any] = initial_state(epochs, family)
+        self.cores = self.state["usage"]["cores"]
         self.stop_signal = False
         self.limits = job_limits(limits)
         self.limit_reached = False
@@ -112,6 +113,7 @@ class StateReporter(Reporter):
             "cpu_seconds": round(cpu_seconds(), 3),
             "wall_seconds": round(time.monotonic() - self._started, 3),
             "limit_cpu_seconds": self.limits["cpu_seconds"] if self.limits else None,
+            "cores": self.cores,
         }
         try:
             write_state(self.run_dir, self.state)

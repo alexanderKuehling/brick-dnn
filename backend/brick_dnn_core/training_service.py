@@ -483,6 +483,9 @@ def capabilities(user=None) -> dict[str, Any]:
         # settings, see brickdnn.training.losses.
         "losses": training_losses.capabilities(),
         "max_upload_mb": settings.TRAINING_MAX_UPLOAD_MB,
+        # The processor cores one training may use at once (budgets.training_cores): a minute
+        # of training is up to this many CPU minutes.
+        "cores_per_training": budgets.training_cores(),
         # Trainings that run at the same time (all users): the slots of the workers, or
         # BRICKDNN_TRAINING_MAX_RUNS when the web server trains itself.
         "max_concurrent_runs": (
@@ -1171,6 +1174,7 @@ SYNC_FIELDS = [
     "finished_at",
     "stop_reason",
     "size_bytes",
+    "cores",
 ]
 STOP_REASONS = ("user", "budget", "run_limit")
 
@@ -1190,6 +1194,10 @@ def _apply_state(run: TrainingRun, state: dict[str, Any]) -> None:
         run.status = state["status"]
     if isinstance(state.get("message"), str):
         run.message = state["message"][:2000]
+    usage = state.get("usage")
+    cores = usage.get("cores") if isinstance(usage, dict) else None
+    if isinstance(cores, int) and not isinstance(cores, bool) and 0 < cores < 32768:
+        run.cores = cores
     history = state.get("history")
     if isinstance(history, list) and history:
         last = history[-1] if isinstance(history[-1], dict) else {}

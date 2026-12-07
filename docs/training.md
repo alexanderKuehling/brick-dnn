@@ -1543,9 +1543,25 @@ Trainings and predictions use **compute**, measured as CPU time (all threads of 
 The runner measures its own CPU time and writes it into `state.json` (`usage`) with every
 update, so the server counts it whichever of its processes looks at the run; predictions
 report theirs when they end. Runs that end without a report (an old runner, a crash right at
-the start) count their wall time × the CPU threads of a training (`OMP_NUM_THREADS`, else the
-number of CPUs). Analysing networks, generating code, checks and listings are never counted.
-GPU time is not measured separately: a run on a GPU counts the CPU time of its process.
+the start) count their wall time × the cores they reported (else the CPU threads of a
+training: `OMP_NUM_THREADS`, else the number of CPUs). Analysing networks, generating code,
+checks and listings are never counted. GPU time is not measured separately: a run on a GPU
+counts the CPU time of its process.
+
+**Cores.** CPU time counts every processor core a training uses, so it grows faster than the
+clock: a training on 4 cores uses up to 4 CPU minutes per minute. A training may use
+`OMP_NUM_THREADS` cores (PyTorch, NumPy, scikit-learn and the boosting libraries all follow
+it; without it every CPU the process may run on). On a server deployed with
+`deploy/server/` that is `BRICKDNN_WORKER_THREADS`, three quarters of the server's CPUs, the
+same for every plan and model. Some steps use fewer (XGBoost, LightGBM and CatBoost use one
+thread on small data; many scikit-learn models are single-threaded), so the CPU time then grows
+more slowly. The runner reports its cores in `state.json` (`usage.cores`), the run keeps them
+(`usage.cores` of the API), and before a start the check (`estimate.cores`), `GET
+/api/training/` (`cores_per_training`) and the usage (`compute.cores_per_training`) say how
+many a training gets: the cores the training workers online give each training (the fewest),
+else `OMP_NUM_THREADS` of the web server. The run view shows them beside the time and the CPU
+time ("4 cores · 2 min 30 s elapsed · 9.8 CPU min"), the estimate before a start says "Uses 4
+cores: 1 minute of training = 4 CPU minutes".
 
 The counted usage goes into a ledger (`UsageRecord`, one row per run and calendar month, which
 grows while the run is active, and one per prediction), with the API token or connected app

@@ -89,7 +89,10 @@ Every run lives in its own directory::
       "log": ["Downloading MNIST …", "..."],               # last 200 lines
       "usage": {"cpu_seconds": 12.5,   # CPU time of the runner (all its threads) and of
                 "wall_seconds": 8.1,   # its finished child processes, time since the start;
-                "limit_cpu_seconds": 1800},  # refreshed with every write (null: no limit)
+                "limit_cpu_seconds": 1800,  # refreshed with every write (null: no limit);
+                "cores": 4},           # the processor cores (CPU threads) the training may
+                                     # use at once (training_cores): CPU time grows up to
+                                     # this many times as fast as wall time
       "stop_reason": null,           # stopped runs: "user", "budget" (a monthly budget is
                                      # used up) or "run_limit" (the most one run may use)
 
@@ -390,7 +393,12 @@ def initial_state(epochs: int = 0, family: str = "neural") -> dict[str, Any]:
         "segmentation": None,
         "evaluation": None,
         "ensemble": None,
-        "usage": {"cpu_seconds": 0.0, "wall_seconds": 0.0, "limit_cpu_seconds": None},
+        "usage": {
+            "cpu_seconds": 0.0,
+            "wall_seconds": 0.0,
+            "limit_cpu_seconds": None,
+            "cores": training_cores(),
+        },
         "stop_reason": None,
     }
 
@@ -452,6 +460,21 @@ def stop_request(run_dir: str | Path) -> dict[str, str] | None:
     if isinstance(data, dict) and isinstance(data.get("reason"), str):
         return {"reason": data["reason"], "message": str(data.get("message") or "")}
     return {"reason": "user", "message": ""}
+
+
+def training_cores() -> int:
+    """The processor cores a training in this process may use at once: OMP_NUM_THREADS (the
+    threads of PyTorch, NumPy, scikit-learn and the boosting libraries, set per worker, see
+    deploy/server/compose.yml), else every CPU this process may run on. Its CPU time grows
+    up to this many times as fast as the clock; steps that use fewer threads (e.g. gradient
+    boosting on small data) grow it more slowly."""
+    with contextlib.suppress(ValueError):
+        threads = int(os.environ.get("OMP_NUM_THREADS", ""))
+        if threads > 0:
+            return threads
+    with contextlib.suppress(AttributeError, OSError):
+        return max(1, len(os.sched_getaffinity(0)))
+    return os.cpu_count() or 1
 
 
 def cpu_seconds() -> float:

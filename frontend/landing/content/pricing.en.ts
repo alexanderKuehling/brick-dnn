@@ -185,7 +185,7 @@ export const pricingEn: PricingPageContent = {
     {
       id: 'compute',
       title: 'Compute',
-      html: '<p>A CPU hour is one hour of one processor core working on your trainings or predictions. A training with four threads uses one CPU hour in a quarter of an hour. The allowance applies per calendar month; unused hours expire at the end of the month.</p><p>Before each start Brick DNN estimates the compute of the planned training and warns you when it gets tight. Once the allowance is used up, no new training starts until the next month begins, you change your plan or you switch on extra compute.</p>',
+      html: '<p>A CPU hour is one hour of one processor core working on your trainings or predictions. A training on four cores therefore uses four CPU minutes per minute: one CPU hour in a quarter of an hour. The allowance applies per calendar month; unused hours expire at the end of the month.</p><p>Before each start Brick DNN estimates the compute of the planned training and warns you when it gets tight. Once the allowance is used up, no new training starts until the next month begins, you change your plan or you switch on extra compute.</p>',
     },
     {
       id: 'per-training',

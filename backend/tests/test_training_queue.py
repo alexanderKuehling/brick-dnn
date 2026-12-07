@@ -591,6 +591,7 @@ def test_cancelling_a_waiting_run(web, ada, queued, make_worker):
         "cpu_minutes": 0.0,
         "limit_cpu_minutes": None,
         "estimated_cpu_minutes": data["usage"]["estimated_cpu_minutes"],
+        "cores": None,  # it never started
         "stop_reason": "user",
     }
     assert data["queue"] is None and data["finished_at"] is not None

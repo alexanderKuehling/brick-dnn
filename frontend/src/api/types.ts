@@ -527,6 +527,8 @@ export interface Usage {
     own_budget: number | null;
     /** The most one training may use (null: unlimited). */
     run_limit: number | null;
+    /** The processor cores a training may use at once. Missing on older servers. */
+    cores_per_training?: number;
     reserved_by_active_runs: number;
     by_kind: { training: number; prediction: number };
     by_source: UsageSource[];
@@ -568,6 +570,11 @@ export interface CostEstimate {
   basis: string;
   note: string;
   details: Record<string, unknown>;
+  /**
+   * The processor cores it may use at once: a minute of training is up to this many CPU
+   * minutes. Missing on older servers.
+   */
+  cores?: number;
 }
 
 /** Whether the budgets allow a planned training, and how much it may use. */
@@ -1113,6 +1120,8 @@ export interface TrainingStatus {
   builtin_datasets: BuiltinDataset[];
   max_upload_mb: number;
   max_concurrent_runs: number;
+  /** The processor cores one training may use at once. Missing on older servers. */
+  cores_per_training?: number;
   /**
    * With a training worker: new trainings wait in a queue instead of being refused while
    * the server is busy. Null (or missing on older servers): the web server trains itself.
@@ -1783,6 +1792,11 @@ export interface RunUsage {
   limit_cpu_minutes: number | null;
   /** The estimate made before it started. */
   estimated_cpu_minutes: number | null;
+  /**
+   * The processor cores it may use at once: its CPU time grows up to this many times as fast
+   * as the clock. Null before it started; missing on older servers.
+   */
+  cores?: number | null;
   stop_reason: StopReason | null;
 }
 

@@ -3,6 +3,17 @@
 ## Unreleased
 
 ### Changed
+- **The cores of a training are shown, so its CPU time adds up.** CPU time counts every
+  processor core a training uses: on 4 cores, a minute of training is up to 4 CPU minutes. The
+  run view now says so beside the time ("4 cores · 2 min 30 s elapsed · 9.8 CPU min", with an
+  explanation behind the (i)), the estimate before a start says "Uses 4 cores: 1 minute of
+  training = 4 CPU minutes", the usage on the account page has one line about it and the
+  pricing pages explain the CPU hour with it. The runner reports its cores (`OMP_NUM_THREADS`,
+  else the CPUs it may use) and the run keeps them (`usage.cores` of the API and of the MCP
+  tool `get_training_run`); the check (`estimate.cores`),
+  `GET /api/training/` and `get_training_options` (`cores_per_training`) and the usage
+  (`compute.cores_per_training`) say how many a training gets before it starts. A run without
+  a report of its CPU time counts its wall time × its own cores.
 - **A calmer pricing page, above all on phones.** The cards of `/pricing` lead with the price
   and the button and keep to the four key allowances (compute, storage, longest training,
   trainings at a time); everything else the plans include (extra compute, limits, sharing

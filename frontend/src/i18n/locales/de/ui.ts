@@ -364,7 +364,7 @@ export const ui: Messages<typeof en> = {
       manageOnYourAccountPage: 'Auf Ihrer Kontoseite verwalten',
       noLimitsApplyToYour: 'Für Ihr Konto gelten keine Grenzen: Sie brauchen keinen Tarif.',
       paddleChargesThemACpu:
-        '; Paddle berechnet sie. Eine CPU-Stunde ist eine Stunde eines Prozessorkerns, der an Ihren Trainings oder Vorhersagen arbeitet; ungenutzte Stunden verfallen. Sie können jederzeit zum Ende des bezahlten Zeitraums kündigen. Wenn ein Tarif endet, wird nichts gelöscht: Es gelten die Grenzen des kostenlosen Tarifs.',
+        '; Paddle berechnet sie. Eine CPU-Stunde ist eine Stunde eines Prozessorkerns, der an Ihren Trainings oder Vorhersagen arbeitet, ein Training auf 4 Kernen verbraucht also 4 CPU-Minuten pro Minute; ungenutzte Stunden verfallen. Sie können jederzeit zum Ende des bezahlten Zeitraums kündigen. Wenn ein Tarif endet, wird nichts gelöscht: Es gelten die Grenzen des kostenlosen Tarifs.',
       paidPlansAreSoldBy:
         'Bezahlte Tarife werden von Paddle (Paddle.com Market Ltd) verkauft, das als Händler (Merchant of Record) Zahlung, Rechnung und Steuer abwickelt.',
       paymentReceivedActivatingYourPlan: 'Zahlung erhalten. Ihr Tarif wird aktiviert …',

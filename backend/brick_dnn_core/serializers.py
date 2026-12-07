@@ -360,7 +360,9 @@ class RunSummarySerializer(serializers.ModelSerializer):
 
     def get_usage(self, obj: TrainingRun) -> dict:
         """CPU minutes used so far, the most it may use and the estimate before it started;
-        ``stop_reason`` says why a stopped run stopped (user, budget, run_limit)."""
+        ``cores``: the processor cores it may use at once (its CPU time grows up to that many
+        times as fast as the clock; null before it started); ``stop_reason`` says why a
+        stopped run stopped (user, budget, run_limit)."""
 
         def minutes(seconds: float | None) -> float | None:
             return round(seconds / 60, 2) if seconds is not None else None
@@ -369,6 +371,7 @@ class RunSummarySerializer(serializers.ModelSerializer):
             "cpu_minutes": minutes(obj.cpu_seconds or 0.0),
             "limit_cpu_minutes": minutes(obj.cpu_limit_seconds),
             "estimated_cpu_minutes": minutes(obj.estimated_cpu_seconds),
+            "cores": obj.cores,
             "stop_reason": obj.stop_reason or None,
         }
 

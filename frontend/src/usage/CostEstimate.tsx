@@ -2,6 +2,7 @@ import { IconAlertTriangle, IconGauge, IconInfoCircle } from '@tabler/icons-reac
 import { Alert, Anchor, Group, Paper, Stack, Text, Tooltip } from '@mantine/core';
 import { LimitNotice, limitOf, limitText, limitTitle, UpgradeHint } from '@/billing/LimitNotice';
 import { i18n, useTranslation } from '@/i18n';
+import { CoresHint } from './CoresHint';
 import { formatCpu, formatMoney, formatResetDate } from './format';
 import type { CostEstimateState } from './useCostEstimate';
 
@@ -27,6 +28,14 @@ export function estimateText(state: Pick<CostEstimateState, 'estimate'>): string
   const range = `${formatCpu(estimate.low_cpu_minutes, '')}–${formatCpu(estimate.high_cpu_minutes, '')}`;
   const money = formatMoney(estimate.cost, estimate.currency);
   return `≈ ${formatCpu(estimate.cpu_minutes)} (${range})${money ? ` · ${money}` : ''}`;
+}
+
+/** "Uses 4 cores: 1 minute of training = 4 CPU minutes."; null if the server did not say. */
+export function coresText(state: Pick<CostEstimateState, 'estimate'>): string | null {
+  const cores = state.estimate?.cores;
+  return typeof cores === 'number' && cores > 0
+    ? i18n.t('plans.cores.estimate', { count: cores })
+    : null;
 }
 
 /** The budget check of a planned training and, if there is one, its estimate. */
@@ -100,6 +109,7 @@ export function CostEstimate({
   }
   const text = estimateText(state);
   const limits = budgetText(state);
+  const cores = coresText(state);
   const limit = limitOf(budget);
   const needed = estimate?.cpu_minutes ?? null;
   return (
@@ -128,8 +138,14 @@ export function CostEstimate({
             </Group>
             <Text size="sm">{text}</Text>
           </Group>
-          {limits && (
+          {(cores || limits) && (
             <Text size="xs" c="dimmed" mt={4}>
+              {cores && (
+                <>
+                  {cores} <CoresHint cores={estimate.cores ?? 1} />
+                </>
+              )}
+              {cores && limits ? ' ' : null}
               {limits}
             </Text>
           )}
