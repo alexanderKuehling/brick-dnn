@@ -118,14 +118,16 @@ account with its own ids, tokens and keys, and no real money.
 5. **Client-side token** (*Developer tools → Authentication*): create one →
    `BRICKDNN_PADDLE_CLIENT_TOKEN`.
 6. **API key** (same page): create one that may read and write customers, subscriptions and
-   customer portal sessions and read products and prices → `BRICKDNN_PADDLE_API_KEY` in the
+   customer portal sessions and read products, prices and transactions (a refund names the
+   transaction it pays back) → `BRICKDNN_PADDLE_API_KEY` in the
    server's `.env`.
 7. **Notification destination** (*Developer tools → Notifications*): type *URL*,
    `https://<domain>/api/billing/paddle/webhook/`, with the events `subscription.created`,
    `subscription.activated`, `subscription.trialing`, `subscription.updated`,
    `subscription.past_due`, `subscription.paused`, `subscription.resumed`,
-   `subscription.canceled`, `transaction.completed` and `transaction.payment_failed`. Its
-   secret key → `BRICKDNN_PADDLE_WEBHOOK_SECRET` in the server's `.env`.
+   `subscription.canceled`, `transaction.completed`, `transaction.payment_failed`,
+   `adjustment.created` and `adjustment.updated` (refunds, see
+   [Refunds](#refunds)). Its secret key → `BRICKDNN_PADDLE_WEBHOOK_SECRET` in the server's `.env`.
 8. **Customer portal** (*Checkout → Customer portal*): leave it enabled; "Payment method and
    invoices" on the account page opens it.
 9. **Settings.** Put `BRICKDNN_PADDLE_ENV`, `BRICKDNN_PADDLE_CLIENT_TOKEN`,
@@ -155,6 +157,17 @@ account with its own ids, tokens and keys, and no real money.
   reported it), *Billing events* (every notification and what was done with it) and *Overage
   charges*, all read-only and linked to the user. Refunds, credits and cancelling for a
   customer are done in Paddle; the notification brings the result.
+- <a id="refunds"></a>**Refunds** are made in Paddle (or by Paddle on the customer's request).
+  When Paddle reports a refund of the **whole** payment for a plan as approved
+  (`adjustment.created`/`adjustment.updated` with the action `refund`, type `full`, status
+  `approved`), the server reads the refunded transaction and, as the refund policy promises,
+  ends the plan at once: a subscription is cancelled immediately at Paddle (its
+  `subscription.canceled` notification follows), and a semester pass ends now (or loses its
+  months if a second pass of the plan follows it). **Partial refunds** (e.g. a share for an
+  outage), credits, chargebacks and refunds of overage charges change nothing and are only
+  recorded in *Billing events*; to give money back without ending the plan, refund part of
+  the payment. If Paddle cannot be reached, the notification is refused and Paddle sends it
+  again; if it refuses to cancel, the log says so (cancel by hand in Paddle).
 - **Logs** (`docker compose logs backend cleanup | grep Billing`): plan changes, refused
   notifications (wrong signature), events for customers no account has, charges.
 - An event with the outcome *rejected* means that somebody paid in a way that does not belong
@@ -243,8 +256,8 @@ of the free plan apply and nothing is deleted. A second pass of the same plan fo
 first. A subscription, if the account has one, decides the plan while it runs; when it ends,
 a pass that still runs is the plan again.
 
-Limits of this: overage needs a subscription, so a pass has none; a **refund** of a pass in
-Paddle does not take the plan back (set `pass_until` in the admin); and a notification that
+Limits of this: overage needs a subscription, so a pass has none (a full **refund** of a pass
+in Paddle ends it at once, see [Refunds](#refunds)); and a notification that
 never arrives is not caught by the daily `billing_sync`, which only knows subscriptions
 (Paddle retries notifications for days; the transaction is visible in Paddle).
 

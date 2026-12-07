@@ -183,6 +183,7 @@ def test_the_calls_billing_makes(server, client):
         (200, {"data": {"id": "ctm_1"}}),
         (200, {"data": {"id": "pri_1"}}),
         (200, {"data": {"id": "pro_1"}}),
+        (200, {"data": {"id": "txn_1"}}),
     ]
     assert client.find_customers("a+b@example.com") == [{"id": "ctm_1"}]
     client.get_subscription("sub_1")
@@ -196,6 +197,7 @@ def test_the_calls_billing_makes(server, client):
     client.update_customer("ctm_1", email="new@example.com")
     client.get_price("pri_1")
     client.get_product("pro_1")
+    assert client.get_transaction("txn_1") == {"id": "txn_1"}
     asked = [(r["method"], r["path"], r["body"]) for r in server.requests]
     items = [{"price_id": "pri_2", "quantity": 1}]
     assert asked == [
@@ -219,6 +221,7 @@ def test_the_calls_billing_makes(server, client):
         ("PATCH", "/customers/ctm_1", {"email": "new@example.com"}),
         ("GET", "/prices/pri_1", None),
         ("GET", "/products/pro_1", None),
+        ("GET", "/transactions/txn_1", None),
     ]
 
 

@@ -1602,7 +1602,7 @@ in [`deploy/sites/brickdnn.com/settings.env`](../deploy/sites/brickdnn.com/setti
 
 | Plan | Price (EUR incl. VAT) per month / year | Compute | Storage | Per training | At a time | Priority | Overage per CPU hour |
 | ---- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Free | 0 | 1 CPU hour (5 CPU min until the e-mail address is confirmed) | 0.5 GB | 15 CPU min | 1 | 0 | – |
+| Free | 0 | 1 CPU hour (10 CPU min until the e-mail address is confirmed) | 0.5 GB | 15 CPU min | 1 | 0 | – |
 | Starter | 9 / 90, or 39 once for 6 months | 12 CPU hours | 3 GB | 60 CPU min | 1 | 0 | 0.80 |
 | Plus | 24 / 240 | 40 CPU hours | 10 GB | 3 CPU hours | 1 | 1 | 0.70 |
 | Pro | 69 / 690 | 120 CPU hours | 25 GB | 6 CPU hours | 2 | 2 | 0.50 |

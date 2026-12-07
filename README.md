@@ -407,9 +407,11 @@ backend/   Django REST API: accounts (JWT), saved and shared networks, datasets,
 plain HTML that `frontend/landing/` turns into files at build time (with `robots.txt`,
 `sitemap.xml` and `llms.txt`), readable without JavaScript, with no cookies and nothing loaded
 from elsewhere. The editor is at `/app`; every other page of the app (`/data`, `/projects`,
-`/pricing`, `/share/…`, `/login`, …) is where it was. Old links into the editor still work:
-`/?…` is redirected to `/app?…` (nginx), a `#…` that is not a section of the landing page goes
-on to `/app#…` (a small inline script); inside the app, a link to `/` opens the editor.
+`/pricing`, `/share/…`, `/login`, …) is where it was. Links into the editor still work on `/`:
+`/?example=…` is redirected to `/app?example=…` (nginx), a `#…` that is not a section of the
+landing page goes on to `/app#…` (a small inline script); any other query on `/`
+(`?utm_source=…`, `?fbclid=…`) shows the landing page. Inside the app, a link to `/` opens the
+editor.
 Visitors who are logged in see the landing page too, with *Open the editor* in its header. Their
 screenshots are taken again with Playwright from a local Brick DNN with real trainings, see
 [frontend/landing/screenshots/README.md](frontend/landing/screenshots/README.md).

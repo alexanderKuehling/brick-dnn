@@ -56,7 +56,7 @@ Bei der Registrierung speichere ich, von welcher Seite meiner Website der Regist
 
 **E-Mails.** Die App sendet E-Mails nur zu Ihrem Konto: einen Link zur Bestätigung Ihrer E-Mail-Adresse (bei der Registrierung und nach einer Änderung), auf Ihren Wunsch einen Link zum Zurücksetzen des Passworts, kurze Sicherheitshinweise (Passwort geändert, E-Mail-Adresse geändert – dieser Hinweis geht an die bisherige Adresse –, Zwei-Faktor-Anmeldung ein- oder ausgeschaltet, neues API-Token, neu verbundene App) und eine Erinnerung, bevor ein inaktives Konto gelöscht wird (Abschnitt 11). Keine Werbung, keine Newsletter. Gespeichert wird, ob und wann Ihre Adresse bestätigt wurde und wann zuletzt an die Löschung erinnert wurde; die E-Mails selbst werden auf dem Server nicht gespeichert. Für den Versand setze ich den E-Mail-Versanddienstleister **Brevo** (Sendinblue SAS, 106 boulevard Haussmann, 75008 Paris, Frankreich) ein. Er erhält Ihre E-Mail-Adresse, Ihren Benutzernamen und den Inhalt der E-Mail und protokolliert Zustellung und Zustellfehler; mit ihm besteht ein Vertrag zur Auftragsverarbeitung nach Art. 28 DSGVO. Die Daten werden in der EU verarbeitet; soweit Unterauftragnehmer von Brevo Daten in Drittländer übermitteln, geschieht das auf Grundlage der EU-Standardvertragsklauseln (Art. 46 Abs. 2 lit. c DSGVO). Rechtsgrundlage: Art. 6 Abs. 1 lit. b DSGVO, für Sicherheitshinweise und Erinnerungen auch lit. f (Schutz Ihres Kontos).
 
-**Zwei-Faktor-Anmeldung.** Wenn Sie sie unter „Account“ einschalten, speichere ich den geheimen Schlüssel für Ihre Authenticator-App (verschlüsselt), wann Sie sie eingerichtet haben, welcher Code zuletzt verwendet wurde (damit jeder Code nur einmal gilt) und Ihre Wiederherstellungscodes (nur als Hash). Die Codes erzeugt die App auf Ihrem Gerät selbst; dabei werden keine Daten an mich übertragen. Die Angaben werden gelöscht, wenn Sie die Zwei-Faktor-Anmeldung ausschalten oder das Konto löschen. Rechtsgrundlage: Art. 6 Abs. 1 lit. b DSGVO.
+**Zwei-Faktor-Anmeldung.** Wenn Sie sie unter „Konto“ einschalten, speichere ich den geheimen Schlüssel für Ihre Authenticator-App (verschlüsselt), wann Sie sie eingerichtet haben, welcher Code zuletzt verwendet wurde (damit jeder Code nur einmal gilt) und Ihre Wiederherstellungscodes (nur als Hash). Die Codes erzeugt die App auf Ihrem Gerät selbst; dabei werden keine Daten an mich übertragen. Die Angaben werden gelöscht, wenn Sie die Zwei-Faktor-Anmeldung ausschalten oder das Konto löschen. Rechtsgrundlage: Art. 6 Abs. 1 lit. b DSGVO.
 
 Zweck: Bereitstellung des Kontos und der Funktionen. Rechtsgrundlage: Art. 6 Abs. 1 lit. b DSGVO.
 
@@ -101,7 +101,7 @@ Verbinden Sie eine App, ruft diese auf Ihre Veranlassung Daten Ihres Kontos ab u
 
 ## 10. Kostenpflichtige Tarife: Zahlung über Paddle
 
-Die Grundfunktionen von Brick DNN sind kostenlos. Dieser Abschnitt betrifft Sie nur, wenn Sie ein kostenpflichtiges Abo abschließen (soweit auf der Seite „Pricing“ Tarife angeboten werden).
+Die Grundfunktionen von Brick DNN sind kostenlos. Dieser Abschnitt betrifft Sie nur, wenn Sie ein kostenpflichtiges Abo abschließen (soweit auf der Seite „Preise“ Tarife angeboten werden).
 
 Verkäufer der Tarife ist nicht der Betreiber dieser Seite, sondern **Paddle.com Market Ltd** mit Sitz in London, Vereinigtes Königreich („Paddle“). Paddle verkauft die Tarife als Wiederverkäufer (Merchant of Record), wickelt die Zahlung ab, stellt die Rechnung aus und führt die Umsatzsteuer ab. Für diese Verarbeitung ist Paddle selbst verantwortlich; es gilt die Datenschutzerklärung von Paddle (https://www.paddle.com/legal).
 
@@ -117,7 +117,7 @@ Zweck: Abschluss und Durchführung des Abos, Zuordnung des Tarifs zu Ihrem Konto
 
 ## 11. Speicherdauer und Löschung
 
-- **Konto und Inhalte:** bis Sie sie löschen. Unter „Account“ können Sie Ihr Konto jederzeit selbst löschen; dabei werden alle Ihre Netze, Kommentare, hochgeladenen Dateien, Aufbereitungen, Trainings, API-Token, verbundenen Apps, das Protokoll der Agentenaktionen, Nutzungsdaten, die Angaben zur Zwei-Faktor-Anmeldung und zu einem Abo (Abschnitt 10) gelöscht. Netze anderer, an denen Sie mitgearbeitet haben, bleiben bestehen (ohne Hinweis auf Sie als Bearbeiter).
+- **Konto und Inhalte:** bis Sie sie löschen. Unter „Konto“ können Sie Ihr Konto jederzeit selbst löschen; dabei werden alle Ihre Netze, Kommentare, hochgeladenen Dateien, Aufbereitungen, Trainings, API-Token, verbundenen Apps, das Protokoll der Agentenaktionen, Nutzungsdaten, die Angaben zur Zwei-Faktor-Anmeldung und zu einem Abo (Abschnitt 10) gelöscht. Netze anderer, an denen Sie mitgearbeitet haben, bleiben bestehen (ohne Hinweis auf Sie als Bearbeiter).
 - **Ungenutzte Uploads und Trainings** (hochgeladene Dateien, aufbereitete Datensätze und abgeschlossene Trainings) werden nach 180 Tagen ohne Nutzung automatisch gelöscht.
 - **Inaktive Konten** werden nach zwei Jahren (730 Tagen) ohne Login und ohne Nutzung mit allen Inhalten automatisch gelöscht. Die App erinnert Sie 14 und 3 Tage vorher an Ihre E-Mail-Adresse; ein Login genügt, um das Konto zu behalten. Ein Konto mit E-Mail-Adresse wird erst gelöscht, nachdem Sie erinnert wurden.
 - **Nutzungsdaten** bleiben gespeichert, solange Ihr Konto besteht, auch wenn ein Training, Token oder eine App gelöscht wird (sie gehören zum Verbrauch des Monats).
@@ -130,7 +130,7 @@ Zweck: Abschluss und Durchführung des Abos, Zuordnung des Tarifs zu Ihrem Konto
 
 Sie haben das Recht auf Auskunft (Art. 15 DSGVO), Berichtigung (Art. 16), Löschung (Art. 17), Einschränkung der Verarbeitung (Art. 18), Datenübertragbarkeit (Art. 20) und Widerspruch gegen Verarbeitungen auf Grundlage berechtigter Interessen (Art. 21).
 
-Vieles können Sie selbst unter **Account** erledigen: E-Mail-Adresse ändern, **alle Ihre Daten als ZIP-Datei herunterladen** (maschinenlesbar, JSON und Ihre Dateien) und das **Konto löschen**. Für alles andere schreiben Sie an alexander.kuehling@brickdnn.com.
+Vieles können Sie selbst unter **Konto** erledigen: E-Mail-Adresse ändern, **alle Ihre Daten als ZIP-Datei herunterladen** (maschinenlesbar, JSON und Ihre Dateien) und das **Konto löschen**. Für alles andere schreiben Sie an alexander.kuehling@brickdnn.com.
 
 Sie haben außerdem das Recht, sich bei einer Datenschutz-Aufsichtsbehörde zu beschweren (Art. 77 DSGVO), insbesondere in dem Mitgliedstaat Ihres Aufenthaltsorts, Ihres Arbeitsplatzes oder des Orts des mutmaßlichen Verstoßes.
 

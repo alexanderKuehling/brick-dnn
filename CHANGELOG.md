@@ -7,8 +7,31 @@
   clients open the optional event stream with GET and end their session with DELETE; the
   server answers both with 405, as the protocol allows, and the agent activity no longer logs
   them as "Could not send a request to the MCP server".
+- **A full refund ends the plan at once, as the refund policy says.** When Paddle reports a
+  refund of the whole payment for a plan as approved (`adjustment.created` or
+  `adjustment.updated`, action `refund`, type `full`), the server reads the refunded
+  transaction and cancels its subscription immediately at Paddle, which ends the plan; a
+  refunded semester pass ends now (or loses its months if a second pass follows it). Partial
+  refunds, credits, chargebacks and refunds of overage charges change nothing and are only
+  recorded in *Billing events*. The notification destination at Paddle needs the two
+  adjustment events, and the API key needs to read transactions (docs/billing.md).
+- **Links to `/` with a query show the home page.** `/?utm_source=…`, `/?fbclid=…`, `/?ref=…`
+  and other queries used to send visitors to the editor; only a link with the editor's own
+  parameter (`/?example=…`) still goes on to `/app` (nginx, the landing page's inline script
+  and the development server alike).
+- **Paddle's checkout speaks the app's language** (`settings.locale`), not the browser's.
+- **The coffee hint after the first training is no longer shown to paying accounts**: not on a
+  paid plan, with a semester pass or on an unlimited or staff account. The footer link
+  *Support this project* stays.
+- **German legal and pricing texts name the app's pages as the app does**: „Konto“ and
+  „Preise“ instead of „Account“ and „Pricing“ (terms of use, privacy policy, refund policy,
+  `/de/preise/`). The wording changed, not the meaning.
 
 ### Changed
+- **10 CPU minutes before the e-mail address is confirmed** (brickdnn.com's free plan,
+  `cpu_minutes_unconfirmed`), up from 5: enough for a first real training.
+- brickdnn.com's site settings switch on two-factor authentication for staff
+  (`BRICKDNN_REQUIRE_2FA_FOR_STAFF=true`), as the server has it already.
 - **The cores of a training are shown, so its CPU time adds up.** CPU time counts every
   processor core a training uses: on 4 cores, a minute of training is up to 4 CPU minutes. The
   run view now says so beside the time ("4 cores · 2 min 30 s elapsed · 9.8 CPU min", with an

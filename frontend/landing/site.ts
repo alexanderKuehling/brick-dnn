@@ -10,6 +10,12 @@ import { createHash } from 'node:crypto';
 export const SITE_URL = 'https://brickdnn.com';
 /** Where the editor lives (the React app's route; `/` inside the app leads there too). */
 export const EDITOR_PATH = '/app';
+/**
+ * The query parameter of a link into the editor (`/app?example=<id>` opens an example). A link
+ * to `/` with it goes on to the editor; any other query on `/` (`?utm_source=…`, `?fbclid=…`,
+ * `?ref=…`) shows the landing page. nginx.conf checks the same parameter.
+ */
+export const EDITOR_PARAM = 'example';
 export const CONTACT_EMAIL = 'alexander.kuehling@brickdnn.com';
 export const REPOSITORY_URL = 'https://github.com/alexanderKuehling/brick-dnn';
 export const DOCS_URL = `${REPOSITORY_URL}/tree/main/docs`;
@@ -268,7 +274,7 @@ export const CURRENCY = 'EUR';
 /** The semester pass: a plan for some months, paid once (settings.env pass_price, pass_months). */
 export const SEMESTER_PASS = { plan: 'starter', price: 39, months: 6 };
 /** The free plan's compute per month until the account's e-mail address is confirmed. */
-export const FREE_CPU_MINUTES_UNCONFIRMED = 5;
+export const FREE_CPU_MINUTES_UNCONFIRMED = 10;
 /**
  * Offers on request (BRICKDNN_PLANS_ON_REQUEST): EUR per month for so many seats, invoiced by
  * the operator directly. The operator is a small business under § 19 UStG
@@ -296,7 +302,8 @@ export const SECTION_IDS = [
 /**
  * The only script of the landing pages, inline in <head> so that it runs before anything is
  * shown. It sends old links into the editor on `/` on to the editor (/app, with query and
- * hash): `/?…` (nginx redirects those already) or a `#…` that is not a section of the page.
+ * hash): `/?example=…` (nginx redirects those already) or a `#…` that is not a section of the
+ * page. Other queries (`?utm_source=…`, `?fbclid=…`) stay on the landing page.
  * Everybody else stays on the landing page, logged in or not; its header leads to the editor.
  * It reads and stores nothing.
  *
@@ -305,7 +312,7 @@ export const SECTION_IDS = [
  */
 export const INLINE_SCRIPT = `(function(){var l=location,h=l.hash.slice(1),s=${JSON.stringify([
   ...SECTION_IDS,
-])},go=l.pathname=='/'&&(l.search||h&&s.indexOf(h)<0);if(go)l.replace('${EDITOR_PATH}'+l.search+l.hash)})();`;
+])},go=l.pathname=='/'&&(/[?&]${EDITOR_PARAM}=[^&]/.test(l.search)||h&&s.indexOf(h)<0);if(go)l.replace('${EDITOR_PATH}'+l.search+l.hash)})();`;
 
 /** The CSP source that allows INLINE_SCRIPT, e.g. `'sha256-…'`. */
 export function inlineScriptHash(): string {

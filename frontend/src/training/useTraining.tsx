@@ -212,7 +212,7 @@ export function useTraining(
         if (previous && isActive(previous) && !isActive(run.status)) {
           notifyFinished(run);
           if (run.status === 'completed' && isOwnRun(run, scopeRef.current)) {
-            showSupportHintOnce();
+            void showSupportHintOnce();
           }
         }
         lastStatus.current.set(run.id, run.status);

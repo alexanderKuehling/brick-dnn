@@ -16,11 +16,11 @@ The [terms of use](/terms) (section 7) contain the full conditions of the paid p
 
 ## Deutsch
 
-Netze bauen, Code erzeugen und der kostenlose Tarif kosten nichts. Diese Regeln gelten für die kostenpflichtigen Tarife auf der Seite [Pricing](/pricing).
+Netze bauen, Code erzeugen und der kostenlose Tarif kosten nichts. Diese Regeln gelten für die kostenpflichtigen Tarife auf der Seite [Preise](/pricing).
 
 - **14 Tage Erstattung.** Innerhalb von 14 Tagen nach dem ersten Kauf eines Tarifs erhalten Sie auf Anfrage den vollen Betrag zurück, ohne Angabe von Gründen. Das Abo endet dann sofort, und es gelten die Grenzen des kostenlosen Tarifs; gespeicherte Inhalte werden nicht gelöscht.
 - **So beantragen Sie sie.** Bei Paddle (https://paddle.net, mit der E-Mail-Adresse des Kaufs) oder per E-Mail an alexander.kuehling@brickdnn.com. Paddle, Verkäufer und Merchant of Record, zahlt den Betrag auf das verwendete Zahlungsmittel zurück.
-- **Spätere Monate** eines Abos werden nicht anteilig erstattet, außer wenn ich den Dienst einstelle (Abschnitt 6 der Nutzungsbedingungen). Sie können jederzeit unter „Account“ zum Ende des bezahlten Zeitraums kündigen.
+- **Spätere Monate** eines Abos werden nicht anteilig erstattet, außer wenn ich den Dienst einstelle (Abschnitt 6 der Nutzungsbedingungen). Sie können jederzeit unter „Konto“ zum Ende des bezahlten Zeitraums kündigen.
 - **Störungen.** War der Dienst aus Gründen, die ich zu vertreten habe, längere Zeit nicht nutzbar, erstatte ich auf Anfrage einen angemessenen Teil, auch nach den 14 Tagen.
 - **Ihre gesetzlichen Rechte** als Verbraucher, insbesondere das Widerrufsrecht, bleiben unberührt. Die Widerrufsbelehrung zeigt Ihnen Paddle im Bezahlvorgang.
 

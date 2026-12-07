@@ -121,7 +121,7 @@ def test_the_plans_of_brickdnn_com(site):
     assert [p.cpu_minutes_per_run for p in plans.values()] == [15, 60, 180, 360]
     assert [p.storage_gb for p in plans.values()] == [0.5, 3, 10, 25]
     assert [p.overage_price_per_cpu_hour for p in plans.values()] == [None, 0.8, 0.7, 0.5]
-    assert free.cpu_minutes_unconfirmed == 5
+    assert free.cpu_minutes_unconfirmed == 10
     # The queue: Plus before Starter and Free, Pro first.
     assert [p.priority for p in plans.values()] == [0, 0, 1, 2]
     assert [p.concurrent_trainings for p in plans.values()] == [1, 1, 1, 2]
@@ -539,11 +539,11 @@ def test_the_free_allowance_is_smaller_until_the_address_is_confirmed(selling, a
     assert budgets.limits_for(ada).monthly_seconds == 3600
     selling.EMAIL_ENABLED = True
     limits = budgets.limits_for(ada)
-    assert (limits.monthly_seconds, limits.unconfirmed) == (300, True)
+    assert (limits.monthly_seconds, limits.unconfirmed) == (600, True)
     usage = web.get("/api/account/usage/").data
-    assert usage["compute"]["allowance"] == 5
+    assert usage["compute"]["allowance"] == 10
 
-    spend(ada, 300)
+    spend(ada, 600)
     response = start(web)
     assert response.status_code == 403
     data = response.data
@@ -598,6 +598,7 @@ def buy_pass(selling, web, user, at: datetime | None = None) -> dict:
         "custom_data": checkout["custom_data"],
         "items": [{"price": {"id": checkout["price_id"]}, "quantity": 1}],
     }
+    selling.paddle.transactions[transaction["id"]] = transaction
     return notify(selling.paddle, "transaction.completed", transaction, at)
 
 
@@ -656,6 +657,47 @@ def test_a_second_pass_follows_the_first(selling, bea):
     until = UserProfile.objects.get(user=bea).pass_until
     buy_pass(selling, web, bea)
     assert UserProfile.objects.get(user=bea).pass_until == billing._months_later(until, 6)
+
+
+def refund_pass(selling, transaction_id: str, **changes) -> dict:
+    return notify(
+        selling.paddle,
+        "adjustment.updated",
+        selling.paddle.adjustment(transaction_id, **changes),
+    )
+
+
+def test_a_refunded_pass_ends_at_once(selling, bea):
+    web = login(bea)
+    buy_pass(selling, web, bea, timezone.now() - timedelta(days=3))
+    assert budgets.plan_of(bea).key == "starter"
+    # A partial refund (e.g. for an outage) leaves the pass.
+    until = UserProfile.objects.get(user=bea).pass_until
+    assert refund_pass(selling, "txn_0", kind="partial")["outcome"] == "ignored"
+    assert UserProfile.objects.get(user=bea).pass_until == until
+    answer = refund_pass(selling, "txn_0")
+    assert answer["outcome"] == "applied"
+    assert budgets.plan_of(bea).key == "free"
+    assert web.get("/api/billing/subscription/").json()["pass"] is None
+    assert UserProfile.objects.get(user=bea).pass_until <= timezone.now()
+    # Nothing to cancel at Paddle: a pass has no subscription.
+    assert selling.paddle.called("cancel_subscription") == []
+
+
+def test_a_refund_of_one_of_two_passes_takes_back_its_months(selling, bea):
+    web = login(bea)
+    # On a day every month has, so that six months on and back is the same day.
+    buy_pass(selling, web, bea, timezone.now().replace(day=10) - timedelta(days=30))
+    first_until = UserProfile.objects.get(user=bea).pass_until
+    buy_pass(selling, web, bea)
+    refund = selling.paddle.adjustment("txn_1")
+    assert notify(selling.paddle, "adjustment.updated", refund)["outcome"] == "applied"
+    profile = UserProfile.objects.get(user=bea)
+    assert profile.pass_until == first_until
+    assert budgets.plan_of(bea).key == "starter"
+    # The same refund reported again (created, then updated) takes nothing more.
+    assert notify(selling.paddle, "adjustment.updated", refund)["outcome"] == "ignored"
+    assert UserProfile.objects.get(user=bea).pass_until == first_until
 
 
 def test_the_same_notification_counts_once(selling, bea):

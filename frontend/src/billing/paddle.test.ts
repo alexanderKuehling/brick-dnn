@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import type { BillingCheckout, BillingEnabled } from '@/api';
+import { setLanguage } from '@/i18n';
 import { loadPaddle, openCheckout, PADDLE_SCRIPT_URL, resetPaddle } from './paddle';
 import { BILLING } from './testData';
 
@@ -90,8 +91,23 @@ test('the checkout opens for the price and the customer the server named', async
     items: [{ priceId: 'pri_plus', quantity: 1 }],
     customer: { id: 'ctm_ada' },
     customData: { user_id: '7' },
-    settings: { displayMode: 'overlay', theme: 'dark', allowLogout: false },
+    settings: { displayMode: 'overlay', theme: 'dark', allowLogout: false, locale: 'en' },
   });
+});
+
+test('the checkout speaks the language of the app, not of the browser', async () => {
+  const paddle = fakePaddle();
+  await setLanguage('de', { save: false });
+  try {
+    const opening = openCheckout(SANDBOX, CHECKOUT, 'light');
+    answerScript(paddle);
+    await opening;
+  } finally {
+    await setLanguage('en', { save: false });
+  }
+  expect(paddle.Checkout.open).toHaveBeenCalledWith(
+    expect.objectContaining({ settings: expect.objectContaining({ locale: 'de' }) })
+  );
 });
 
 test('events of the checkout reach the handlers of the checkout that is open', async () => {
