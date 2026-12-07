@@ -60,10 +60,10 @@ const SUPPORT: Record<PlanFacts['support'], string> = {
 };
 
 /** Was die Tarife außer Rechenzeit und Speicher unterscheidet, als Tabelle. */
-const gates = `<table><caption>Was die Tarife sonst unterscheidet</caption><thead><tr><th scope="col">Tarif</th><th scope="col">Versuche je Hyperparametersuche</th><th scope="col">Zeilen je Datei-Vorhersage</th><th scope="col">Läufe aus eigenen Skripten im Monat</th><th scope="col">Personen je geteiltem Netz</th><th scope="col">Hilfe</th></tr></thead><tbody>${PLANS.map(
+const gates = `<div class="table" role="region" aria-labelledby="differences-caption" tabindex="0"><table><caption id="differences-caption">Was die Tarife sonst unterscheidet</caption><thead><tr><th scope="col">Tarif</th><th scope="col">Versuche je Hyperparametersuche</th><th scope="col">Zeilen je Datei-Vorhersage</th><th scope="col">Läufe aus eigenen Skripten im Monat</th><th scope="col">Personen je geteiltem Netz</th><th scope="col">Hilfe</th></tr></thead><tbody>${PLANS.map(
   (plan) =>
     `<tr><th scope="row">${plan.name}</th><td>${amount(plan.searchTrials)}</td><td>${amount(plan.predictFileRows)}</td><td>${amount(plan.externalRunsPerMonth)}</td><td>${amount(plan.collaborators)}</td><td>${SUPPORT[plan.support]}</td></tr>`
-).join('')}</tbody></table>`;
+).join('')}</tbody></table></div>`;
 const mail = `<a href="mailto:${CONTACT_EMAIL}">${CONTACT_EMAIL}</a>`;
 /** Der Team-Tarif, wie ihn der Betreiber als Kleinunternehmer (§ 19 UStG) berechnet. */
 const team = `${euro(TEAM_ON_REQUEST.price)} pro Monat für ${TEAM_ON_REQUEST.seats} Plätze, Rechnung direkt (Kleinunternehmer nach § 19 UStG, ohne Umsatzsteuer)`;
@@ -114,6 +114,28 @@ export const pricingDe: PricingPageContent = {
   description: `Bauen und Code-Export sind kostenlos. Tarife ab ${euro(cheapest.price)} im Monat inkl. MwSt.: Rechenzeit, Speicher und Laufzeit je Training im Vergleich.`,
   h1: 'Preise und Tarife',
   lead: `Netze bauen, prüfen und als Code exportieren ist kostenlos und geht ohne Konto. Die Tarife unterscheiden sich darin, wie viel Rechenzeit der Server jeden Monat für Ihre Trainings und Vorhersagen aufwendet und wie viel er für Sie speichert. Alle Preise gelten pro Monat und enthalten die Umsatzsteuer; bei jährlicher Zahlung kosten die Tarife weniger.`,
+  plans: {
+    title: 'Die Tarife im Überblick',
+    recommended: 'Empfohlen',
+    compare: 'Die Tarife als Tabelle vergleichen',
+    card: (plan: PlanFacts) => ({
+      price: euro(plan.price),
+      per: 'pro Monat',
+      yearly: plan.pricePerYear !== null ? `oder ${euro(plan.pricePerYear)} pro Jahr` : null,
+      facts: [
+        `${cpuHours(plan.cpuHoursPerMonth)} Rechenzeit pro Monat`,
+        `${number(plan.storageGb)} GB Speicher`,
+        `Bis zu ${cpuTime(plan.cpuMinutesPerRun)} pro Training`,
+        plan.concurrentTrainings === 1
+          ? 'Ein Training zur selben Zeit'
+          : `${plan.concurrentTrainings} Trainings gleichzeitig`,
+      ],
+      pass:
+        plan.key === SEMESTER_PASS.plan
+          ? `Oder einmalig: ${euro(SEMESTER_PASS.price)} für ${SEMESTER_PASS.months} Monate, ohne Abonnement.`
+          : null,
+    }),
+  },
   caption: 'Tarife auf brickdnn.com, Preise pro Monat inklusive Umsatzsteuer',
   columns: [
     'Tarif',

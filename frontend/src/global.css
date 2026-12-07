@@ -19,6 +19,71 @@ body {
   display: none;
 }
 
+/*
+ * Shown without JavaScript, the text has only these few styles (the landing pages' stylesheet
+ * is not loaded on the app's pages, and Mantine's variables are set by its script): a column
+ * that fits a phone, tables that scroll inside themselves, the plans of /pricing as cards.
+ */
+#root .prerendered {
+  box-sizing: border-box;
+  max-width: 60rem;
+  margin: 0 auto;
+  padding: 0 1rem 3rem;
+  line-height: 1.55;
+}
+
+.prerendered .table {
+  overflow-x: auto;
+}
+
+.prerendered table {
+  border-collapse: collapse;
+}
+
+.prerendered th,
+.prerendered td {
+  padding: 0.4rem 0.6rem;
+  border-bottom: 1px solid #dee2e6;
+  text-align: left;
+  vertical-align: top;
+}
+
+.prerendered .plan-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13.5rem), 1fr));
+  gap: 1rem;
+  padding: 0;
+  list-style: none;
+}
+
+.prerendered .plan-card {
+  padding: 0 1.25rem 1rem;
+  border: 1px solid #dee2e6;
+  border-radius: 12px;
+}
+
+.prerendered .plan-card p {
+  margin: 0.5rem 0;
+}
+
+.prerendered .plan-card .badge {
+  margin-left: 0.5rem;
+  padding: 0.1rem 0.6rem;
+  border-radius: 999px;
+  background: #3d36db;
+  color: #fff;
+  font-size: 0.75rem;
+  vertical-align: middle;
+}
+
+.prerendered .plan-card.recommended {
+  border: 2px solid #3d36db;
+}
+
+.prerendered .plan-card .price strong {
+  font-size: 2rem;
+}
+
 /* Match the canvas to the Mantine colour scheme. */
 .react-flow {
   --xy-background-color: light-dark(var(--mantine-color-gray-0), var(--mantine-color-dark-8));

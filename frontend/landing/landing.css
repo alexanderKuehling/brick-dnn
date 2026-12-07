@@ -934,6 +934,91 @@ ol.numbered li + li {
   min-width: 36rem;
 }
 
+/*
+ * The plans of the pricing pages as cards (as on the app's page /pricing): one below the other
+ * on a phone, side by side where they fit. The table with the same figures is folded away below.
+ */
+.plan-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13.5rem), 1fr));
+  gap: 1rem;
+}
+
+.plan-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1.25rem;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--bg);
+}
+
+.plan-card.recommended {
+  border: 2px solid var(--accent-text);
+  box-shadow: var(--shadow-soft);
+}
+
+.plan-card h3 {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 1.125rem;
+}
+
+.plan-card .badge {
+  padding: 0.15rem 0.6rem;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.plan-card .price {
+  color: var(--muted);
+  font-size: 0.9375rem;
+}
+
+.plan-card .price strong {
+  color: var(--text);
+  font-size: 2rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+
+.plan-card .yearly,
+.plan-card .pass {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.plan-card .yearly {
+  margin-top: -0.5rem;
+}
+
+.plan-card .checks {
+  gap: 0.4rem;
+  font-size: 0.9375rem;
+}
+
+.compare {
+  margin-top: 1.5rem;
+}
+
+.compare summary {
+  width: fit-content;
+  color: var(--accent-text);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.page .compare .table {
+  margin-top: 1rem;
+}
+
 .page .frame {
   max-width: var(--measure, 46rem);
   margin-top: 1.75rem;

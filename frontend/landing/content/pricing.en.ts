@@ -67,10 +67,10 @@ const SUPPORT: Record<PlanFacts['support'], string> = {
 };
 
 /** What the plans differ in besides compute and storage, as a table. */
-const gates = `<table><caption>What else the plans differ in</caption><thead><tr><th scope="col">Plan</th><th scope="col">Trials per hyperparameter search</th><th scope="col">Rows per file prediction</th><th scope="col">Runs logged from your own scripts per month</th><th scope="col">People a network is shared with</th><th scope="col">Help</th></tr></thead><tbody>${PLANS.map(
+const gates = `<div class="table" role="region" aria-labelledby="differences-caption" tabindex="0"><table><caption id="differences-caption">What else the plans differ in</caption><thead><tr><th scope="col">Plan</th><th scope="col">Trials per hyperparameter search</th><th scope="col">Rows per file prediction</th><th scope="col">Runs logged from your own scripts per month</th><th scope="col">People a network is shared with</th><th scope="col">Help</th></tr></thead><tbody>${PLANS.map(
   (plan) =>
     `<tr><th scope="row">${plan.name}</th><td>${amount(plan.searchTrials)}</td><td>${amount(plan.predictFileRows)}</td><td>${amount(plan.externalRunsPerMonth)}</td><td>${amount(plan.collaborators)}</td><td>${SUPPORT[plan.support]}</td></tr>`
-).join('')}</tbody></table>`;
+).join('')}</tbody></table></div>`;
 const withFeatures = PLANS.filter((plan) => plan.shareComparisons);
 /** The team offer as the operator, a small business under § 19 UStG, invoices it. */
 const team = `${euro(TEAM_ON_REQUEST.price)} per month for ${TEAM_ON_REQUEST.seats} seats, invoiced directly (small business under § 19 UStG, no VAT shown)`;
@@ -127,6 +127,28 @@ export const pricingEn: PricingPageContent = {
   description: `Building and exporting code are free. Plans from ${euro(cheapest.price)} a month incl. VAT: compute, storage and the longest training of each plan compared.`,
   h1: 'Pricing and plans',
   lead: 'Building and checking networks and exporting them as code are free and work without an account. The plans differ in how much compute the server spends on your trainings and predictions each month and how much it stores for you. All prices are per month and include VAT; paid per year, the plans cost less.',
+  plans: {
+    title: 'The plans at a glance',
+    recommended: 'Recommended',
+    compare: 'Compare the plans in a table',
+    card: (plan: PlanFacts) => ({
+      price: euro(plan.price),
+      per: 'per month',
+      yearly: plan.pricePerYear !== null ? `or ${euro(plan.pricePerYear)} per year` : null,
+      facts: [
+        `${cpuHours(plan.cpuHoursPerMonth)} of compute per month`,
+        `${plan.storageGb} GB of storage`,
+        `Up to ${cpuTime(plan.cpuMinutesPerRun)} per training`,
+        plan.concurrentTrainings === 1
+          ? 'One training at a time'
+          : `${plan.concurrentTrainings} trainings at a time`,
+      ],
+      pass:
+        plan.key === SEMESTER_PASS.plan
+          ? `Or once: ${euro(SEMESTER_PASS.price)} for ${SEMESTER_PASS.months} months, without a subscription.`
+          : null,
+    }),
+  },
   caption: 'Plans on brickdnn.com, prices per month including VAT',
   columns: [
     'Plan',

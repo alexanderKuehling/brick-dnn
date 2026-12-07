@@ -213,6 +213,26 @@ export interface PricingPageContent {
   h1: string;
   /** HTML. */
   lead: string;
+  /**
+   * The plans as cards before everything else, as on the app's page: the price and the key
+   * allowances of each; the table with the same figures is folded away below them.
+   */
+  plans: {
+    title: string;
+    /** The badge of the plan marked as the one to start with. */
+    recommended: string;
+    /** The summary of the folded table. */
+    compare: string;
+    card: (plan: PlanFacts) => {
+      price: string;
+      per: string;
+      /** "or €90 per year" (null: only monthly). */
+      yearly: string | null;
+      facts: string[];
+      /** The semester pass of the plan, if it has one. */
+      pass: string | null;
+    };
+  };
   caption: string;
   columns: [string, string, string, string, string, string];
   row: (plan: PlanFacts) => [string, string, string, string, string, string];

@@ -1,5 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
-import { IconAlertCircle, IconCheck, IconFlask } from '@tabler/icons-react';
+import {
+  IconAlertCircle,
+  IconCheck,
+  IconChevronDown,
+  IconFlask,
+  IconGift,
+} from '@tabler/icons-react';
 import { Link, useLocation } from 'react-router-dom';
 import {
   Alert,
@@ -20,7 +26,9 @@ import {
   Text,
   ThemeIcon,
   Title,
+  UnstyledButton,
 } from '@mantine/core';
+import { useMediaQuery } from '@mantine/hooks';
 import {
   api,
   type BillingEnabled,
@@ -56,14 +64,17 @@ const WRAP = {
   label: { whiteSpace: 'normal', textAlign: 'center' },
 } as const;
 
+/** Where the comparison table is open from the start (narrower: one tap away). */
+const WIDE = '(min-width: 48em)';
+
 function PlanCard({
   plan,
   info,
   current,
   selected,
+  recommended,
   interval,
   compareWith,
-  priority,
   action,
   onPass,
 }: {
@@ -72,11 +83,11 @@ function PlanCard({
   current: boolean;
   /** The plan a limit message led here for (/pricing?plan=…). */
   selected: boolean;
+  /** The plan shown as the one to start with (while none is chosen). */
+  recommended: boolean;
   interval: BillingInterval;
   /** The account's own plan: lines that differ from it say what it has now. */
   compareWith: Plan | null;
-  /** The plan's trainings start before those of cheaper plans (`first`: before all). */
-  priority: boolean | 'first';
   action: React.ReactNode;
   /** Buys the plan for some months, paid once (where the visitor can buy it now). */
   onPass?: () => void;
@@ -97,33 +108,39 @@ function PlanCard({
   const now = new Map<string, string | null>(
     (compareWith && !current ? planLines(compareWith) : []).map((line) => [line.key, line.amount])
   );
+  const marked = selected || recommended;
   return (
     <Paper
       component="section"
       ref={card}
       withBorder
-      radius="md"
+      radius="lg"
       p="lg"
+      shadow={marked ? 'md' : undefined}
       aria-label={i18n.t('plans.pricing.planLabel', { name: plan.name })}
       aria-current={selected ? 'true' : undefined}
       style={
-        current || selected
+        current || marked
           ? {
               borderColor: 'var(--mantine-primary-color-filled)',
-              borderWidth: selected ? 2 : 1,
+              borderWidth: marked ? 2 : 1,
             }
           : undefined
       }
     >
-      <Stack gap="sm" h="100%">
-        <Group justify="space-between" align="center" gap="xs" wrap="nowrap">
+      <Stack gap="md" h="100%">
+        <Group justify="space-between" align="center" gap="xs" wrap="nowrap" mih={26}>
           <Title order={3} size="h4">
             {plan.name}
           </Title>
-          {current && <Badge variant="light">{i18n.t('ui.billing.PricingPage.yourPlan')}</Badge>}
+          {current ? (
+            <Badge variant="light">{i18n.t('ui.billing.PricingPage.yourPlan')}</Badge>
+          ) : (
+            recommended && <Badge>{i18n.t('plans.pricing.recommended')}</Badge>
+          )}
         </Group>
         <div>
-          <Text span fz={30} fw={700} lh={1.1}>
+          <Text span fz={34} fw={700} lh={1.1}>
             {free ? i18n.t('ui.billing.PricingPage.free') : formatPrice(amount, currency)}
           </Text>
           {!free && (
@@ -133,7 +150,7 @@ function PlanCard({
             </Text>
           )}
           {yearly && (
-            <Text size="xs" c="dimmed" mt={2}>
+            <Text size="xs" c="dimmed" mt={4}>
               {i18n.t('plans.pricing.perMonthEquivalent', {
                 price: formatPrice(Math.round((amount / 12) * 100) / 100, currency),
               })}
@@ -141,14 +158,15 @@ function PlanCard({
             </Text>
           )}
           {interval === 'year' && !yearly && !free && (
-            <Text size="xs" c="dimmed" mt={2}>
+            <Text size="xs" c="dimmed" mt={4}>
               {i18n.t('plans.pricing.yearlyOnlyMonthly')}
             </Text>
           )}
         </div>
+        {action}
         <List
           size="sm"
-          spacing={6}
+          spacing={8}
           style={{ flex: 1 }}
           icon={
             <ThemeIcon size={18} radius="xl" variant="light">
@@ -156,10 +174,7 @@ function PlanCard({
             </ThemeIcon>
           }
         >
-          {[
-            ...planLines(plan, { overage: info.overage_billed, priority }),
-            ...extraLines(plan, info.plans),
-          ].map((line) => {
+          {planLines(plan, { brief: true }).map((line) => {
             const before = now.get(line.key);
             return (
               <List.Item key={line.key}>
@@ -174,7 +189,6 @@ function PlanCard({
             );
           })}
         </List>
-        {action}
         {plan.pass && (
           <Text size="xs" c="dimmed">
             {i18n.t('plans.pricing.pass', {
@@ -193,42 +207,24 @@ function PlanCard({
   );
 }
 
-/**
- * What a card lists besides compute and storage: sharing comparisons, what API tokens and AI
- * assistants may do (full access unless some plan gates it, `agent_write`) and the help.
- */
-function extraLines(plan: BillingPlan, plans: BillingPlan[]) {
-  const lines: { key: string; text: string; amount: string | null }[] = [];
-  if (plan.features?.includes('share_comparisons')) {
-    lines.push({
-      key: 'share_comparisons',
-      text: i18n.t('plans.pricing.rows.share_comparisons'),
-      amount: null,
-    });
-  }
-  const gated = plans.some((other) => other.features?.includes('agent_write'));
-  if (!gated || plan.features?.includes('agent_write')) {
-    lines.push({ key: 'agents', text: i18n.t('plans.pricing.agentsLine'), amount: null });
-  }
-  const support = SUPPORT.find((key) => key === plan.support);
-  if (support) {
-    lines.push({
-      key: 'support',
-      text: i18n.t('plans.pricing.helpLine', {
-        support: i18n.t(`plans.pricing.support.${support}`),
-      }),
-      amount: null,
-    });
-  }
-  return lines;
+function count(value: number): string {
+  return value.toLocaleString(currentLocale(), { maximumFractionDigits: 2 });
 }
 
 /** "5", "10,000" or "Unlimited" for a named limit of a plan. */
 function limitCell(plan: Plan, name: string): string {
   const value = plan.limits?.[name];
-  return typeof value === 'number'
-    ? value.toLocaleString(currentLocale())
-    : i18n.t('plans.pricing.unlimited');
+  return typeof value === 'number' ? count(value) : i18n.t('plans.pricing.unlimited');
+}
+
+/** "1 CPU hour" or "15 CPU minutes": the most one training of a plan may use. */
+function perRunCell(minutes: number | null): string {
+  if (minutes === null) {
+    return i18n.t('plans.pricing.unlimited');
+  }
+  return minutes >= 60 && minutes % 60 === 0
+    ? i18n.t('plans.pricing.cells.hours', { count: minutes / 60, value: count(minutes / 60) })
+    : i18n.t('plans.pricing.cells.minutes', { value: count(minutes) });
 }
 
 const LIMIT_ROWS = [
@@ -239,14 +235,70 @@ const LIMIT_ROWS = [
 ] as const;
 const SUPPORT = ['docs', 'email', 'email_preferred', 'email_1_day'] as const;
 
+/** The first column stays in view while the table scrolls sideways on a phone. */
+const STICKY = {
+  position: 'sticky',
+  left: 0,
+  zIndex: 1,
+  background: 'var(--mantine-color-body)',
+} as const;
+
 /**
- * What the plans differ in besides compute and storage, as a table: the named limits and
- * features of the plans (only those some plan sets), the queue and the help. Nothing when
- * the plans differ in none of them.
+ * Everything the plans include, as a table: compute, storage, the limits of a training, extra
+ * compute, the named limits and features of the plans (only those some plan sets), what API
+ * tokens and AI assistants may do, the queue and the help. Open from the start on wide
+ * screens; on a phone it is one tap away below the cards.
  */
-function Comparison({ plans }: { plans: BillingPlan[] }) {
+function Comparison({ info }: { info: BillingEnabled }) {
   useTranslation();
-  const rows: { label: string; cells: string[] }[] = [];
+  const wide = useMediaQuery(WIDE, undefined, { getInitialValueInEffect: false });
+  const [toggled, setToggled] = useState<boolean | null>(null);
+  const open = toggled ?? Boolean(wide);
+  const plans = info.plans;
+  const unlimited = i18n.t('plans.pricing.unlimited');
+  const rows: { label: string; cells: string[] }[] = [
+    {
+      label: i18n.t('plans.pricing.rows.compute'),
+      cells: plans.map((plan) =>
+        plan.cpu_hours_per_month === null
+          ? unlimited
+          : i18n.t('plans.pricing.cells.hours', {
+              count: plan.cpu_hours_per_month,
+              value: count(plan.cpu_hours_per_month),
+            })
+      ),
+    },
+    {
+      label: i18n.t('plans.pricing.rows.storage'),
+      cells: plans.map((plan) =>
+        plan.storage_gb === null
+          ? unlimited
+          : i18n.t('plans.pricing.cells.storage', { value: count(plan.storage_gb) })
+      ),
+    },
+    {
+      label: i18n.t('plans.pricing.rows.perRun'),
+      cells: plans.map((plan) => perRunCell(plan.cpu_minutes_per_run)),
+    },
+    {
+      label: i18n.t('plans.pricing.rows.concurrent'),
+      cells: plans.map((plan) =>
+        plan.concurrent_trainings === null ? unlimited : count(plan.concurrent_trainings)
+      ),
+    },
+  ];
+  if (info.overage_billed && plans.some((plan) => plan.overage_price_per_cpu_hour !== null)) {
+    rows.push({
+      label: i18n.t('plans.pricing.rows.overage'),
+      cells: plans.map((plan) =>
+        plan.overage_price_per_cpu_hour === null
+          ? '–'
+          : i18n.t('plans.pricing.cells.perCpuHour', {
+              price: formatPrice(plan.overage_price_per_cpu_hour, plan.currency ?? info.currency),
+            })
+      ),
+    });
+  }
   for (const name of LIMIT_ROWS) {
     if (plans.some((plan) => typeof plan.limits?.[name] === 'number')) {
       rows.push({
@@ -266,16 +318,16 @@ function Comparison({ plans }: { plans: BillingPlan[] }) {
       ),
     });
   }
-  if (has('agent_write')) {
-    rows.push({
-      label: i18n.t('plans.pricing.rows.agent_write'),
-      cells: plans.map((plan) =>
-        plan.features?.includes('agent_write')
-          ? i18n.t('plans.pricing.agents.full')
-          : i18n.t('plans.pricing.agents.read')
-      ),
-    });
-  }
+  // Full access on every plan, unless some plan gates it (`agent_write`).
+  const gated = has('agent_write');
+  rows.push({
+    label: i18n.t('plans.pricing.rows.agent_write'),
+    cells: plans.map((plan) =>
+      !gated || plan.features?.includes('agent_write')
+        ? i18n.t('plans.pricing.agents.full')
+        : i18n.t('plans.pricing.agents.read')
+    ),
+  });
   const priorities = plans.map((plan) => plan.priority ?? 0);
   const [lowest, highest] = [Math.min(...priorities), Math.max(...priorities)];
   if (highest > lowest) {
@@ -300,46 +352,68 @@ function Comparison({ plans }: { plans: BillingPlan[] }) {
       }),
     });
   }
-  if (rows.length === 0) {
-    return null;
-  }
   return (
     <section aria-labelledby="plans-compare">
-      <Title order={3} size="h5" id="plans-compare" mb="xs">
-        {i18n.t('plans.pricing.compare')}
+      <Title order={3} size="h4">
+        <UnstyledButton
+          id="plans-compare"
+          onClick={() => setToggled(!open)}
+          aria-expanded={open}
+          aria-controls="plans-compare-table"
+          fz="inherit"
+          fw="inherit"
+        >
+          <Group component="span" gap={6} wrap="nowrap">
+            {i18n.t('plans.pricing.compare')}
+            <IconChevronDown
+              size={20}
+              aria-hidden
+              style={{
+                transform: open ? 'rotate(180deg)' : undefined,
+                transition: 'transform 150ms',
+              }}
+            />
+          </Group>
+        </UnstyledButton>
       </Title>
-      {/* Wider than a phone: the table scrolls sideways inside its own region. What scrolls
-          is the viewport, so the keyboard has to reach that. */}
-      <ScrollArea
-        type="auto"
-        viewportProps={{ tabIndex: 0, role: 'region', 'aria-labelledby': 'plans-compare' }}
-      >
-        <Table withTableBorder verticalSpacing={6} miw={560}>
-          <Table.Caption>{i18n.t('plans.pricing.compareCaption')}</Table.Caption>
-          <Table.Thead>
-            <Table.Tr>
-              <Table.Th scope="col">{i18n.t('plans.pricing.plan')}</Table.Th>
-              {plans.map((plan) => (
-                <Table.Th key={plan.key} scope="col">
-                  {plan.name}
+      {open && (
+        // Wider than a phone: the table scrolls sideways inside its own region. What scrolls
+        // is the viewport, so the keyboard has to reach that.
+        <ScrollArea
+          id="plans-compare-table"
+          mt="sm"
+          type="auto"
+          viewportProps={{ tabIndex: 0, role: 'region', 'aria-labelledby': 'plans-compare' }}
+        >
+          <Table withTableBorder verticalSpacing="xs" miw={640} fz="sm">
+            <Table.Caption>{i18n.t('plans.pricing.compareCaption')}</Table.Caption>
+            <Table.Thead>
+              <Table.Tr>
+                <Table.Th scope="col" style={STICKY}>
+                  {i18n.t('plans.pricing.plan')}
                 </Table.Th>
-              ))}
-            </Table.Tr>
-          </Table.Thead>
-          <Table.Tbody>
-            {rows.map((row) => (
-              <Table.Tr key={row.label}>
-                <Table.Th scope="row" fw={500}>
-                  {row.label}
-                </Table.Th>
-                {row.cells.map((cell, index) => (
-                  <Table.Td key={plans[index].key}>{cell}</Table.Td>
+                {plans.map((plan) => (
+                  <Table.Th key={plan.key} scope="col">
+                    {plan.name}
+                  </Table.Th>
                 ))}
               </Table.Tr>
-            ))}
-          </Table.Tbody>
-        </Table>
-      </ScrollArea>
+            </Table.Thead>
+            <Table.Tbody>
+              {rows.map((row) => (
+                <Table.Tr key={row.label}>
+                  <Table.Th scope="row" fw={500} w={170} style={STICKY}>
+                    {row.label}
+                  </Table.Th>
+                  {row.cells.map((cell, index) => (
+                    <Table.Td key={plans[index].key}>{cell}</Table.Td>
+                  ))}
+                </Table.Tr>
+              ))}
+            </Table.Tbody>
+          </Table>
+        </ScrollArea>
+      )}
     </section>
   );
 }
@@ -374,17 +448,19 @@ function Plans({ info }: { info: BillingEnabled }) {
   // A subscription keeps the way it is paid: its plans are shown with those prices.
   const subscribed = Boolean(subscription && !state?.can_subscribe);
   const interval: BillingInterval = subscribed ? (subscription?.interval ?? 'month') : chosen;
-  const priorities = info.plans.map((plan) => plan.priority ?? 0);
-  const [lowest, highest] = [Math.min(...priorities), Math.max(...priorities)];
-  const queuePlace = (plan: BillingPlan): boolean | 'first' => {
-    const priority = plan.priority ?? 0;
-    // "First" only where a plan in between starts before the cheapest ones too.
-    const between = priorities.some((other) => other > lowest && other < highest);
-    return priority === highest && between ? 'first' : priority > lowest;
-  };
+  // While nothing is chosen yet (no plan of one's own, none a limit led here for): the paid
+  // plan in the middle is marked as the one to start with.
+  const purchasable = info.plans.filter((plan) => plan.purchasable);
+  const recommendedKey =
+    !selectedKey && !subscription && !state?.pass && !state?.unlimited && purchasable.length
+      ? purchasable[Math.floor((purchasable.length - 1) / 2)].key
+      : null;
+  const savings = info.plans.map(yearlySaving).filter((saving) => saving !== null);
+  const mostSaved = savings.length ? Math.max(...savings) : null;
 
   const action = (plan: BillingPlan): React.ReactNode => {
-    const selected = plan.key === selectedKey;
+    // The plan a limit led here for, else the recommended one, has the main button.
+    const selected = plan.key === selectedKey || plan.key === recommendedKey;
     if (!ready || (user && !state && !error)) {
       return <Button disabled>…</Button>;
     }
@@ -499,19 +575,28 @@ function Plans({ info }: { info: BillingEnabled }) {
         </Alert>
       )}
       {info.yearly && !subscribed && (
-        <SegmentedControl
-          mb="md"
-          style={{ alignSelf: 'flex-start' }}
-          aria-label={i18n.t('plans.pricing.billing')}
-          value={chosen}
-          onChange={(value) => setChosen(value as BillingInterval)}
-          data={[
-            { value: 'month', label: i18n.t('plans.pricing.monthly') },
-            { value: 'year', label: i18n.t('plans.pricing.yearly') },
-          ]}
-        />
+        <Group justify="center" gap="sm" mb="lg" wrap="nowrap">
+          <SegmentedControl
+            radius="xl"
+            aria-label={i18n.t('plans.pricing.billing')}
+            value={chosen}
+            onChange={(value) => setChosen(value as BillingInterval)}
+            data={[
+              { value: 'month', label: i18n.t('plans.pricing.monthly') },
+              { value: 'year', label: i18n.t('plans.pricing.yearly') },
+            ]}
+          />
+          {mostSaved !== null && (
+            <Badge variant="light" color="teal" size="lg" tt="none" fw={600}>
+              {i18n.t('plans.pricing.yearlyUpTo', { percent: mostSaved })}
+            </Badge>
+          )}
+        </Group>
       )}
-      <SimpleGrid cols={{ base: 1, xs: 2, lg: info.plans.length > 3 ? 4 : info.plans.length }}>
+      <SimpleGrid
+        spacing="lg"
+        cols={{ base: 1, xs: 2, lg: info.plans.length > 3 ? 4 : info.plans.length }}
+      >
         {info.plans.map((plan) => (
           <PlanCard
             key={plan.key}
@@ -519,9 +604,9 @@ function Plans({ info }: { info: BillingEnabled }) {
             info={info}
             current={plan.key === currentKey}
             selected={plan.key === selectedKey && plan.key !== currentKey}
+            recommended={plan.key === recommendedKey && plan.key !== currentKey}
             interval={interval}
             compareWith={currentKey ? (state?.plan ?? null) : null}
-            priority={queuePlace(plan)}
             action={action(plan)}
             onPass={
               plan.pass && user && state?.can_subscribe && plan.key !== currentKey
@@ -632,71 +717,79 @@ export function PricingPage() {
     return offer.key === 'course' ? [i18n.t(`plans.pricing.offers.${offer.key}`)] : [];
   });
   return (
-    <Container size="lg" py="xl">
-      <Title order={2}>{i18n.t('ui.billing.PricingPage.plansAndPrices')}</Title>
-      <Text c="dimmed" size="sm" mt={4} maw={640}>
-        {i18n.t('ui.billing.PricingPage.buildingNetworksAndGeneratingCode')}
-      </Text>
+    <Container size="lg" py={{ base: 'lg', sm: 'xl' }}>
+      <Stack gap="xs" align="center" ta="center" mb="xl">
+        <Title order={2}>{i18n.t('ui.billing.PricingPage.plansAndPrices')}</Title>
+        <Text c="dimmed" maw={600}>
+          {i18n.t('ui.billing.PricingPage.buildingNetworksAndGeneratingCode')}
+        </Text>
+      </Stack>
       {info.environment === 'sandbox' && (
         <Alert
           color="yellow"
-          mt="md"
+          mb="xl"
           icon={<IconFlask size={18} />}
           title={i18n.t('ui.billing.PricingPage.testMode')}
         >
           {i18n.t('ui.billing.PricingPage.paymentsAreSimulatedWithPaddle')}
         </Alert>
       )}
-      <Stack gap="lg" mt="xl">
+      <Stack gap={40}>
         <Plans info={info} />
-        <Comparison plans={info.plans} />
-        {overage && (
-          <Text size="sm" maw={760}>
-            {i18n.t('plans.pricing.overage')}
-          </Text>
-        )}
-        <Text size="sm" c="dimmed" maw={760}>
-          {info.yearly
-            ? i18n.t('plans.pricing.periodPaid')
-            : i18n.t('ui.billing.PricingPage.pricesArePerMonth')}
-          {info.prices_include_tax && i18n.t('ui.billing.PricingPage.andIncludeVat')}
-          {i18n.t('ui.billing.PricingPage.paddleChargesThemACpu')}
-        </Text>
-        <Text size="sm" c="dimmed" maw={760}>
-          {i18n.t('plans.pricing.alwaysFree')}
-        </Text>
-        {offers.length > 0 && (
-          <Text size="sm" maw={760}>
-            <Trans
-              i18nKey="plans.pricing.onRequest"
-              values={{ offers: listText(offers) }}
-              components={{
-                contact: contactPage ? (
-                  <Anchor component={Link} to={`/${contactPage}`} size="sm" />
-                ) : (
-                  <span />
-                ),
-                // The printable price sheet of these offers: a static page of the site.
-                sheet: <Anchor href={offersPath(currentLanguage())} size="sm" />,
-              }}
-            />
-          </Text>
-        )}
-        {contactPage && (
-          <Text size="sm" c="dimmed" maw={760}>
-            <Trans
-              i18nKey="plans.pricing.education"
-              components={{
-                contact: <Anchor component={Link} to={`/${contactPage}`} size="sm" />,
-              }}
-            />
-          </Text>
-        )}
-        <Text size="sm" c="dimmed" maw={760}>
-          {i18n.t('ui.billing.PricingPage.paidPlansAreSoldBy')}
-        </Text>
+        <Paper radius="md" p="md" bg="var(--mantine-primary-color-light)">
+          <Group gap="sm" wrap="nowrap" align="flex-start">
+            <ThemeIcon radius="xl" size={24} aria-hidden>
+              <IconGift size={14} />
+            </ThemeIcon>
+            <Text size="sm">{i18n.t('plans.pricing.alwaysFree')}</Text>
+          </Group>
+        </Paper>
+        <Comparison info={info} />
+        <section aria-labelledby="plans-notes">
+          <Title order={3} size="h4" id="plans-notes" mb="md">
+            {i18n.t('plans.pricing.goodToKnow')}
+          </Title>
+          <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="xl" verticalSpacing="md">
+            <Text size="sm">
+              {info.yearly
+                ? i18n.t('plans.pricing.periodPaid')
+                : i18n.t('ui.billing.PricingPage.pricesArePerMonth')}
+              {info.prices_include_tax && i18n.t('ui.billing.PricingPage.andIncludeVat')}
+              {i18n.t('ui.billing.PricingPage.paddleChargesThemACpu')}
+            </Text>
+            {overage && <Text size="sm">{i18n.t('plans.pricing.overage')}</Text>}
+            <Text size="sm">{i18n.t('ui.billing.PricingPage.paidPlansAreSoldBy')}</Text>
+            {offers.length > 0 && (
+              <Text size="sm">
+                <Trans
+                  i18nKey="plans.pricing.onRequest"
+                  values={{ offers: listText(offers) }}
+                  components={{
+                    contact: contactPage ? (
+                      <Anchor component={Link} to={`/${contactPage}`} size="sm" />
+                    ) : (
+                      <span />
+                    ),
+                    // The printable price sheet of these offers: a static page of the site.
+                    sheet: <Anchor href={offersPath(currentLanguage())} size="sm" />,
+                  }}
+                />
+              </Text>
+            )}
+            {contactPage && (
+              <Text size="sm">
+                <Trans
+                  i18nKey="plans.pricing.education"
+                  components={{
+                    contact: <Anchor component={Link} to={`/${contactPage}`} size="sm" />,
+                  }}
+                />
+              </Text>
+            )}
+          </SimpleGrid>
+        </section>
       </Stack>
-      <LegalLinks mt="xl" />
+      <LegalLinks mt={48} />
     </Container>
   );
 }
