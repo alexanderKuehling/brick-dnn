@@ -16,7 +16,6 @@ export const plans = {
     perRunMinutes: 'Up to {{value}} CPU minutes per training',
     concurrent_one: 'One training at a time',
     concurrent_other: '{{count}} trainings at the same time',
-    priority: 'Starts before trainings of cheaper plans when the server is busy',
     overage: 'More compute if you switch it on: {{price}} per CPU hour',
     now: '(now {{value}})',
   },
@@ -166,14 +165,37 @@ export const plans = {
     pass: 'Or once: {{price}} for {{count}} months, without a subscription.',
     passButton: 'Get {{name}} for {{count}} months',
     passUntil: 'You have {{name}} until {{date}} (bought for some months, without a subscription).',
-    priorityFirst: 'First in line when the server is busy',
-    compare: 'What else the plans differ in',
-    compareCaption: 'What the plans include besides compute and storage',
+    compare: 'Compare all features',
+    compareCaption: 'Everything the plans include, side by side',
+    recommended: 'Recommended',
+    yearlyUpTo: 'Up to {{percent}} % less',
+    goodToKnow: 'Good to know',
+    /** The allowances on a plan's card (what compute is for is said once, below). */
+    card: {
+      compute_one: '{{value}} CPU hour per month',
+      compute_other: '{{value}} CPU hours per month',
+      computeUnlimited: 'Unlimited compute',
+      storage: '{{value}} GB storage',
+      storageUnlimited: 'Unlimited storage',
+    },
+    /** The cells of the comparison table. */
+    cells: {
+      hours_one: '{{value}} CPU hour',
+      hours_other: '{{value}} CPU hours',
+      minutes: '{{value}} CPU minutes',
+      storage: '{{value}} GB',
+      perCpuHour: '{{price}} per CPU hour',
+    },
     plan: 'Plan',
     unlimited: 'Unlimited',
     yes: 'Included',
     no: 'Not included',
     rows: {
+      compute: 'Compute per month',
+      storage: 'Storage',
+      perRun: 'Longest training',
+      concurrent: 'Trainings at a time',
+      overage: 'Extra compute, if you switch it on',
       search_trials: 'Trials per hyperparameter search',
       predict_file_rows: 'Rows per file prediction',
       external_runs_per_month: 'Runs logged from your own scripts per month',
@@ -193,8 +215,6 @@ export const plans = {
     },
     alwaysFree:
       'Free on every plan: building networks, exporting code, examples and guides, sharing networks by link, connecting AI agents.',
-    agentsLine: 'API tokens and AI assistants (MCP) that may do what you may do here',
-    helpLine: 'Help: {{support}}',
     onRequest:
       'On request: {{offers}}. <contact>Write to us</contact>, or see the <sheet>price sheet of these offers</sheet>.',
     offers: {

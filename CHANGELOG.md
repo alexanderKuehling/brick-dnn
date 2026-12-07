@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+### Changed
+- **A calmer pricing page, above all on phones.** The cards of `/pricing` lead with the price
+  and the button and keep to the four key allowances (compute, storage, longest training,
+  trainings at a time); everything else the plans include (extra compute, limits, sharing
+  comparisons, agents, queue, help) is in one table, *Compare all features*, open on wide
+  screens and one tap away on a phone, where it scrolls sideways inside itself with the first
+  column kept in view. The paid plan in the middle is marked as recommended until a plan is
+  chosen, the *Monthly | Yearly* switch says how much less a year costs at most, and the notes
+  on VAT, Paddle, extra compute and the offers on request are grouped under *Good to know*.
+  The prerendered `/pricing` and `/de/preise/` show the plans as cards too, with the table
+  folded away below them; the table of what else the plans differ in no longer widens the page
+  on a phone, and without JavaScript `/pricing` has a few styles of its own.
+
 ### Removed
 - **brickdnn.com no longer offers support for running one's own server.** The offer was a
   service, not software, and is gone from the pricing page, the price sheet of the offers on

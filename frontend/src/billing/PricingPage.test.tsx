@@ -79,6 +79,12 @@ function card(name: string) {
   return within(screen.getByRole('region', { name: `${name} plan` }));
 }
 
+/** Opens the comparison below the cards (closed on a phone, which the tests are). */
+async function openComparison() {
+  await userEvent.click(await screen.findByRole('button', { name: 'Compare all features' }));
+  return screen.getByRole('table', { name: 'Everything the plans include, side by side' });
+}
+
 function paddleScripts() {
   return document.querySelectorAll('script[src*="paddle"]');
 }
@@ -138,29 +144,32 @@ test('shows the plans with prices, what they include and the overage price', asy
 
   expect(card('Free').getByText('Free', { selector: 'span' })).toBeInTheDocument();
   expect(card('Free').getByText(/0.5 CPU hours per month/)).toBeInTheDocument();
-  expect(card('Free').getByText('1 GB storage for data and trained models')).toBeInTheDocument();
+  expect(card('Free').getByText('1 GB storage')).toBeInTheDocument();
   expect(card('Free').getByText('Up to 15 CPU minutes per training')).toBeInTheDocument();
-  expect(card('Free').queryByText(/More compute/)).not.toBeInTheDocument();
 
   expect(card('Starter').getByText('€5')).toBeInTheDocument();
   expect(card('Starter').getByText(/10 CPU hours per month/)).toBeInTheDocument();
   expect(card('Starter').getByText('Up to 1 CPU hour per training')).toBeInTheDocument();
   expect(card('Plus').getByText('€14')).toBeInTheDocument();
-  expect(card('Plus').getByText('20 GB storage for data and trained models')).toBeInTheDocument();
+  expect(card('Plus').getByText('20 GB storage')).toBeInTheDocument();
   expect(card('Plus').getByText('One training at a time')).toBeInTheDocument();
-  expect(
-    card('Plus').getByText('More compute if you switch it on: €0.40 per CPU hour')
-  ).toBeInTheDocument();
   expect(card('Pro').getByText('€45')).toBeInTheDocument();
   expect(card('Pro').getByText(/120 CPU hours per month/)).toBeInTheDocument();
   expect(card('Pro').getByText('Up to 8 CPU hours per training')).toBeInTheDocument();
   expect(card('Pro').getByText('2 trainings at the same time')).toBeInTheDocument();
 
   expect(screen.getByText(/Prices are per month and include VAT/)).toBeInTheDocument();
-  // Overage in one sentence; the price per CPU hour is on each card.
+  // Overage in one sentence; the price per CPU hour of each plan is in the comparison.
   expect(
     screen.getByText(/trainings stop unless you allow more yourself on your account page/)
   ).toBeInTheDocument();
+  await openComparison();
+  expect(comparisonRow('Extra compute, if you switch it on')).toEqual([
+    '–',
+    '€0.40 per CPU hour',
+    '€0.40 per CPU hour',
+    '€0.40 per CPU hour',
+  ]);
   expect(screen.getByText(/sold by Paddle \(Paddle.com Market Ltd\)/)).toBeInTheDocument();
   expect(screen.getByText(/Nothing is deleted when a plan ends/)).toBeInTheDocument();
   expect(screen.queryByText('Test mode')).not.toBeInTheDocument();
@@ -190,8 +199,9 @@ test('overage is not advertised when the server cannot bill it', async () => {
   vi.mocked(api.billing.info).mockResolvedValue({ ...BILLING, overage_billed: false });
   renderPage();
   await screen.findByRole('heading', { name: 'Plans and prices' });
-  expect(screen.queryByText(/More compute/)).not.toBeInTheDocument();
   expect(screen.queryByText(/unless you allow more yourself/)).not.toBeInTheDocument();
+  await openComparison();
+  expect(screen.queryByText(/Extra compute|per CPU hour/)).not.toBeInTheDocument();
 });
 
 test('the sandbox is marked as test mode', async () => {
@@ -397,19 +407,23 @@ test('says what changes against the own plan, and which plans start first', asyn
   // One training at a time on both: nothing changes there.
   expect(card('Plus').getAllByText(/\(now/)).toHaveLength(3);
   expect(card('Pro').getByText('(now 1)')).toBeInTheDocument();
-  // The queue: paid plans start before cheaper ones, the free plan does not.
-  const line = 'Starts before trainings of cheaper plans when the server is busy';
-  expect(card('Free').queryByText(line)).not.toBeInTheDocument();
-  expect(card('Starter').getByText(line)).toBeInTheDocument();
-  // The plan that starts before all others says so.
-  expect(card('Plus').getByText(line)).toBeInTheDocument();
-  expect(card('Pro').getByText('First in line when the server is busy')).toBeInTheDocument();
+  // The queue: paid plans start before cheaper ones, the free plan does not; the plan that
+  // starts before all others says so.
+  await openComparison();
+  expect(comparisonRow('When the server is busy')).toEqual([
+    'In turn',
+    'Starts before cheaper plans',
+    'Starts before cheaper plans',
+    'Starts first',
+  ]);
 });
 
 test('plans without a queue priority of their own do not claim one', async () => {
   renderPage();
   await screen.findByRole('heading', { name: 'Plans and prices' });
-  expect(screen.queryByText(/Starts before trainings/)).not.toBeInTheDocument();
+  await openComparison();
+  expect(screen.queryByRole('rowheader', { name: 'When the server is busy' })).toBeNull();
+  expect(screen.queryByText(/Starts (before|first)/)).not.toBeInTheDocument();
 });
 
 test('the plan a limit message led here for is marked and its button is the main one', async () => {
@@ -513,15 +527,10 @@ test('the page is German in the German app', async () => {
   renderPage('/pricing?plan=starter');
   expect(await screen.findByRole('heading', { name: 'Tarife und Preise' })).toBeInTheDocument();
   const starter = within(screen.getByRole('region', { name: 'Tarif Starter' }));
-  expect(
-    starter.getByText('10 CPU-Stunden pro Monat für Trainings und Vorhersagen')
-  ).toBeInTheDocument();
-  expect(starter.getByText('5 GB Speicher für Daten und trainierte Modelle')).toBeInTheDocument();
+  expect(starter.getByText('10 CPU-Stunden pro Monat')).toBeInTheDocument();
+  expect(starter.getByText('5 GB Speicher')).toBeInTheDocument();
   expect(starter.getByText('Bis zu 1 CPU-Stunde pro Training')).toBeInTheDocument();
   expect(starter.getByText('Ein Training zur selben Zeit')).toBeInTheDocument();
-  expect(
-    starter.getByText('Mehr Rechenzeit, wenn Sie sie einschalten: 0,40 € pro CPU-Stunde')
-  ).toBeInTheDocument();
   expect(await starter.findByText('(jetzt 0,5)')).toBeInTheDocument();
   expect(starter.getByRole('button', { name: 'Starter wählen' })).toBeInTheDocument();
   expect(
@@ -605,27 +614,38 @@ const GATED: BillingEnabled = {
 };
 
 function comparisonRow(name: string): string[] {
-  const table = screen.getByRole('table', {
-    name: 'What the plans include besides compute and storage',
-  });
+  const table = screen.getByRole('table', { name: 'Everything the plans include, side by side' });
   const row = within(table).getByRole('rowheader', { name }).closest('tr')!;
   return within(row)
     .getAllByRole('cell')
     .map((cell) => cell.textContent ?? '');
 }
 
-test('a table says what else the plans differ in', async () => {
+test('a table compares everything the plans include', async () => {
   vi.mocked(api.billing.info).mockResolvedValue(GATED);
   renderPage();
-  await screen.findByRole('heading', { name: 'What else the plans differ in' });
-  const table = screen.getByRole('table', {
-    name: 'What the plans include besides compute and storage',
-  });
+  await screen.findByRole('heading', { name: 'Compare all features' });
+  const table = await openComparison();
   expect(
     within(table)
       .getAllByRole('columnheader')
       .map((cell) => cell.textContent)
   ).toEqual(['Plan', 'Free', 'Starter', 'Plus', 'Pro']);
+  // What the cards say, side by side.
+  expect(comparisonRow('Compute per month')).toEqual([
+    '0.5 CPU hours',
+    '10 CPU hours',
+    '30 CPU hours',
+    '120 CPU hours',
+  ]);
+  expect(comparisonRow('Storage')).toEqual(['1 GB', '5 GB', '20 GB', '100 GB']);
+  expect(comparisonRow('Longest training')).toEqual([
+    '15 CPU minutes',
+    '1 CPU hour',
+    '3 CPU hours',
+    '8 CPU hours',
+  ]);
+  expect(comparisonRow('Trainings at a time')).toEqual(['1', '1', '1', '2']);
   expect(comparisonRow('Trials per hyperparameter search')).toEqual([
     '5',
     '20',
@@ -667,46 +687,89 @@ test('a table says what else the plans differ in', async () => {
   expect(
     within(table).queryByRole('rowheader', { name: /Runs logged from your own scripts/ })
   ).not.toBeInTheDocument();
-  // The queue on the cards: Plus before the cheaper plans, Pro first, Starter as Free.
-  expect(
-    card('Plus').getByText('Starts before trainings of cheaper plans when the server is busy')
-  ).toBeInTheDocument();
-  expect(card('Pro').getByText('First in line when the server is busy')).toBeInTheDocument();
-  expect(card('Starter').queryByText(/when the server is busy/)).not.toBeInTheDocument();
   expect(
     screen.getByText(/Free on every plan: building networks, exporting code/)
   ).toBeInTheDocument();
   expect(await axeViolations()).toEqual([]);
 });
 
-test('plans without gates have no such table', async () => {
+test('plans without gates compare only what they have, and nothing on request', async () => {
   renderPage();
   await screen.findByRole('heading', { name: 'Plans and prices' });
+  // On a phone the table is one tap away.
   expect(screen.queryByRole('table')).not.toBeInTheDocument();
+  await openComparison();
+  expect(
+    within(screen.getByRole('table'))
+      .getAllByRole('rowheader')
+      .map((cell) => cell.textContent)
+  ).toEqual([
+    'Compute per month',
+    'Storage',
+    'Longest training',
+    'Trainings at a time',
+    'Extra compute, if you switch it on',
+    'API tokens and AI assistants',
+  ]);
+  // Without a plan that gates agents, they may do on every plan what the web app may.
+  expect(comparisonRow('API tokens and AI assistants')).toEqual([
+    'Full access',
+    'Full access',
+    'Full access',
+    'Full access',
+  ]);
   expect(screen.queryByText(/On request/)).not.toBeInTheDocument();
+  // And closed again.
+  await userEvent.click(screen.getByRole('button', { name: 'Compare all features' }));
+  expect(screen.queryByRole('table')).not.toBeInTheDocument();
 });
 
-test('each card lists what the plan gives: comparisons, agents and help', async () => {
+test('the cards keep to the key allowances; the price is the first thing on them', async () => {
   vi.mocked(api.billing.info).mockResolvedValue(GATED);
   renderPage();
   await screen.findByRole('heading', { name: 'Plans and prices' });
   const starter = card('Starter');
-  expect(starter.getByText('Sharing comparisons of runs by link')).toBeInTheDocument();
-  expect(starter.getByText('Help: By e-mail')).toBeInTheDocument();
-  // Here only paid plans list agent_write: the free card does not promise agents.
-  const agents = 'API tokens and AI assistants (MCP) that may do what you may do here';
-  expect(starter.getByText(agents)).toBeInTheDocument();
-  expect(card('Free').queryByText(agents)).not.toBeInTheDocument();
+  expect(starter.getAllByRole('listitem').map((item) => item.textContent)).toEqual([
+    '10 CPU hours per month',
+    '5 GB storage',
+    'Up to 1 CPU hour per training',
+    'One training at a time',
+  ]);
+  expect(starter.queryByText(/Sharing comparisons|Help:|API tokens/)).not.toBeInTheDocument();
 });
 
-test('without a plan that gates agents, every card says agents may do what the web app may', async () => {
-  renderPage();
+test('visitors see the plan in the middle recommended, until a plan is chosen', async () => {
+  vi.mocked(api.billing.info).mockResolvedValue(GATED);
+  const { unmount } = renderPage();
   await screen.findByRole('heading', { name: 'Plans and prices' });
-  for (const name of ['Free', 'Starter']) {
-    expect(
-      card(name).getByText('API tokens and AI assistants (MCP) that may do what you may do here')
-    ).toBeInTheDocument();
-  }
+  expect(card('Plus').getByText('Recommended')).toBeInTheDocument();
+  expect(
+    card('Plus').getByRole('link', { name: 'Create a free account to choose Plus' })
+  ).toHaveAttribute('data-variant', 'filled');
+  expect(screen.getAllByText('Recommended')).toHaveLength(1);
+  unmount();
+  // A limit message led here for another plan: that one is the main one.
+  renderPage('/pricing?plan=pro');
+  await screen.findByRole('heading', { name: 'Plans and prices' });
+  expect(screen.queryByText('Recommended')).not.toBeInTheDocument();
+  expect(
+    card('Plus').getByRole('link', { name: 'Create a free account to choose Plus' })
+  ).toHaveAttribute('data-variant', 'light');
+});
+
+test('subscribers are recommended nothing', async () => {
+  logIn(subscribed());
+  renderPage();
+  await screen.findByText('Your plan');
+  expect(screen.queryByText('Recommended')).not.toBeInTheDocument();
+});
+
+test('the switch to yearly payment says how much less it costs at most', async () => {
+  vi.mocked(api.billing.info).mockResolvedValue(YEARLY);
+  renderPage();
+  await screen.findByRole('radio', { name: 'Yearly' });
+  // Plus and Pro: ten months for a year.
+  expect(screen.getByText('Up to 17 % less')).toBeInTheDocument();
 });
 
 test('teams and courses are named with a contact, not sold', async () => {
@@ -787,10 +850,12 @@ test('the comparison is German in the German app', async () => {
   await setLanguage('de', { save: false });
   vi.mocked(api.billing.info).mockResolvedValue(GATED);
   renderPage();
-  await screen.findByRole('heading', { name: 'Worin sich die Tarife sonst unterscheiden' });
-  const table = screen.getByRole('table', {
-    name: 'Was die Tarife außer Rechenzeit und Speicher enthalten',
-  });
+  await userEvent.click(
+    await screen.findByRole('button', { name: 'Alle Leistungen im Vergleich' })
+  );
+  const table = screen.getByRole('table', { name: 'Was die Tarife enthalten, nebeneinander' });
+  expect(within(table).getByRole('rowheader', { name: 'Längstes Training' })).toBeInTheDocument();
+  expect(within(table).getAllByText('0,40 € pro CPU-Stunde')).toHaveLength(3);
   expect(
     within(table).getByRole('rowheader', { name: 'Versuche je Hyperparametersuche' })
   ).toBeInTheDocument();

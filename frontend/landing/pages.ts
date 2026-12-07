@@ -913,12 +913,23 @@ export function pricingParts(page: PageMeta): { main: string; graph: object[] } 
     const [name, ...cells] = c.row(plan);
     return `<tr><th scope="row">${escapeHtml(name)}</th>${cells.map((cell) => `<td>${escapeHtml(cell)}</td>`).join('')}</tr>`;
   }).join('\n');
-  const main = `${breadcrumbs(page.lang, crumbs)}
-<article class="doc">
-<header class="page-head">
-<h1>${escapeHtml(c.h1)}</h1>
-<p class="lead">${c.lead}</p>
-</header>
+  // As on the app's page: the paid plan in the middle is the one to start with.
+  const paid = PLANS.filter((plan) => plan.price > 0);
+  const recommended = paid[Math.floor((paid.length - 1) / 2)]?.key;
+  const cards = PLANS.map((plan) => {
+    const card = c.plans.card(plan);
+    const marked = plan.key === recommended;
+    return `<li class="plan-card${marked ? ' recommended' : ''}">
+<h3>${escapeHtml(plan.name)}${marked ? ` <span class="badge">${escapeHtml(c.plans.recommended)}</span>` : ''}</h3>
+<p class="price"><strong>${escapeHtml(card.price)}</strong> ${escapeHtml(card.per)}</p>${card.yearly ? `\n<p class="yearly">${escapeHtml(card.yearly)}</p>` : ''}
+<ul class="checks">${card.facts.map((fact) => `<li>${escapeHtml(fact)}</li>`).join('')}</ul>${card.pass ? `\n<p class="pass">${escapeHtml(card.pass)}</p>` : ''}
+</li>`;
+  }).join('\n');
+  const plans = `<ul class="plan-cards">
+${cards}
+</ul>
+<details class="compare">
+<summary>${escapeHtml(c.plans.compare)}</summary>
 <div class="table" role="region" aria-labelledby="plans-caption" tabindex="0">
 <table>
 <caption id="plans-caption">${escapeHtml(c.caption)}</caption>
@@ -928,6 +939,14 @@ ${rows}
 </tbody>
 </table>
 </div>
+</details>`;
+  const main = `${breadcrumbs(page.lang, crumbs)}
+<article class="doc">
+<header class="page-head">
+<h1>${escapeHtml(c.h1)}</h1>
+<p class="lead">${c.lead}</p>
+</header>
+${section('plans', c.plans.title, plans)}
 ${section(buy, c.buy.title, `<div class="prose"><p>${c.buy.html}</p></div>\n<p class="cta"><a class="button" href="${app}">${escapeHtml(c.buy.button)}</a></p>`)}
 ${c.sections.map((part) => section(part.id, part.title, `<div class="prose">${part.html}</div>`)).join('\n')}
 ${section(

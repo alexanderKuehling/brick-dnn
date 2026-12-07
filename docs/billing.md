@@ -211,7 +211,8 @@ Optional, and off unless both are set:
 2. `BRICKDNN_PADDLE_PRICES_YEARLY=plus=pri_…,pro=pri_…`: for each of those plans a second
    price in Paddle, billed **yearly**, same currency, tax included.
 
-The pricing page then has a switch *Monthly | Yearly*. A yearly price is shown with what it
+The pricing page then has a switch *Monthly | Yearly*, with how much less a year costs at most
+next to it. A yearly price is shown with what it
 is per month and how much less than twelve months it costs, both computed from the two
 prices. A plan without a yearly price keeps its monthly one and says "Only monthly".
 `manage.py billing_sync --check` checks the yearly prices too (interval, amount, currency).
@@ -290,7 +291,11 @@ Rules that hold for all of them:
   comparisons, more search trials, more collaborators) is paid for agents too.
 
 The queue priority (`priority`) and the help that comes with a plan (`"support"`: `docs`,
-`email`, `email_preferred`, `email_1_day`) are shown on the pricing page in the same table.
+`email`, `email_preferred`, `email_1_day`) are shown on the pricing page in the same table. That
+table, *Compare all features*, has everything the plans include side by side (compute,
+storage, longest training, trainings at a time, extra compute, the named limits and features,
+API tokens and AI assistants, the queue and the help); it is open on wide screens and one tap
+away below the cards on a phone, whose cards keep to the price and the four key allowances.
 `cpu_minutes_unconfirmed` is the monthly compute of a plan until the account's e-mail address
 is confirmed: only on a server that sends e-mail, and not for accounts from before addresses
 were confirmed. Its limit message leads to the account page, where the confirmation link is

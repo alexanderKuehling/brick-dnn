@@ -55,7 +55,7 @@ export function priceFor(
 
 /** One thing a plan includes: the line, and what it is about (to compare two plans). */
 export interface PlanLine {
-  key: 'compute' | 'storage' | 'perRun' | 'concurrent' | 'priority' | 'overage';
+  key: 'compute' | 'storage' | 'perRun' | 'concurrent' | 'overage';
   text: string;
   /** The amount alone ("10", "3 GB", "1 h"), for "(now …)" next to another plan's line. */
   amount: string | null;
@@ -79,29 +79,30 @@ function perRun(plan: Plan, where: 'features' | 'short'): { text: string; amount
 
 /**
  * What a plan includes, one line each. `overage`: the server bills compute beyond the
- * allowance; `priority`: the plan's trainings start before those of cheaper plans
- * (`first`: before all others).
+ * allowance; `brief`: compute and storage without what they are for (the cards of the
+ * pricing page, which say that once).
  */
 export function planLines(
   plan: Plan,
-  { overage = false, priority = false }: { overage?: boolean; priority?: boolean | 'first' } = {}
+  { overage = false, brief = false }: { overage?: boolean; brief?: boolean } = {}
 ): PlanLine[] {
   const lines: PlanLine[] = [];
   const hours = plan.cpu_hours_per_month;
+  const words = brief ? 'plans.pricing.card' : 'plans.features';
   lines.push({
     key: 'compute',
     text:
       hours !== null
-        ? i18n.t('plans.features.compute', { count: hours, value: count(hours) })
-        : i18n.t('plans.features.computeUnlimited'),
+        ? i18n.t(`${words}.compute`, { count: hours, value: count(hours) })
+        : i18n.t(`${words}.computeUnlimited`),
     amount: hours !== null ? count(hours) : null,
   });
   lines.push({
     key: 'storage',
     text:
       plan.storage_gb !== null
-        ? i18n.t('plans.features.storage', { value: count(plan.storage_gb) })
-        : i18n.t('plans.features.storageUnlimited'),
+        ? i18n.t(`${words}.storage`, { value: count(plan.storage_gb) })
+        : i18n.t(`${words}.storageUnlimited`),
     amount: plan.storage_gb !== null ? `${count(plan.storage_gb)} GB` : null,
   });
   const run = perRun(plan, 'features');
@@ -113,16 +114,6 @@ export function planLines(
       key: 'concurrent',
       text: i18n.t('plans.features.concurrent', { count: plan.concurrent_trainings }),
       amount: String(plan.concurrent_trainings),
-    });
-  }
-  if (priority) {
-    lines.push({
-      key: 'priority',
-      text:
-        priority === 'first'
-          ? i18n.t('plans.pricing.priorityFirst')
-          : i18n.t('plans.features.priority'),
-      amount: null,
     });
   }
   if (overage && plan.overage_price_per_cpu_hour !== null) {
