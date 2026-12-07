@@ -355,7 +355,10 @@ Trainings and predictions use compute (CPU time), which the account's plan and t
 the account and of each token and app limit per month (see
 [training.md](training.md#usage-and-budgets)). `get_usage` shows what is left, under `caller`
 also the budget of the token or app the assistant uses; `check_training` (with `config` and
-`tuning`) returns `estimate`, a rough estimate of the CPU time, and `budget`: whether a start
+`tuning`) returns `estimate`, a rough estimate of the CPU time (with `cores`, the processor
+cores the training may use at once: CPU time counts every core, so a training on 4 cores uses
+up to 4 CPU minutes per minute; `get_training_options` has the same as `cores_per_training`,
+`get_training_run` as `usage.cores`), and `budget`: whether a start
 would be allowed (`allowed`, `reason`), a `warning` if the run will probably be stopped by its
 limit, and `run_limit_cpu_minutes`, the most it may use. A refused start or prediction is a
 tool error that names the budget, how much is used, when it resets and who can raise it (on a

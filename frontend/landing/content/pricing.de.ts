@@ -172,7 +172,7 @@ export const pricingDe: PricingPageContent = {
     {
       id: 'rechenzeit',
       title: 'Rechenzeit',
-      html: '<p>Eine CPU-Stunde ist eine Stunde eines Prozessorkerns, der an Ihren Trainings oder Vorhersagen arbeitet. Ein Training mit vier Threads verbraucht in einer Viertelstunde also eine CPU-Stunde. Das Kontingent gilt je Kalendermonat; nicht genutzte Stunden verfallen am Monatsende.</p><p>Vor jedem Start schätzt Brick DNN die Rechenzeit des geplanten Trainings und warnt, wenn sie knapp wird. Ist das Kontingent aufgebraucht, beginnt kein neues Training mehr, bis der nächste Monat beginnt, Sie den Tarif wechseln oder zusätzliche Rechenzeit einschalten.</p>',
+      html: '<p>Eine CPU-Stunde ist eine Stunde eines Prozessorkerns, der an Ihren Trainings oder Vorhersagen arbeitet. Ein Training auf vier Kernen verbraucht also vier CPU-Minuten pro Minute: eine CPU-Stunde in einer Viertelstunde. Das Kontingent gilt je Kalendermonat; nicht genutzte Stunden verfallen am Monatsende.</p><p>Vor jedem Start schätzt Brick DNN die Rechenzeit des geplanten Trainings und warnt, wenn sie knapp wird. Ist das Kontingent aufgebraucht, beginnt kein neues Training mehr, bis der nächste Monat beginnt, Sie den Tarif wechseln oder zusätzliche Rechenzeit einschalten.</p>',
     },
     {
       id: 'je-training',

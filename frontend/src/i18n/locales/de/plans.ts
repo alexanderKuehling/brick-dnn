@@ -137,6 +137,22 @@ export const plans: Messages<typeof en> = {
     mayUseBudget: 'Es darf bis zu {{limit}} verwenden (der Rest Ihres Budgets).',
     left: 'Noch {{remaining}} in diesem Monat, bis {{date}}.',
   },
+  cores: {
+    topic: 'CPU-Zeit',
+    count_one: '{{count}} Kern',
+    count_other: '{{count}} Kerne',
+    elapsed: '{{duration}} Laufzeit',
+    explain_one:
+      'CPU-Zeit zählt die Zeit jedes Prozessorkerns, den ein Training nutzt. Dieses nutzt 1 Kern: Eine Minute Training ist 1 CPU-Minute.',
+    explain_other:
+      'CPU-Zeit zählt die Zeit jedes Prozessorkerns, den ein Training nutzt: Auf {{count}} Kernen ist eine Minute Training bis zu {{count}} CPU-Minuten. Manche Schritte nutzen weniger Kerne.',
+    estimate_one: 'Nutzt 1 Kern: 1 Minute Training = 1 CPU-Minute.',
+    estimate_other: 'Nutzt {{count}} Kerne: 1 Minute Training = {{count}} CPU-Minuten.',
+    usage_one:
+      'CPU-Zeit zählt jeden Prozessorkern: Ein Training nutzt hier 1 Kern, 1 CPU-Minute pro Minute.',
+    usage_other:
+      'CPU-Zeit zählt jeden Prozessorkern: Ein Training nutzt hier {{count}} Kerne, also bis zu {{count}} CPU-Minuten pro Minute.',
+  },
   pricing: {
     monthly: 'Monatlich',
     yearly: 'Jährlich',

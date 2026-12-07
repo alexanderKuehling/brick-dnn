@@ -7,8 +7,9 @@ import {
 import { Alert, Button, Group, Paper, Stack, Text } from '@mantine/core';
 import type { RunDetail } from '@/api';
 import { i18n, useTranslation } from '@/i18n';
+import { CoresHint } from '@/usage/CoresHint';
 import { formatCpu } from '@/usage/format';
-import { isActive, queueText } from './format';
+import { formatDuration, isActive, queueText } from './format';
 
 /** A button that opens or closes a section below it. */
 export function ToggleButton({
@@ -47,6 +48,46 @@ export function cpuUsage(run: RunDetail): string | null {
         limit_cpu_minutes: formatCpu(usage.limit_cpu_minutes),
       })
     : formatCpu(usage.cpu_minutes);
+}
+
+/** "4 cores"; null when the server did not say (not started yet, older servers). */
+export function coresText(cores: number | null | undefined): string | null {
+  return typeof cores === 'number' && cores > 0
+    ? i18n.t('plans.cores.count', { count: cores })
+    : null;
+}
+
+/**
+ * The run's time and CPU time side by side, "4 cores · 2 min 30 s elapsed · 9.8 CPU min", with an
+ * (i) that explains why CPU time grows faster than the clock: it counts every core.
+ */
+export function CpuTime({ run, elapsed }: { run: RunDetail; elapsed?: number }) {
+  useTranslation();
+  const cores = run.usage?.cores ?? null;
+  const coreLabel = coresText(cores);
+  const parts = [
+    coreLabel,
+    elapsed !== undefined &&
+      (coreLabel
+        ? i18n.t('plans.cores.elapsed', { duration: formatDuration(elapsed) })
+        : formatDuration(elapsed)),
+    cpuUsage(run),
+  ].filter(Boolean);
+  if (parts.length === 0) {
+    return null;
+  }
+  const text = parts.join(' · ');
+  return (
+    <>
+      {text}
+      {cores !== null && coreLabel && (
+        <>
+          {' '}
+          <CoresHint cores={cores} />
+        </>
+      )}
+    </>
+  );
 }
 
 /**

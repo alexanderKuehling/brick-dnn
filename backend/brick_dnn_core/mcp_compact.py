@@ -205,8 +205,9 @@ def _metrics(values: Any) -> dict[str, Any] | None:
 
 
 def _usage(run: TrainingRun) -> dict[str, Any] | None:
-    """The CPU minutes a run used, the most it may use, the estimate before it started and
-    why it stopped (user, budget, run_limit): see budgets.py."""
+    """The CPU minutes a run used, the most it may use, the estimate before it started, the
+    processor cores it may use at once (CPU minutes grow up to that many times as fast as
+    the clock) and why it stopped (user, budget, run_limit): see budgets.py."""
 
     def minutes(seconds: float | None) -> float | None:
         return round(seconds / 60, 2) if seconds is not None else None
@@ -216,6 +217,7 @@ def _usage(run: TrainingRun) -> dict[str, Any] | None:
             "cpu_minutes": minutes(run.cpu_seconds or 0.0),
             "limit_cpu_minutes": minutes(run.cpu_limit_seconds),
             "estimated_cpu_minutes": minutes(run.estimated_cpu_seconds),
+            "cores": run.cores,
             "stop_reason": run.stop_reason or None,
         }
     )

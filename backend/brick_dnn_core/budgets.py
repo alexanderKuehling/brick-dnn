@@ -70,6 +70,7 @@ from rest_framework import status
 from rest_framework.exceptions import APIException
 
 from brickdnn.training import ACTIVE_STATUSES, TERMINAL_STATUSES
+from brickdnn.training import state as training_state
 from brickdnn.training.estimate import Estimate
 
 from .models import (
@@ -1353,6 +1354,9 @@ def estimate_data(actor: Actor, estimate: Estimate | None, exclude: Any = None) 
             "basis": estimate.basis,
             "note": ESTIMATE_NOTE,
             "details": estimate.details,
+            # The processor cores it may use at once: a minute of training is up to this
+            # many CPU minutes.
+            "cores": training_cores(),
         }
     period = period_of()
     remaining = [b.remaining for b in compute_budgets(actor, period)]
@@ -1404,6 +1408,21 @@ def fallback_threads() -> int:
     return os.cpu_count() or 1
 
 
+def training_cores() -> int:
+    """The processor cores a training started now may use at once, the same for every plan
+    and model: the CPU threads the training workers give each training (the fewest of those
+    online), or, when the web server trains itself or no worker is online, OMP_NUM_THREADS
+    (all CPUs without it; deploy/server/compose.yml gives the web server the worker's
+    number). Its CPU time grows up to this many times as fast as the clock."""
+    from . import training_queue
+
+    if training_queue.enabled():
+        workers = training_queue.alive_workers()
+        if workers:
+            return max(1, min(worker.threads for worker in workers))
+    return training_state.training_cores()
+
+
 def measured_cpu(run: TrainingRun, state: dict[str, Any] | None) -> float | None:
     """The CPU time ``run`` used so far: what the runner reported, or for a run that ended
     without a report, its wall time × the CPU threads of a training."""
@@ -1415,7 +1434,7 @@ def measured_cpu(run: TrainingRun, state: dict[str, Any] | None) -> float | None
         start = run.started_at or run.created_at
         end = run.finished_at or timezone.now()
         if start is not None and end > start:
-            return (end - start).total_seconds() * fallback_threads()
+            return (end - start).total_seconds() * (run.cores or fallback_threads())
     return None
 
 
@@ -1723,6 +1742,9 @@ def usage_summary(actor: Actor) -> dict[str, Any]:
             "allowance": minutes(limits.monthly_seconds),
             "own_budget": minutes(limits.own_seconds),
             "run_limit": minutes(limits.run_seconds),
+            # The processor cores a training may use at once (the same for every plan): a
+            # minute of training is up to this many CPU minutes.
+            "cores_per_training": training_cores(),
             "reserved_by_active_runs": minutes(_reserved(active)),
             "by_kind": {kind: by_kind.get(kind, 0.0) for kind in ("training", "prediction")},
             "by_source": _sources(user, period),

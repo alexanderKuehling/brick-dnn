@@ -258,6 +258,10 @@ class TrainingRun(models.Model):
     cpu_seconds = models.FloatField(default=0)
     cpu_limit_seconds = models.FloatField(null=True, blank=True)
     estimated_cpu_seconds = models.FloatField(null=True, blank=True)
+    # The processor cores the training may use at once, as its runner reports them (state.json
+    # "usage"): its CPU time grows up to this many times as fast as the clock. Null: not
+    # started yet, logged from elsewhere, or trained by a version from before.
+    cores = models.PositiveSmallIntegerField(null=True, blank=True)
     # Why a stopped run stopped: "user", "budget" (a monthly budget was used up) or
     # "run_limit" (the most one run may use); empty otherwise.
     stop_reason = models.CharField(max_length=20, blank=True)

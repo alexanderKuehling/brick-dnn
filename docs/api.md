@@ -734,19 +734,22 @@ The check also has `estimate` and `budget` (pass `config` and `tuning` as for th
 ```json
 "estimate": {"cpu_minutes": 2.1, "low_cpu_minutes": 0.7, "high_cpu_minutes": 6.3,
              "cost": 0.02, "currency": "EUR", "basis": "48,000 training and …",
-             "note": "A rough estimate …", "details": {"train_samples": 48000, …}},
+             "note": "A rough estimate …", "details": {"train_samples": 48000, …},
+             "cores": 4},
 "budget": {"allowed": true, "reason": null, "warning": null, "run_limit_cpu_minutes": 15,
            "limit_reason": "run_limit", "remaining_cpu_minutes": 27.5,
            "resets_at": "2026-12-01T00:00:00Z"}
 ```
 
 `estimate` is a rough estimate of the CPU time (null if the network does not fit; `cost` only
-with a price), `budget.allowed` false with `reason` and `code` (`budget_exceeded`,
+with a price; `cores`: the processor cores the training may use at once, so a minute of
+training is up to that many CPU minutes), `budget.allowed` false with `reason` and `code` (`budget_exceeded`,
 `storage_quota_exceeded`, `estimate_too_high`) if a start would be refused, `warning` if the
 run will probably be stopped by its limit, `run_limit_cpu_minutes` the most it may use. A start
 refused by a budget answers `403 {detail, code, …}`; the plan's limit of trainings at a time
 answers `409` (with a training queue: its limit of waiting trainings). Runs have `usage: {cpu_minutes, limit_cpu_minutes, estimated_cpu_minutes,
-stop_reason}` (`stop_reason`: `user`, `budget` or `run_limit`) and `started_via` (`{source:
+cores, stop_reason}` (`cores`: the processor cores it may use at once, null before it started;
+`stop_reason`: `user`, `budget` or `run_limit`) and `started_via` (`{source:
 "token" | "app", name}`, null in the web app); the answer to a start adds `budget_warning`.
 See [training.md](training.md#usage-and-budgets).
 
@@ -901,7 +904,7 @@ The generated script and the client are described in
              "currency": "EUR", "cap_cpu_hours": null, "used_cpu_minutes": 0, "cost": null},
  "compute": {"unit": "cpu_minutes", "used": 12.5, "limit": 30, "remaining": 17.5,
              "available": 7.5, "allowance": 30, "own_budget": null, "run_limit": 15,
-             "reserved_by_active_runs": 0,
+             "cores_per_training": 4, "reserved_by_active_runs": 0,
              "by_kind": {"training": 12, "prediction": 0.5},
              "by_source": [{"source": "token", "id": 3, "name": "agent", "deleted": false,
                             "used_cpu_minutes": 10, "budget_cpu_minutes": 10, "cost": null}]},
@@ -915,7 +918,9 @@ The generated script and the client are described in
 
 `limit` is the account's limit this month (the plan's allowance, with overage up to its cap,
 or the own budget, whichever is lower; null: unlimited), `available` what the caller can still
-use with its token's or app's budget, `caller` only with an API token or app. A budget of
+use with its token's or app's budget, `cores_per_training` the processor cores a training may
+use at once (a minute of training is up to that many CPU minutes), `caller` only with an API
+token or app. A budget of
 `null` removes it; 0 allows nothing. `ApiToken` and connections have `budget_cpu_minutes` and
 `used_cpu_minutes` (this month). Only a website login can change budgets, so an agent cannot
 raise its own. `overage_enabled` needs a plan with `overage_price_per_cpu_hour` and, on a

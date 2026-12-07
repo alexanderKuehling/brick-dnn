@@ -53,7 +53,7 @@ import { EvaluationResults, type ThresholdProps } from './EvaluationResults';
 import { formatDate, formatMetric, formatPercent, formatR2, isActive } from './format';
 import { PredictionPanel } from './predict/PredictionPanel';
 import { confirmDeleteRun, confirmStopRun, StatusBadge } from './runActions';
-import { cpuUsage, QueueNotice, ToggleButton } from './runParts';
+import { CpuTime, cpuUsage, QueueNotice, ToggleButton } from './runParts';
 
 interface EnsembleRunViewProps {
   run: RunDetail;
@@ -134,10 +134,15 @@ export function EnsembleRunView({
             run.started_via?.name &&
               i18n.t('ui.training.EnsembleRunView.via', { name: run.started_via.name }),
             i18n.t('ui.training.EnsembleRunView.created', { date: formatDate(run.created_at) }),
-            cpuUsage(run),
           ]
             .filter(Boolean)
             .join(' · ')}
+          {cpuUsage(run) && (
+            <>
+              {' · '}
+              <CpuTime run={run} />
+            </>
+          )}
         </Text>
       </div>
 

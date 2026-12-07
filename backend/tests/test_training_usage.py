@@ -17,7 +17,7 @@ from brickdnn.training.config import TrainingConfig
 from brickdnn.training.datasets import DatasetInfo
 from brickdnn.training.estimate import estimate_training, forward_flops
 from brickdnn.training.runner import StateReporter
-from brickdnn.training.state import read_state, request_stop
+from brickdnn.training.state import read_state, request_stop, training_cores
 
 # --------------------------------------------------------------------------- #
 # Measuring in the runner
@@ -41,6 +41,23 @@ def test_runner_reports_its_cpu_time(tmp_path):
     assert usage["wall_seconds"] > 0
     assert usage["limit_cpu_seconds"] is None
     assert read_state(tmp_path)["stop_reason"] is None
+
+
+def test_runner_reports_the_cores_it_may_use(tmp_path, monkeypatch):
+    """The cores a training may use at once: OMP_NUM_THREADS (set per worker), else every CPU
+    the process may run on."""
+    monkeypatch.setenv("OMP_NUM_THREADS", "3")
+    assert training_cores() == 3
+    reporter = StateReporter(tmp_path, epochs=1, heartbeat=0.05)
+    reporter.finish("completed", "Finished.", False)
+    assert read_state(tmp_path)["usage"]["cores"] == 3
+
+    for value in ("", "0", "x"):
+        monkeypatch.setenv("OMP_NUM_THREADS", value)
+        assert training_cores() >= 1
+    monkeypatch.delenv("OMP_NUM_THREADS")
+    monkeypatch.setattr("os.sched_getaffinity", lambda pid: {0, 1}, raising=False)
+    assert training_cores() == 2
 
 
 def test_runner_stops_by_itself_at_its_limit(tmp_path):

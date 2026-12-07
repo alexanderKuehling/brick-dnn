@@ -98,7 +98,7 @@ import {
 import { KernelBoundsHint } from './KernelBounds';
 import { PredictionPanel } from './predict/PredictionPanel';
 import { confirmDeleteRun, confirmStopRun, StatusBadge } from './runActions';
-import { cpuUsage, QueueNotice, ToggleButton } from './runParts';
+import { CpuTime, QueueNotice, ToggleButton } from './runParts';
 import { formatMetricValue, metricDirection, metricInfo, metricInSentence } from './search';
 import { ClassTable, PreviewGallery } from './SegmentationResults';
 import classes from './Training.module.css';
@@ -418,11 +418,11 @@ function NetworkRunView({
             i18n.t(queued ? 'training.run.queued' : 'training.run.started', {
               date: formatDate(new Date(startedAt).toISOString()),
             }),
-            formatDuration(elapsed),
-            cpuUsage(run),
           ]
             .filter(Boolean)
             .join(' · ')}
+          {' · '}
+          <CpuTime run={run} elapsed={elapsed} />
         </Text>
       </div>
 

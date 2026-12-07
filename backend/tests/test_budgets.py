@@ -31,6 +31,7 @@ from brick_dnn_core.models import (
     OAuthClient,
     OAuthConnection,
     TrainingRun,
+    TrainingWorker,
     UsageRecord,
     UserProfile,
 )
@@ -79,7 +80,7 @@ def save(**changes):
     state.update(changes)
     state["updated_at"] = time.time()
     state["usage"] = {"cpu_seconds": cpu(), "wall_seconds": 0.0,
-                      "limit_cpu_seconds": limits.get("cpu_seconds")}
+                      "limit_cpu_seconds": limits.get("cpu_seconds"), "cores": 3}
     st.write_state(run_dir, state)
 
 
@@ -337,6 +338,50 @@ def test_runs_without_a_report_count_their_wall_time(
     assert data["status"] == "completed"
     assert ledger(ada) == pytest.approx(2 * wall, rel=0.01)
     assert run.size_bytes > 0  # its files count against the storage quota
+
+
+def test_runs_show_the_cores_their_cpu_time_counts(
+    web, ada, limits, controlled, settings, monkeypatch
+):
+    """CPU time grows up to as many times as fast as the clock as a training has cores: the
+    runner reports them, the run, the check, the options and the usage show them."""
+    run_id = started(web)
+    wait_for_state(controlled, run_id)
+    data = use_cpu(web, controlled, run_id, 10.0)
+    assert data["usage"]["cores"] == 3
+    assert TrainingRun.objects.get(pk=run_id).cores == 3
+    assert web.get("/api/training/runs/").data[0]["usage"]["cores"] == 3
+    agent, _ = token_client(ada)
+    result, _ = call(agent, "get_training_run", id=str(run_id))
+    assert result["structuredContent"]["usage"]["cores"] == 3
+    finish(web, controlled, run_id)
+
+    # Before a start: the cores of the server's trainings, the same for every plan.
+    monkeypatch.setenv("OMP_NUM_THREADS", "4")
+    body = {"graph": DEMO_GRAPH, "dataset": RANDOM, "config": QUICK}
+    assert web.post("/api/training/check/", body, format="json").data["estimate"]["cores"] == 4
+    assert web.get("/api/account/usage/").data["compute"]["cores_per_training"] == 4
+    assert web.get("/api/training/").data["cores_per_training"] == 4
+    result, _ = call(agent, "get_training_options")
+    assert result["structuredContent"]["cores_per_training"] == 4
+    # With training workers: the threads they give each training (the fewest online).
+    settings.TRAINING_WORKER = True
+    assert budgets.training_cores() == 4  # no worker online yet
+    TrainingWorker.objects.create(name="big", threads=8, heartbeat_at=timezone.now())
+    TrainingWorker.objects.create(name="small", threads=6, heartbeat_at=timezone.now())
+    assert budgets.training_cores() == 6
+
+    # A run that did not report its CPU time counts its wall time × its cores.
+    end = timezone.now()
+    run = TrainingRun.objects.create(
+        owner=ada,
+        name="Old",
+        status="completed",
+        cores=5,
+        started_at=end - timedelta(seconds=10),
+        finished_at=end,
+    )
+    assert budgets.measured_cpu(run, None) == pytest.approx(50.0)
 
 
 def test_usage_follows_the_api_token_and_the_app(ada, controlled):

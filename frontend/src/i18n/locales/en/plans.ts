@@ -140,6 +140,23 @@ export const plans = {
     mayUseBudget: 'It may use up to {{limit}} (what is left of your budget).',
     left: '{{remaining}} left this month, until {{date}}.',
   },
+  /** Cores: CPU time counts every processor core a training uses. */
+  cores: {
+    topic: 'CPU time',
+    count_one: '{{count}} core',
+    count_other: '{{count}} cores',
+    elapsed: '{{duration}} elapsed',
+    explain_one:
+      'CPU time counts the time of every processor core a training uses. This one uses 1 core: a minute of training is 1 CPU minute.',
+    explain_other:
+      'CPU time counts the time of every processor core a training uses: on {{count}} cores, a minute of training is up to {{count}} CPU minutes. Some steps use fewer cores.',
+    estimate_one: 'Uses 1 core: 1 minute of training = 1 CPU minute.',
+    estimate_other: 'Uses {{count}} cores: 1 minute of training = {{count}} CPU minutes.',
+    usage_one:
+      'CPU time counts every processor core: a training here uses 1 core, 1 CPU minute per minute.',
+    usage_other:
+      'CPU time counts every processor core: a training here uses {{count}} cores, so up to {{count}} CPU minutes per minute.',
+  },
   /** /pricing */
   pricing: {
     monthly: 'Monthly',

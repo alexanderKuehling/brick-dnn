@@ -351,7 +351,7 @@ export const ui = {
       manageOnYourAccountPage: 'Manage on your account page',
       noLimitsApplyToYour: 'No limits apply to your account: you do not need a plan.',
       paddleChargesThemACpu:
-        '; Paddle charges them. A CPU hour is one hour of one processor core working on your trainings or predictions; unused hours do not carry over. You can cancel at any time to the end of the period you paid for. Nothing is deleted when a plan ends: the limits of the free plan apply.',
+        '; Paddle charges them. A CPU hour is one hour of one processor core working on your trainings or predictions, so a training on 4 cores uses 4 CPU minutes per minute; unused hours do not carry over. You can cancel at any time to the end of the period you paid for. Nothing is deleted when a plan ends: the limits of the free plan apply.',
       paidPlansAreSoldBy:
         'Paid plans are sold by Paddle (Paddle.com Market Ltd), which handles the payment, the invoice and the tax as the merchant of record.',
       paymentReceivedActivatingYourPlan: 'Payment received. Activating your plan…',
