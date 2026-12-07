@@ -42,6 +42,9 @@ the subscription is ignored. Once a day ``manage.py billing_sync`` (the cleanup 
 asks Paddle for every subscription again, in case a notification was lost, ends grace
 periods and bills overage.
 
+**Refunds** are made at Paddle. A refund of the whole payment for a plan ends the plan at once,
+as the refund policy says (:func:`apply_refund`); a partial refund changes nothing.
+
 **Overage** (compute beyond the allowance, which users of a paid plan can switch on): the
 usage ledger marks it per calendar month (``UsageRecord.overage``). After the month, or when
 the subscription is about to end, :func:`charge_overage` bills it to the subscription as a
@@ -658,7 +661,7 @@ def _process(
     """``(outcome, note, account, subscription id)`` of one event."""
     if event_type.startswith("subscription."):
         subscription_id = str(data.get("id") or "")
-    elif event_type.startswith("transaction."):
+    elif event_type.startswith(("transaction.", "adjustment.")):
         subscription_id = str(data.get("subscription_id") or "")
     else:
         return "ignored", "", None, ""
@@ -689,6 +692,9 @@ def _process(
     if event_type.startswith("subscription."):
         outcome, note = apply_subscription(customer, data, at, cfg)
         return outcome, note, customer, subscription_id
+    if event_type.startswith("adjustment."):
+        outcome, note = apply_refund(customer, data, at, cfg)
+        return outcome, note[:300], customer, subscription_id
     if subscription_id and subscription_id != customer.subscription_id:
         return "ignored", "", customer, subscription_id
     if event_type in ("transaction.payment_failed", "transaction.past_due"):
@@ -748,6 +754,112 @@ def grant_pass(
     return f"pass, plan {plan.key} until {profile.pass_until.date()}"[:300]
 
 
+def _months_earlier(moment: datetime, months: int) -> datetime:
+    return _months_later(moment, -months)
+
+
+def apply_refund(
+    customer: BillingCustomer, data: dict[str, Any], at: datetime, cfg: Config
+) -> tuple[str, str]:
+    """An adjustment Paddle reports (``data``: its adjustment entity). Only a refund of the
+    whole amount of a payment for a plan, once approved, changes something (the refund
+    policy promises it): the subscription it paid for is cancelled at once at Paddle, and the
+    answer ends the plan (the ``subscription.canceled`` notification follows); a refunded
+    pass ends now, or loses its months if another pass of the plan follows it. Partial
+    refunds, credits and chargebacks are only recorded. Returns the outcome for the event
+    log. Raises :class:`PaddleUnavailable` if Paddle does not answer, so that the
+    notification is refused and Paddle sends it again."""
+    from .models import UserProfile
+
+    adjustment_id = str(data.get("id") or "")
+    label = f"Refund {adjustment_id}:"
+    action = str(data.get("action") or "")
+    if action != "refund":
+        return "ignored", f"An adjustment ({action or 'without action'}), not a refund."
+    adjustment_status = str(data.get("status") or "")
+    if adjustment_status != "approved":
+        return "ignored", f"{label} {adjustment_status or 'without status'}."
+    if data.get("type") != "full":
+        logger.info(
+            "Billing: a partial refund (%s) for account #%s; the plan stays.",
+            adjustment_id,
+            customer.user_id,
+        )
+        return "ignored", f"{label} partial, the plan stays."
+    transaction_id = str(data.get("transaction_id") or "")
+    if not transaction_id:
+        return "ignored", f"{label} no transaction."
+    done = BillingEvent.objects.filter(outcome="applied", note__startswith=label)
+    if adjustment_id and done.exists():
+        return "ignored", f"{label} applied before."
+    api = client(cfg)
+    try:
+        paid = api.get_transaction(transaction_id)
+    except PaddleUnavailable:
+        raise
+    except PaddleError as exc:
+        logger.error(
+            "Billing: the transaction %s of account #%s was refunded in full, but could not "
+            "be read (%s). End its plan by hand if it paid for one.",
+            transaction_id,
+            customer.user_id,
+            exc,
+        )
+        return "ignored", f"{label} the transaction could not be read."
+    if str(paid.get("customer_id") or "") != customer.customer_id:
+        return "rejected", f"{label} the transaction belongs to another customer."
+    prices = [
+        str(((item or {}).get("price") or {}).get("id") or "") for item in paid.get("items") or []
+    ]
+    subscription_id = str(paid.get("subscription_id") or "")
+    if subscription_id:
+        if not any(cfg.plan_of(price) for price in prices):
+            return "ignored", f"{label} not a payment for a plan (e.g. overage)."
+        if subscription_id != customer.subscription_id or customer.status not in LIVE:
+            return "ignored", f"{label} the subscription has ended already."
+        try:
+            answer = api.cancel_subscription(subscription_id, immediately=True)
+        except PaddleUnavailable:
+            raise
+        except PaddleError as exc:
+            if exc.status == 404 or "cancel" in exc.code:
+                return "ignored", f"{label} the subscription is cancelled already."
+            logger.error(
+                "Billing: the subscription %s of account #%s was refunded, but Paddle "
+                "refused to cancel it (%s). Cancel it in Paddle.",
+                subscription_id,
+                customer.user_id,
+                exc,
+            )
+            return "ignored", f"{label} Paddle refused to cancel the subscription."
+        apply_subscription(customer, answer, _time(answer.get("updated_at")) or at, cfg)
+        logger.info(
+            "Billing: the subscription %s of account #%s was refunded and is cancelled.",
+            subscription_id,
+            customer.user_id,
+        )
+        return "applied", f"{label} subscription cancelled at once."
+    plan = budgets.plans().get(next(filter(None, map(cfg.pass_plan_of, prices)), ""))
+    if plan is None or not plan.pass_months:
+        return "ignored", f"{label} not a payment for a plan."
+    profile = UserProfile.objects.filter(user=customer.user).first()
+    if (
+        profile is None
+        or profile.pass_until is None
+        or profile.pass_plan != plan.key
+        or not budgets.pass_active(profile, at)
+    ):
+        return "ignored", f"{label} the pass has ended already."
+    profile.pass_until = max(_months_earlier(profile.pass_until, plan.pass_months), at)
+    profile.save(update_fields=["pass_plan", "pass_until"])
+    logger.info(
+        "Billing: a pass of account #%s was refunded; it now ends %s.",
+        customer.user_id,
+        profile.pass_until.date(),
+    )
+    return "applied", f"{label} pass of plan {plan.key} until {profile.pass_until.date()}."
+
+
 def handle_event(payload: Any) -> tuple[BillingEvent, bool]:
     """Process a notification whose signature was verified. Returns the log entry and whether
     it is new (False: the event was processed before; nothing happens). Raises
@@ -778,7 +890,13 @@ def handle_event(payload: Any) -> tuple[BillingEvent, bool]:
         event.note = note
         event.user_id = customer.user_id if customer is not None else None
         event.subscription_id = subscription_id[:64]
-        if outcome == "applied" and event_type.startswith("subscription.") and customer:
+        if (
+            outcome == "applied"
+            and customer
+            and subscription_id
+            and subscription_id == customer.subscription_id
+            and event_type.startswith(("subscription.", "adjustment."))
+        ):
             # What the subscription was like from this event on (business_report.py).
             event.status = customer.status
             event.plan = customer.plan

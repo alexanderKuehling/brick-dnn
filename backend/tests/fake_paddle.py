@@ -24,6 +24,7 @@ class FakePaddle:
     def __init__(self) -> None:
         self.customers: dict[str, dict[str, Any]] = {}
         self.subscriptions: dict[str, dict[str, Any]] = {}
+        self.transactions: dict[str, dict[str, Any]] = {}
         # One-time charges that were billed: (subscription id, the request).
         self.charges: list[tuple[str, dict[str, Any]]] = []
         # Every API call: (method name, arguments).
@@ -163,6 +164,12 @@ class FakePaddle:
         self.charges.append((subscription_id, charge))
         return self.entity(subscription_id)
 
+    def get_transaction(self, transaction_id: str) -> dict[str, Any]:
+        self._call("get_transaction", transaction_id)
+        if transaction_id not in self.transactions:
+            raise PaddleError("Paddle answered HTTP 404 not_found", 404, "not_found")
+        return dict(self.transactions[transaction_id])
+
     def get_price(self, price_id: str) -> dict[str, Any]:
         self._call("get_price", price_id)
         amount = {
@@ -230,6 +237,57 @@ class FakePaddle:
         now = self.tick()
         subscription.update(status="canceled", cancel_at=None, canceled_at=now, updated_at=now)
         return self.entity(subscription_id)
+
+    def pay(
+        self, customer_id: str, price_id: str, subscription_id: str | None = None
+    ) -> dict[str, Any]:
+        """A completed transaction: the payment for a subscription (its first or a renewal)
+        or, without ``subscription_id``, a one-time purchase. Returns its entity."""
+        transaction_id = self._id("txn")
+        self.transactions[transaction_id] = {
+            "id": transaction_id,
+            "status": "completed",
+            "customer_id": customer_id,
+            "subscription_id": subscription_id,
+            "origin": "subscription_recurring" if subscription_id else "web",
+            "currency_code": "EUR",
+            "billed_at": iso(self.tick()),
+            "items": [{"quantity": 1, "price": {"id": price_id, "product_id": "pro_01plan"}}],
+        }
+        return dict(self.transactions[transaction_id])
+
+    def adjustment(
+        self,
+        transaction_id: str,
+        *,
+        action: str = "refund",
+        status: str = "approved",
+        kind: str = "full",
+    ) -> dict[str, Any]:
+        """An adjustment of a transaction (a refund of all of it by default), as Paddle
+        reports it. ``kind`` is Paddle's ``type``: ``full`` or ``partial``."""
+        paid = self.transactions[transaction_id]
+        now = iso(self.tick())
+        return {
+            "id": self._id("adj"),
+            "action": action,
+            "type": kind,
+            "transaction_id": transaction_id,
+            "subscription_id": paid["subscription_id"],
+            "customer_id": paid["customer_id"],
+            "reason": "Requested by the customer",
+            "currency_code": "EUR",
+            "status": status,
+            "items": [
+                {
+                    "item_id": "txnitm_01test",
+                    "type": kind,
+                    "amount": "1400" if kind == "full" else "500",
+                }
+            ],
+            "created_at": now,
+            "updated_at": now,
+        }
 
     def entity(self, subscription_id: str) -> dict[str, Any]:
         """The subscription as Paddle's API and notifications describe it."""

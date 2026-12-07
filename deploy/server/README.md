@@ -14,7 +14,8 @@ Trainings: Django queues them in the database ──▶ worker (manage.py traini
 
 nginx (`frontend/nginx.conf`) serves the static landing pages at `/` and `/de/`, `robots.txt`,
 `sitemap.xml` and `llms.txt`, and the app (`app.html`) for every other page, the editor at
-`/app` included. `/?…` is redirected to `/app?…` (old links into the editor), `/de` to `/de/`.
+`/app` included. `/?example=…` is redirected to `/app?example=…` (links into the editor; any
+other query on `/`, such as `?utm_source=…`, shows the landing page), `/de` to `/de/`.
 Caddy passes everything on unchanged, so it needs no routes of its own.
 
 ## One-time setup

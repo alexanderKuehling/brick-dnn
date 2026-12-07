@@ -2,7 +2,7 @@ import { act, render, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, vi } from 'vitest';
 import { MantineProvider } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
-import { api, type RunSummary } from '@/api';
+import { api, type RunSummary, type Usage } from '@/api';
 import { SUPPORT_URL } from '@/links';
 import { detail, STATUS, summary } from './fixtures';
 import { SUPPORT_HINT_KEY } from './supportHint';
@@ -13,6 +13,8 @@ vi.mock('@/api', async (importOriginal) => {
   return {
     ...actual,
     api: {
+      // The plan of the account decides whether the coffee hint is shown.
+      account: { usage: vi.fn() },
       training: {
         status: vi.fn(),
         runs: { list: vi.fn(), get: vi.fn() },
@@ -216,8 +218,22 @@ describe('useTraining', () => {
 
 describe('coffee hint after the first successful training', () => {
   const titles = () => vi.mocked(notifications.show).mock.calls.map(([n]) => n.title);
+  const usage = (price: number | null, unlimited = false) =>
+    ({ plan: { key: 'p', name: 'P', price }, unlimited }) as unknown as Usage;
 
-  beforeEach(() => localStorage.removeItem(SUPPORT_HINT_KEY));
+  async function finishOneTraining() {
+    vi.mocked(api.training.runs.list)
+      .mockResolvedValueOnce([summary()])
+      .mockResolvedValue([summary({ status: 'completed', epochs_done: 10 })]);
+    renderHook(() => useTraining(true));
+    await flush();
+    await wait(LIST_INTERVAL);
+  }
+
+  beforeEach(() => {
+    localStorage.removeItem(SUPPORT_HINT_KEY);
+    vi.mocked(api.account.usage).mockResolvedValue(usage(0));
+  });
 
   it('asks once, also when the user watches the run', async () => {
     vi.mocked(api.training.runs.list).mockResolvedValue([summary()]);
@@ -257,6 +273,30 @@ describe('coffee hint after the first successful training', () => {
     await wait(LIST_INTERVAL);
     expect(titles()).toEqual(['Training failed', 'Training stopped']);
     expect(localStorage.getItem(SUPPORT_HINT_KEY)).toBeNull();
+  });
+
+  it.each([
+    ['a paid plan (a subscription or a semester pass)', usage(24)],
+    ['an unlimited or staff account', usage(null, true)],
+    ['an unlimited account with a plan that has a price', usage(9, true)],
+  ])('is not shown to %s', async (_, theirs) => {
+    vi.mocked(api.account.usage).mockResolvedValue(theirs);
+    await finishOneTraining();
+    expect(titles()).toEqual(['Training finished']);
+    // Not marked as shown: if the account is on the free plan one day, it may come once.
+    expect(localStorage.getItem(SUPPORT_HINT_KEY)).toBeNull();
+  });
+
+  it('is not shown when the plan cannot be read', async () => {
+    vi.mocked(api.account.usage).mockRejectedValueOnce(new Error('offline'));
+    await finishOneTraining();
+    expect(titles()).toEqual(['Training finished']);
+    expect(localStorage.getItem(SUPPORT_HINT_KEY)).toBeNull();
+  });
+
+  it('is shown on the free plan', async () => {
+    await finishOneTraining();
+    expect(titles()).toEqual(['Training finished', 'Your first training is done!']);
   });
 
   it('is not shown for runs that others started in the network', async () => {

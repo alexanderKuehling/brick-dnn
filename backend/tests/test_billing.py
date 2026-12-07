@@ -492,7 +492,7 @@ def test_events_that_arrive_late_do_not_overwrite_newer_ones(paddle, ada, web):
 
 
 def test_other_events_are_stored_and_ignored(paddle, ada):
-    for kind in ("customer.created", "address.updated", "payout.paid", "adjustment.created"):
+    for kind in ("customer.created", "address.updated", "payout.paid", "discount.created"):
         assert (
             notify(paddle, kind, {"id": "x_1", "customer_id": "ctm_none"})["outcome"] == "ignored"
         )
@@ -720,6 +720,94 @@ def test_trialing_gives_the_plan(paddle, ada, web):
         checkout["customer_id"], "pri_plus", checkout["custom_data"], status="trialing"
     )
     notify(paddle, "subscription.trialing", entity)
+    assert plan_of(ada) == "plus"
+
+
+# --------------------------------------------------------------------------- #
+# Refunds (adjustments at Paddle)
+# --------------------------------------------------------------------------- #
+
+
+def paid_for(paddle: FakePaddle, user, subscription: str, price: str = "pri_plus") -> str:
+    """A payment of the subscription at Paddle. Returns the transaction id."""
+    return paddle.pay(current_customer(user), price, subscription)["id"]
+
+
+def test_a_full_refund_ends_the_subscription_at_once(paddle, ada, web):
+    subscription = subscribe(paddle, web, ada, "plus")
+    refund = paddle.adjustment(paid_for(paddle, ada, subscription), status="pending_approval")
+    # Asked for, not yet approved: nothing changes.
+    assert notify(paddle, "adjustment.created", refund)["outcome"] == "ignored"
+    assert plan_of(ada) == "plus"
+    assert paddle.called("cancel_subscription") == []
+
+    refund["status"] = "approved"
+    assert notify(paddle, "adjustment.updated", refund)["outcome"] == "applied"
+    assert paddle.called("cancel_subscription") == [(subscription, True)]
+    assert paddle.subscriptions[subscription]["status"] == "canceled"
+    assert plan_of(ada) == "free"
+    event = BillingEvent.objects.get(event_type="adjustment.updated")
+    assert (event.user_id, event.subscription_id) == (ada.pk, subscription)
+    assert event.status == "canceled" and event.plan == "plus"
+    assert event.note == f"Refund {refund['id']}: subscription cancelled at once."
+    assert state(web)["subscription"]["status"] == "canceled"
+
+    # Paddle's own notification of the cancellation, and the refund reported once more.
+    notify(paddle, "subscription.canceled", paddle.entity(subscription))
+    assert notify(paddle, "adjustment.updated", refund)["outcome"] == "ignored"
+    assert paddle.called("cancel_subscription") == [(subscription, True)]
+    assert plan_of(ada) == "free"
+
+
+def test_partial_refunds_credits_and_other_payments_leave_the_plan(paddle, ada, web):
+    subscription = subscribe(paddle, web, ada, "plus")
+    paid = paid_for(paddle, ada, subscription)
+    overage = paid_for(paddle, ada, subscription, price="pri_made_for_a_charge")
+    adjustments = {
+        "partial": paddle.adjustment(paid, kind="partial"),
+        "credit": paddle.adjustment(paid, action="credit"),
+        "chargeback": paddle.adjustment(paid, action="chargeback"),
+        "rejected": paddle.adjustment(paid, status="rejected"),
+        "overage": paddle.adjustment(overage),
+    }
+    for adjustment in adjustments.values():
+        assert notify(paddle, "adjustment.created", adjustment)["outcome"] == "ignored"
+    assert plan_of(ada) == "plus"
+    assert paddle.called("cancel_subscription") == []
+    partial = BillingEvent.objects.get(note__endswith="partial, the plan stays.")
+    assert partial.user_id == ada.pk and partial.status == ""
+
+
+def test_a_refund_of_an_ended_subscription_cancels_nothing(paddle, ada, web):
+    subscription = subscribe(paddle, web, ada, "plus")
+    paid = paid_for(paddle, ada, subscription)
+    notify(paddle, "subscription.canceled", paddle.end(subscription))
+    assert notify(paddle, "adjustment.updated", paddle.adjustment(paid))["outcome"] == "ignored"
+    assert paddle.called("cancel_subscription") == []
+
+
+def test_a_refund_is_reported_again_while_paddle_does_not_answer(paddle, ada, web):
+    subscription = subscribe(paddle, web, ada, "plus")
+    event = paddle.event(
+        "adjustment.updated", paddle.adjustment(paid_for(paddle, ada, subscription))
+    )
+    paddle.down("get_transaction")
+    # Refused (an error), so that Paddle sends it again; nothing is kept of it.
+    with pytest.raises(billing.PaddleUnavailable):
+        post_event(event)
+    assert not BillingEvent.objects.filter(event_type="adjustment.updated").exists()
+    assert plan_of(ada) == "plus"
+    paddle.up()
+    assert post_event(event).json()["outcome"] == "applied"
+    assert plan_of(ada) == "free"
+
+
+def test_a_refund_paddle_cannot_explain_is_logged_for_the_operator(paddle, ada, web, caplog):
+    subscription = subscribe(paddle, web, ada, "plus")
+    refund = paddle.adjustment(paid_for(paddle, ada, subscription))
+    paddle.refuses("cancel_subscription", code="forbidden", status=403)
+    assert notify(paddle, "adjustment.updated", refund)["outcome"] == "ignored"
+    assert "Cancel it in Paddle" in caplog.text
     assert plan_of(ada) == "plus"
 
 

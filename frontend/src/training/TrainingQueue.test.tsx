@@ -6,7 +6,7 @@ import { act, cleanup, render, renderHook, screen, userEvent, waitFor, within } 
 import { afterEach, beforeEach, vi } from 'vitest';
 import { ModalsProvider } from '@mantine/modals';
 import { notifications } from '@mantine/notifications';
-import { api, ApiError, type Compatibility, type QueuePreview } from '@/api';
+import { api, ApiError, type Compatibility, type QueuePreview, type Usage } from '@/api';
 import { Toolbar } from '@/builder/Toolbar';
 import { NO_SCOPE } from './access';
 import {
@@ -38,6 +38,7 @@ vi.mock('@/api', async (importOriginal) => {
     ...actual,
     api: {
       generate: vi.fn(),
+      account: { usage: vi.fn() },
       training: {
         status: vi.fn(),
         datasets: { list: vi.fn(), upload: vi.fn(), remove: vi.fn() },
@@ -479,6 +480,10 @@ describe('useTraining with a queue', () => {
 
   it('asks for a coffee after the first training also when it had to wait', async () => {
     localStorage.removeItem(SUPPORT_HINT_KEY);
+    vi.mocked(api.account.usage).mockResolvedValue({
+      plan: { price: 0 },
+      unlimited: false,
+    } as unknown as Usage);
     vi.mocked(api.training.runs.list)
       .mockResolvedValueOnce([queuedSummary()])
       .mockResolvedValue([summary({ status: 'completed', epochs_done: 10 })]);
