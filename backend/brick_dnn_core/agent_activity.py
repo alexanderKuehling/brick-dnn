@@ -1257,6 +1257,9 @@ def _record_request(request, response, started: float) -> None:
         # connecting, not a failed request of an agent.
         if request.method in ("GET", "DELETE", "HEAD", "OPTIONS"):
             return
+        # Newer clients probe with their protocol version first (see mcp.McpView.post).
+        if getattr(request, "_mcp_version_probe", False):
+            return
         source, method, writes = "mcp", "", False
         error = _mcp_error(response)
         route = "mcp"
