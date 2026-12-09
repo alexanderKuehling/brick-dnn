@@ -234,6 +234,19 @@ def test_connecting_clients_probing_the_event_stream_are_not_logged(ada):
     assert log(ada) == []
 
 
+def test_newer_clients_probing_their_protocol_version_are_not_logged(ada):
+    client, _, _ = token_client(ada)
+    # Claude speaks MCP 2026-07-28 first and falls back to `initialize` on this answer.
+    body = json.dumps({"jsonrpc": "2.0", "id": 1, "method": "server/discover", "params": {}})
+    response = client.post(
+        "/api/mcp/", body, content_type="application/json", HTTP_MCP_PROTOCOL_VERSION="2026-07-28"
+    )
+    assert response.status_code == 400
+    # Not a modern error code (-32022), so the client falls back instead of retrying.
+    assert response.json()["error"]["code"] == -32600
+    assert log(ada) == []
+
+
 def test_apps_connected_with_oauth_are_logged_by_connection(ada):
     _, tokens = sign_in(website(), client_name="Claude")
     app = APIClient()

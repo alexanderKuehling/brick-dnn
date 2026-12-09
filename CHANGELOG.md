@@ -3,6 +3,11 @@
 ## Unreleased
 
 ### Fixed
+- **Claude's protocol probe no longer shows up as a failed agent action.** Clients of MCP
+  2026-07-28 send their first request in that version and fall back to `initialize` when the
+  server answers 400 without a modern error, which is how they learn that Brick DNN speaks
+  2025-11-25. The agent activity logged each probe as "Could not send a request to the MCP
+  server"; it leaves them out now. Support for 2026-07-28 itself is still to come.
 - **The backend starts again with Sentry configured.** The dependency update allowed
   sentry-sdk 3, which no longer accepts `send_default_pii` and stopped the backend at start-up
   on servers with a DSN. sentry-sdk stays below 3 until the options are moved to the new SDK, and

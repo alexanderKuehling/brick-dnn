@@ -2657,6 +2657,11 @@ class McpView(APIView):
             return _json(_error(None, -32600, "Origin not allowed."), status=403)
         version = request.headers.get("MCP-Protocol-Version")
         if version and version not in PROTOCOL_VERSIONS:
+            # Clients of protocol 2026-07-28 and later try their version first and fall back
+            # to `initialize` when the answer is a 400 without a modern error (-32022): this
+            # is how they find out that the server speaks an earlier version. Not an agent's
+            # failed request, so the agent activity leaves it out.
+            request._request._mcp_version_probe = True
             return _json(_error(None, -32600, f"Unsupported protocol version: {version}"), 400)
         limit = _body_limit()
         if not _read_body(request, limit):
