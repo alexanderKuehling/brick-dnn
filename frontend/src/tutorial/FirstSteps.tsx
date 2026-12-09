@@ -6,11 +6,16 @@
  * last one it ends), and "I only want to connect Claude" ends it and opens the API tokens.
  * Where it was is kept per account, so a reload goes on there (steps.ts). Its end is saved on
  * the account (POST /api/auth/account/tutorial/), so it does not start again anywhere.
+ *
+ * `replay`: opened again with the editor's "?" button (any account, staff included). Then it
+ * starts at the first step, closes like a dialog (close button, Escape, a click beside it) and
+ * keeps nothing: neither the step nor its end (the caller saves nothing either).
  */
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
-import { IconCircleCheck, IconLoader2, IconPlugConnected } from '@tabler/icons-react';
+import { IconCircleCheck, IconLoader2, IconPlugConnected, IconX } from '@tabler/icons-react';
 import { Link } from 'react-router-dom';
 import {
+  ActionIcon,
   Anchor,
   Button,
   FocusTrap,
@@ -123,6 +128,10 @@ export interface FirstStepsProps {
   onEnd: (exit: TutorialExit) => void;
   /** How long the demo run plays (tests make it short). */
   playbackMs?: number;
+  /** Opened again on request: closable, starts at the beginning, remembers nothing. */
+  replay?: boolean;
+  /** Closing a replay (close button, Escape, a click beside it). */
+  onClose?: () => void;
 }
 
 export function FirstSteps({
@@ -136,13 +145,18 @@ export function FirstSteps({
   onLoadExample,
   onEnd,
   playbackMs = DEMO_DURATION_MS,
+  replay = false,
+  onClose,
 }: FirstStepsProps) {
   const { t } = useTranslation();
   const titleId = useId();
   const panelTitleId = useId();
   const wide = useMediaQuery('(min-width: 48em)', true, { getInitialValueInEffect: false });
   const reduceMotion = useReducedMotion();
-  const initial = useMemo(() => loadProgress(userId), [userId]);
+  const initial = useMemo(
+    () => (replay ? { step: 0, example: false } : loadProgress(userId)),
+    [userId, replay]
+  );
   const [index, setIndex] = useState(initial.step);
   const [exampleDone, setExampleDone] = useState(initial.example);
   const step = STEPS[index];
@@ -192,8 +206,11 @@ export function FirstSteps({
 
   // ------------------------------------------------------------------ moving on
   useEffect(() => {
-    saveProgress(userId, { step: index, example: exampleDone });
-  }, [userId, index, exampleDone]);
+    // A replay leaves the progress of a tutorial that is due alone.
+    if (!replay) {
+      saveProgress(userId, { step: index, example: exampleDone });
+    }
+  }, [userId, index, exampleDone, replay]);
   useEffect(() => {
     if (exampleOnCanvas && step.id === 'example') {
       setExampleDone(true);
@@ -202,10 +219,12 @@ export function FirstSteps({
 
   const end = useCallback(
     (exit: TutorialExit) => {
-      forgetProgress(userId);
+      if (!replay) {
+        forgetProgress(userId);
+      }
       onEnd(exit);
     },
-    [userId, onEnd]
+    [userId, onEnd, replay]
   );
   const goTo = (next: number) => {
     const target = STEPS[next];
@@ -320,7 +339,9 @@ export function FirstSteps({
     return () => window.removeEventListener('click', intercept, true);
   }, [step.id, panelOpen]);
 
-  // Escape does not close it, and the editor's shortcuts (save, train, delete) wait.
+  // Escape does not close it (a replay it does), and the editor's shortcuts (save, train,
+  // delete) wait.
+  const close = replay ? onClose : undefined;
   useEffect(() => {
     const keys = (event: KeyboardEvent) => {
       const typing =
@@ -329,6 +350,7 @@ export function FirstSteps({
       if (event.key === 'Escape') {
         event.preventDefault();
         event.stopPropagation();
+        close?.();
       } else if (event.ctrlKey || event.metaKey) {
         event.stopPropagation();
       } else if ((event.key === 'Delete' || event.key === 'Backspace') && !typing) {
@@ -337,7 +359,7 @@ export function FirstSteps({
     };
     window.addEventListener('keydown', keys, true);
     return () => window.removeEventListener('keydown', keys, true);
-  }, []);
+  }, [close]);
 
   // ------------------------------------------------------------------ render
   const phone = !wide;
@@ -378,7 +400,12 @@ export function FirstSteps({
         <rect width="100%" height="100%" className={classes.dim} mask={`url(#${titleId}-mask)`} />
       </svg>
       {/* Clicks beside the card do nothing (only an interactive target takes them). */}
-      {interactiveHole ? <Blockers hole={interactiveHole} /> : <div className={classes.blocker} />}
+      {interactiveHole ? (
+        <Blockers hole={interactiveHole} onClick={close} />
+      ) : (
+        // Clicks beside the card: nothing, or a replay closes (Escape does the same).
+        <div className={classes.blocker} role="presentation" onClick={close} />
+      )}
       <FocusTrap active>
         <div>
           {panelVisible && (
@@ -443,6 +470,17 @@ export function FirstSteps({
               >
                 {t('tutorial.stepOf', { step: position.step, steps: position.steps })}
               </Text>
+              {close && (
+                <ActionIcon
+                  variant="subtle"
+                  color="gray"
+                  size="sm"
+                  onClick={close}
+                  aria-label={t('common.close')}
+                >
+                  <IconX size={16} />
+                </ActionIcon>
+              )}
             </Group>
             <Progress
               value={((index + 1) / STEPS.length) * 100}
@@ -519,13 +557,13 @@ export function FirstSteps({
 }
 
 /** Four blocks around `hole`: everything but it stays unclickable. */
-function Blockers({ hole }: { hole: Rect }) {
+function Blockers({ hole, onClick }: { hole: Rect; onClick?: () => void }) {
   const top = hole.top - PAD;
   const left = hole.left - PAD;
   const right = hole.left + hole.width + PAD;
   const bottom = hole.top + hole.height + PAD;
   const block = (style: React.CSSProperties, key: string) => (
-    <div key={key} className={classes.block} style={style} />
+    <div key={key} className={classes.block} style={style} role="presentation" onClick={onClick} />
   );
   return (
     <>
