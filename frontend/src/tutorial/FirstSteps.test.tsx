@@ -227,3 +227,35 @@ test('the demo run is played back from the recording', () => {
   expect(done.usage?.cores).toBe(4);
   expect(STEPS).toHaveLength(10);
 });
+
+test('a replay starts at the beginning, can be closed and keeps nothing', async () => {
+  saveProgress(7, { step: stepIndex('code'), example: true });
+  const onClose = vi.fn();
+  const { onEnd } = renderTutorial({ replay: true, onClose });
+  // From the start, not where the tutorial that is due stopped.
+  expect(await title('Welcome to Brick DNN!')).toBeInTheDocument();
+  await next();
+  await title('Where the data comes from');
+  expect(loadProgress(7).step).toBe(stepIndex('code'));
+
+  await userEvent.click(screen.getByRole('button', { name: 'Close' }));
+  expect(onClose).toHaveBeenCalledTimes(1);
+  await userEvent.keyboard('{Escape}');
+  expect(onClose).toHaveBeenCalledTimes(2);
+  fireEvent.click(screen.getByTestId('first-steps').querySelector('[role="presentation"]')!);
+  expect(onClose).toHaveBeenCalledTimes(3);
+
+  // Skipping still works section by section; the end only tells the caller.
+  await skip();
+  await title('A network on the canvas');
+  await userEvent.click(screen.getByRole('button', { name: 'I only want to connect Claude' }));
+  expect(onEnd).toHaveBeenCalledWith('connect_agent');
+  expect(loadProgress(7).step).toBe(stepIndex('code'));
+  expect(requests.filter((url) => url.includes('/tutorial/'))).toEqual([]);
+});
+
+test('the tutorial that is due has no close button', async () => {
+  renderTutorial();
+  await title('Welcome to Brick DNN!');
+  expect(screen.queryByRole('button', { name: 'Close' })).not.toBeInTheDocument();
+});

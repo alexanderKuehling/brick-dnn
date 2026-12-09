@@ -202,6 +202,8 @@ function Builder() {
   const [inspectorOpened, inspector] = useDisclosure(false);
   const [fitRequest, setFitRequest] = useState(0);
   const [guideOpened, setGuideOpened] = useState(false);
+  // The first-steps tutorial opened again with "?" (signed in; src/tutorial).
+  const [replaying, setReplaying] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
   const canvasRef = useRef<HTMLDivElement>(null);
   // Guards against double saves and against a save finishing after another network was loaded.
@@ -465,7 +467,8 @@ function Builder() {
 
   // First visit in this browser: the guide, once the builder is on the screen.
   const guideStarted = useRef(false);
-  // A new account gets the first-steps tutorial instead (src/tutorial).
+  // Only without an account: a new account gets the first-steps tutorial (src/tutorial),
+  // and "?" opens that one for every account.
   const tutorialDue = Boolean(user?.tutorial_due);
   useEffect(() => {
     if (
@@ -473,7 +476,7 @@ function Builder() {
       !catalog ||
       readOnly ||
       !ready ||
-      tutorialDue ||
+      user ||
       !guideStartsByItself() ||
       guideSeen()
     ) {
@@ -484,7 +487,7 @@ function Builder() {
       setGuideOpened(true);
     }, 700);
     return () => window.clearTimeout(timer);
-  }, [catalog, readOnly, ready, tutorialDue]);
+  }, [catalog, readOnly, ready, user]);
 
   // A saved project from the draft (opened in "My networks", or after a reload): get the
   // user's role, the sharing state and the latest version from the server.
@@ -1251,9 +1254,12 @@ function Builder() {
     });
   };
   const endFirstSteps = (exit: TutorialExit) => {
-    // The short guide to the editor is not needed any more.
-    markGuideSeen();
-    void endTutorial?.(exit).catch(() => undefined);
+    if (tutorialDue) {
+      // Saved on the account; a replay saves nothing.
+      markGuideSeen();
+      void endTutorial?.(exit).catch(() => undefined);
+    }
+    setReplaying(false);
     if (exit === 'connect_agent') {
       navigate('/tokens');
     }
@@ -1425,7 +1431,7 @@ function Builder() {
             onShowSummary={showSummary}
             onOpenPalette={palette.open}
             onOpenInspector={inspector.open}
-            onShowGuide={() => setGuideOpened(true)}
+            onShowGuide={() => (user ? setReplaying(true) : setGuideOpened(true))}
           />
           <Box ref={canvasRef} style={{ flex: 1, position: 'relative' }} data-tour="canvas">
             <ReactFlow<LayerFlowNode, Edge>
@@ -1545,9 +1551,13 @@ function Builder() {
         </Suspense>
       )}
       <OnboardingGuide opened={guideOpened} onClose={() => setGuideOpened(false)} />
-      {tutorialDue && user && (
+      {(tutorialDue || replaying) && user && (
         <Suspense fallback={null}>
           <FirstSteps
+            // A replay starts anew each time.
+            key={tutorialDue ? 'due' : 'replay'}
+            replay={!tutorialDue}
+            onClose={() => setReplaying(false)}
             userId={user.id}
             doc={doc}
             networkName={name}

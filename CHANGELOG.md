@@ -15,8 +15,10 @@
   *I only want to connect Claude* ends it and opens the API tokens page. A reload goes on at
   the same step. The end is saved on the account (`tutorial_completed_at`, POST
   `/api/auth/account/tutorial/`), so it does not start again on another device; accounts that
-  existed before, and staff members, never get it. The short guide to the editor stays for
-  visitors without an account and behind the *?* button. The plans in the API now include
+  existed before, and staff members, never get it. The editor's *?* button opens the tour again
+  for every signed-in account, staff included: from the first step, closable (close button,
+  Escape, a click beside it), and nothing is saved. Visitors without an account keep the short
+  guide to the editor (on their first visit and behind *?*). The plans in the API now include
   `cpu_minutes_unconfirmed` on servers that send e-mail.
 
 ### Fixed

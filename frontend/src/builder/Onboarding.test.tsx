@@ -163,6 +163,47 @@ describe('The guide to the builder', () => {
     expect(guideSeen()).toBe(true);
   });
 
+  it('opens the first-steps tutorial again with "?" for any account, staff included', async () => {
+    vi.stubEnv('MODE', 'development');
+    const endTutorial = vi.fn().mockResolvedValue(undefined);
+    // An admin: the tutorial was never due for them.
+    vi.mocked(useAuth).mockReturnValue({
+      user: { id: 1, username: 'admin', email: '', date_joined: '', tutorial_due: false },
+      ready: true,
+      login: vi.fn(),
+      register: vi.fn(),
+      logout: vi.fn(),
+      endTutorial,
+    });
+    renderBuilder();
+    await screen.findByLabelText('Network name');
+    await new Promise((resolve) => setTimeout(resolve, 900));
+    // Signed in: nothing starts by itself.
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Show the guide' }));
+    expect(
+      await screen.findByRole('heading', { name: 'Welcome to Brick DNN!' }, { timeout: 3000 })
+    ).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Close' }));
+    await waitFor(() =>
+      expect(
+        screen.queryByRole('heading', { name: 'Welcome to Brick DNN!' })
+      ).not.toBeInTheDocument()
+    );
+
+    // Opened again it starts anew; Escape closes it too, and nothing is saved.
+    await userEvent.click(screen.getByRole('button', { name: 'Show the guide' }));
+    await screen.findByRole('heading', { name: 'Welcome to Brick DNN!' });
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() =>
+      expect(
+        screen.queryByRole('heading', { name: 'Welcome to Brick DNN!' })
+      ).not.toBeInTheDocument()
+    );
+    expect(endTutorial).not.toHaveBeenCalled();
+  });
+
   it('survives a browser without storage', async () => {
     const getItem = vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
       throw new Error('denied');
