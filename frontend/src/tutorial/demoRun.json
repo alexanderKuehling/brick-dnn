@@ -1,0 +1,336 @@
+{
+  "_comment": "Recorded from a real training of the cnn_mnist example on 12,000 MNIST images (8 epochs, batch 64, Adam 0.001, seed 7, CPU, 4 cores) with `python -m brickdnn.training.runner`. The tutorial plays it back; nothing is trained.",
+  "config": {
+    "epochs": 8,
+    "batch_size": 64,
+    "learning_rate": 0.001,
+    "optimizer": "adam",
+    "val_split": 0.2,
+    "test_split": 0.1,
+    "device": "cpu",
+    "max_samples": 12000,
+    "seed": 7
+  },
+  "cpu_seconds": 91.01,
+  "cores": 4,
+  "wall_seconds": 40.659,
+  "state": {
+    "status": "completed",
+    "message": "Finished 8 epochs; kept the weights of epoch 5 (lowest validation loss). Validation accuracy 98.2%; test accuracy 98.0%.",
+    "updated_at": null,
+    "started_at": null,
+    "finished_at": null,
+    "device": "cpu",
+    "device_label": "CPU",
+    "family": "neural",
+    "task": "classification",
+    "num_classes": 10,
+    "class_names": ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"],
+    "train_size": 12000,
+    "val_size": 3000,
+    "test_size": 3000,
+    "epochs": 8,
+    "steps_per_epoch": 188,
+    "total_params": 421642,
+    "loss": {
+      "name": "cross_entropy",
+      "label": "cross-entropy",
+      "task": "classification",
+      "label_smoothing": 0.0
+    },
+    "history": [
+      {
+        "epoch": 1,
+        "train_loss": 0.44486,
+        "val_loss": 0.12819,
+        "train_accuracy": 0.86317,
+        "val_accuracy": 0.964,
+        "seconds": 7.166
+      },
+      {
+        "epoch": 2,
+        "train_loss": 0.1143,
+        "val_loss": 0.07818,
+        "train_accuracy": 0.96408,
+        "val_accuracy": 0.97333,
+        "seconds": 2.672
+      },
+      {
+        "epoch": 3,
+        "train_loss": 0.07543,
+        "val_loss": 0.07123,
+        "train_accuracy": 0.97617,
+        "val_accuracy": 0.97767,
+        "seconds": 2.75
+      },
+      {
+        "epoch": 4,
+        "train_loss": 0.05402,
+        "val_loss": 0.06672,
+        "train_accuracy": 0.98292,
+        "val_accuracy": 0.978,
+        "seconds": 2.763
+      },
+      {
+        "epoch": 5,
+        "train_loss": 0.03995,
+        "val_loss": 0.05085,
+        "train_accuracy": 0.986,
+        "val_accuracy": 0.98167,
+        "seconds": 2.911
+      },
+      {
+        "epoch": 6,
+        "train_loss": 0.03442,
+        "val_loss": 0.06539,
+        "train_accuracy": 0.98833,
+        "val_accuracy": 0.98,
+        "seconds": 2.871
+      },
+      {
+        "epoch": 7,
+        "train_loss": 0.0283,
+        "val_loss": 0.06302,
+        "train_accuracy": 0.9905,
+        "val_accuracy": 0.984,
+        "seconds": 2.656
+      },
+      {
+        "epoch": 8,
+        "train_loss": 0.02613,
+        "val_loss": 0.06411,
+        "train_accuracy": 0.99008,
+        "val_accuracy": 0.98433,
+        "seconds": 2.611
+      }
+    ],
+    "progress": null,
+    "best": {
+      "epoch": 5,
+      "val_loss": 0.05085,
+      "val_accuracy": 0.98167
+    },
+    "weights_epoch": 5,
+    "stopped_early": false,
+    "test": {
+      "loss": 0.06602,
+      "accuracy": 0.98,
+      "rmse": null,
+      "r2": null
+    },
+    "weights": true,
+    "preprocessing": {
+      "kind": "image",
+      "channels": 1,
+      "height": 28,
+      "width": 28,
+      "layout": "chw",
+      "resize": "bilinear",
+      "scale": "pixel / 255",
+      "mean": [0.1307],
+      "std": [0.3081],
+      "class_names": ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"],
+      "dataset": "mnist"
+    },
+    "log": ["Downloading MNIST (about 12 MB) \u2026", "Downloaded MNIST."],
+    "tuning": null,
+    "trials_total": null,
+    "trial": null,
+    "trials": [],
+    "best_trial": null,
+    "classical": null,
+    "segmentation": null,
+    "evaluation": {
+      "task": "classification",
+      "epoch": 5,
+      "trial": null,
+      "train": {
+        "loss": 0.03995,
+        "accuracy": 0.986
+      },
+      "val": {
+        "size": 3000,
+        "accuracy": 0.98167,
+        "balanced_accuracy": 0.98144,
+        "macro_f1": 0.9814,
+        "weighted_f1": 0.98166,
+        "per_class": {
+          "precision": [
+            0.97826, 0.98148, 0.97297, 0.98582, 0.96622, 0.97744, 1.0, 0.98462, 0.98084, 0.98701
+          ],
+          "recall": [
+            0.99057, 0.98758, 0.98294, 0.97887, 0.98282, 0.99237, 0.98159, 0.99379, 0.9588, 0.96508
+          ],
+          "f1": [
+            0.98438, 0.98452, 0.97793, 0.98233, 0.97445, 0.98485, 0.99071, 0.98918, 0.9697, 0.97592
+          ],
+          "support": [318, 322, 293, 284, 291, 262, 326, 322, 267, 315]
+        },
+        "confusion_matrix": [
+          [315, 0, 1, 1, 1, 0, 0, 0, 0, 0],
+          [0, 318, 1, 0, 0, 0, 0, 1, 1, 1],
+          [0, 0, 288, 1, 2, 0, 0, 1, 1, 0],
+          [1, 0, 5, 278, 0, 0, 0, 0, 0, 0],
+          [1, 1, 0, 0, 286, 0, 0, 1, 0, 2],
+          [0, 0, 0, 1, 0, 260, 0, 0, 1, 0],
+          [2, 1, 0, 0, 0, 3, 320, 0, 0, 0],
+          [0, 1, 0, 0, 1, 0, 0, 320, 0, 0],
+          [2, 2, 1, 1, 1, 2, 0, 1, 256, 1],
+          [1, 1, 0, 0, 5, 1, 0, 1, 2, 304]
+        ],
+        "most_confused": [
+          {
+            "true": 3,
+            "predicted": 2,
+            "count": 5
+          },
+          {
+            "true": 9,
+            "predicted": 4,
+            "count": 5
+          },
+          {
+            "true": 6,
+            "predicted": 5,
+            "count": 3
+          },
+          {
+            "true": 2,
+            "predicted": 4,
+            "count": 2
+          },
+          {
+            "true": 4,
+            "predicted": 9,
+            "count": 2
+          },
+          {
+            "true": 6,
+            "predicted": 0,
+            "count": 2
+          },
+          {
+            "true": 8,
+            "predicted": 0,
+            "count": 2
+          },
+          {
+            "true": 8,
+            "predicted": 1,
+            "count": 2
+          },
+          {
+            "true": 8,
+            "predicted": 5,
+            "count": 2
+          },
+          {
+            "true": 9,
+            "predicted": 8,
+            "count": 2
+          }
+        ],
+        "loss": 0.05085,
+        "log_loss": 0.05085,
+        "top_k_accuracy": {
+          "3": 0.99833,
+          "5": 1.0
+        }
+      },
+      "test": {
+        "size": 3000,
+        "accuracy": 0.98,
+        "balanced_accuracy": 0.97949,
+        "macro_f1": 0.97965,
+        "weighted_f1": 0.97997,
+        "per_class": {
+          "precision": [
+            0.96795, 0.98809, 0.98033, 0.98726, 0.97931, 0.97153, 1.0, 0.97819, 0.96797, 0.97938
+          ],
+          "recall": [
+            0.9967, 0.99401, 0.9868, 0.98726, 0.9726, 0.9785, 0.9573, 0.99367, 0.97491, 0.95318
+          ],
+          "f1": [
+            0.98211, 0.99104, 0.98355, 0.98726, 0.97594, 0.975, 0.97818, 0.98587, 0.97143, 0.9661
+          ],
+          "support": [303, 334, 303, 314, 292, 279, 281, 316, 279, 299]
+        },
+        "confusion_matrix": [
+          [302, 0, 0, 0, 0, 0, 0, 0, 1, 0],
+          [0, 332, 1, 0, 0, 1, 0, 0, 0, 0],
+          [1, 1, 299, 0, 1, 0, 0, 1, 0, 0],
+          [0, 0, 0, 310, 0, 1, 0, 2, 1, 0],
+          [2, 0, 1, 0, 284, 0, 0, 0, 1, 4],
+          [0, 0, 1, 3, 0, 273, 0, 0, 1, 1],
+          [4, 2, 0, 0, 2, 3, 269, 0, 1, 0],
+          [0, 1, 1, 0, 0, 0, 0, 314, 0, 0],
+          [1, 0, 1, 1, 1, 0, 0, 2, 272, 1],
+          [2, 0, 1, 0, 2, 3, 0, 2, 4, 285]
+        ],
+        "most_confused": [
+          {
+            "true": 4,
+            "predicted": 9,
+            "count": 4
+          },
+          {
+            "true": 6,
+            "predicted": 0,
+            "count": 4
+          },
+          {
+            "true": 9,
+            "predicted": 8,
+            "count": 4
+          },
+          {
+            "true": 5,
+            "predicted": 3,
+            "count": 3
+          },
+          {
+            "true": 6,
+            "predicted": 5,
+            "count": 3
+          },
+          {
+            "true": 9,
+            "predicted": 5,
+            "count": 3
+          },
+          {
+            "true": 3,
+            "predicted": 7,
+            "count": 2
+          },
+          {
+            "true": 4,
+            "predicted": 0,
+            "count": 2
+          },
+          {
+            "true": 6,
+            "predicted": 1,
+            "count": 2
+          },
+          {
+            "true": 6,
+            "predicted": 4,
+            "count": 2
+          }
+        ],
+        "loss": 0.06602,
+        "log_loss": 0.06602,
+        "top_k_accuracy": {
+          "3": 0.998,
+          "5": 1.0
+        }
+      },
+      "training": null,
+      "class_names": ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"],
+      "matrix_classes_max": 50
+    },
+    "ensemble": null,
+    "stop_reason": null
+  }
+}

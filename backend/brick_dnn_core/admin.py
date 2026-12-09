@@ -227,7 +227,18 @@ class UserProfileAdmin(admin.ModelAdmin):
     raw_id_fields = ("user",)
     actions = ["make_unlimited", "back_to_plan", "default_limits"]
     fieldsets = (
-        (None, {"fields": ("user", "last_active_at", "signup_source")}),
+        (
+            None,
+            {
+                "fields": (
+                    "user",
+                    "last_active_at",
+                    "signup_source",
+                    "tutorial_completed_at",
+                    "tutorial_exit",
+                )
+            },
+        ),
         ("Terms", {"fields": ("terms_accepted_at", "terms_version", "privacy_version")}),
         (
             "Plan",

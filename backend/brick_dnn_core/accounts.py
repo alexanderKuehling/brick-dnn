@@ -636,6 +636,56 @@ class LanguageView(APIView):
         return Response({"language": languages.saved_language(request.user) or ""})
 
 
+# --------------------------------------------------------------------------- #
+# The first-steps tutorial (frontend/src/tutorial)
+# --------------------------------------------------------------------------- #
+
+
+def tutorial_due(user) -> bool:
+    """Whether the web app shows the first-steps tutorial after this login: for accounts that
+    signed up since it exists (their profile starts with ``tutorial_completed_at`` null) until
+    they end it. Staff members and superusers never get it."""
+    if user is None or not getattr(user, "is_authenticated", False):
+        return False
+    if user.is_staff or user.is_superuser:
+        return False
+    try:
+        profile = user.profile
+    except ObjectDoesNotExist:
+        return False
+    return profile.tutorial_completed_at is None
+
+
+class TutorialSerializer(serializers.Serializer):
+    exit = serializers.ChoiceField(
+        choices=[key for key, _ in UserProfile.TUTORIAL_EXITS], default="completed"
+    )
+
+
+class TutorialView(APIView):
+    """``POST {"exit": "completed" | "skipped" | "connect_agent"}``: the first-steps tutorial
+    ended (it does not start again by itself). The first end is kept; any login of the
+    website."""
+
+    permission_classes = [WebsiteLogin]
+
+    def post(self, request: Request) -> Response:
+        serializer = TutorialSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        profile, _ = UserProfile.objects.get_or_create(user=request.user)
+        if profile.tutorial_completed_at is None:
+            profile.tutorial_completed_at = timezone.now()
+            profile.tutorial_exit = serializer.validated_data["exit"]
+            profile.save(update_fields=["tutorial_completed_at", "tutorial_exit"])
+        return Response(
+            {
+                "tutorial_due": False,
+                "tutorial_completed_at": profile.tutorial_completed_at,
+                "tutorial_exit": profile.tutorial_exit,
+            }
+        )
+
+
 class PasswordSerializer(serializers.Serializer):
     current_password = serializers.CharField(write_only=True)
     new_password = serializers.CharField(write_only=True)

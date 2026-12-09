@@ -269,7 +269,16 @@ class Plan:
             "features": list(self.features),
             "limits": dict(self.limits),
             "support": self.support or None,
+            # The monthly compute until the e-mail address is confirmed (only on a server
+            # that sends e-mail; None: the whole allowance).
+            "cpu_minutes_unconfirmed": (self.cpu_minutes_unconfirmed if _sends_email() else None),
         }
+
+
+def _sends_email() -> bool:
+    from . import mail
+
+    return mail.enabled()
 
 
 def _plan(key: str, raw: Any) -> Plan:

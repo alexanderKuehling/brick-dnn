@@ -1,0 +1,136 @@
+/* The first-steps tutorial (FirstSteps.tsx): a dimmed screen with holes around what a step
+ * points at, a ring around it, the step's card and the demo training panel. */
+
+.root {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+}
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+}
+
+.dim {
+  fill: rgb(0 0 0 / 55%);
+
+  @mixin dark {
+    fill: rgb(0 0 0 / 65%);
+  }
+}
+
+.blocker,
+.block {
+  position: fixed;
+  pointer-events: auto;
+}
+
+.blocker {
+  inset: 0;
+}
+
+.ring {
+  position: fixed;
+  z-index: 2;
+  border: 2px solid var(--mantine-primary-color-filled);
+  border-radius: 8px;
+  box-shadow: 0 0 0 4px rgb(255 255 255 / 35%);
+  pointer-events: none;
+  transition:
+    top 150ms ease,
+    left 150ms ease,
+    width 150ms ease,
+    height 150ms ease;
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}
+
+.card {
+  position: fixed;
+  z-index: 3;
+  width: min(380px, calc(100vw - 24px));
+  max-height: calc(100dvh - 24px);
+  overflow-y: auto;
+  pointer-events: auto;
+  transition:
+    top 200ms ease,
+    left 200ms ease;
+
+  &[data-phone] {
+    width: auto;
+    max-height: 60dvh;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}
+
+.panel {
+  position: fixed;
+  z-index: 1;
+  top: 56px;
+  right: 0;
+  bottom: 0;
+  width: min(640px, calc(100vw - 420px));
+  background: var(--mantine-color-body);
+  border-left: 1px solid var(--mantine-color-default-border);
+  box-shadow: var(--mantine-shadow-xl);
+  pointer-events: auto;
+
+  @media (max-width: 47.99em) {
+    left: 0;
+    width: auto;
+    border-left: 0;
+  }
+}
+
+.title:focus {
+  /* Focused for screen readers when a step opens, not something to act on. */
+  outline: none;
+}
+
+.sections {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.section {
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: var(--mantine-font-size-xs);
+  color: var(--mantine-color-dimmed);
+  border: 1px solid var(--mantine-color-default-border);
+
+  &[data-state='done'] {
+    color: var(--mantine-color-text);
+  }
+
+  &[data-state='current'] {
+    color: var(--mantine-primary-color-contrast);
+    background: var(--mantine-primary-color-filled);
+    border-color: var(--mantine-primary-color-filled);
+    font-weight: 600;
+  }
+}
+
+.exit {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: var(--mantine-font-size-xs);
+  color: var(--mantine-color-dimmed);
+  text-decoration: underline;
+
+  &:hover {
+    color: var(--mantine-color-text);
+  }
+}

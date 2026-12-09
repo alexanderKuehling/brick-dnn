@@ -112,6 +112,7 @@ export function AppHeader() {
           <Button
             component={Link}
             to="/data"
+            data-tour="nav-data"
             variant={navVariant('/data')}
             aria-current={navVariant('/data') === 'light' ? 'page' : undefined}
             size="compact-md"
@@ -225,6 +226,7 @@ export function AppHeader() {
             <Menu.Target>
               <Button
                 variant="default"
+                data-tour="account-menu"
                 leftSection={
                   <Indicator
                     label={pending}
@@ -369,7 +371,7 @@ function PhoneMenu({
     <Box hiddenFrom="sm">
       <Menu position="bottom-end" withinPortal>
         <Menu.Target>
-          <ActionIcon variant="default" size="lg" aria-label={t('nav.pages')}>
+          <ActionIcon variant="default" size="lg" aria-label={t('nav.pages')} data-tour="nav-menu">
             <IconMenu2 size={18} />
           </ActionIcon>
         </Menu.Target>

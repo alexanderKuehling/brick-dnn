@@ -117,6 +117,11 @@ interface RunViewProps {
   onOpenRun?: (id: string) => void;
   /** Publishing to the Hugging Face Hub, if the server offers it. */
   hub?: HubCapabilities;
+  /**
+   * A recorded run played back by the first-steps tutorial (src/tutorial): nothing that asks
+   * the server about the run (explanations, publishing) and no way to change or leave it.
+   */
+  demo?: boolean;
 }
 
 /** Re-renders every second while `running` so elapsed times stay current. */
@@ -215,6 +220,7 @@ function NetworkRunView({
   onDeleted,
   onLoadNetwork,
   hub,
+  demo = false,
 }: RunViewProps) {
   useTranslation();
   const state = run.state;
@@ -252,12 +258,13 @@ function NetworkRunView({
   // Binary classification: the threshold its predictions use; only who started it saves another.
   const threshold: ThresholdProps = {
     decisionThreshold: run.decision_threshold,
-    onSaveThreshold: canSetThreshold(run, scope)
-      ? async (value) => {
-          const saved = await api.training.runs.setDecisionThreshold(run.id, value);
-          onUpdate({ ...run, decision_threshold: saved.decision_threshold });
-        }
-      : undefined,
+    onSaveThreshold:
+      !demo && canSetThreshold(run, scope)
+        ? async (value) => {
+            const saved = await api.training.runs.setDecisionThreshold(run.id, value);
+            onUpdate({ ...run, decision_threshold: saved.decision_threshold });
+          }
+        : undefined,
   };
   const sameNetwork = useMemo(() => semanticKey(run.graph) === semanticKey(doc), [run.graph, doc]);
 
@@ -371,7 +378,7 @@ function NetworkRunView({
   // ---------------------------------------------------------------- render
   return (
     <Stack gap="lg">
-      <Group justify="space-between" wrap="nowrap" gap="xs">
+      <Group justify="space-between" wrap="nowrap" gap="xs" display={demo ? 'none' : undefined}>
         <Button
           variant="subtle"
           color="gray"
@@ -422,7 +429,9 @@ function NetworkRunView({
             .filter(Boolean)
             .join(' · ')}
           {' · '}
-          <CpuTime run={run} elapsed={elapsed} />
+          <span data-tour="run-cores">
+            <CpuTime run={run} elapsed={elapsed} />
+          </span>
         </Text>
       </div>
 
@@ -458,7 +467,12 @@ function NetworkRunView({
             </div>
           )}
           {!hybridRun && (
-            <SimpleGrid cols={{ base: 2, xs: 3 }} spacing="xs" verticalSpacing="xs">
+            <SimpleGrid
+              cols={{ base: 2, xs: 3 }}
+              spacing="xs"
+              verticalSpacing="xs"
+              data-tour="run-metrics"
+            >
               <Tile
                 label={i18n.t('ui.training.RunView.trainingLoss')}
                 value={formatMetric(metrics?.train_loss)}
@@ -605,7 +619,12 @@ function NetworkRunView({
           )}
 
           {history.length > 0 ? (
-            <Stack gap="lg" component="section" aria-labelledby={curvesHeading}>
+            <Stack
+              gap="lg"
+              component="section"
+              aria-labelledby={curvesHeading}
+              data-tour="run-curves"
+            >
               <Group gap={4} wrap="nowrap">
                 <RunSectionTitle id={curvesHeading}>
                   {i18n.t('ui.training.RunView.trainingCurves')}
@@ -727,7 +746,7 @@ function NetworkRunView({
       )}
 
       {/* Previews of the explanations; beside the results when the panel is wide. */}
-      {run.has_weights && !active && <RunExplanations run={run} />}
+      {run.has_weights && !active && !demo && <RunExplanations run={run} />}
 
       {logLines.length > 0 && (
         <div>
@@ -751,8 +770,8 @@ function NetworkRunView({
       {!active && (run.has_weights || run.graph.nodes.length > 0) && (
         <RunSectionTitle>{i18n.t('ui.training.RunView.modelAndFiles')}</RunSectionTitle>
       )}
-      <Group gap="xs">
-        {active && canStopRun(run, scope) && (
+      <Group gap="xs" data-tour="run-files">
+        {active && !demo && canStopRun(run, scope) && (
           <Button
             color="red"
             variant="light"
@@ -781,7 +800,7 @@ function NetworkRunView({
           </Button>
         )}
         {/* Explanations of the trained model (src/explain). */}
-        {run.has_weights && !active && <ExplainButton run={run} />}
+        {run.has_weights && !active && !demo && <ExplainButton run={run} />}
         {preprocessing && (
           <Button
             variant="default"
@@ -805,10 +824,11 @@ function NetworkRunView({
         )}
         {/* Who may stop a run may publish it (src/huggingface). */}
         {hub?.publish &&
+          !demo &&
           run.has_weights &&
           (run.status === 'completed' || run.status === 'stopped') &&
           canStopRun(run, scope) && <PublishButton run={run} hub={hub} />}
-        {!sameNetwork && run.graph.nodes.length > 0 && (
+        {!demo && !sameNetwork && run.graph.nodes.length > 0 && (
           <Button
             variant="default"
             leftSection={<IconReplace size={16} />}
@@ -817,7 +837,7 @@ function NetworkRunView({
             {i18n.t('ui.training.RunView.loadIntoEditor')}
           </Button>
         )}
-        {canDeleteRun(run, scope) && (
+        {!demo && canDeleteRun(run, scope) && (
           <Button
             variant="subtle"
             color="red"
@@ -835,7 +855,7 @@ function NetworkRunView({
       )}
 
       {run.has_weights && !active && (
-        <div>
+        <div data-tour="run-predict">
           <ToggleButton opened={predictOpened} onClick={predict.toggle}>
             {i18n.t('ui.training.RunView.tryTheModelPredict')}
           </ToggleButton>

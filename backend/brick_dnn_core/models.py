@@ -708,6 +708,24 @@ class UserProfile(models.Model):
     # Settings of the app that follow the user from browser to browser, e.g. the columns of
     # the runs table (``{"runs_columns": [...]}``, see experiments.py). Null: the defaults.
     preferences = models.JSONField(null=True, blank=True)
+    # The first-steps tutorial of the web app (frontend/src/tutorial): when it ended. A sign-up
+    # sets it to null, so that the tutorial starts after the first login; accounts from before
+    # the tutorial and profiles made any other way count as done (see accounts.tutorial_due).
+    tutorial_completed_at = models.DateTimeField(
+        null=True,
+        blank=True,
+        default=timezone.now,
+        help_text="When the first-steps tutorial ended. Empty: it starts at the next login "
+        "(staff members never get it).",
+    )
+    # How it ended: "completed", "skipped" (the last section skipped) or "connect_agent" (left
+    # to connect an AI agent). Empty: not ended in the app (older accounts).
+    TUTORIAL_EXITS = [
+        ("completed", "Completed"),
+        ("skipped", "Skipped the last section"),
+        ("connect_agent", "Left to connect an AI agent"),
+    ]
+    tutorial_exit = models.CharField(max_length=20, blank=True, default="", choices=TUTORIAL_EXITS)
 
     def __str__(self) -> str:
         return f"Profile of {self.user}"

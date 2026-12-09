@@ -194,7 +194,12 @@ export interface User {
   date_joined: string;
   /** The language saved on the account ("en", "de"); "" or missing: none chosen yet. */
   language?: string;
+  /** The first-steps tutorial starts (new accounts until they end it); missing: false. */
+  tutorial_due?: boolean;
 }
+
+/** How the first-steps tutorial ended (POST /api/auth/account/tutorial/). */
+export type TutorialExit = 'completed' | 'skipped' | 'connect_agent';
 
 export interface Tokens {
   access: string;
@@ -429,6 +434,11 @@ export interface Plan {
   support?: string | null;
   /** The plan for some months, paid once (a semester pass), where it is on sale. */
   pass?: { price: number; months: number } | null;
+  /**
+   * The monthly compute in CPU minutes until the e-mail address is confirmed (null: the whole
+   * allowance; missing on older servers).
+   */
+  cpu_minutes_unconfirmed?: number | null;
 }
 
 /** A plan on sale that lifts a limit: what it costs and includes, and where to get it. */

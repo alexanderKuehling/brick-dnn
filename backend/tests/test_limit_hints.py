@@ -65,6 +65,7 @@ STARTER = {
     "features": [],
     "limits": {},
     "support": None,
+    "cpu_minutes_unconfirmed": None,
     "pass": None,
     "url": "https://brickdnn.com/pricing?plan=starter",
 }

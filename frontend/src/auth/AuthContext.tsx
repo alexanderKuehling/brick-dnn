@@ -6,6 +6,7 @@ import {
   isTwoFactorChallenge,
   onTokensChange,
   setTokens,
+  type TutorialExit,
   type User,
 } from '@/api';
 import { currentLanguage, i18n, isLanguage, onLanguageChosen, setLanguage } from '@/i18n';
@@ -28,6 +29,11 @@ interface AuthContextValue {
   ) => Promise<void>;
   /** `endSession: false` only forgets the login here (e.g. after deleting the account). */
   logout: (endSession?: boolean) => void;
+  /**
+   * The first-steps tutorial ended (src/tutorial): saved on the account, so that it does not
+   * start again on any device. Optional: tests that mock the context leave it out.
+   */
+  endTutorial?: (exit?: TutorialExit) => Promise<void>;
 }
 
 /** What the provider holds besides: only the login page needs it (useLoginWithCode). */
@@ -144,9 +150,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
+  const endTutorial = useCallback(async (exit: TutorialExit = 'completed') => {
+    // Ended here at once, also when the server does not answer: it starts again next time.
+    setUser((current) => (current ? { ...current, tutorial_due: false } : current));
+    await api.account.endTutorial(exit);
+  }, []);
+
   const value = useMemo(
-    () => ({ user, ready, login, loginWithCode, register, logout }),
-    [user, ready, login, loginWithCode, register, logout]
+    () => ({ user, ready, login, loginWithCode, register, logout, endTutorial }),
+    [user, ready, login, loginWithCode, register, logout, endTutorial]
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

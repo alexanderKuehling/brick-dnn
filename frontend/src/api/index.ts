@@ -86,6 +86,7 @@ import type {
   TrainingConfig,
   TrainingStatus,
   TuningInput,
+  TutorialExit,
   TwoFactorEnabled,
   TwoFactorSetup,
   TwoFactorState,
@@ -184,6 +185,13 @@ const serverApi = {
       request<{ language: string }>('/api/auth/account/language/', {
         method: 'PATCH',
         body: { language },
+        auth: true,
+      }),
+    /** The first-steps tutorial ended (it does not start again by itself). */
+    endTutorial: (exit: TutorialExit = 'completed') =>
+      request<{ tutorial_due: false; tutorial_exit: TutorialExit }>('/api/auth/account/tutorial/', {
+        method: 'POST',
+        body: { exit },
         auth: true,
       }),
     changeEmail: (email: string) =>

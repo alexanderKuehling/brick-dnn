@@ -70,6 +70,8 @@ urlpatterns = [
     path("auth/account/password/", accounts.PasswordView.as_view(), name="account-password"),
     # The language of the app and of e-mails (languages.py).
     path("auth/account/language/", accounts.LanguageView.as_view(), name="account-language"),
+    # The first-steps tutorial of the web app ended (frontend/src/tutorial).
+    path("auth/account/tutorial/", accounts.TutorialView.as_view(), name="account-tutorial"),
     path("auth/account/export/", accounts.ExportView.as_view(), name="account-export"),
     path("auth/account/delete/", accounts.DeleteAccountView.as_view(), name="account-delete"),
     # Confirming the e-mail address with the link from the e-mail, sending the link again.

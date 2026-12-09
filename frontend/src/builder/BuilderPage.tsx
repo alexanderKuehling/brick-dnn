@@ -42,6 +42,7 @@ import {
   type Params,
   type Project,
   type ProjectConflict,
+  type TutorialExit,
 } from '@/api';
 import { useAuth } from '@/auth/AuthContext';
 import { Collaboration } from '@/collab/Collaboration';
@@ -54,6 +55,7 @@ import { ShareDialog } from '@/sharing/ShareDialog';
 import { matchingBuiltin } from '@/training/settings';
 import { useDatasetFit } from '@/training/useDatasetFit';
 import { useTraining } from '@/training/useTraining';
+import { TUTORIAL_EXAMPLE, TUTORIAL_Z_INDEX } from '@/tutorial/steps';
 import {
   focusLayer,
   layerName,
@@ -96,7 +98,13 @@ import {
 } from './graph';
 import { Inspector } from './Inspector';
 import { connectionProblem, inputSlots, networkFamily, outputKind, slotFor } from './kinds';
-import { EmptyCanvas, guideSeen, guideStartsByItself, OnboardingGuide } from './Onboarding';
+import {
+  EmptyCanvas,
+  guideSeen,
+  guideStartsByItself,
+  markGuideSeen,
+  OnboardingGuide,
+} from './Onboarding';
 import { Palette } from './Palette';
 import type { Point } from './pointerDrag';
 import { Toolbar } from './Toolbar';
@@ -108,6 +116,10 @@ import { openProjectOf, useOpenProject, type OpenProject } from './useOpenProjec
 const CodeModal = lazy(() => import('./CodeModal'));
 // Same for the training panel (charts, forms); it stays mounted once it was opened.
 const TrainingDrawer = lazy(() => import('@/training/TrainingDrawer'));
+// The first-steps tutorial of a new account (src/tutorial).
+const FirstSteps = lazy(() =>
+  import('@/tutorial/FirstSteps').then((module) => ({ default: module.FirstSteps }))
+);
 
 /** Name and graph without layout: equal keys mean there is nothing to save. */
 function contentKey(name: string, graph: GraphDocument): string {
@@ -136,7 +148,7 @@ export function BuilderPage() {
 function Builder() {
   const { t } = useTranslation();
   const { catalog, examples, error: catalogError, reload } = useCatalog();
-  const { user, ready } = useAuth();
+  const { user, ready, endTutorial } = useAuth();
   const navigate = useNavigate();
   const flow = useReactFlow<LayerFlowNode, Edge>();
   const theme = useMantineTheme();
@@ -190,6 +202,8 @@ function Builder() {
   const [inspectorOpened, inspector] = useDisclosure(false);
   const [fitRequest, setFitRequest] = useState(0);
   const [guideOpened, setGuideOpened] = useState(false);
+  // The first-steps tutorial opened again with "?" (signed in; src/tutorial).
+  const [replaying, setReplaying] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
   const canvasRef = useRef<HTMLDivElement>(null);
   // Guards against double saves and against a save finishing after another network was loaded.
@@ -453,8 +467,19 @@ function Builder() {
 
   // First visit in this browser: the guide, once the builder is on the screen.
   const guideStarted = useRef(false);
+  // Only without an account: a new account gets the first-steps tutorial (src/tutorial),
+  // and "?" opens that one for every account.
+  const tutorialDue = Boolean(user?.tutorial_due);
   useEffect(() => {
-    if (guideStarted.current || !catalog || readOnly || !guideStartsByItself() || guideSeen()) {
+    if (
+      guideStarted.current ||
+      !catalog ||
+      readOnly ||
+      !ready ||
+      user ||
+      !guideStartsByItself() ||
+      guideSeen()
+    ) {
       return;
     }
     const timer = window.setTimeout(() => {
@@ -462,7 +487,7 @@ function Builder() {
       setGuideOpened(true);
     }, 700);
     return () => window.clearTimeout(timer);
-  }, [catalog, readOnly]);
+  }, [catalog, readOnly, ready, user]);
 
   // A saved project from the draft (opened in "My networks", or after a reload): get the
   // user's role, the sharing state and the latest version from the server.
@@ -1204,6 +1229,42 @@ function Builder() {
   const loadExample = (example: Example) =>
     confirmReplace(() => loadDocument(example.graph, example.name, null));
 
+  // The first-steps tutorial loads a small CNN; it asks first (above the tutorial) if the
+  // canvas holds a network of the user's own that is not saved.
+  const tutorialExample = examples.find((example) => example.id === TUTORIAL_EXAMPLE) ?? null;
+  const exampleOnCanvas =
+    tutorialExample !== null && semanticKey(tutorialExample.graph) === semanticKey(doc);
+  const loadTutorialExample = () => {
+    if (!tutorialExample) {
+      return;
+    }
+    const load = () => loadDocument(tutorialExample.graph, tutorialExample.name, null);
+    const key = semanticKey(doc);
+    const own = nodes.length > 0 && !examples.some((example) => semanticKey(example.graph) === key);
+    if (!own || isSaved || readOnly) {
+      load();
+      return;
+    }
+    modals.openConfirmModal({
+      title: i18n.t('builder.page.replaceTitle'),
+      children: <Text size="sm">{i18n.t('builder.page.replaceText')}</Text>,
+      labels: { confirm: i18n.t('builder.page.replace'), cancel: i18n.t('common.cancel') },
+      onConfirm: load,
+      zIndex: TUTORIAL_Z_INDEX + 100,
+    });
+  };
+  const endFirstSteps = (exit: TutorialExit) => {
+    if (tutorialDue) {
+      // Saved on the account; a replay saves nothing.
+      markGuideSeen();
+      void endTutorial?.(exit).catch(() => undefined);
+    }
+    setReplaying(false);
+    if (exit === 'connect_agent') {
+      navigate('/tokens');
+    }
+  };
+
   const newNetwork = () =>
     confirmReplace(() =>
       loadDocument({ version: 1, nodes: [], edges: [] }, i18n.t('builder.untitled'), null)
@@ -1370,7 +1431,7 @@ function Builder() {
             onShowSummary={showSummary}
             onOpenPalette={palette.open}
             onOpenInspector={inspector.open}
-            onShowGuide={() => setGuideOpened(true)}
+            onShowGuide={() => (user ? setReplaying(true) : setGuideOpened(true))}
           />
           <Box ref={canvasRef} style={{ flex: 1, position: 'relative' }} data-tour="canvas">
             <ReactFlow<LayerFlowNode, Edge>
@@ -1490,6 +1551,25 @@ function Builder() {
         </Suspense>
       )}
       <OnboardingGuide opened={guideOpened} onClose={() => setGuideOpened(false)} />
+      {(tutorialDue || replaying) && user && (
+        <Suspense fallback={null}>
+          <FirstSteps
+            // A replay starts anew each time.
+            key={tutorialDue ? 'due' : 'replay'}
+            replay={!tutorialDue}
+            onClose={() => setReplaying(false)}
+            userId={user.id}
+            doc={doc}
+            networkName={name}
+            valid={Boolean(analysis?.valid)}
+            analyzing={analyzing}
+            exampleName={tutorialExample?.name ?? null}
+            exampleOnCanvas={exampleOnCanvas}
+            onLoadExample={loadTutorialExample}
+            onEnd={endFirstSteps}
+          />
+        </Suspense>
+      )}
       <LiveRegion message={announcement} />
       <input
         ref={fileInput}

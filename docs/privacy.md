@@ -33,7 +33,8 @@ are in [`deploy/legal/`](../deploy/legal/README.md). None of this is legal advic
 | **Access log** (nginx): shortened IP address, time, path without query string, status, size, duration, user agent | Docker's container logs | at most 3 × 10 MB per container |
 
 The browser keeps the login (`brickdnn:tokens`), the builder's draft (`brickdnn:draft`), the
-last training settings and data preparation and the colour scheme in `localStorage`, and
+last training settings and data preparation, the colour scheme and the step of the
+first-steps tutorial (`brickdnn:tutorial:<user id>`, until it ends) in `localStorage`, and
 until an account is created the `?src=` of a sign-up link in `sessionStorage`
 (`brickdnn:signup-source`, that tab only). The landing pages (`/`, `/de/`) read and store
 nothing. The app
