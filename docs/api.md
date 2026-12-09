@@ -141,7 +141,7 @@ The MCP server always answers in English. See [translations.md](translations.md)
 | POST   | `/api/auth/token/`         | `{username, password}`             | `{access, refresh}`, or a two-factor challenge (below) |
 | POST   | `/api/auth/token/refresh/` | `{refresh}`                        | `{access, refresh}` (rotated) |
 | POST   | `/api/auth/logout/`        | `{refresh}`                        | blacklists the refresh token |
-| GET    | `/api/auth/me/`            | –                                  | `{id, username, email, date_joined, language}`; `language` is `"en"`, `"de"` or `""` (none chosen yet) |
+| GET    | `/api/auth/me/`            | –                                  | `{id, username, email, date_joined, language, tutorial_due}`; `language` is `"en"`, `"de"` or `""` (none chosen yet); `tutorial_due`: the web app shows its first-steps tutorial (accounts that signed up since it exists, until they end it; never staff members) |
 
 Send the access token as `Authorization: Bearer <access>`. Access tokens live 30 minutes,
 refresh tokens 7 days. The e-mail address is required for new accounts and can be used by one
@@ -194,6 +194,7 @@ deletion share a rate limit (`BRICKDNN_ACCOUNT_RATE`, 30/hour).
 | GET    | `/api/auth/account/`          | –                                     | `Account`                   |
 | PATCH  | `/api/auth/account/`          | `{email}`                             | `Account`                   |
 | PATCH  | `/api/auth/account/language/` | `{language}` (`"en"` or `"de"`)       | `{language}`: the language of the app and of e-mails, saved on the account ([translations.md](translations.md)) |
+| POST   | `/api/auth/account/tutorial/` | `{exit?}` (`"completed"` (default), `"skipped"`, `"connect_agent"`) | `{tutorial_due: false, tutorial_completed_at, tutorial_exit}`: the first-steps tutorial ended; the first end is kept |
 | POST   | `/api/auth/account/password/` | `{current_password, new_password}`    | `{access, refresh}`; all other logins end |
 | GET    | `/api/auth/account/export/`   | –                                     | a ZIP file with everything stored about the account |
 | POST   | `/api/auth/account/delete/`   | `{password, username}`                | `204`: the account and everything it owns are deleted |

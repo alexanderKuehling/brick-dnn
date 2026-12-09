@@ -138,6 +138,31 @@ describe('The guide to the builder', () => {
     expect(await firstStep()).toBeInTheDocument();
   });
 
+  it('gives way to the first-steps tutorial of a new account', async () => {
+    vi.stubEnv('MODE', 'development');
+    const endTutorial = vi.fn().mockResolvedValue(undefined);
+    vi.mocked(useAuth).mockReturnValue({
+      user: { id: 3, username: 'grace', email: '', date_joined: '', tutorial_due: true },
+      ready: true,
+      login: vi.fn(),
+      register: vi.fn(),
+      logout: vi.fn(),
+      endTutorial,
+    });
+    renderBuilder();
+    expect(
+      await screen.findByRole('heading', { name: 'Welcome to Brick DNN!' }, { timeout: 3000 })
+    ).toBeInTheDocument();
+    await new Promise((resolve) => setTimeout(resolve, 900));
+    // Not the short guide besides.
+    expect(screen.queryByText('1 of 5')).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'I only want to connect Claude' }));
+    expect(endTutorial).toHaveBeenCalledWith('connect_agent');
+    // Nor afterwards: the guide counts as seen.
+    expect(guideSeen()).toBe(true);
+  });
+
   it('survives a browser without storage', async () => {
     const getItem = vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
       throw new Error('denied');

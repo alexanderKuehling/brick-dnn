@@ -2,6 +2,23 @@
 
 ## Unreleased
 
+### Added
+- **First steps after signing up.** A new account gets a short tour after its first login
+  (about two minutes, ten steps in three sections: *Data*, *Build model*, *Train*). It points
+  at the real editor: where datasets come from, loading a small CNN and the green shape check,
+  code and export, then the training panel, where the built-in MNIST dataset is picked and a
+  **demo run** plays back a recorded training of that CNN (curves, metrics, cores and CPU
+  time, the finished result). The demo run is labelled as such, computes nothing, uses no CPU
+  minutes and is not saved as a run. Usage and plans (the numbers come from the account's
+  plan), AI agents via MCP and API tokens close it. Escape and clicks beside it do not close
+  it; *Skip section* goes to the start of the next section (after the last one it ends), and
+  *I only want to connect Claude* ends it and opens the API tokens page. A reload goes on at
+  the same step. The end is saved on the account (`tutorial_completed_at`, POST
+  `/api/auth/account/tutorial/`), so it does not start again on another device; accounts that
+  existed before, and staff members, never get it. The short guide to the editor stays for
+  visitors without an account and behind the *?* button. The plans in the API now include
+  `cpu_minutes_unconfirmed` on servers that send e-mail.
+
 ### Fixed
 - **Claude's protocol probe no longer shows up as a failed agent action.** Clients of MCP
   2026-07-28 send their first request in that version and fall back to `initialize` when the

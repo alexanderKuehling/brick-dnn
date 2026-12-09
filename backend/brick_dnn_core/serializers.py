@@ -55,13 +55,20 @@ class ProjectSerializer(serializers.ModelSerializer):
 class UserSerializer(serializers.ModelSerializer):
     # The language saved on the account ("en", "de"; "" if none was chosen yet).
     language = serializers.SerializerMethodField()
+    # The first-steps tutorial starts after this login (new accounts, see accounts.py).
+    tutorial_due = serializers.SerializerMethodField()
 
     class Meta:
         model = User
-        fields = ["id", "username", "email", "date_joined", "language"]
+        fields = ["id", "username", "email", "date_joined", "language", "tutorial_due"]
 
     def get_language(self, obj) -> str:
         return languages.saved_language(obj) or ""
+
+    def get_tutorial_due(self, obj) -> bool:
+        from .accounts import tutorial_due
+
+        return tutorial_due(obj)
 
 
 class LanguageSerializer(serializers.Serializer):
@@ -140,6 +147,8 @@ class RegisterSerializer(serializers.ModelSerializer):
             user=user,
             language=language,
             signup_source=source if source in SIGNUP_SOURCES else None,
+            # A new account: the first-steps tutorial starts after the first login.
+            tutorial_completed_at=None,
         )
         if accepted and versions.get("terms"):
             profile.terms_accepted_at = timezone.now()

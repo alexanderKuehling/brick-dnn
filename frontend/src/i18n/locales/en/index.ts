@@ -14,6 +14,7 @@ import { nav } from './nav';
 import { plans } from './plans';
 import { projects } from './projects';
 import { training } from './training';
+import { tutorial } from './tutorial';
 import { ui } from './ui';
 
 export const en = {
@@ -31,4 +32,5 @@ export const en = {
   a11y,
   brand,
   plans,
+  tutorial,
 };

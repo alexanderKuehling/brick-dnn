@@ -181,9 +181,11 @@ Using Brick DNN in teaching or research? [CITATION.cff](CITATION.cff) says how t
   [docs/accessibility.md](docs/accessibility.md) and the statement at `/accessibility`.
 - **Standalone generator**: the `brickdnn` Python package has no dependencies and comes with a
   CLI, so you can generate models from JSON in scripts or CI.
-- **A short guide** on the first visit (palette, connections, the analysis, code and export,
-  training; skippable, and again with the *?* button), and an empty canvas offers examples to
-  start from.
+- **First steps after signing up**: a two-minute tour of data, building and training that
+  ends with a demo run of a recorded training (no compute used), skippable section by section.
+  Without an account, **a short guide** on the first visit (palette, connections, the analysis,
+  code and export, training; skippable, and again with the *?* button), and an empty canvas
+  offers examples to start from.
 - Dark mode, keyboard shortcuts (copy and paste bricks with Ctrl+C / Ctrl+V), works on tablets
   and phones.
 
