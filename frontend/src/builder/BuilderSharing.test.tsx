@@ -12,6 +12,7 @@ import {
   type Project,
 } from '@/api';
 import { useAuth } from '@/auth/AuthContext';
+import { DEFAULT_SOURCE } from '@/training/settings';
 import { useTraining, type TrainingController } from '@/training/useTraining';
 import { BuilderContext, type BuilderContextValue } from './BuilderContext';
 import { BuilderPage } from './BuilderPage';
@@ -148,7 +149,7 @@ beforeEach(() => {
     close: vi.fn(),
     opened: false,
     activeRun: null,
-    data: { setSource: vi.fn(), reloadDatasets: vi.fn() },
+    data: { source: DEFAULT_SOURCE, setSource: vi.fn(), reloadDatasets: vi.fn() },
   } as unknown as TrainingController);
   vi.mocked(api.projects.members.list).mockResolvedValue({
     owner: { id: 2, username: 'maria' },

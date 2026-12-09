@@ -79,3 +79,27 @@
 .actions {
   margin-top: var(--mantine-spacing-xs);
 }
+
+/* Training datasets made before, each with its "Train" button. */
+.datasets {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dataset {
+  display: flex;
+  align-items: center;
+  gap: var(--mantine-spacing-sm);
+  padding: 6px var(--mantine-spacing-sm);
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-sm);
+}
+
+.datasetName {
+  flex: 1;
+  min-width: 0;
+}

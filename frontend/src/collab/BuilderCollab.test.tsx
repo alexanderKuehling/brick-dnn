@@ -23,6 +23,7 @@ import {
 import { useAuth } from '@/auth/AuthContext';
 import { BuilderPage } from '@/builder/BuilderPage';
 import { saveDraft } from '@/builder/draft';
+import { DEFAULT_SOURCE } from '@/training/settings';
 import { useTraining, type TrainingController } from '@/training/useTraining';
 import { ALICE, BOB, comment, version } from './fixtures';
 
@@ -207,7 +208,7 @@ beforeEach(() => {
     close: vi.fn(),
     opened: false,
     activeRun: null,
-    data: { setSource: vi.fn(), reloadDatasets: vi.fn() },
+    data: { source: DEFAULT_SOURCE, setSource: vi.fn(), reloadDatasets: vi.fn() },
   } as unknown as TrainingController);
   vi.mocked(api.projects.get).mockResolvedValue(project());
   vi.mocked(api.projects.members.list).mockResolvedValue({

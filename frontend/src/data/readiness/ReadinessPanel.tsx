@@ -7,7 +7,9 @@ import {
   IconChevronDown,
   IconChevronUp,
   IconCircleCheck,
+  IconDatabase,
   IconDatabaseExport,
+  IconPlayerPlay,
   IconWand,
 } from '@tabler/icons-react';
 import {
@@ -23,8 +25,16 @@ import {
   Title,
   VisuallyHidden,
 } from '@mantine/core';
-import type { DataFix, NewStep, Readiness, ReadinessIssue, SplitSettings } from '@/api/types';
+import type {
+  DataFix,
+  DataPrep,
+  NewStep,
+  Readiness,
+  ReadinessIssue,
+  SplitSettings,
+} from '@/api/types';
 import { i18n, useTranslation } from '@/i18n';
+import { formatDate } from '@/training/format';
 import { usePrepAccess } from '../prepAccess';
 import { formatCount } from '../table/format';
 import classes from './ReadinessPanel.module.css';
@@ -36,6 +46,14 @@ export interface ReadinessPanelProps {
   onChangeSplit?: (split: Partial<SplitSettings>) => void;
   onExport: () => void;
   exporting: boolean;
+  /** "Train with this data": creates the training dataset and opens it in the builder. */
+  onTrain?: () => void;
+  /** That is on its way. */
+  training?: boolean;
+  /** Training datasets made from the preparation before, newest first. */
+  datasets?: PrepDataset[];
+  /** Train with one of them (no new dataset is made). */
+  onTrainDataset?: (dataset: PrepDataset) => void;
   /** A new preview is on its way: fixes wait for it (they could be outdated or added twice). */
   fixesDisabled?: boolean;
   /**
@@ -45,7 +63,11 @@ export interface ReadinessPanelProps {
   exportBlocked?: string | null;
 }
 
+type PrepDataset = DataPrep['datasets'][number];
+
 const CLASSES_SHOWN = 12;
+/** Datasets made before that are listed (the training panel lists them all). */
+const DATASETS_SHOWN = 3;
 /** Affected columns listed under an issue; the rest are counted. */
 const COLUMNS_SHOWN = 6;
 
@@ -212,6 +234,10 @@ export function ReadinessPanel({
   onChangeSplit,
   onExport,
   exporting,
+  onTrain,
+  training = false,
+  datasets = [],
+  onTrainDataset,
   fixesDisabled = false,
   exportBlocked = null,
 }: ReadinessPanelProps) {
@@ -294,6 +320,9 @@ export function ReadinessPanel({
           icon={<IconCircleCheck size={20} />}
           title={i18n.t('ui.data.ReadinessPanel.readyForTraining')}
         >
+          {/* The way on: data, then a model, then training. */}
+          {!readOnly && onTrain && i18n.t('ui.data.ReadinessPanel.nextTrainAModel')}
+          {!readOnly && onTrain && notes.length > 0 && ' '}
           {notes.length > 0
             ? i18n.t('ui.data.ReadinessPanel.lookAtTheNotesBelow', { notes: notes.join(' and ') })
             : null}
@@ -387,12 +416,25 @@ export function ReadinessPanel({
             {i18n.t('ui.data.ReadinessPanel.fixAll', { length: pendingFixes.length })}
           </Button>
         )}
+        {/* Light: "Train with this data" of the toolbar above is the page's main button. */}
+        {!readOnly && onTrain && (
+          <Button
+            variant="light"
+            leftSection={<IconPlayerPlay size={16} />}
+            onClick={onTrain}
+            loading={training}
+            disabled={!ready || exporting}
+          >
+            {i18n.t('ui.data.ReadinessPanel.trainWithThisData')}
+          </Button>
+        )}
         {!readOnly && (
           <Button
+            variant={onTrain ? 'default' : 'filled'}
             leftSection={<IconDatabaseExport size={16} />}
             onClick={onExport}
             loading={exporting}
-            disabled={!ready}
+            disabled={!ready || training}
           >
             {i18n.t('ui.data.ReadinessPanel.createTrainingDataset')}
           </Button>
@@ -409,7 +451,64 @@ export function ReadinessPanel({
                 : i18n.t('ui.data.ReadinessPanel.availableOnceTheProblemsAbove')}
         </Text>
       )}
+      {!readOnly && onTrainDataset && datasets.length > 0 && (
+        <MadeBefore datasets={datasets} onTrain={onTrainDataset} />
+      )}
     </Stack>
+  );
+}
+
+/** The training datasets made from the preparation before: train with one right away. */
+function MadeBefore({
+  datasets,
+  onTrain,
+}: {
+  datasets: PrepDataset[];
+  onTrain: (dataset: PrepDataset) => void;
+}) {
+  useTranslation();
+  const more = datasets.length - DATASETS_SHOWN;
+  return (
+    <section>
+      <Title order={3} size="h6" mb={4}>
+        {i18n.t('ui.data.ReadinessPanel.madeBefore')}
+      </Title>
+      <ul className={classes.datasets}>
+        {datasets.slice(0, DATASETS_SHOWN).map((dataset) => {
+          const created = formatDate(dataset.created_at);
+          return (
+            <li key={dataset.id} className={classes.dataset}>
+              <IconDatabase size={16} color="var(--mantine-color-dimmed)" aria-hidden />
+              <div className={classes.datasetName}>
+                <Text size="sm" fw={500} truncate>
+                  {dataset.name}
+                </Text>
+                <Text size="xs" c="dimmed">
+                  {created}
+                </Text>
+              </div>
+              <Button
+                size="compact-sm"
+                variant="subtle"
+                leftSection={<IconPlayerPlay size={14} />}
+                onClick={() => onTrain(dataset)}
+                aria-label={i18n.t('ui.data.ReadinessPanel.trainWithThisDatasetNamed', {
+                  name: dataset.name,
+                  created,
+                })}
+              >
+                {i18n.t('ui.data.ReadinessPanel.trainWithThisDataset')}
+              </Button>
+            </li>
+          );
+        })}
+      </ul>
+      {more > 0 && (
+        <Text size="xs" c="dimmed" mt={4}>
+          {i18n.t('ui.data.ReadinessPanel.moreDatasets', { count: more })}
+        </Text>
+      )}
+    </section>
   );
 }
 

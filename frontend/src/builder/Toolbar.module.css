@@ -1,6 +1,6 @@
 /*
  * "Export .py" with its label, and as an icon on the narrowest phones (below 384px), where
- * the buttons next to it (File, live status, Train, Properties) take the rest of the row.
+ * the buttons next to it (File, live status, Properties) take the rest of the row.
  */
 .exportLabelled {
   @media (max-width: 23.99em) {
@@ -10,6 +10,36 @@
 
 .exportIcon {
   @media (min-width: 24em) {
+    display: none;
+  }
+}
+
+/*
+ * Share and Code as icons up to wide screens (88em), where the side panels leave the toolbar
+ * too little width for their labels next to "Train"; the guide's "?" is in the File menu too
+ * and makes room where both side panels are open.
+ */
+.compact {
+  @media (max-width: 87.99em) {
+    width: 36px;
+    padding-inline: 0;
+  }
+}
+
+.compactSection {
+  @media (max-width: 87.99em) {
+    margin-inline-end: 0;
+  }
+}
+
+.compactLabel {
+  @media (max-width: 87.99em) {
+    display: none;
+  }
+}
+
+.guideButton {
+  @media (min-width: 75em) and (max-width: 87.99em) {
     display: none;
   }
 }

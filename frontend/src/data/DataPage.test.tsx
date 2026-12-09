@@ -93,11 +93,26 @@ vi.mock('./analysis/AnalysisPanel', () => ({
   ),
 }));
 vi.mock('./readiness/ReadinessPanel', () => ({
-  ReadinessPanel: ({ readiness, exportBlocked, fixesDisabled }: ReadinessPanelProps) => (
+  ReadinessPanel: ({
+    readiness,
+    exportBlocked,
+    fixesDisabled,
+    onTrain,
+    datasets = [],
+    onTrainDataset,
+  }: ReadinessPanelProps) => (
     <>
       <p>{readiness.ready ? 'Ready to train' : 'Not ready'}</p>
       {exportBlocked && <p>Export blocked: {exportBlocked}</p>}
       {fixesDisabled && <p>Fixes wait for the preview</p>}
+      <button type="button" onClick={onTrain}>
+        Readiness: train
+      </button>
+      {datasets.map((dataset) => (
+        <button key={dataset.id} type="button" onClick={() => onTrainDataset?.(dataset)}>
+          Readiness: train with {dataset.name}
+        </button>
+      ))}
     </>
   ),
 }));
@@ -748,6 +763,46 @@ describe('DataPage', () => {
     );
   });
 
+  it('trains with a dataset made before: the builder opens with it, nothing is exported', async () => {
+    const made = { id: 42, name: 'Churn model data', created_at: '2026-11-07T11:00:00Z' };
+    vi.mocked(api.data.preps.get).mockResolvedValue({ ...PREP, datasets: [made] });
+    vi.mocked(api.data.preps.preview).mockResolvedValue(READY);
+    renderPage();
+    await opened();
+    await userEvent.click(screen.getByRole('tab', { name: /Readiness/ }));
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Readiness: train with Churn model data' })
+    );
+
+    expect(location()).toHaveTextContent('/ {"openTraining":true,"dataset":42}');
+    // Remembered for a builder that opens now.
+    expect(JSON.parse(localStorage.getItem('brickdnn:training-source')!)).toEqual({
+      tab: 'upload',
+      builtin: null,
+      upload: 42,
+    });
+    expect(api.data.preps.export).not.toHaveBeenCalled();
+    expect(notifications.show).toHaveBeenCalledWith(
+      expect.objectContaining({
+        title: 'Training data selected',
+        message: '“Churn model data” is selected in the training panel.',
+      })
+    );
+  });
+
+  it('trains from the readiness view like from the toolbar', async () => {
+    vi.mocked(api.data.preps.preview).mockResolvedValue(READY);
+    vi.mocked(api.data.preps.export).mockResolvedValue(DATASET);
+    renderPage();
+    await opened();
+    await userEvent.click(screen.getByRole('tab', { name: /Readiness/ }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Readiness: train' }));
+    await waitFor(() =>
+      expect(location()).toHaveTextContent('/ {"openTraining":true,"dataset":42}')
+    );
+    expect(api.data.preps.export).toHaveBeenCalledWith(10);
+  });
+
   it('reports problems the server finds on export', async () => {
     vi.mocked(api.data.preps.preview).mockResolvedValue(READY);
     vi.mocked(api.data.preps.export).mockRejectedValue(
@@ -818,6 +873,18 @@ describe('DataPage', () => {
     expect(api.data.preps.remove).toHaveBeenCalledWith(10);
     expect(await screen.findByText('Prepare data for training')).toBeInTheDocument();
     expect(api.data.preps.update).not.toHaveBeenCalled();
+  });
+
+  it('leads to the builder when there is no data of the own yet', async () => {
+    vi.mocked(api.data.sources.list).mockResolvedValue([]);
+    vi.mocked(api.data.preps.list).mockResolvedValue([]);
+    renderPage('/data');
+    expect(await screen.findByText('Prepare data for training')).toBeInTheDocument();
+    expect(
+      screen.getByRole('link', {
+        name: 'Build and train a model on a built-in dataset such as MNIST in the builder.',
+      })
+    ).toHaveAttribute('href', '/app');
   });
 
   it('duplicates a preparation with its steps', async () => {

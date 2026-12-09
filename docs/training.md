@@ -41,7 +41,10 @@ stored per user.
 ## Training in the editor
 
 1. Build a network, or load one of the examples. It must be free of errors.
-2. Press **Train** in the toolbar.
+2. Press **Train** at the end of the toolbar (on phones: under the canvas). The button says
+   what is missing first: *Add layers first* on an empty canvas, *Fix 2 problems first* while
+   the network has problems (it is disabled then), *Then choose the data* while the demo data
+   is selected.
 3. Choose the data (see below). Brick DNN immediately checks whether the network fits the data
    and explains what to change, for example *"The network outputs 5 values, but MNIST has 10
    classes. The last layer should output 10 values."* The Input layer follows the data: see
@@ -53,7 +56,8 @@ stored per user.
    the settings.
 5. Watch loss and accuracy (for a regression: RMSE and R², for a segmentation: mean IoU,
    Dice and pixel accuracy) per epoch. You can close the panel; the training continues and
-   the button in the toolbar shows its progress.
+   the **Train** button shows its progress (*Training… 45%*, the epoch below it, or the place
+   in the queue) and opens the run again.
 6. When the run is finished (or stopped), download the **weights** (`.pt`) and the matching
    **script** (`.py`).
 

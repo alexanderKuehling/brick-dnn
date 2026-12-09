@@ -866,6 +866,9 @@ export const ui: Messages<typeof en> = {
       name: 'Name',
       notReadyForTraining: 'Nicht bereit für das Training',
       notReadyForTrainingYet: 'Noch nicht bereit für das Training',
+      noDataYet: 'Noch keine eigenen Daten?',
+      startInTheBuilder:
+        'Bauen und trainieren Sie im Editor ein Modell auf einem eingebauten Datensatz wie MNIST.',
       orStartWithATable: 'Oder beginnen Sie mit einer importierten Tabelle:',
       pandasIsNotInstalledOn: 'pandas ist auf dem Server nicht installiert.',
       pipInstallRRequirementsTxt: 'pip install -r requirements.txt',
@@ -1279,6 +1282,14 @@ export const ui: Messages<typeof en> = {
       validation: 'Validierung',
     },
     ReadinessPanel: {
+      nextTrainAModel:
+        'Als Nächstes: ein Modell damit trainieren. Der Editor öffnet sich mit diesen Daten und passt das Netz an sie an.',
+      trainWithThisData: 'Trainieren mit diesen Daten',
+      trainWithThisDataset: 'Trainieren mit diesem Datensatz',
+      trainWithThisDatasetNamed: 'Trainieren mit diesem Datensatz: „{{name}}“, {{created}}',
+      madeBefore: 'Daraus erstellte Trainingsdatensätze',
+      moreDatasets_one: '+{{count}} weiterer im Trainingspanel unter „Ihre Daten“.',
+      moreDatasets_other: '+{{count}} weitere im Trainingspanel unter „Ihre Daten“.',
       availableOnceItAndThe:
         '{{exportBlocked}} Verfügbar, sobald dies und die Probleme oben behoben sind.',
       availableOnceItIsFixed: '{{exportBlocked}} Verfügbar, sobald es behoben ist.',

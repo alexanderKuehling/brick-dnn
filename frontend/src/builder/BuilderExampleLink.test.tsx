@@ -5,6 +5,7 @@ import { beforeEach, vi } from 'vitest';
 import type { Example, GraphDocument } from '@/api';
 import { useAuth } from '@/auth/AuthContext';
 import { LocalizedModalsProvider } from '@/i18n/mantine';
+import { DEFAULT_SOURCE } from '@/training/settings';
 import { useTraining, type TrainingController } from '@/training/useTraining';
 import { BuilderPage } from './BuilderPage';
 import { CLASSICAL_CATALOG } from './classicalFixtures';
@@ -67,7 +68,7 @@ beforeEach(() => {
   vi.mocked(useTraining).mockReturnValue({
     open: vi.fn(),
     opened: false,
-    data: { setSource: vi.fn(), reloadDatasets: vi.fn() },
+    data: { source: DEFAULT_SOURCE, setSource: vi.fn(), reloadDatasets: vi.fn() },
   } as unknown as TrainingController);
 });
 

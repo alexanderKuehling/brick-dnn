@@ -13,7 +13,6 @@ import {
   IconHelp,
   IconLayoutGrid,
   IconLayoutSidebar,
-  IconPlayerPlay,
   IconSchool,
   IconUsersPlus,
 } from '@tabler/icons-react';
@@ -22,6 +21,7 @@ import {
   Badge,
   Box,
   Button,
+  Divider,
   Group,
   Loader,
   Menu,
@@ -29,15 +29,15 @@ import {
   TextInput,
   Tooltip,
 } from '@mantine/core';
-import type { Analysis, Example, RunSummary } from '@/api/types';
+import type { Analysis, Example } from '@/api/types';
 import { i18n, useTranslation } from '@/i18n';
 import { LiveBadge } from '@/live/LiveBadge';
 import type { LiveIndicator } from '@/live/useLiveBuilder';
 import { PeopleAvatars } from '@/sharing/PeopleAvatars';
 import sharingClasses from '@/sharing/Sharing.module.css';
-import { progressLabel, queueText } from '@/training/format';
 import { networkSize } from './format';
 import { networkFamily } from './kinds';
+import { TrainButton, type TrainState } from './TrainButton';
 import classes from './Toolbar.module.css';
 
 interface ToolbarProps {
@@ -73,8 +73,8 @@ interface ToolbarProps {
   onShowCode: () => void;
   onExportPython: () => void;
   onTrain: () => void;
-  /** The user's training that is currently running, if any. */
-  trainingRun: RunSummary | null;
+  /** Whether the network can be trained and what comes next, or the running training. */
+  train: TrainState;
   onShowSummary: () => void;
   onOpenPalette: () => void;
   onOpenInspector: () => void;
@@ -152,6 +152,16 @@ function Status({
     </Badge>
   );
 }
+
+/**
+ * Share and Code as icons below wide screens (1408 px), so that "Train" keeps its place next
+ * to them; their names stay in the tooltip and for screen readers.
+ */
+const COMPACT = {
+  root: classes.compact,
+  section: classes.compactSection,
+  label: classes.compactLabel,
+};
 
 export function Toolbar(props: ToolbarProps) {
   const { t } = useTranslation();
@@ -231,7 +241,8 @@ export function Toolbar(props: ToolbarProps) {
         )}
       </Group>
 
-      <Group gap="xs" wrap="nowrap" ml="auto">
+      {/* Too narrow after all (long names, many people): it wraps rather than being cut off. */}
+      <Group gap="xs" wrap="wrap" justify="flex-end" ml="auto">
         {people && onShare && (
           <Box visibleFrom="sm">
             <PeopleAvatars names={people} here={here} max={here ? 5 : 3} onClick={onShare} />
@@ -244,6 +255,8 @@ export function Toolbar(props: ToolbarProps) {
               leftSection={<IconUsersPlus size={16} />}
               onClick={onShare}
               visibleFrom="sm"
+              aria-label={t('builder.toolbar.shareButton')}
+              classNames={COMPACT}
             >
               {t('builder.toolbar.shareButton')}
             </Button>
@@ -369,18 +382,22 @@ export function Toolbar(props: ToolbarProps) {
             </Tooltip>
           </>
         )}
-        <Button
-          variant="default"
-          leftSection={<IconCode size={16} />}
-          onClick={props.onShowCode}
-          visibleFrom="sm"
-          data-tour="code"
-        >
-          {t('builder.toolbar.code')}
-        </Button>
-        {!readOnly && <TrainButton run={props.trainingRun} onClick={props.onTrain} />}
+        <Tooltip label={t('builder.toolbar.viewCode')}>
+          <Button
+            variant="default"
+            leftSection={<IconCode size={16} />}
+            onClick={props.onShowCode}
+            visibleFrom="sm"
+            aria-label={t('builder.toolbar.code')}
+            classNames={COMPACT}
+            data-tour="code"
+          >
+            {t('builder.toolbar.code')}
+          </Button>
+        </Tooltip>
         <Tooltip label={t('builder.toolbar.downloadShortcut', { library })}>
           <Button
+            variant="default"
             leftSection={<IconDownload size={16} />}
             onClick={props.onExportPython}
             className={classes.exportLabelled}
@@ -391,6 +408,7 @@ export function Toolbar(props: ToolbarProps) {
         </Tooltip>
         <Tooltip label={t('builder.toolbar.exportTooltip', { library })}>
           <ActionIcon
+            variant="default"
             size="lg"
             onClick={props.onExportPython}
             className={classes.exportIcon}
@@ -408,11 +426,21 @@ export function Toolbar(props: ToolbarProps) {
               size="lg"
               onClick={props.onShowGuide}
               visibleFrom="sm"
+              className={classes.guideButton}
               aria-label={t('builder.toolbar.showGuide')}
             >
               <IconHelp size={18} />
             </ActionIcon>
           </Tooltip>
+        )}
+        {/* The main action, apart from the others (phones: TrainBar under the canvas). */}
+        {!readOnly && (
+          <>
+            <Divider orientation="vertical" my={4} visibleFrom="sm" />
+            <Box visibleFrom="sm">
+              <TrainButton state={props.train} onClick={props.onTrain} tour="train" />
+            </Box>
+          </>
         )}
         <Tooltip label={i18n.t('ui.builder.Toolbar.properties')}>
           <ActionIcon
@@ -427,45 +455,5 @@ export function Toolbar(props: ToolbarProps) {
         </Tooltip>
       </Group>
     </Group>
-  );
-}
-
-function TrainButton({ run, onClick }: { run: RunSummary | null; onClick: () => void }) {
-  const { t } = useTranslation();
-  const label = !run
-    ? t('builder.toolbar.trainTooltip')
-    : run.status === 'queued'
-      ? `“${run.name}”: ${queueText(run.queue)}`
-      : t('builder.toolbar.trainingRun', { name: run.name, progress: progressLabel(run) });
-  return (
-    <>
-      <Tooltip label={label}>
-        <Button
-          variant="default"
-          leftSection={run ? <Loader size={14} /> : <IconPlayerPlay size={16} />}
-          onClick={onClick}
-          visibleFrom="sm"
-          data-tour="train"
-        >
-          {run ? progressLabel(run) : t('builder.toolbar.train')}
-        </Button>
-      </Tooltip>
-      <Tooltip label={label}>
-        <ActionIcon
-          variant="default"
-          size="lg"
-          onClick={onClick}
-          hiddenFrom="sm"
-          aria-label={
-            run
-              ? t('builder.toolbar.trainingProgress', { progress: progressLabel(run) })
-              : t('builder.toolbar.train')
-          }
-          data-tour="train-icon"
-        >
-          {run ? <Loader size={16} /> : <IconPlayerPlay size={18} />}
-        </ActionIcon>
-      </Tooltip>
-    </>
   );
 }

@@ -6,8 +6,16 @@ import { act, cleanup, render, renderHook, screen, userEvent, waitFor, within } 
 import { afterEach, beforeEach, vi } from 'vitest';
 import { ModalsProvider } from '@mantine/modals';
 import { notifications } from '@mantine/notifications';
-import { api, ApiError, type Compatibility, type QueuePreview, type Usage } from '@/api';
+import {
+  api,
+  ApiError,
+  type Compatibility,
+  type QueuePreview,
+  type RunSummary,
+  type Usage,
+} from '@/api';
 import { Toolbar } from '@/builder/Toolbar';
+import { trainState } from '@/builder/TrainButton';
 import { NO_SCOPE } from './access';
 import {
   ANALYSIS,
@@ -399,7 +407,7 @@ describe('starting a training on a server with a queue', () => {
 });
 
 describe('the toolbar', () => {
-  function renderToolbar(run: React.ComponentProps<typeof Toolbar>['trainingRun']) {
+  function renderToolbar(run: RunSummary) {
     const noop = vi.fn();
     render(
       <Toolbar
@@ -421,7 +429,7 @@ describe('the toolbar', () => {
         onShowCode={noop}
         onExportPython={noop}
         onTrain={noop}
-        trainingRun={run}
+        train={trainState({ run, empty: false, analysis: null, dataChosen: true })}
         onShowSummary={noop}
         onOpenPalette={noop}
         onOpenInspector={noop}
@@ -436,11 +444,6 @@ describe('the toolbar', () => {
     expect(
       await screen.findByText('“Small CNN”: Queued — position 3, starts in about 4 minutes')
     ).toBeInTheDocument();
-    // The icon-only button of phones names it too. jsdom's window is 1024 px wide, so it is
-    // hidden, and a hidden element has no accessible name to find it by role.
-    const phoneButton = screen.getByLabelText('Training: Queued #3');
-    expect(phoneButton).toHaveRole('button');
-    expect(phoneButton).not.toBeVisible();
   });
 });
 
