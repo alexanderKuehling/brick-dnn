@@ -104,10 +104,12 @@ describe('chart colours', () => {
   });
 
   it('keeps marks visible on both surfaces', () => {
-    expect(contrastRatio(SEQUENTIAL.light.low, '#ffffff')).toBeGreaterThanOrEqual(2);
-    expect(contrastRatio(SEQUENTIAL.dark.low, '#242424')).toBeGreaterThanOrEqual(2);
+    // The chart surface is the app's surface: white, and ink 7 in the dark theme (theme.ts).
+    const surface = { light: '#ffffff', dark: '#191923' };
+    expect(contrastRatio(SEQUENTIAL.light.low, surface.light)).toBeGreaterThanOrEqual(2);
+    expect(contrastRatio(SEQUENTIAL.dark.low, surface.dark)).toBeGreaterThanOrEqual(2);
     for (const hex of CATEGORICAL.dark) {
-      expect(contrastRatio(hex, '#242424')).toBeGreaterThanOrEqual(3);
+      expect(contrastRatio(hex, surface.dark)).toBeGreaterThanOrEqual(3);
     }
   });
 

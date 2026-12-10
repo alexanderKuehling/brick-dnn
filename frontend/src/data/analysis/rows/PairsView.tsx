@@ -44,7 +44,7 @@ export function PairsView({ analysis, threshold }: PairsViewProps) {
 
   if (!target || analysis.rows.target === null) {
     return (
-      <Paper withBorder radius="md" p="sm" className={classes.card}>
+      <Paper withBorder radius="lg" p="sm" className={classes.card}>
         <Stack gap="xs">
           {header}
           <Text size="sm" c="dimmed">
@@ -56,7 +56,7 @@ export function PairsView({ analysis, threshold }: PairsViewProps) {
   }
   if (close.length === 0) {
     return (
-      <Paper withBorder radius="md" p="sm" className={classes.card}>
+      <Paper withBorder radius="lg" p="sm" className={classes.card}>
         <Stack gap="xs">
           {header}
           <Text size="sm" c="dimmed">
@@ -75,7 +75,7 @@ export function PairsView({ analysis, threshold }: PairsViewProps) {
     const closeMedian = median(closeTargets.diffs);
     const randomMedian = median(randomTargets.diffs);
     return (
-      <Paper withBorder radius="md" p="sm" className={classes.card}>
+      <Paper withBorder radius="lg" p="sm" className={classes.card}>
         <Stack gap="xs">
           {header}
           <Group gap="lg" data-testid="pair-medians">
@@ -129,7 +129,7 @@ export function PairsView({ analysis, threshold }: PairsViewProps) {
   const closeShare = closeTargets.known ? closeTargets.same / closeTargets.known : 0;
   const randomShare = randomTargets.known ? randomTargets.same / randomTargets.known : 0;
   return (
-    <Paper withBorder radius="md" p="sm" className={classes.card}>
+    <Paper withBorder radius="lg" p="sm" className={classes.card}>
       <Stack gap="xs">
         {header}
         <Text size="sm">{i18n.t('ui.data.PairsView.sameClassWithinAPair')}</Text>

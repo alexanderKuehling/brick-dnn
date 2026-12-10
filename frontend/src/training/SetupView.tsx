@@ -632,7 +632,7 @@ function CheckResult({ result, loading, error, datasetName, canAdapt, onAdapt }:
         </Alert>
       ))}
       {canAdapt && result.fixes && result.fixes.length > 0 && (
-        <Paper withBorder p="sm" radius="md">
+        <Paper withBorder p="sm" radius="lg">
           <Stack gap={6}>
             <Text size="sm">
               {result.ok

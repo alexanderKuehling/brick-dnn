@@ -141,7 +141,7 @@ export function VersionPreview({
           </Text>
         )}
         {confirming && (
-          <Paper withBorder p="sm" radius="md" className={classes.confirm}>
+          <Paper withBorder p="sm" radius="lg" className={classes.confirm}>
             <Text fw={600} size="sm">
               {i18n.t('ui.history.VersionPreview.restore', { title })}
             </Text>

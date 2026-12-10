@@ -21,7 +21,7 @@ export function AuthLayout({
           {subtitle}
         </Text>
       )}
-      <Paper withBorder shadow="sm" p="xl" mt="xl" radius="md">
+      <Paper withBorder shadow="sm" p="xl" mt="xl" radius="lg">
         {children}
       </Paper>
       {/* The language can be chosen before logging in (the header hides it on phones). */}

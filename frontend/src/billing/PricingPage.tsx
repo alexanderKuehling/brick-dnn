@@ -235,12 +235,15 @@ const LIMIT_ROWS = [
 ] as const;
 const SUPPORT = ['docs', 'email', 'email_preferred', 'email_1_day'] as const;
 
-/** The first column stays in view while the table scrolls sideways on a phone. */
+/**
+ * The first column stays in view while the table scrolls sideways on a phone. The table lies on
+ * the page, so the column has the page's colour (paper), not the white of cards.
+ */
 const STICKY = {
   position: 'sticky',
   left: 0,
   zIndex: 1,
-  background: 'var(--mantine-color-body)',
+  background: 'var(--bd-bg)',
 } as const;
 
 /**
@@ -736,7 +739,7 @@ export function PricingPage() {
       )}
       <Stack gap={40}>
         <Plans info={info} />
-        <Paper radius="md" p="md" bg="var(--mantine-primary-color-light)">
+        <Paper radius="lg" p="md" bg="var(--mantine-primary-color-light)">
           <Group gap="sm" wrap="nowrap" align="flex-start">
             <ThemeIcon radius="xl" size={24} aria-hidden>
               <IconGift size={14} />

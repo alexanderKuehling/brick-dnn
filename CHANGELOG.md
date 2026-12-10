@@ -92,6 +92,21 @@
   `/de/preise/`). The wording changed, not the meaning.
 
 ### Changed
+- **A new look: warm paper, ink and self-hosted fonts.** The first step of the design concept
+  „Atelier“ (`docs/design/`): pages are warm paper (`#faf8f4`) with white cards on it, text is
+  ink (`#1c1b2e`), and the dark theme is blue-black (`#111119` / `#191923`) instead of neutral
+  gray; Mantine's gray and dark scales are replaced by matching ones, so every component follows.
+  The app now ships its fonts instead of relying on what a computer has installed: Inter for the
+  interface, Fraunces for page titles and JetBrains Mono for shapes and code (`src/fonts/`,
+  107 KB, SIL Open Font License; listed in `NOTICE`), with fallbacks of the same size so that
+  nothing moves while they load. Corners are softer (buttons and fields 10 px, cards 16 px,
+  dialogs and drawers 24 px), cards and secondary buttons lift off the page with a faint shadow
+  instead of a heavier border, the primary button has a shadow in its colour, and dialogs and the
+  training panel dim the page with a light ink scrim instead of 60 % black. Fields, checkboxes
+  and radio buttons have a border with 3:1 contrast (before 1.5:1), placeholders are readable
+  (4.5:1), and focused fields get a soft halo. The landing pages' Content Security Policy allows
+  fonts from the site itself (`font-src 'self'`), ready for their new look; their styles are
+  unchanged for now.
 - **Train is the main action of the editor.** It is a filled button with a play icon at the
   end of the toolbar, set apart from the other actions by a divider; *Export .py* is an
   outlined button like *Code* and *Share* (which show only their icons where the toolbar is

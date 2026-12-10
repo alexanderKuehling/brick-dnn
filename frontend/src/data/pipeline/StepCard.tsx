@@ -203,7 +203,7 @@ export function StepCard({
         component="li"
         ref={ref}
         withBorder
-        radius="md"
+        radius="lg"
         className={classes.step}
         data-status="error"
         aria-label={i18n.t('ui.data.StepCard.stepUnknownStepType', {
@@ -249,7 +249,7 @@ export function StepCard({
       component="li"
       ref={ref}
       withBorder
-      radius="md"
+      radius="lg"
       className={classes.step}
       data-status={status}
       data-off={!step.enabled || undefined}

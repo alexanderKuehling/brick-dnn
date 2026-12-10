@@ -88,7 +88,7 @@ function Section({
     <Paper
       component="section"
       withBorder
-      radius="md"
+      radius="lg"
       p={{ base: 'md', sm: 'lg' }}
       style={danger ? { borderColor: 'var(--mantine-color-red-filled)' } : undefined}
       aria-label={title}

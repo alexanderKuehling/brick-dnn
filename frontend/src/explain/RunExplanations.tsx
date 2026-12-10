@@ -275,7 +275,7 @@ function Explanations({ run }: { run: RunDetail }) {
       component="section"
       aria-labelledby={titleId}
       withBorder
-      radius="md"
+      radius="lg"
       p="sm"
       className={classes.section}
       data-run-side

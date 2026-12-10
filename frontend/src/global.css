@@ -1,3 +1,52 @@
+/*
+ * The fonts, self-hosted (docs/design/design-concept.md, section 10): Inter for everything one
+ * reads and operates, Fraunces for page titles, JetBrains Mono for shapes and code. Vite puts
+ * them under /assets/ with a hash; a page loads only the faces it uses. Until a font has
+ * arrived the text shows in a local face with its metrics ("… Fallback"), so nothing moves on
+ * the swap: Arial (or its metric twin Liberation Sans) scaled to Inter, Georgia to Fraunces.
+ */
+@font-face {
+  font-family: Inter;
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('./fonts/inter-var-latin.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: Fraunces;
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('./fonts/fraunces-display-500-latin.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'JetBrains Mono';
+  font-style: normal;
+  font-weight: 100 800;
+  font-display: swap;
+  src: url('./fonts/jetbrains-mono-var-latin.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Inter Fallback';
+  src: local('Arial'), local('ArialMT'), local('Liberation Sans');
+  size-adjust: 106.3%;
+  ascent-override: 91.2%;
+  descent-override: 22.7%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: 'Fraunces Fallback';
+  src: local('Georgia');
+  size-adjust: 96%;
+  ascent-override: 101.9%;
+  descent-override: 26.6%;
+  line-gap-override: 0%;
+}
+
 html,
 body,
 #root {
@@ -5,8 +54,81 @@ body,
   margin: 0;
 }
 
+/* The page is paper; cards, panels, the header and menus are the white surface on it. */
 body {
-  background-color: var(--mantine-color-body);
+  background-color: var(--bd-bg);
+  -webkit-font-smoothing: antialiased;
+}
+
+/*
+ * Page titles in the display face. Today's pages have an h2 as their title (PageHeader will
+ * make it an h1), so both levels get it for now; 26 px on phones.
+ */
+.mantine-Title-root[data-order='1'],
+.mantine-Title-root[data-order='2'] {
+  font-family: var(--bd-font-display);
+  font-weight: 500;
+  letter-spacing: -0.018em;
+
+  @media (max-width: $mantine-breakpoint-sm) {
+    font-size: min(var(--title-fz), 1.625rem);
+  }
+}
+
+/*
+ * Buttons: the primary action (filled, primary colour; theme.ts) lifts itself off the page with
+ * a shadow in its own colour; secondary buttons with the faintest level.
+ */
+.bd-button {
+  letter-spacing: -0.003em;
+}
+
+.bd-button-primary:not([data-disabled], :disabled) {
+  box-shadow: var(--bd-btn-shadow);
+}
+
+.bd-button[data-variant='default']:not([data-disabled], :disabled) {
+  box-shadow: var(--bd-e1);
+}
+
+/*
+ * Fields are the one place with a clear line: 3:1 against the surface (WCAG 1.4.11; Mantine's
+ * gray-4 has 1.5:1). Mantine sets the variable with this specificity. Focused, the line takes
+ * the colour of the focus ring and a soft halo around it.
+ */
+[data-mantine-color-scheme] .mantine-Input-wrapper[data-variant='default'] {
+  --input-bd: var(--bd-line-field);
+  --input-bd-focus: var(--app-focus-ring);
+}
+
+.mantine-Input-wrapper[data-variant='default'] .mantine-Input-input:focus,
+.mantine-Input-wrapper[data-variant='default'] .mantine-Input-input:focus-within {
+  box-shadow: 0 0 0 3px var(--bd-focus-halo);
+}
+
+.mantine-Checkbox-input:not(:checked, :disabled, [data-indeterminate], [data-error]),
+.mantine-Radio-radio:not(:checked, :disabled, [data-error]) {
+  border-color: var(--bd-line-field);
+}
+
+/* Surfaces with a hairline also get the first level of depth, unless they ask for another. */
+.mantine-Paper-root[data-with-border] {
+  --paper-shadow: var(--bd-e1);
+}
+
+/* Menus: a little inner space around their items, which are rounded inside the rounded menu. */
+.mantine-Menu-dropdown {
+  padding: 6px;
+}
+
+.mantine-Menu-item {
+  border-radius: var(--mantine-radius-sm);
+}
+
+/* Behind dialogs and drawers a scrim of ink instead of 60 % black; the editor stays visible. */
+.mantine-Modal-overlay,
+.mantine-Drawer-overlay {
+  background: var(--bd-scrim);
 }
 
 /*
@@ -43,7 +165,7 @@ body {
 .prerendered th,
 .prerendered td {
   padding: 0.4rem 0.6rem;
-  border-bottom: 1px solid #dee2e6;
+  border-bottom: 1px solid #e9e5dc;
   text-align: left;
   vertical-align: top;
 }
@@ -58,8 +180,8 @@ body {
 
 .prerendered .plan-card {
   padding: 0 1.25rem 1rem;
-  border: 1px solid #dee2e6;
-  border-radius: 12px;
+  border: 1px solid #e9e5dc;
+  border-radius: 16px;
 }
 
 .prerendered .plan-card p {
@@ -93,7 +215,7 @@ body {
 /*
  * Chart colours, one job each (see components/charts/colors.ts, which mirrors these values
  * for canvas drawing and continuous scales). Light and dark steps are chosen separately and
- * validated against the chart surface of each mode (#fff / #242424).
+ * validated against the chart surface of each mode (#fff / #191923).
  * Declared on body, not :root: browsers resolve light-dark() in a custom property where it is
  * declared, and on :root Mantine's `color-scheme: var(--mantine-color-scheme)` is not known
  * yet there, so :root would always get the light values.
@@ -133,7 +255,7 @@ body {
 
   /* Chrome. */
   --chart-surface: var(--mantine-color-body);
-  --chart-grid: light-dark(var(--mantine-color-gray-2), var(--mantine-color-dark-5));
+  --chart-grid: light-dark(var(--mantine-color-gray-2), var(--mantine-color-dark-4));
   --chart-axis: light-dark(var(--mantine-color-gray-4), var(--mantine-color-dark-3));
   --chart-track: light-dark(#e9ecef, #3b3b3b);
 }
@@ -282,10 +404,11 @@ body {
   background: var(--mantine-color-body);
   color: var(--mantine-color-text);
   font-weight: 600;
-  box-shadow: var(--mantine-shadow-md);
   transform: translateY(-200%);
 
+  /* The shadow only when shown: hidden above the page, its soft edge would reach into it. */
   &:focus-visible {
+    box-shadow: var(--mantine-shadow-md);
     transform: none;
   }
 }

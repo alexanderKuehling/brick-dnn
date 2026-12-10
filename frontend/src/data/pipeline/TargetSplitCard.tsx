@@ -221,7 +221,7 @@ export function TargetSplitCard({
     .join(' · ');
 
   return (
-    <Paper withBorder radius="md" p="sm" className={classes.settingsCard}>
+    <Paper withBorder radius="lg" p="sm" className={classes.settingsCard}>
       <Title order={3} size="h5">
         <UnstyledButton
           className={classes.cardToggle}
