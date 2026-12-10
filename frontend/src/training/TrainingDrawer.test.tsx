@@ -774,7 +774,7 @@ describe('TrainingDrawer', () => {
     renderDrawer({ training });
     expect(screen.getByText(/MNIST · search · 4 trials/)).toBeInTheDocument();
     expect(screen.getByText('96.1%')).toBeInTheDocument();
-    expect(screen.getByText('test accuracy')).toBeInTheDocument();
+    expect(screen.getByText('Test accuracy')).toBeInTheDocument();
   });
 });
 

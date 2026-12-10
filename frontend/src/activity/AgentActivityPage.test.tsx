@@ -186,10 +186,18 @@ test('lists what the agents did, newest first, by day', async () => {
     FAILED.summary,
     UPLOAD.summary,
   ]);
-  expect(screen.getByRole('heading', { name: 'Today' })).toBeInTheDocument();
+  expect(screen.getByRole('heading', { level: 1, name: 'Agent activity' })).toBeInTheDocument();
+  expect(screen.getByRole('heading', { level: 2, name: 'Today' })).toBeInTheDocument();
   expect(screen.getByText(/Entries are kept for 90 days/)).toBeInTheDocument();
   expect(screen.getByRole('status')).toHaveTextContent('Live');
   expect(api.agentActivity.list).toHaveBeenCalledWith({ limit: 50 }, expect.any(AbortSignal));
+  // One primary action: connecting another assistant.
+  const primary = document.querySelectorAll('.bd-button-primary');
+  expect(primary).toHaveLength(1);
+  expect(primary[0]).toHaveTextContent('Connect an assistant');
+  expect(primary[0]).toHaveAttribute('href', '/tokens');
+  // Plain signs, no tinted discs.
+  expect(document.querySelector('.mantine-ThemeIcon-root')).toBeNull();
 });
 
 test('marks failed actions with what went wrong', async () => {
@@ -333,7 +341,11 @@ test('explains how to connect an agent when there is nothing yet', async () => {
   answer(page([]));
   vi.mocked(api.agentActivity.summary).mockResolvedValue({ ...SUMMARY, agents: [] });
   renderPage();
-  expect(await screen.findByRole('heading', { name: 'No agent activity yet' })).toBeVisible();
+  expect(
+    await screen.findByRole('heading', { level: 2, name: 'No agent activity yet' })
+  ).toBeVisible();
+  // The empty state has the page's one primary action; the head none.
+  expect(document.querySelectorAll('.bd-button-primary')).toHaveLength(1);
   expect(screen.getByRole('link', { name: 'Connect an assistant' })).toHaveAttribute(
     'href',
     '/tokens'
@@ -381,6 +393,23 @@ test('links open the network, training or dataset', async () => {
   expect(api.projects.get).toHaveBeenCalledWith(12);
   expect(await screen.findByTestId('where')).toHaveTextContent('/');
   expect(JSON.parse(localStorage.getItem('brickdnn:draft') ?? '{}').projectId).toBe(12);
+});
+
+test('a link to a training opens its results page', async () => {
+  const started = action(4, {
+    tool: 'start_training',
+    writes: true,
+    summary: 'Started training “GP 1” on dataset “houses.csv” (#3)',
+    targets: [
+      { kind: 'run', id: 'b1d6', name: 'GP 1' },
+      { kind: 'dataset', id: 3, name: 'houses.csv' },
+    ],
+  });
+  answer(page([started]));
+  const user = userEvent.setup();
+  renderPage();
+  await user.click(await screen.findByRole('button', { name: 'Open training “GP 1”' }));
+  expect(await screen.findByTestId('where')).toHaveTextContent('/runs/b1d6');
 });
 
 test('a link to a dataset opens it in the training panel', async () => {
@@ -458,6 +487,11 @@ test('requests waiting for approval are on top and in the log', async () => {
   });
   renderPage();
   const panel = await screen.findByRole('region', { name: 'Waiting for your approval' });
+  expect(
+    within(panel).getByRole('heading', { level: 2, name: 'Waiting for your approval' })
+  ).toBeInTheDocument();
+  // Deciding is what the page is for now: the head offers no other primary action.
+  expect(screen.queryByRole('link', { name: 'Connect an assistant' })).not.toBeInTheDocument();
   expect(within(panel).getByText('Start training “Big” on random demo data')).toBeInTheDocument();
   expect(within(panel).getByText('42 CPU min (14–126)')).toBeInTheDocument();
   const asked = screen.getByRole('listitem', { name: ASKED.summary });

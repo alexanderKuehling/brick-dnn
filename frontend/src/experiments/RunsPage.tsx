@@ -1,20 +1,25 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { IconSearch, IconShare } from '@tabler/icons-react';
+import {
+  IconAdjustmentsHorizontal,
+  IconPlayerPlay,
+  IconSearch,
+  IconShare,
+} from '@tabler/icons-react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
+  ActionIcon,
   Alert,
   Button,
-  Center,
   Checkbox,
-  Container,
+  Drawer,
   Group,
-  Loader,
+  Indicator,
+  Kbd,
   Pagination,
   Select,
-  Stack,
   Text,
   TextInput,
-  Title,
+  Tooltip,
 } from '@mantine/core';
 import { useDebouncedValue } from '@mantine/hooks';
 import { notifications } from '@mantine/notifications';
@@ -27,13 +32,26 @@ import {
   type RunTable,
   type RunTableQuery,
 } from '@/api';
+import {
+  ActionButton,
+  EmptyState,
+  PageHeader,
+  PageShell,
+  RowSkeletons,
+  SectionCard,
+  usePhone,
+  useSearchShortcut,
+  type PageAction,
+} from '@/components/layout';
+import { EDITOR_PATH } from '@/components/RedirectToEditor';
 import { StatusGlyph } from '@/components/status';
-import { useTranslation } from '@/i18n';
+import { i18n, useTranslation } from '@/i18n';
 import { isActive, STATUS_LABELS } from '@/training/format';
 import { AnnotateDialog } from './AnnotateDialog';
 import { ColumnPicker } from './ColumnPicker';
-import { availableColumns, shownColumns } from './columns';
+import { availableColumns, lowerIsBetter, shownColumns } from './columns';
 import { CompareView } from './CompareView';
+import { headlineKey, headlineLabel } from './headline';
 import { RunsTable } from './RunsTable';
 import { ShareComparisonDialog } from './ShareComparisonDialog';
 import classes from './Experiments.module.css';
@@ -66,14 +84,41 @@ function queryFrom(params: URLSearchParams): RunTableQuery {
 }
 
 /**
- * The runs page (`/runs`): every run of the user and of their shared networks in one table,
- * filtered and sorted on the server, with chosen columns; the selected runs are compared below
- * it (settings against results and parallel coordinates of all of them, the curves of the
- * first 10) and the first 10 can be shared.
+ * The orders a phone offers in its filter sheet, where the table has no headers to sort by:
+ * newest and oldest first, by name, and the best result first by the runs' headline metric.
+ */
+function phoneSorts(rows: RunRow[]): { value: string; label: string }[] {
+  const key = rows.map((row) => headlineKey(row.metrics)).find((found) => found !== null);
+  return [
+    { value: 'created_at:desc', label: i18n.t('experiments.sort.newest') },
+    { value: 'created_at:asc', label: i18n.t('experiments.sort.oldest') },
+    { value: 'name:asc', label: i18n.t('experiments.sort.name') },
+    ...(key
+      ? [
+          {
+            value: `metric:${key}:${lowerIsBetter(key) ? 'asc' : 'desc'}`,
+            label: i18n.t('experiments.sort.best', { metric: headlineLabel(key) }),
+          },
+        ]
+      : []),
+  ];
+}
+
+/**
+ * The runs page (`/runs`, wireframe 2.1, design concept 5.3): every run of the user and of
+ * their shared networks in one table on the list template, filtered and sorted on the server,
+ * with chosen columns; on a phone stacked rows, the filters and the order in a sheet. The
+ * selected runs are compared below it (settings against results and parallel coordinates of
+ * all of them, the curves of the first 10) and the first 10 can be shared. The page's primary
+ * action starts a new training in the editor; without any run, the empty state leads there.
  */
 export function RunsPage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const phone = usePhone();
+  const searchRef = useRef<HTMLInputElement>(null);
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  useSearchShortcut(searchRef);
   const [params, setParams] = useSearchParams();
   const query = useMemo(() => queryFrom(params), [params]);
   const [table, setTable] = useState<RunTable | null>(null);
@@ -279,153 +324,263 @@ export function RunsPage() {
     update({ sort, order: next });
   };
   const facets = table?.facets;
+  const filtered = Object.entries(query).some(
+    ([key, value]) => value !== undefined && !['sort', 'order', 'page'].includes(key)
+  );
+  // No run at all yet: the empty state carries the page's one primary action instead.
+  const noRuns = table !== null && table.count === 0 && !filtered;
+  const newTraining: PageAction = {
+    label: t('experiments.page.newTraining'),
+    icon: <IconPlayerPlay size={16} />,
+    onClick: () => navigate(EDITOR_PATH, { state: { openTraining: true } }),
+  };
+  const resetFilters = () => {
+    setSearch('');
+    setParams(
+      (current) => {
+        const next = new URLSearchParams();
+        for (const key of ['sort', 'order']) {
+          const value = current.get(key);
+          if (value) {
+            next.set(key, value);
+          }
+        }
+        return next;
+      },
+      { replace: true }
+    );
+  };
+  const activeFilters = [
+    query.project,
+    query.dataset,
+    query.family,
+    query.status,
+    query.tag,
+    query.starred,
+    query.mine,
+  ].filter((value) => value !== undefined).length;
 
-  return (
-    <Container size="xl" py="xl">
-      <Stack gap="md">
-        <Group justify="space-between" align="flex-end" wrap="wrap">
-          <div>
-            <Title order={2}>{t('experiments.page.title')}</Title>
-            <Text size="sm" c="dimmed">
-              {t('experiments.page.intro')}
-            </Text>
-          </div>
-          <Group gap="xs">
-            <ColumnPicker
-              available={available}
-              shown={columns.map((c) => c.id)}
-              onChange={saveColumns}
-              onReset={() => saveColumns(null)}
-            />
-            <Button
-              size="xs"
-              leftSection={<IconShare size={14} />}
-              disabled={compared.length === 0}
-              onClick={() => setSharing(true)}
-            >
-              {t('experiments.page.share')}
+  const filterFields = (
+    <>
+      <Select
+        size="sm"
+        className={classes.filterWide}
+        label={t('experiments.filters.network')}
+        placeholder={t('experiments.filters.allNetworks')}
+        data={(facets?.projects ?? []).map((p) => ({ value: String(p.id), label: p.name }))}
+        value={query.project ? String(query.project) : null}
+        onChange={(value) => update({ project: value })}
+        clearable
+        searchable
+      />
+      <Select
+        size="sm"
+        className={classes.filterWide}
+        label={t('experiments.filters.dataset')}
+        placeholder={t('experiments.filters.allDatasets')}
+        data={(facets?.datasets ?? []).map((d) => ({ value: d.key, label: d.name || d.key }))}
+        value={query.dataset ?? null}
+        onChange={(value) => update({ dataset: value })}
+        clearable
+        searchable
+      />
+      <Select
+        size="sm"
+        className={classes.filterNarrow}
+        label={t('experiments.filters.type')}
+        placeholder={t('experiments.filters.allTypes')}
+        data={FAMILIES.map((family) => ({
+          value: family,
+          label: t(`experiments.family.${family}`),
+        }))}
+        value={query.family ?? null}
+        onChange={(value) => update({ family: value })}
+        clearable
+      />
+      <Select
+        size="sm"
+        className={classes.filterNarrow}
+        label={t('experiments.filters.status')}
+        placeholder={t('experiments.filters.allStatuses')}
+        data={STATUSES.map((status) => ({ value: status, label: STATUS_LABELS[status] }))}
+        value={query.status ?? null}
+        onChange={(value) => update({ status: value })}
+        clearable
+      />
+      <Select
+        size="sm"
+        className={classes.filterNarrow}
+        label={t('experiments.filters.tag')}
+        placeholder={t('experiments.filters.allTags')}
+        data={(facets?.tags ?? []).map((tag) => ({
+          value: tag.name,
+          label: `${tag.name} (${tag.count})`,
+        }))}
+        value={query.tag ?? null}
+        onChange={(value) => update({ tag: value })}
+        clearable
+        searchable
+      />
+      <div className={classes.checks}>
+        <Checkbox
+          size="sm"
+          label={t('experiments.filters.starred')}
+          checked={query.starred === true}
+          onChange={(event) => update({ starred: event.currentTarget.checked ? 'true' : null })}
+        />
+        <Checkbox
+          size="sm"
+          label={t('experiments.filters.mine')}
+          checked={query.mine === true}
+          onChange={(event) => update({ mine: event.currentTarget.checked ? 'true' : null })}
+        />
+      </div>
+    </>
+  );
+
+  const searchField = (
+    <TextInput
+      ref={searchRef}
+      size="sm"
+      className={classes.search}
+      label={phone ? undefined : t('experiments.filters.search')}
+      aria-label={phone ? t('experiments.filters.search') : undefined}
+      placeholder={phone ? t('experiments.filters.searchPlaceholder') : undefined}
+      leftSection={<IconSearch size={16} />}
+      rightSection={!phone && !search ? <Kbd className={classes.key}>/</Kbd> : undefined}
+      value={search}
+      onChange={(event) => setSearch(event.currentTarget.value)}
+    />
+  );
+
+  // On a phone the filters and the order are in a sheet; the button says how many are set.
+  const filterSheet = (
+    <>
+      <Tooltip label={t('experiments.filters.open')}>
+        <Indicator
+          disabled={activeFilters === 0}
+          label={activeFilters}
+          size={16}
+          offset={4}
+          className={classes.indicator}
+        >
+          <ActionIcon
+            variant="default"
+            size="input-sm"
+            aria-label={
+              activeFilters
+                ? t('experiments.filters.openActive', { count: activeFilters })
+                : t('experiments.filters.open')
+            }
+            aria-expanded={filtersOpen}
+            onClick={() => setFiltersOpen(true)}
+          >
+            <IconAdjustmentsHorizontal size={18} />
+          </ActionIcon>
+        </Indicator>
+      </Tooltip>
+      <Drawer
+        opened={filtersOpen}
+        onClose={() => setFiltersOpen(false)}
+        position="bottom"
+        title={t('experiments.filters.label')}
+        classNames={{ content: classes.sheetContent }}
+      >
+        <div className={classes.sheet}>
+          <Select
+            size="sm"
+            label={t('experiments.filters.sort')}
+            data={phoneSorts(rows)}
+            value={`${table?.sort ?? 'created_at'}:${table?.order ?? 'desc'}`}
+            onChange={(value) => {
+              const at = (value ?? 'created_at:desc').lastIndexOf(':');
+              update({ sort: value?.slice(0, at), order: value?.slice(at + 1) });
+            }}
+            allowDeselect={false}
+          />
+          {filterFields}
+          <Group justify="space-between" mt="xs">
+            <Button variant="subtle" onClick={resetFilters} disabled={activeFilters === 0}>
+              {t('experiments.filters.reset')}
+            </Button>
+            <Button variant="default" onClick={() => setFiltersOpen(false)}>
+              {t('experiments.filters.show', { count: table?.count ?? 0 })}
             </Button>
           </Group>
-        </Group>
-
-        <div className={classes.filters} role="search" aria-label={t('experiments.filters.label')}>
-          <TextInput
-            size="xs"
-            w={200}
-            label={t('experiments.filters.search')}
-            leftSection={<IconSearch size={14} />}
-            value={search}
-            onChange={(event) => setSearch(event.currentTarget.value)}
-          />
-          <Select
-            size="xs"
-            w={180}
-            label={t('experiments.filters.network')}
-            placeholder={t('experiments.filters.allNetworks')}
-            data={(facets?.projects ?? []).map((p) => ({ value: String(p.id), label: p.name }))}
-            value={query.project ? String(query.project) : null}
-            onChange={(value) => update({ project: value })}
-            clearable
-            searchable
-          />
-          <Select
-            size="xs"
-            w={180}
-            label={t('experiments.filters.dataset')}
-            placeholder={t('experiments.filters.allDatasets')}
-            data={(facets?.datasets ?? []).map((d) => ({ value: d.key, label: d.name || d.key }))}
-            value={query.dataset ?? null}
-            onChange={(value) => update({ dataset: value })}
-            clearable
-            searchable
-          />
-          <Select
-            size="xs"
-            w={160}
-            label={t('experiments.filters.type')}
-            placeholder={t('experiments.filters.allTypes')}
-            data={FAMILIES.map((family) => ({
-              value: family,
-              label: t(`experiments.family.${family}`),
-            }))}
-            value={query.family ?? null}
-            onChange={(value) => update({ family: value })}
-            clearable
-          />
-          <Select
-            size="xs"
-            w={140}
-            label={t('experiments.filters.status')}
-            placeholder={t('experiments.filters.allStatuses')}
-            data={STATUSES.map((status) => ({ value: status, label: STATUS_LABELS[status] }))}
-            value={query.status ?? null}
-            onChange={(value) => update({ status: value })}
-            clearable
-          />
-          <Select
-            size="xs"
-            w={150}
-            label={t('experiments.filters.tag')}
-            placeholder={t('experiments.filters.allTags')}
-            data={(facets?.tags ?? []).map((tag) => ({
-              value: tag.name,
-              label: `${tag.name} (${tag.count})`,
-            }))}
-            value={query.tag ?? null}
-            onChange={(value) => update({ tag: value })}
-            clearable
-            searchable
-          />
-          <Checkbox
-            size="xs"
-            mb={6}
-            label={t('experiments.filters.starred')}
-            checked={query.starred === true}
-            onChange={(event) => update({ starred: event.currentTarget.checked ? 'true' : null })}
-          />
-          <Checkbox
-            size="xs"
-            mb={6}
-            label={t('experiments.filters.mine')}
-            checked={query.mine === true}
-            onChange={(event) => update({ mine: event.currentTarget.checked ? 'true' : null })}
-          />
         </div>
+      </Drawer>
+    </>
+  );
 
-        {error && (
-          <Alert icon={<StatusGlyph kind="failed" />} color="red">
+  return (
+    <PageShell template="list">
+      <PageHeader
+        title={t('experiments.page.title')}
+        sentence={t('experiments.page.intro')}
+        primary={table && !noRuns ? newTraining : undefined}
+      />
+
+      {!noRuns && (
+        <div className={classes.filters} role="search" aria-label={t('experiments.filters.label')}>
+          {searchField}
+          {phone ? filterSheet : filterFields}
+        </div>
+      )}
+
+      {error &&
+        (table ? (
+          <Alert icon={<StatusGlyph kind="failed" />} color="red" mt="md">
             {error}{' '}
-            <Button
-              size="compact-xs"
-              variant="light"
-              color="red"
-              onClick={() => setTick((v) => v + 1)}
-            >
+            <Button size="compact-sm" variant="default" onClick={() => setTick((v) => v + 1)}>
               {t('experiments.page.retry')}
             </Button>
           </Alert>
-        )}
-        {!table && !error ? (
-          <Center h={160}>
-            <Loader aria-label={t('experiments.page.loading')} />
-          </Center>
-        ) : table && table.count === 0 ? (
-          <Text c="dimmed" size="sm" ta="center" py="xl">
-            {Object.values(query).some((v) => v !== undefined)
-              ? t('experiments.page.noMatch')
-              : t('experiments.page.empty')}
+        ) : (
+          <EmptyState
+            art="error"
+            withBorder
+            title={t('experiments.page.loadFailed')}
+            text={error}
+            action={
+              <Button variant="default" onClick={() => setTick((v) => v + 1)}>
+                {t('experiments.page.retry')}
+              </Button>
+            }
+          />
+        ))}
+      {!table && !error ? (
+        <div className={classes.results}>
+          <RowSkeletons label={t('experiments.page.loading')} rows={6} lead />
+        </div>
+      ) : noRuns ? (
+        <EmptyState
+          title={t('experiments.page.emptyTitle')}
+          text={t('experiments.page.empty')}
+          action={
+            <ActionButton action={{ ...newTraining, label: t('experiments.page.openAndTrain') }} />
+          }
+        />
+      ) : table && table.count === 0 ? (
+        <div className={classes.noMatch}>
+          <Text c="dimmed" size="sm">
+            {t('experiments.page.noMatch')}
           </Text>
-        ) : table ? (
-          <>
+          <Button variant="subtle" size="compact-sm" onClick={resetFilters}>
+            {t('experiments.filters.reset')}
+          </Button>
+        </div>
+      ) : table ? (
+        <div className={classes.results}>
+          <div className={classes.tableTools}>
             <Group gap="xs" wrap="wrap">
-              <Text size="xs" c="dimmed" aria-live="polite">
+              <Text size="sm" c="dimmed" aria-live="polite">
                 {t('experiments.page.count', { count: table.count })}
                 {selected.length > 0 &&
                   ` · ${t('experiments.page.selected', { count: selected.length })}`}
               </Text>
               {selected.length > 0 && (
                 <Button
-                  size="compact-xs"
+                  size="compact-sm"
                   variant="subtle"
                   aria-label={t('experiments.page.clearSelection')}
                   onClick={() => {
@@ -437,46 +592,69 @@ export function RunsPage() {
                 </Button>
               )}
             </Group>
-            <RunsTable
-              label={t('experiments.page.tableLabel')}
-              rows={rows}
-              columns={columns}
-              sort={table.sort}
-              order={table.order}
-              onSort={sortBy}
-              selected={selected}
-              onToggle={toggle}
-              onToggleAll={toggleAll}
-              onOpen={(row) => navigate(`/runs/${row.id}`)}
-              onAnnotate={setAnnotating}
-              onStar={(row) => void star(row)}
-            />
-            {table.pages > 1 && (
-              <Group justify="center">
-                <Pagination
-                  size="sm"
-                  total={table.pages}
-                  value={table.page}
-                  onChange={(page) => update({ page: String(page) }, true)}
-                  getItemProps={(page) => ({ 'aria-label': t('experiments.page.page', { page }) })}
-                  getControlProps={(control) => ({
-                    'aria-label': t(`experiments.page.${control}`),
-                  })}
+            <Group gap="xs" wrap="nowrap" className={classes.tableButtons}>
+              {!phone && (
+                <ColumnPicker
+                  available={available}
+                  shown={columns.map((c) => c.id)}
+                  onChange={saveColumns}
+                  onReset={() => saveColumns(null)}
                 />
-              </Group>
-            )}
-            {table.truncated && (
-              <Text size="xs" c="dimmed">
-                {t('experiments.page.truncated')}
-              </Text>
-            )}
-          </>
-        ) : null}
+              )}
+              <Button
+                variant="default"
+                size="sm"
+                leftSection={<IconShare size={16} />}
+                disabled={compared.length === 0}
+                onClick={() => setSharing(true)}
+              >
+                {t('experiments.page.share')}
+              </Button>
+            </Group>
+          </div>
+          <RunsTable
+            label={t('experiments.page.tableLabel')}
+            rows={rows}
+            columns={columns}
+            sort={table.sort}
+            order={table.order}
+            onSort={sortBy}
+            selected={selected}
+            onToggle={toggle}
+            onToggleAll={toggleAll}
+            onOpen={(row) => navigate(`/runs/${row.id}`)}
+            onAnnotate={setAnnotating}
+            onStar={(row) => void star(row)}
+            stacked={phone}
+          />
+          {table.pages > 1 && (
+            <Group justify="center" mt="md">
+              <Pagination
+                size="sm"
+                total={table.pages}
+                value={table.page}
+                onChange={(page) => update({ page: String(page) }, true)}
+                getItemProps={(page) => ({ 'aria-label': t('experiments.page.page', { page }) })}
+                getControlProps={(control) => ({
+                  'aria-label': t(`experiments.page.${control}`),
+                })}
+              />
+            </Group>
+          )}
+          {table.truncated && (
+            <Text size="xs" c="dimmed" mt="xs">
+              {t('experiments.page.truncated')}
+            </Text>
+          )}
+        </div>
+      ) : null}
 
-        <section className={classes.compare} aria-labelledby="compare-title">
-          <Title order={3} size="h4" id="compare-title" mb="xs">
-            {t('experiments.compare.title')}
-          </Title>
+      {!noRuns && (
+        <SectionCard
+          className={classes.compareCard}
+          title={t('experiments.compare.title')}
+          description={t('experiments.compare.sentence')}
+        >
           <CompareView
             rows={compared}
             curves={curves}
@@ -486,8 +664,8 @@ export function RunsPage() {
             onOptionsChange={setOptions}
             error={curvesError}
           />
-        </section>
-      </Stack>
+        </SectionCard>
+      )}
 
       <AnnotateDialog
         row={annotating}
@@ -508,6 +686,6 @@ export function RunsPage() {
         columns={columns.map((c) => c.id)}
         options={options}
       />
-    </Container>
+    </PageShell>
   );
 }

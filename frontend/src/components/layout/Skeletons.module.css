@@ -1,0 +1,55 @@
+/*
+ * Skeletons (design concept 4.9): the shapes in the sunk surface (Mantine pulses them by
+ * opacity), in cards and rows of the same size as what they stand for. They fade in after
+ * 150 ms; with less motion they are there at once.
+ */
+.root {
+  --skeleton-bg: var(--bd-sunk);
+
+  animation: skeleton-appear var(--bd-t2) var(--bd-ease) 150ms both;
+}
+
+@keyframes skeleton-appear {
+  from {
+    opacity: 0;
+  }
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr));
+  gap: var(--mantine-spacing-md);
+}
+
+.card {
+  padding: var(--mantine-spacing-sm);
+}
+
+.cardBody {
+  padding: var(--mantine-spacing-sm) 6px 0;
+}
+
+.rows {
+  overflow: hidden;
+}
+
+.row {
+  display: flex;
+  gap: var(--mantine-spacing-sm);
+  align-items: center;
+  min-height: 56px;
+  padding: var(--mantine-spacing-xs) var(--mantine-spacing-md);
+
+  & + & {
+    border-top: 1px solid var(--bd-line);
+  }
+}
+
+.lead {
+  flex: none;
+}
+
+.rowText {
+  flex: 1;
+  min-width: 0;
+}

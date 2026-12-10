@@ -31,7 +31,7 @@ import {
   IconWand,
   IconX,
 } from '@tabler/icons-react';
-import { ActionIcon, Anchor, Badge, Collapse, Text, ThemeIcon, Tooltip } from '@mantine/core';
+import { ActionIcon, Anchor, Badge, Collapse, Text, Tooltip } from '@mantine/core';
 import type { AgentAction, AgentTarget } from '@/api';
 import { fullDateTime, timeInDay } from '@/collab/time';
 import { StatusGlyph, StatusLabel, type StatusKind } from '@/components/status';
@@ -316,26 +316,21 @@ export function ActivityItem({
       {/* The whole row opens the details; the button is for keyboards and screen readers. */}
       {/* eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions */}
       <div className={classes.row} onClick={toggle}>
-        {failed ? (
-          <span className={classes.failedSign}>
-            <StatusGlyph kind="failed" size={22} />
-          </span>
-        ) : (
-          <ThemeIcon
-            className={classes.icon}
-            variant="light"
-            color={entry.writes && entry.outcome !== 'pending' ? 'brick' : 'gray'}
-            radius="xl"
-            size={32}
-            aria-hidden
-          >
-            {entry.outcome === 'pending' ? (
-              <StatusGlyph kind="waiting" size={18} />
-            ) : (
-              <ItemIcon size={17} />
-            )}
-          </ThemeIcon>
-        )}
+        {/* A plain sign, no tinted disc: a failure and a wait as status signs, otherwise the
+            tool's icon, in the text colour where the call changed something. */}
+        <span
+          className={classes.sign}
+          data-writes={(entry.writes && entry.outcome !== 'pending') || undefined}
+          aria-hidden
+        >
+          {failed ? (
+            <StatusGlyph kind="failed" size={20} />
+          ) : entry.outcome === 'pending' ? (
+            <StatusGlyph kind="waiting" size={20} />
+          ) : (
+            <ItemIcon size={18} stroke={1.6} />
+          )}
+        </span>
         <div className={classes.main}>
           <Summary entry={entry} onOpen={onOpen} />
           {failed && (

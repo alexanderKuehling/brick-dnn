@@ -23,7 +23,8 @@ packages (its docstring has the commands).
 
 Decisions taken since: German uses „Training/Trainings“ instead of „Lauf/Läufe“. The decisions
 of the concept's section 15 are taken as proposed: the serif face only for page titles, dialog
-and empty-state titles, the main figure and the lead word of a note; the landing page's hero lead
+and empty-state titles and the lead word of a note (result figures are Inter 600 with the name
+of their metric under them, decision 8 of section 15); the landing page's hero lead
 in two sentences; steps 0–12 of the plan before the launch; fields with a 3:1 border; landing
 screenshots in light only; the phone header shows guests only "Sign up"; "Pricing" moves to the
 account menu (signed in) and the help menu (guests) once the header link goes.

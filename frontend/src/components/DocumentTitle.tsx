@@ -7,7 +7,7 @@ import { i18n, useLanguage } from '@/i18n';
 const PAGES: [pattern: string, title: () => string][] = [
   ['/app', () => i18n.t('nav.builder')],
   ['/data/:prepId?', () => i18n.t('nav.data')],
-  ['/projects', () => i18n.t('nav.myNetworks')],
+  ['/networks', () => i18n.t('nav.myNetworks')],
   ['/runs', () => i18n.t('nav.runs')],
   // The page names the window after the run once it is loaded.
   ['/runs/:id', () => i18n.t('training.page.title')],

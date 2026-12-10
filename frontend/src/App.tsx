@@ -28,8 +28,8 @@ import { DURATION } from './motion';
 import { AuthorizePage } from './oauth/AuthorizePage';
 import { ForgotPasswordPage } from './pages/ForgotPasswordPage';
 import { LoginPage } from './pages/LoginPage';
+import { NetworksPage, RedirectToNetworks } from './pages/NetworksPage';
 import { NotFoundPage } from './pages/NotFoundPage';
-import { ProjectsPage } from './pages/ProjectsPage';
 import { RegisterPage } from './pages/RegisterPage';
 import { ResetPasswordPage } from './pages/ResetPasswordPage';
 import { VerifyEmailPage } from './pages/VerifyEmailPage';
@@ -74,13 +74,15 @@ export default function App() {
                   {/* One route, so switching preparations keeps the page (and its state). */}
                   <Route path="/data/:prepId?" element={<DataPage />} />
                   <Route
-                    path="/projects"
+                    path="/networks"
                     element={
                       <RequireAuth>
-                        <ProjectsPage />
+                        <NetworksPage />
                       </RequireAuth>
                     }
                   />
+                  {/* The old address of my networks, from bookmarks and links. */}
+                  <Route path="/projects" element={<RedirectToNetworks />} />
                   {/* Every run side by side: the experiment tracker (docs/experiments.md). */}
                   <Route
                     path="/runs"

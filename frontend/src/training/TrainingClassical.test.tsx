@@ -400,7 +400,7 @@ describe('A run of a classical model', () => {
       }),
     });
     expect(screen.getByText('0.951')).toBeInTheDocument();
-    expect(screen.getByText('test R²')).toBeInTheDocument();
+    expect(screen.getByText('R² (test)')).toBeInTheDocument();
     expect(screen.getByText('93.0%')).toBeInTheDocument();
     expect(screen.getByText('Fitting')).toBeInTheDocument();
   });

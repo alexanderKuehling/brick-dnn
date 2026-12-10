@@ -55,8 +55,8 @@ Weg.**
   Wireframes, die ganze Arbeit an der Barrierefreiheit (Fokusring, nachgeschärfte Textfarben,
   Skip-Link, reduzierte Bewegung).
 - **Neu:** warme Neutraltöne statt Weiß und kaltem Grau, ein blauschwarzes Dunkel statt neutralem
-  Grau; eine weiche Serifenschrift (Fraunces) für Überschriften, Seitentitel und die Hauptkennzahl,
-  Inter für alles Bedienbare, beide selbst gehostet; Rundungen 6/8/10/16/24; fünf leise
+  Grau; eine weiche Serifenschrift (Fraunces) für Überschriften und Seitentitel, Inter für alles
+  Bedienbare und für Ergebniszahlen (Entscheidung 15.8), beide selbst gehostet; Rundungen 6/8/10/16/24; fünf leise
   Schatten-Stufen statt Rahmen; Status als Ring-Zeichen mit Wort, Hinweise als Randnotiz, Tabs als
   Register; die Schritt-Leiste im Kopf; ruhige Bewegung in Flussrichtung (120–520 ms).
 - **Aufwand:** keine neue Laufzeit-Abhängigkeit. Drei Schriftdateien, zusammen 107 KB
@@ -114,7 +114,7 @@ Audit bewertet Struktur und Ablauf; hier geht es um das Aussehen, gemessen an de
 | Keine eigene Schrift. `Inter` steht in `theme.ts` und `landing.css`, wird aber nirgends geladen; wer es nicht installiert hat, sieht Segoe UI oder Roboto | überall | Das Aussehen hängt vom Rechner ab; die Überschriften haben keinen Charakter | Inter und Fraunces selbst gehostet (Abschnitt 10) |
 | Reines Weiß und kaltes Grau, im Dunkeln neutrales `#242424` | `01` (6), `05` (6) | Mantine-Standard, kein Bezug zur Marke | Warme Neutraltöne „Stein“, dunkel „Tinte“ (3.1, 3.2) |
 | Versalien-Badges, Pillen mit Tönung, Hinweis-Kästen | `04` (4), `05` (2) | Der übliche Baukasten-Look | Typografisch (4.4–4.6) |
-| Neun gleich laute Kacheln im Ergebnis, die wichtigste Zahl im Fließtext | `03` (2, 4, 5) | Keine Hierarchie | Eine Hauptkennzahl in der Display-Schrift, der Rest als ruhige Zeile (5.5) |
+| Neun gleich laute Kacheln im Ergebnis, die wichtigste Zahl im Fließtext | `03` (2, 4, 5) | Keine Hierarchie | Eine große Hauptkennzahl (Inter 600, der Name ihrer Metrik darunter), der Rest als ruhige Zeile (5.5) |
 | Sechs Button-Größen, drei Varianten für dieselbe Rolle („light“, „default“, „filled“) | `04` (1), `05` (3) | Unruhe | Zwei Größen, vier Rollen (4.1) |
 | Minimap und Zoom-Knöpfe im React-Flow-Standard | `02` (7, 8) | Fremdkörper | Gerundet, mit Haarlinie und Schatten 2, gedämpfte Farben (6.5) |
 
@@ -210,7 +210,7 @@ Paper, Menü, Dialog und Kopf ohne Zutun weiß sind. Die **Seite** setzt `global
 | display-l | Fraunces | `clamp(1.75rem, 1.35rem + 1.5vw, 2.5rem)` / 1.1 | 500 | −0.02em | Landing h2 | – |
 | title | Fraunces | 30 / 1.15 (Telefon 26) | 500 | −0.018em | Seiten-h1 der App | `Title order={1}` + Klasse |
 | dialog | Fraunces | 22 / 1.2 | 500 | −0.012em | Dialog-Titel, Leerzustand-Titel | `h2` + Klasse |
-| kpi | Fraunces | 48 / 1 (Ergebnisseite 72, Telefon 56) | 500 | −0.02em, Tabellenziffern | Hauptkennzahl | `theme.other.kpiSize` |
+| kpi | Inter | 48 / 1 (Ergebnisseite 72, Telefon 56; Netz-Karte 22, Listenzeile 15–17) | 600 | −0.035em (groß) bis −0.01em, Tabellenziffern | Ergebniszahlen: Hauptkennzahl, bestes Training, Ergebnis in Listen; darunter immer der Name der Metrik (16/550 bzw. „meta“, Text 2) | `theme.other.kpiSize` |
 | lead | Fraunces | 15.5 / 1.5 | 500 | −0.005em | Leitwort einer Notiz | Klasse |
 | h2 | Inter | 18 / 1.3 | 650 | −0.012em | Abschnitt (SectionCard) | `h3`, `h4` |
 | h3 | Inter | 15 / 1.35 | 600 | −0.006em | Karte, Panel | `h5` |
@@ -224,8 +224,8 @@ Paper, Menü, Dialog und Kopf ohne Zutun weiß sind. Die **Seite** setzt `global
 Regeln:
 
 - **Die Display-Schrift trägt nur:** Landing-Überschriften (h1, h2), Seitentitel der App,
-  Dialog- und Leerzustand-Titel, die Hauptkennzahl, Preise, das Leitwort einer Notiz. Nie in
-  Buttons, Navigation, Tabellen, Feldern, Knoten.
+  Dialog- und Leerzustand-Titel, Preise, das Leitwort einer Notiz. Nie in Buttons, Navigation,
+  Tabellen, Feldern, Knoten und nie für Ergebniszahlen eines Trainings (Entscheidung 15.8).
 - Sie steckt in einem Token (`--bd-font-display`). Gefällt sie später nicht, ersetzt man den Wert
   durch `Inter` mit Gewicht 650 und Laufweite −0.03em; sonst ändert sich nichts.
 - Versalien nur in der Rolle „overline“. Status und Marken in Satzschreibung (Wireframe 4.7).
@@ -589,8 +589,8 @@ Farben der Tabelle 4.7 im Wireframe ändern sich dadurch: „Läuft“ nutzt den
 - `SectionCard`: Kopf (Titel „h2“, ein Satz gedämpft, **eine** Aktion rechts), Körper, optional
   Fuß auf leicht vertiefter Fläche (Fläche mit 45 % vertieft gemischt) mit Haarlinie oben.
   Gefahrenzone: Titel in Fehlerfarbe, Aktion als Umriss in Rot.
-- Kennzahl-Karte: „meta“ oben, Zahl in „kpi“, ein Satz darunter. Auf der Ergebnisseite steht die
-  Hauptkennzahl ohne Karte direkt auf dem Papier (5.5).
+- Kennzahl-Karte: Zahl in „kpi“, darunter der Name der Metrik in „meta“, ein Satz darunter. Auf
+  der Ergebnisseite steht die Hauptkennzahl ohne Karte direkt auf dem Papier (5.5).
 - Meter: Höhe 8 px, Spur vertieft, Füllung Akzent, Pille. Ab 80 % Warnung, ab 100 % Fehler, immer
   mit Zahl daneben.
 
@@ -693,8 +693,9 @@ Bild [`16-listen-einstellungen.webp`](images/16-listen-einstellungen.webp) (oben
   „/“) und Sortierung als Ghost-Button. Eine Linie: die Linie der Register.
 - **Netz-Karte** (Wireframe 2.1): oben eine Vorschau des Netzes (118 px, vertiefte Fläche mit
   Punktraster, die Schichten als kleine weiße Plättchen mit Kategorie-Marke, verbunden); darunter
-  Name („h3“), Kennwert-Zeile („12 Schichten · geändert vor 2 Std.“), rechts „Bestes Training“ als
-  Zahl in der Display-Schrift (22 px) oder „noch nicht trainiert“; Fuß: „Öffnen“ (Sekundär `sm`)
+  Name („h3“), Kennwert-Zeile („12 Schichten · geändert vor 2 Std.“), rechts das beste Training
+  als Zahl in „kpi“ (Inter 600, 22 px), darunter der Name der Metrik und „bestes Training“, oder
+  „noch nicht trainiert“; Fuß: „Öffnen“ (Sekundär `sm`)
   und ⋯. Die ganze Karte ist anklickbar (Hover hebt sie).
 - Letzte Kachel gestrichelt: „Aus einem Beispiel beginnen“. Leer: `EmptyState` mit derselben
   Aktion als Primär.
@@ -713,10 +714,11 @@ in `18`, Telefon in `17`. Aufbau wie Wireframe 2.2:
 1. Zurück-Zeile „‹ Alle Trainings von „Small CNN (MNIST)““.
 2. Titel in „title“ („Small CNN (MNIST) · Training 3“), rechts `StatusLabel` („Fertig · vor 2
    Std.“); darunter Kennwert-Zeile („MNIST · 6 Epochen · 2 Min. 22 s · 4,8 CPU-Min.“).
-3. **Die Hauptkennzahl** direkt auf dem Papier: 72 px Display („98,6 %“), daneben der Name
-   („Test-Genauigkeit“, 18/550), darunter ein Satz in „read“ („2 958 der 3 000 Testbilder richtig
-   erkannt.“). Rechts auf derselben Grundlinie vier Nebenwerte als ruhige Zeile (Label „meta“,
-   Wert 16/600): Val-Genauigkeit, Val-Verlust, Beste Epoche, Parameter. Keine Kacheln.
+3. **Die Hauptkennzahl** direkt auf dem Papier: 72 px in „kpi“ (Inter 600, Tabellenziffern;
+   „98,6 %“), darunter der Name ihrer Metrik („Testgenauigkeit“, 16/550, Text 2), darunter ein
+   Satz in „read“ („2 958 der 3 000 Testbilder richtig erkannt.“). Rechts vier Nebenwerte als
+   ruhige Zeile (Wert 18/600, der Name in „meta“ darunter): Val-Genauigkeit, Val-Verlust, Beste
+   Epoche, Parameter. Keine Kacheln.
 4. `ActionBar`: Vorhersagen (Primär) · Gewichte (.pt) · Code (.py) · Ins Netz laden · ⋯.
 5. Register: Verlauf · Bewertung · Erklärung · Dateien³ · Protokoll.
 6. Inhalt 2/3 + 1/3: Diagramm-Karte (Titel, Legende rechts, Haarlinien-Raster, Fläche unter der
@@ -1153,7 +1155,7 @@ Jedes Element des Wireframes, wo es im neuen Entwurf steht und ob sich etwas ge�
 | **1.4** Routen (`/networks`, `/runs/:id`, `/settings/*`) | unverändert übernommen | Plan | nein |
 | **2** fünf Vorlagen mit Breiten | `PageShell` mit denselben Breiten | `10` (Seitengerüst) | nein |
 | **2.1** Listenseite: Kopf, Tabs + Werkzeuge, Karten, Leerzustand | `PageHeader`, Register + Suche + Sortierung, Netz-Karte mit Vorschau und bestem Training, gestrichelte Beispiel-Kachel | `16` (Mockup), `17` | Tabs als Register; Karte mit Vorschau wie im Wireframe vorgesehen |
-| **2.2** Detailseite Ergebnis: Brotkrume, Titel, eine Kennzahl, ActionBar, Tabs, 2/3 + 1/3 | genau so; Kennzahl 72 px Display ohne Kasten, Nebenwerte als Zeile | `15`, `18`, `17` | Kennzahl ohne Kasten; Tabs als Register |
+| **2.2** Detailseite Ergebnis: Brotkrume, Titel, eine Kennzahl, ActionBar, Tabs, 2/3 + 1/3 | genau so; Kennzahl 72 px (Inter 600, Name der Metrik darunter) ohne Kasten, Nebenwerte als Zeile | `15`, `18`, `17` | Kennzahl ohne Kasten; Tabs als Register |
 | **2.3** Editor: Palette, eine Zeile Werkzeugleiste (Status links, ein Primär rechts), Panel-Tabs, Reihenfolge im Panel | schwebende Leiste und Panels; Panel-Tabs als Segment | `13` (echt), `14` (Mockup zeigt Ziel-Leiste) | Panels schweben statt mit Trennlinie; Panel-Tabs sind ein Segment |
 | 2.3 Telefon: senkrechtes Layout, Aktionsleiste | wie Wireframe | `17` (Mockup) | nein |
 | **2.4** Wizard: 3 Schritte, Auswahl-Karten, Prüfergebnis inline, fester Fuß mit Kosten | wie Wireframe; Prüfergebnis als Notiz; „Direkt starten“ als Tertiär | `14`, `17` | nein (nur Aussehen) |
@@ -1197,7 +1199,8 @@ Diese Punkte müssen im jeweiligen PR in `wireframe.md` nachgezogen werden (Rege
    Grund: auf Papier trennt der Schatten weiße Flächen weicher als eine kräftigere Linie.
 6. **5.2 Schrift:** Seitentitel 30 px in der Display-Schrift statt 26 px Inter; Hauptkennzahl 48
    (Ergebnisseite 72) statt 32. Grund: die Serife braucht Größe, und die Kennzahl ist der Moment,
-   auf den der ganze Ablauf zuläuft.
+   auf den der ganze Ablauf zuläuft. Die Kennzahl steht seit Entscheidung 15.8 in Inter 600, die
+   Größen bleiben.
 7. **2.3 Editor:** Panels und Werkzeugleiste schweben über der Fläche (10 px Abstand, Radius 16)
    statt randbündig mit Trennlinien. Breiten und Verhalten bleiben. Kostet rund 20 px Arbeitsfläche
    je Seite; dafür verschwinden drei durchgehende Linien.
@@ -1231,7 +1234,8 @@ bleiben stehen, damit der Grund nachvollziehbar ist; die Entscheidung steht jewe
    Hauptkennzahl, Leitwort der Notiz. Wenn dir das in der App zu viel ist: nur Seitentitel und
    Kennzahl. Ein Token, kein Umbau.
    **Entschieden:** wie vorgeschlagen, die Serife trägt Seitentitel, Dialog- und
-   Leerzustand-Titel, die Hauptkennzahl und das Leitwort der Notiz.
+   Leerzustand-Titel, die Hauptkennzahl und das Leitwort der Notiz. Für die Kennzahl geändert
+   durch 8.
 2. **Lead im Hero der Landing kürzen?** Ich empfehle zwei Sätze (11.3). Der lange Text hat
    vermutlich einen Zweck für Suchmaschinen; er bliebe zwei Abschnitte tiefer erhalten.
    **Entschieden:** auf zwei Sätze kürzen (Plan, Schritt 4); der lange Text bleibt in
@@ -1258,6 +1262,20 @@ bleiben stehen, damit der Grund nachvollziehbar ist; die Entscheidung steht jewe
    **Entschieden:** wie vorgeschlagen. Wenn der Link im Kopf entfällt (Plan, Schritt 9), finden
    Angemeldete „Tarife vergleichen“ im Konto-Menü und Gäste „Preise“ im Hilfe-Menü und im Fuß
    der Anmelde- und Registrier-Seite.
+8. **Ergebniszahlen in der Serife?** Nach den ersten Ergebnisseiten (Plan, Schritte 7 und 10)
+   schrieb Alexander am 10. Dezember 2026: „Das Ergebnis der Läufe sollte in einer anderen
+   Schriftart sein, weniger geschwungen, und unter dem Ergebnis sollte noch die Metrik dabei
+   stehen.“
+   **Entschieden:** Ergebniszahlen stehen nicht in Fraunces, sondern in Inter 600 mit
+   Tabellenziffern (große mit leicht negativer Laufweite); Größen und Rangfolge bleiben (72 px
+   auf der Ergebnisseite, 22 px auf der Netz-Karte). Unter jeder Ergebniszahl steht der Name
+   ihrer Metrik, klein und gedämpft, aus derselben Kennzahl, die die Zahl gewählt hat
+   („Testgenauigkeit“, „Mittlere IoU (Test)“, „R² (Validierung)“, „Validierungsverlust“;
+   `experiments/headline.ts`). Wo es eng ist (Listenzeilen), steht er kurz darunter oder
+   daneben, aber immer. Fraunces bleibt für Überschriften, Seiten- und Dialog-Titel, Titel der
+   Leerzustände und das Leitwort der Notiz. Die Preise der Landing und der Tarifseite bleiben in
+   Fraunces: sie sind kein Ergebnis eines Trainings, und dort trägt die Serife die Überschriften
+   ringsum.
 
 ---
 

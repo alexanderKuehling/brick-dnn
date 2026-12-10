@@ -23,7 +23,7 @@
 - **Every run has a results page of its own** (`/runs/<id>`), which can be reloaded,
   bookmarked and shared with the members of its network. It shows the run's name, state and
   facts, one main figure in large type (test accuracy, mean IoU, R² …, else the validation
-  result) with a sentence on how it was measured ("2,958 of 3,000 test samples classified
+  result) with the name of its metric under it and a sentence on how it was measured ("2,958 of 3,000 test samples classified
   correctly.") and up to four further figures, the actions *Predict* (in a panel on the right),
   the weights, and in ⋯ the script, *Load into editor* and *Delete*. Below, a register:
   *Curves* (charts next to a card of figures; the trials of a search), *Evaluation*,
@@ -206,6 +206,32 @@
   epoch. Only transform and opacity move (plus colours and shadows of buttons). With „reduce
   motion“ set in the system, panels, dialogs, menus and toasts appear at once, buttons change
   only their colour, the stroke and the progress ring jump, and the loading ring stands still.
+- **My networks, Runs and Agent activity on one list template.** The three lists start at the
+  same left edge with a title in the serif face, a sentence and one primary action (on phones in
+  a bar floating at the bottom); while they load they show grey shapes of what is coming, and
+  when they are empty they say what to do next, with the page's primary action. *My networks*
+  moves to `/networks` (`/projects` still leads there): every network is a card with a small
+  picture of its layers, its facts and its **best run** as a number (the best finished run of
+  the network, by test accuracy, IoU or R² where it has them); the whole card opens it and lifts
+  under the pointer. Next to *Mine* and *Shared with me* are a search (press `/`) and the order
+  (last changed, last created, name); ⋯ can show the network's runs; the dashed last card and
+  the empty page open the examples in a dialog, each with its picture. *Runs*: *Start training*
+  opens the training panel in the editor; the filters sit in one row above the table, which is a
+  card with fine lines and the selected runs marked at their left edge, and *Compare* is a card
+  below. On phones the runs are stacked rows with their status and result instead of a table that
+  scrolls sideways, and the filters and the order are in a sheet. Every run in the list, and
+  every link to a training in the agent activity, opens its results page. *Agent activity*: the
+  requests waiting for approval are a white card instead of a yellow box, every day is a card of
+  rows, and the actions show plain icons instead of tinted discs; *Connect an assistant* is the
+  primary action.
+- **Results as plain figures with their metric.** The result of a run is set in Inter (semibold,
+  with figures of equal width) instead of the serif face of the titles: the main figure of a
+  results page, the figures next to it, the best run on a network's card and the result in the
+  lists of runs. Under every result stands the name of its metric, in English and German („Test
+  accuracy“, „Mean IoU (test)“, „R² (validation)“, „Validation loss“; „Testgenauigkeit“,
+  „Mittlere IoU (Test)“, „R² (Validierung)“, „Validierungsverlust“), the same names in the
+  training panel's list of runs. The serif face stays for titles and the lead word of a note,
+  and for the prices.
 - **Train is the main action of the editor.** It is a filled button with a play icon at the
   end of the toolbar, set apart from the other actions by a divider; *Export .py* is an
   outlined button like *Code* and *Share* (which show only their icons where the toolbar is

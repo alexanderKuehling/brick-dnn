@@ -1,0 +1,42 @@
+/*
+ * The preview of a network (design concept 5.3): the canvas in small, a sunk surface with the
+ * dot grid of the editor (global.css, `.react-flow`), the layers as raised tiles with a
+ * hairline and the brick of their category, joined by thin lines in the colour of the
+ * canvas's connections. 118 px high, radius 10 inside a card's 16.
+ */
+.root {
+  --preview-dots: light-dark(rgb(28 27 46 / 16%), rgb(238 237 246 / 12%));
+
+  display: flex;
+  height: 118px;
+  overflow: hidden;
+  border-radius: var(--mantine-radius-md);
+  background-color: var(--bd-sunk);
+  background-image: radial-gradient(var(--preview-dots) 0.9px, transparent 1.1px);
+  background-position: 6px 6px;
+  background-size: 14px 14px;
+}
+
+.svg {
+  display: block;
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+}
+
+.tile {
+  fill: var(--bd-raised);
+  stroke: light-dark(var(--bd-line), var(--bd-line-strong));
+  stroke-width: 1;
+}
+
+.brick {
+  stroke: none;
+}
+
+.link {
+  fill: none;
+  stroke: var(--bd-edge);
+  stroke-width: 1.2;
+  opacity: 0.7;
+}

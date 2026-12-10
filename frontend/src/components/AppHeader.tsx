@@ -124,9 +124,9 @@ export function AppHeader() {
           {user && (
             <Button
               component={Link}
-              to="/projects"
-              variant={navVariant('/projects')}
-              aria-current={navVariant('/projects') === 'light' ? 'page' : undefined}
+              to="/networks"
+              variant={navVariant('/networks')}
+              aria-current={navVariant('/networks') === 'light' ? 'page' : undefined}
               size="compact-md"
               color="gray"
             >
@@ -274,7 +274,7 @@ export function AppHeader() {
               )}
               <Menu.Item
                 leftSection={<IconFolder size={16} />}
-                onClick={() => navigate('/projects')}
+                onClick={() => navigate('/networks')}
               >
                 {t('nav.myNetworks')}
               </Menu.Item>
@@ -392,7 +392,7 @@ function PhoneMenu({
           )}
           {item(EDITOR_PATH, t('nav.builder'), <IconTopologyStar3 size={16} />)}
           {item('/data', t('nav.data'), <IconTable size={16} />)}
-          {loggedIn && item('/projects', t('nav.myNetworks'), <IconFolder size={16} />)}
+          {loggedIn && item('/networks', t('nav.myNetworks'), <IconFolder size={16} />)}
           {loggedIn && item('/runs', t('nav.runs'), <IconChartLine size={16} />)}
           {pricing && item('/pricing', t('nav.pricing'), <IconTag size={16} />)}
           <Menu.Divider />

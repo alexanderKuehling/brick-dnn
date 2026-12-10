@@ -100,7 +100,7 @@ lassen.
 |---|---|---|
 | `/app` | `/app` | Editor (Schritt ②). Training bleibt als Panel hier. |
 | `/data/:prepId?` | `/data/:prepId?` | Schritt ①, unverändert. |
-| `/projects` | `/networks` | Liste „Meine Netze“, Redirect von `/projects`. |
+| `/projects` | `/networks` | Liste „Meine Netze“, Redirect von `/projects` (mit `?tab=`). ✅ |
 | `/runs` | `/runs` | Schritt ④ als Liste, mit Filter `?network=`. |
 | – | `/runs/:id` | **neu**: Ergebnisseite eines Trainings (seit Atelier-Schritt 10; der Abschnitt des Registers steht in `?tab=`). |
 | `/account`, `/tokens`, `/activity` | `/settings`, `/settings/agents`, `/settings/activity` | eine Einstellungsseite mit Abschnitts-Navigation, Redirects behalten. |
@@ -183,6 +183,38 @@ Telefon:
 Regeln: Der Leerzustand nutzt `EmptyState` und führt zum nächsten Schritt („Noch kein Netz
 gespeichert – mit einem Beispiel beginnen“). Laden zeigt Skelett-Karten bzw. -Zeilen.
 
+So umgesetzt (Atelier-Schritt 7, Migrationsschritt 6) für Meine Netze, Trainings und
+Agenten-Aktivität:
+
+- **Kopf**: `PageShell template="list"` und `PageHeader` mit einem Satz und der Hauptaktion; auf
+  dem Telefon steht sie in der schwebenden `ActionBar`. Ist die Liste leer, trägt der
+  Leerzustand die Hauptaktion, und der Kopf hat keine (genau ein gefüllter Button).
+- **Werkzeugzeile**: Register (Meine · Mit mir geteilt) auf ihrer Linie, rechts die Suche (220 px,
+  „/“ setzt den Fokus hinein) und die Reihenfolge (zuletzt geändert, zuletzt erstellt, Name) als
+  ruhiger Button mit Menü; beides in der Adresse. Bei Trainings die Filterzeile mit Feldern `sm`
+  über der Tabelle; Anzahl, „Spalten“ und „Vergleich teilen …“ stehen direkt über der Tabelle.
+  Auf dem Telefon: Suche hinter einem Symbol bzw. als Feld, Filter und Reihenfolge in einem
+  Sheet hinter einem Button, der die gesetzten Filter zählt.
+- **Netz-Karte**: Vorschau (`NetworkPreview`: die Schichten als Plättchen mit der Farbe ihrer
+  Kategorie, in Flussrichtung zeilenweise, höchstens 24), Name, Kennwerte („12 Schichten ·
+  geteilt · geändert vor 2 Std.“; bei geteilten „von maria · …“ und die Rolle als Marke),
+  rechts das beste Training als Zahl (Inter 600, 22 px), darunter der Name der Metrik
+  („Testgenauigkeit“) und „bestes Training“, oder „noch nicht trainiert“. Die ganze Karte öffnet
+  das Netz (der Button „Öffnen“ reicht über sie), ⋯ hat Teilen, Geteilte Daten, Trainings
+  ansehen, Umbenennen, Duplizieren und Löschen bzw. Verlassen. Die letzte, gestrichelte Kachel
+  öffnet einen Dialog mit den Beispielen.
+- **Trainings-Tabelle** in einer Karte (Konzept 4.8). Auf dem Telefon gestapelte Zeilen:
+  Auswahl, Name mit Marken (er öffnet die Ergebnisseite), Status-Zeichen und Wort, Datensatz
+  und Start, rechts das Hauptergebnis mit dem Namen seiner Metrik darunter, ⋯ mit Ergebnisse
+  öffnen, Versuchen, Tags und Notiz, Markieren. Jede Zeile führt zu `/runs/:id`, auf dem
+  Desktop über das Symbol neben dem Namen, ebenso Links auf Trainings in der
+  Agenten-Aktivität.
+- **Agenten-Aktivität**: „Live“ als Kennwert-Zeile unter dem Titel; „Warten auf Ihre Freigabe“
+  als `SectionCard`; je Tag eine Karte mit den Aktionen als Zeilen, Symbole ohne getönte
+  Scheibe.
+- Keine Treffer (Suche, Filter): ein ruhiger Satz mit einem Tertiär-Button zum Zurücksetzen,
+  kein `EmptyState`.
+
 ### 2.2 Detailseite (Trainings-Ergebnis `/runs/:id`)
 
 Desktop:
@@ -192,9 +224,9 @@ Desktop:
 │                                                                            │
 │  Small CNN (MNIST) · Training 3                   ✓ Fertig  · vor 2 Std.   │
 │  MNIST · 6 Epochen · 2 Min. 22 s · 4,8 CPU-Min.                            │
-│ ┌──────────────────────────┐                                               │
-│ │  98,6 %  Test-Genauigkeit │  „98,6 % der 3000 Testbilder richtig erkannt.“│  EINE Hauptkennzahl
-│ └──────────────────────────┘                                               │
+│  98,6 %                                                                    │  EINE Hauptkennzahl (Inter 600)
+│  Testgenauigkeit      „2.958 von 3.000 Testbildern richtig erkannt.“        │  darunter der Name der Metrik
+│                                                                            │
 │  [▶ Vorhersagen]  [⤓ Gewichte (.pt)]  [Code (.py)]  [Ins Netz laden]   ⋯    │  ActionBar (1 Primär)
 │ ─────────────────────────────────────────────────────────────────────────  │
 │  Verlauf │ Bewertung │ Erklärung │ Dateien │ Protokoll                      │  Register (oder Sprungmarken)
@@ -213,9 +245,9 @@ Telefon:
 │ ‹ Trainings                ⋯ │
 │ Small CNN (MNIST) · Train. 3 │
 │ ✓ Fertig · MNIST · 2 Min.    │
-│ ┌──────────────────────────┐ │
-│ │ 98,6 %  Test-Genauigkeit │ │
-│ └──────────────────────────┘ │
+│ 98,6 %                       │
+│ Testgenauigkeit              │
+│                              │
 │ Verlauf│Bewertung│Erkl.│…  → │  scrollbares Register
 │ ┌──────────────────────────┐ │
 │ │  Kurve                   │ │
@@ -235,10 +267,12 @@ So umgesetzt (`src/experiments/RunPage.tsx`, Atelier-Schritt 10; die Teile komme
   `StatusLabel` mit „vor 2 Std.“, darunter die Kennwerte wie im Panel: Daten · Epochen · Gerät ·
   gestartet · Kerne · Laufzeit · CPU-Min.
 - **Hauptkennzahl** (fertig oder gestoppt): die Testkennzahl, sonst die Validierung, sonst
-  (optimistisch) das Training; 72 px (Telefon 56 px) Display, daneben ihr Name, darunter ein Satz,
+  (optimistisch) das Training; 72 px (Telefon 56 px) in Inter 600 mit Tabellenziffern (nicht in
+  der Display-Schrift, Konzept 15.8), darunter der Name ihrer Metrik („Testgenauigkeit“,
+  „Mittlere IoU (Test)“, „R² (Validierung)“; `experiments/headline.ts`), darunter ein Satz,
   wie sie gemessen wurde („2.958 von 3.000 Testbeispielen richtig erkannt.“; bei einer Suche
-  „Versuch 3, der beste von 16.“). Rechts bis zu vier Nebenwerte als Zeile (auf dem Telefon zwei
-  Spalten darunter), keine Kacheln. Läuft das Training, steht an ihrer Stelle der Fortschritt;
+  „Versuch 3, der beste von 16.“). Rechts bis zu vier Nebenwerte als Zeile, jede Zahl (18/600)
+  mit ihrem Namen darunter (auf dem Telefon zwei Spalten darunter), keine Kacheln. Läuft das Training, steht an ihrer Stelle der Fortschritt;
   gestoppt und fehlgeschlagen die Notiz dazu.
 - **Aktionsleiste:** `[Vorhersagen]` `[Gewichte (.pt)]` (bzw. Modell .joblib/.zip) ⋯ mit Skript
   (.py), In den Editor laden, Löschen. Anders als oben: Code und Laden stehen im ⋯ (eine Zeile
@@ -400,8 +434,9 @@ Ansicht mit „‹ Einstellungen“.
 | Training (Einrichten) | Training starten (bzw. Weiter) | Abbrechen | Bei Limit: „Tarife vergleichen“ wird Hauptaktion (LimitNotice) |
 | Training (läuft) | Ergebnisse ansehen | Stoppen (Tertiär, mit Bestätigung) | – |
 | Ergebnisse (Training) | Vorhersagen | Gewichte, ⋯ (Skript, In den Editor laden, Löschen) | Training fehlgeschlagen: „Erneut starten“ + „Fehler ansehen“; läuft noch: keine, „Stoppen“ |
-| Trainings (Liste) | Neues Training | Vergleichen (ab 2 gewählt) | Leer: „Netz öffnen und trainieren“ |
-| Meine Netze | Neues Netz | Aus Beispiel beginnen | – |
+| Trainings (Liste) | Training starten (öffnet das Trainings-Panel im Editor) | Vergleich teilen (ab 1 gewählt), Spalten | Leer: „Netz öffnen und trainieren“ im Leerzustand, Kopf ohne |
+| Meine Netze | Neues Netz | Aus einem Beispiel beginnen (gestrichelte Kachel) | Leer: „Aus einem Beispiel beginnen“ im Leerzustand, „Neues Netz“ sekundär daneben |
+| Agenten-Aktivität | Einen Assistenten verbinden | – | Leer: dieselbe im Leerzustand; warten Freigaben, hat der Kopf keine |
 | Einstellungen | je Abschnitt eine | – | – |
 
 Die Schritt-Leiste zeigt Fortschritt und Blockaden: ② rot mit „1“, wenn das Netz Fehler hat; ③
@@ -449,9 +484,12 @@ es eine Seite.
   Abschnitt), ein Satz, eine Hauptaktion, optional ein Tertiär-Link „Wie geht das?“
   (Anleitung). Immer zum nächsten Schritt im Ablauf. Für eine ganze Liste, die nicht geladen
   werden konnte, `art="error"`: das Zeichen „!“ (26 px), Titel 18 px, „Erneut versuchen“ als
-  Sekundär-Button.
-- **Laden**: Skelette für Listen, Karten und Tabellen. Ein Loader im Button bei Aktionen. Ein
-  ganzseitiger Loader nur unter 1 s, danach mit Text („Lade Trainings …“).
+  Sekundär-Button. Steht der Leerzustand für die ganze Seite, trägt er ihre Hauptaktion, und
+  der `PageHeader` zeigt dann keine.
+- **Laden**: Skelette für Listen, Karten und Tabellen (`CardSkeletons`, `RowSkeletons` in
+  `components/layout`; erscheinen nach 150 ms, für Screenreader ein Satz „Lade …“). Ein Loader
+  im Button bei Aktionen. Ein ganzseitiger Loader nur unter 1 s, danach mit Text („Lade
+  Trainings …“).
 - **Fehler**: eine **Notiz** (4.7) inline, wo der Fehler entstand (`Alert color="red"`, das Theme
   macht sie zur Notiz): Leitwort („Keine Antwort.“), Klartext („Der Server hat nicht
   geantwortet.“), eine Aktion als Sekundär-Button („Erneut versuchen“), technische Details
@@ -476,7 +514,8 @@ es eine Seite.
   Aktivität, Klassen-Metriken). Sortierbar, erste Spalte Name, letzte Spalte ⋯.
 - **Karten**: Objekte mit Vorschau oder wenigen Kennwerten (Netze, Datensätze, Tarife).
 - **Telefon**: Tabellen werden gestapelte Zeilen (Titel, zwei Kennwerte, Status, ⋯). Breite
-  Daten-Tabellen (Aufbereitung) dürfen seitlich scrollen, mit fester erster Spalte.
+  Daten-Tabellen (Aufbereitung) dürfen seitlich scrollen, mit fester erster Spalte. Umgesetzt
+  für Trainings (`RunsTable stacked`); der geteilte Vergleich scrollt noch seitlich.
 
 ### 4.6 Formulare
 - Beschriftung über dem Feld, Hilfetext darunter (`description`), höchstens ein Satz. Längere
@@ -565,8 +604,11 @@ und `PageShell` rechnen sie schon ein. Feste px-Werte in `*.module.css` (heute 3
 
 Drei selbst gehostete Schriften (`src/fonts/`, Konzept 3.3 und 10): **Inter** für alles, was man
 liest und bedient; **Fraunces** (Display-Schrift, ein Schnitt mit Gewicht 500, Token
-`--bd-font-display`) nur für Seitentitel, Dialog- und Leerzustand-Titel, die Hauptkennzahl und
-das Leitwort einer Notiz; **JetBrains Mono** für Formen und Code.
+`--bd-font-display`) nur für Seitentitel, Dialog- und Leerzustand-Titel und das Leitwort einer
+Notiz; **JetBrains Mono** für Formen und Code. Ergebniszahlen (Hauptkennzahl, bestes Training,
+Ergebnis in Listen und im Panel) stehen in **Inter 600** mit Tabellenziffern, große mit leicht
+negativer Laufweite, und unter jeder Zahl steht der Name ihrer Metrik in kleiner, gedämpfter
+Schrift (Konzept 15.8).
 
 | Rolle | Element | Mantine | px |
 |---|---|---|---|
@@ -574,7 +616,8 @@ das Leitwort einer Notiz; **JetBrains Mono** für Formen und Code.
 | Dialog-, Leerzustand-Titel | Display-Schrift (`Modal` über das Theme, `EmptyState`) | `h2` | 22 |
 | Abschnitt | `Title order={2} size="h4"` | `h4` | 18 |
 | Karten-/Paneltitel | `Title order={3} size="h5"` | `h5` | 15 |
-| Hauptkennzahl | Display-Schrift, `theme.other.kpiSize` (Ergebnisseite `kpiSizeHero`) | – | 48 (72) |
+| Hauptkennzahl | Inter 600, Tabellenziffern, −0,035em; `theme.other.kpiSize` (Ergebnisseite `kpiSizeHero`), darunter der Name der Metrik (16/550, Text 2) | – | 48 (72, Telefon 56) |
+| Ergebniszahl in Karte und Liste | Inter 600, Tabellenziffern (Netz-Karte 22, Zeile 15–17), darunter der Name der Metrik (`xs`, Text 2) | – | 15–22 |
 | Fließtext App | `Text size="sm"` | `sm` | 14 |
 | Fließtext Lesen (Anleitung, Einstellungen-Erklärung) | `Text size="md"` | `md` | 16 |
 | Metadaten, Legenden | `Text size="xs" c="dimmed"` | `xs` | 12 |
@@ -584,10 +627,15 @@ Regel: `xs` nur für Metadaten unter einem Wert, nicht für Erklärsätze. Ab Eb
 Überschrift, sondern fetter Text. Überschriften in Inter haben das Gewicht 650 (`h5`, `h6`: 600).
 
 Übergang: `PageHeader` (Schritt 5) setzt seine `h1` selbst in die Display-Schrift. Die Seiten,
-die noch nicht darauf stehen (Umsetzungsplan Schritte 7 und 8), haben `Title order={2}` als
-Seitentitel; so lange setzt `global.css` auch `h2`-Titel in die Display-Schrift, und `h2` hat
-wie `h1` 30 px; Abschnittstitel bleiben dort bis dahin `order={3}`. `SectionCard` und
-`EmptyState` setzen ihre Überschriften (`h2`/`h3`) selbst und sind davon nicht betroffen.
+die noch nicht darauf stehen, haben `Title order={2}` als Seitentitel; so lange setzt
+`global.css` auch `h2`-Titel in die Display-Schrift, und `h2` hat wie `h1` 30 px;
+Abschnittstitel bleiben dort bis dahin `order={3}`. `SectionCard` und `EmptyState` setzen ihre
+Überschriften (`h2`/`h3`) selbst und sind davon nicht betroffen. Die Listen (Meine Netze,
+Trainings, Agenten-Aktivität) stehen seit Umsetzungsplan-Schritt 7 auf `PageHeader`; ihre
+Abschnitte sind `SectionCard`s oder schlichte `h2` mit eigener Klasse. Noch mit `order={2}`:
+Konto und API-Token (Schritt 8), Preise, der geteilte Vergleich, das geteilte Netz und die
+Seite für eine fehlende Adresse. Mit der letzten von ihnen fällt die Regel weg, und `h2` wird
+22 px (Konzept 3.9).
 
 ### 5.3 Farben und Rollen
 
@@ -876,6 +924,11 @@ aufnehmen, wo Bilder betroffen sind). Reihenfolge nach Wirkung pro Aufwand.
    dazu Dialog-Titel in der Display-Schrift. Noch keine Seite umgebaut.
 6. **PR „Listen auf die Vorlage“**: Meine Netze (`/networks`, Karten mit „Bestes Training“), Trainings,
    Agenten-Aktivität auf Listen-Vorlage, Leerzustände nach Regel. Redirect `/projects`.
+   ✅ erledigt (Atelier-Schritt 7, siehe 2.1): Netz-Karten mit Vorschau und bestem Training,
+   Suche und Reihenfolge, Beispiel-Dialog; Trainings-Tabelle in einer Karte, gestapelte Zeilen
+   und Filter-Sheet auf dem Telefon; Agenten-Aktivität mit Freigaben als `SectionCard` und
+   Symbolen ohne Scheibe; Leerzustände, Skelette. Hauptaktion der Trainings heißt „Training
+   starten“ (Glossar), nicht „Neues Training“. Offen: die vorläufige `h2`-Regel (5.2).
 7. **PR „Einstellungen“**: `/settings` mit Abschnitts-Navigation. Konto, Tarif & Verbrauch (zusammengelegt),
    API & Agenten (heute `/tokens`), Aktivität. Redirects von `/account`, `/tokens`, `/activity`.
    Kontomenü verschlanken, echte Links.

@@ -295,7 +295,7 @@ Register bleiben: Trainings-Panel, Datenseite, Meine Netze, Erklären, Teilen, D
 (Abschnitte eines Dialogs, nicht Ansichten eines Panels). Die Bereitschaft der Aufbereitung
 zeigt ihre Probleme, Warnungen und Vorschläge als Notiz-Zeilen. Noch nicht: die Aktionen in den
 übrigen Notizen (viele noch `light`-Buttons, mit den Buttons insgesamt), die getönten Symbol-
-Scheiben der Agenten-Aktivität (Schritt 7; Fehler zeigen schon das Zeichen), Abschnitts-Titel in
+Scheiben der Agenten-Aktivität (✅ mit Schritt 7; Fehler zeigen schon das Zeichen), Abschnitts-Titel in
 Versalien (Aufbereitungen, Tage der Versionen, Abschnitte im Trainings-Panel; sie spielen die
 Rolle „overline“), der Leerzustand (Schritt 6).
 
@@ -436,7 +436,7 @@ Bewegung. Maßstab: `20`, `21`.
 - Vorgezogen aus Schritt 14: der Fortschrittsbogen wächst je Epoche (320 ms,
   `stroke-dashoffset`); die Ausnahme von „nur transform und opacity“ ist ein Bogen von 16 px.
 - Anklickbare Karte: die Klasse `.bd-card-action` (Hover −2 px, Schatten 3, Akzent-Linie), heute
-  an den Beispielen im leeren Editor; die Netz-Karten bekommen sie mit Schritt 7.
+  an den Beispielen im leeren Editor; die Netz-Karten bekommen sie mit Schritt 7 (✅).
 - Zeilen von Menüs und Tabellen nehmen ihre Hover-Fläche in 120 ms (wie die Palette); bestehende
   Übergänge in den Modulen (Auswahl-Karten, Aufbereitung, Tour, Aktivität) laufen auf den Tokens.
   Feste Zeiten bleiben nur, wo sie keine Übergänge sind: eine Umdrehung des Lade-Rings (1,1 s),
@@ -522,6 +522,63 @@ um; `npm test`, axe grün; Wireframe-Schritt 6 abgehakt.
 
 **Bilder:** die drei Seiten je 1280 und 390, EN und DE, leer und gefüllt; dunkel: Meine Netze.
 Maßstab: `16`, `17`.
+
+✅ erledigt (dieser PR). Anders als oben oder zusätzlich:
+
+- **Bestes Training ohne Backend:** aus `GET /api/training/runs/` (die Trainings des Kontos und
+  seiner geteilten Netze, mit `project` und `metrics`). Je Netz zählen die abgeschlossenen
+  Trainings, verglichen an der aussagekräftigsten Kennzahl, die eines von ihnen hat
+  (`experiments/headline.ts`: Test vor Validierung; Genauigkeit, mittlere IoU, R² vor RMSE und
+  Verlust; bei Fehlern und Verlust die kleinste). Lädt die Liste nicht, lassen die Karten die
+  Zahl weg statt „noch nicht trainiert“ zu behaupten.
+- **Vorschau** (`components/NetworkPreview.tsx`): stilisiert statt maßstäblich (die gespeicherten
+  Positionen stehen meist senkrecht und wären in 118 px unlesbar): die Schichten in
+  Flussrichtung, bis 12 in Reihen zu viert, darüber zu sechst, höchstens 24; Linien nur
+  zwischen Nachbarn einer Reihe, die einander speisen. Die Farben der Kategorien kommen aus dem
+  Schichten-Katalog (`useCatalog`). Dieselbe Vorschau steht im neuen Beispiel-Dialog.
+- **Meine Netze:** Werkzeugzeile mit Suche („/“) und Reihenfolge (in der Adresse); die Suche
+  filtert beim Tippen und schreibt die Adresse 300 ms später (ein Feld, das auf die Adresse
+  wartet, verlor schnell getippte Zeichen). Die Karte nimmt `.bd-card-action` aus Schritt 5;
+  der Button „Öffnen“ reicht über die Karte, ⋯ und Marke liegen darüber; „Öffnen“ entfällt
+  dafür im ⋯, neu ist „Trainings ansehen“ (`/runs?project=`). Löschen und Verlassen in der
+  Textfarbe der Fehler (wie im ⋯ der `ActionBar`). Die gestrichelte Kachel öffnet einen Dialog
+  mit den Beispielen, jedes ein Link auf `/app?example=`. Leer: `EmptyState` mit „Aus einem
+  Beispiel beginnen“ (Primär) und „Neues Netz“ (Sekundär), der Kopf ohne Hauptaktion; Suche und
+  Reihenfolge erscheinen erst, wenn der Reiter Netze hat. Telefon: gestapelte Zeilen, der Name
+  öffnet, Register „Meine · Geteilt“, Suche hinter einem Symbol, Reihenfolge als Menü.
+- **Trainings:** Breite der Listen-Vorlage (1140 statt bisher `xl`); die Tabelle scrollt in ihrer
+  Karte seitlich. Hauptaktion „Training starten“ (Glossar) öffnet das Trainings-Panel im Editor.
+  „Spalten“ und „Vergleich teilen …“ stehen über der Tabelle bei der Anzahl, die Filter in
+  einer Zeile darüber. Tabelle nach Konzept 4.8 (Karte, Haarlinien, Kopf in „meta“, Auswahl mit
+  3 px Akzent). Telefon: gestapelte Zeilen (`RunsTable stacked`) mit Auswahl, Status, Datensatz
+  und Start, Hauptergebnis und ⋯; Filter und Reihenfolge (neueste, älteste, Name, beste
+  zuerst) in einem Sheet. „Vergleichen“ ist eine `SectionCard`. Keine Treffer: ein Satz und
+  „Filter zurücksetzen“.
+- **Agenten-Aktivität:** „Live“ steht als Kennwert-Zeile unter dem Titel, nicht als `status`
+  rechts (auf einer Listenseite mit Hauptaktion stünde es mitten in der Zeile). Hauptaktion
+  „Einen Assistenten verbinden“, außer im Leerzustand (dort) und solange Freigaben warten
+  (dann ist Entscheiden die Aufgabe der Seite; die Freigaben behalten ihr grünes „Genehmigen“).
+  „Warten auf Ihre Freigabe“ ist eine `SectionCard` statt eines gelben Kastens, die Anfragen
+  Zeilen zwischen Haarlinien mit schlichtem Zeichen, ihre Buttons `sm`. Je Tag eine Karte; die
+  Symbol-Scheiben sind schlichte Symbole in Text 2 (Text, wo die Aktion etwas ändert),
+  Fehlschlag und Warten als Status-Zeichen. Laden mit Skelett, Fehler als Fehler-Leerzustand
+  mit „Erneut versuchen“.
+- Neu in `components/layout`: `CardSkeletons`, `RowSkeletons` (erscheinen nach 150 ms) und
+  `useSearchShortcut`. `axe-smoke` prüft `/networks` und `/runs`.
+- **Nach dem Merge der Ergebnisseite (Schritt 10):** jede Zeile der Trainings führt zu
+  `/runs/:id` (Tabelle über das Symbol neben dem Namen, Telefon über den Namen und „Ergebnisse
+  öffnen“ im ⋯), ebenso Links auf Trainings in der Agenten-Aktivität.
+- **Ergebniszahlen in Inter** (Alexander nach Durchsicht, Konzept 15.8): die Hauptkennzahl der
+  Ergebnisseite (72/56 px), die Nebenwerte daneben, das beste Training auf der Netz-Karte und das
+  Ergebnis der Telefon-Zeilen stehen in Inter 600 mit Tabellenziffern statt in Fraunces; unter
+  jeder Zahl steht der Name ihrer Metrik („Testgenauigkeit“, „Mittlere IoU (Test)“, „R²
+  (Validierung)“), aus derselben Kennzahl, die die Zahl wählt (`headlineLabel` in
+  `experiments/headline.ts`, auch für `runKpi` und die Liste im Trainings-Panel). Die Preise
+  bleiben in Fraunces.
+- **Noch nicht:** die vorläufige Regel für `[data-order='2']` und `h2` mit 30 px bleiben:
+  Konto und API-Token (Schritt 8), Preise, geteilter Vergleich, geteiltes Netz und 404 haben
+  noch `Title order={2}` als Seitentitel (Wireframe 5.2). Der geteilte Vergleich scrollt seine
+  Tabelle auf dem Telefon noch seitlich.
 
 ---
 
@@ -704,7 +761,8 @@ offenen Glossar-Punkte aus dem Wireframe (Schritt 11).
 ## Was Alexander entschieden hat
 
 Konzept, Abschnitt 15: alle Vorschläge angenommen (10. Dezember 2026). Serife in der App für
-Seitentitel, Dialog- und Leerzustand-Titel, Hauptkennzahl und Leitwort der Notiz; Lead im Hero
+Seitentitel, Dialog- und Leerzustand-Titel und Leitwort der Notiz (die Hauptkennzahl und alle
+Ergebniszahlen nach Durchsicht in Inter 600, mit dem Namen der Metrik darunter: 15.8); Lead im Hero
 auf zwei Sätze; vor dem Launch die Schritte 0–12; Feldlinie 3:1; Landing-Bilder nur hell;
 Telefon-Kopf für Gäste nur mit „Registrieren“; „Preise“ für Angemeldete im Konto-Menü, für Gäste
 im Hilfe-Menü, sobald der Link im Kopf entfällt.

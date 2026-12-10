@@ -1,22 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
-import { IconBook, IconKey, IconRobot } from '@tabler/icons-react';
+import { IconBook, IconKey } from '@tabler/icons-react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import {
-  Alert,
-  Anchor,
-  Button,
-  Card,
-  Center,
-  Container,
-  Group,
-  Loader,
-  Select,
-  Stack,
-  Switch,
-  Text,
-  ThemeIcon,
-  Title,
-} from '@mantine/core';
+import { Alert, Anchor, Button, Center, Select, Switch, Text } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
 import {
   api,
@@ -30,6 +15,13 @@ import { ApprovalsPanel } from '@/approvals/ApprovalsPanel';
 import { projectDraft } from '@/builder/draft';
 import { useOpenInBuilder } from '@/builder/useOpenInBuilder';
 import { groupByDay } from '@/collab/time';
+import {
+  EmptyState,
+  PageHeader,
+  PageShell,
+  RowSkeletons,
+  type PageAction,
+} from '@/components/layout';
 import { StatusGlyph, StatusLabel } from '@/components/status';
 import { i18n, Trans, useTranslation } from '@/i18n';
 import { REPOSITORY_URL } from '@/links';
@@ -126,7 +118,7 @@ function useOpenTarget(): OpenTarget {
           );
         break;
       case 'run':
-        navigate('/', { state: { openTraining: true, run: String(target.id) } });
+        navigate(`/runs/${encodeURIComponent(String(target.id))}`);
         break;
       case 'dataset':
         navigate('/', { state: { openTraining: true, dataset: Number(target.id) } });
@@ -141,37 +133,31 @@ function useOpenTarget(): OpenTarget {
   };
 }
 
+/** No agent has done anything yet: connecting one is the next step (wireframe 4.3). */
 function EmptyLog() {
   useTranslation();
   return (
-    <Card withBorder p="xl" mt="lg">
-      <Stack align="center" gap="sm" ta="center">
-        <ThemeIcon variant="light" size={48} radius="xl" aria-hidden>
-          <IconRobot size={26} />
-        </ThemeIcon>
-        <Title order={3} size="h4">
-          {i18n.t('ui.activity.AgentActivityPage.noAgentActivityYet')}
-        </Title>
-        <Text c="dimmed" maw={520}>
-          {i18n.t('ui.activity.AgentActivityPage.whenAnAiAssistantSuch')}
-        </Text>
-        <Group justify="center" gap="sm">
-          <Button component={Link} to="/tokens" leftSection={<IconKey size={16} />}>
-            {i18n.t('ui.activity.AgentActivityPage.connectAnAssistant')}
-          </Button>
-          <Button
-            component="a"
-            href={MCP_DOCS_URL}
-            target="_blank"
-            rel="noreferrer"
-            variant="default"
-            leftSection={<IconBook size={16} />}
-          >
-            {i18n.t('ui.activity.AgentActivityPage.howItWorksMcp')}
-          </Button>
-        </Group>
-      </Stack>
-    </Card>
+    <EmptyState
+      title={i18n.t('ui.activity.AgentActivityPage.noAgentActivityYet')}
+      text={i18n.t('ui.activity.AgentActivityPage.whenAnAiAssistantSuch')}
+      action={
+        <Button component={Link} to="/tokens" leftSection={<IconKey size={16} />}>
+          {i18n.t('ui.activity.AgentActivityPage.connectAnAssistant')}
+        </Button>
+      }
+      secondary={
+        <Button
+          component="a"
+          href={MCP_DOCS_URL}
+          target="_blank"
+          rel="noreferrer"
+          variant="subtle"
+          leftSection={<IconBook size={16} />}
+        >
+          {i18n.t('ui.activity.AgentActivityPage.howItWorksMcp')}
+        </Button>
+      }
+    />
   );
 }
 
@@ -223,24 +209,38 @@ export function AgentActivityPage({ pollInterval = POLL_INTERVAL }: { pollInterv
   );
   const filtered = filters.agent !== null || filters.errorsOnly || filters.project !== null;
   const retention = activity.retentionDays;
+  const pending = (activity.approvals ?? []).length > 0;
+  // Nothing logged yet: the empty state leads to connecting an assistant.
+  const empty = entries?.length === 0 && retention !== 0 && !filtered;
+  // One primary action per page: connecting another assistant, unless the empty state has it
+  // or requests wait for a decision (then deciding them is what the page is for).
+  const connect: PageAction | undefined =
+    entries && !empty && !pending
+      ? {
+          label: i18n.t('ui.activity.AgentActivityPage.connectAnAssistant'),
+          icon: <IconKey size={16} />,
+          to: '/tokens',
+        }
+      : undefined;
 
   return (
-    <Container size="md" py="xl">
-      <Group gap="sm" align="center">
-        <Title order={2}>{i18n.t('ui.activity.AgentActivityPage.agentActivity')}</Title>
-        {entries && retention !== 0 && <LiveIndicator state={activity.live} />}
-      </Group>
-      <Text mt="xs" className={classes.intro}>
-        <Trans
-          i18nKey="ui.activity.AgentActivityPage.everythingAiAssistantsAndScripts"
-          values={{
-            value: retention
-              ? i18n.t('ui.activity.AgentActivityPage.entriesAreKept', { count: retention })
-              : '',
-          }}
-          components={[<Anchor component={Link} to="/tokens" />]}
-        />
-      </Text>
+    <PageShell template="list">
+      <PageHeader
+        title={i18n.t('ui.activity.AgentActivityPage.agentActivity')}
+        meta={entries && retention !== 0 ? <LiveIndicator state={activity.live} /> : undefined}
+        sentence={
+          <Trans
+            i18nKey="ui.activity.AgentActivityPage.everythingAiAssistantsAndScripts"
+            values={{
+              value: retention
+                ? i18n.t('ui.activity.AgentActivityPage.entriesAreKept', { count: retention })
+                : '',
+            }}
+            components={[<Anchor component={Link} to="/tokens" />]}
+          />
+        }
+        primary={connect}
+      />
 
       <ApprovalsPanel
         approvals={activity.approvals ?? []}
@@ -250,14 +250,15 @@ export function AgentActivityPage({ pollInterval = POLL_INTERVAL }: { pollInterv
       />
 
       {retention === 0 && (
-        <Alert icon={<StatusGlyph kind="info" />} color="gray" mt="lg">
+        <Alert icon={<StatusGlyph kind="info" />} color="gray">
           {i18n.t('ui.activity.AgentActivityPage.thisServerKeepsNoLog')}
         </Alert>
       )}
 
       {(options.length > 0 || filtered) && (
-        <Group className={classes.filters} gap="md" align="flex-end" wrap="wrap">
+        <div className={classes.filters}>
           <Select
+            size="sm"
             className={classes.agentSelect}
             label={i18n.t('ui.activity.AgentActivityPage.tokenOrApp')}
             placeholder={i18n.t('ui.activity.AgentActivityPage.allTokensAndApps')}
@@ -271,10 +272,10 @@ export function AgentActivityPage({ pollInterval = POLL_INTERVAL }: { pollInterv
             comboboxProps={{ withinPortal: true }}
           />
           <Switch
+            className={classes.errorsOnly}
             label={i18n.t('ui.activity.AgentActivityPage.errorsOnly')}
             checked={filters.errorsOnly}
             onChange={(event) => setFilter('errors', event.currentTarget.checked ? '1' : null)}
-            mb={8}
           />
           {filters.project !== null && (
             <Button variant="subtle" size="compact-sm" onClick={() => setFilter('project', null)}>
@@ -283,40 +284,56 @@ export function AgentActivityPage({ pollInterval = POLL_INTERVAL }: { pollInterv
               })}
             </Button>
           )}
-        </Group>
+        </div>
       )}
 
-      {activity.error && (
-        <Alert icon={<StatusGlyph kind="failed" />} color="red" mt="lg">
-          {activity.error}
-        </Alert>
-      )}
+      {activity.error &&
+        (entries ? (
+          <Alert icon={<StatusGlyph kind="failed" />} color="red" mt="lg">
+            {activity.error}
+          </Alert>
+        ) : (
+          <EmptyState
+            art="error"
+            withBorder
+            title={i18n.t('ui.activity.AgentActivityPage.couldNotLoad')}
+            text={activity.error}
+            action={
+              <Button variant="default" onClick={activity.reload}>
+                {i18n.t('common.retry')}
+              </Button>
+            }
+          />
+        ))}
       {!entries && !activity.error && (
-        <Center h={160}>
-          <Loader />
-        </Center>
+        <div className={classes.loading}>
+          <RowSkeletons label={i18n.t('ui.activity.AgentActivityPage.loading')} lead />
+        </div>
       )}
       {entries?.length === 0 &&
         retention !== 0 &&
         (filtered ? (
-          <Stack align="center" gap="xs" py="xl">
-            <Text c="dimmed">
+          <div className={classes.noMatch}>
+            <Text c="dimmed" size="sm">
               {i18n.t('ui.activity.AgentActivityPage.nothingMatchesTheseFiltersYet')}
             </Text>
             <Button
-              variant="light"
+              variant="subtle"
+              size="compact-sm"
               onClick={() => setParams(new URLSearchParams(), { replace: true })}
             >
               {i18n.t('ui.activity.AgentActivityPage.showAllActivity')}
             </Button>
-          </Stack>
+          </div>
         ) : (
           <EmptyLog />
         ))}
 
       {days.map((day) => (
-        <section key={day.key} aria-label={day.label}>
-          <h3 className={classes.day}>{day.label}</h3>
+        <section key={day.key} aria-labelledby={`day-${day.key}`} className={classes.daySection}>
+          <h2 id={`day-${day.key}`} className={classes.day}>
+            {day.label}
+          </h2>
           <ol className={classes.list}>
             {day.groups.map((group) => (
               <ActivityItem
@@ -341,6 +358,6 @@ export function AgentActivityPage({ pollInterval = POLL_INTERVAL }: { pollInterv
           </Button>
         </Center>
       )}
-    </Container>
+    </PageShell>
   );
 }
