@@ -23,6 +23,7 @@ import { SharedComparisonPage } from './experiments/SharedComparisonPage';
 import { LocalizedMantineProvider, LocalizedModalsProvider } from './i18n/mantine';
 import { LegalPage } from './legal/LegalPage';
 import { MonitoredRoutes } from './monitoring';
+import { DURATION } from './motion';
 import { AuthorizePage } from './oauth/AuthorizePage';
 import { ForgotPasswordPage } from './pages/ForgotPasswordPage';
 import { LoginPage } from './pages/LoginPage';
@@ -33,6 +34,7 @@ import { ResetPasswordPage } from './pages/ResetPasswordPage';
 import { VerifyEmailPage } from './pages/VerifyEmailPage';
 import { SharedNetworkPage } from './sharing/SharedNetworkPage';
 import { ApiTokensPage } from './tokens/ApiTokensPage';
+import toastClasses from './components/theme/Notification.module.css';
 
 /**
  * Every layout building block on one page (components/layout), during development only: the
@@ -46,7 +48,15 @@ export default function App() {
   return (
     <LocalizedMantineProvider defaultColorScheme="auto">
       <LocalizedModalsProvider>
-        <Notifications position="top-right" />
+        {/* Toasts: at the bottom right, clear of the editor's toolbar and its Train button; on
+            phones at the bottom above the bar there. They close after 4 s (wireframe 4.4) and
+            rise and fade in 200 ms (Notification.module.css). */}
+        <Notifications
+          position="bottom-right"
+          autoClose={4000}
+          transitionDuration={DURATION.t2}
+          classNames={{ root: toastClasses.container, notification: toastClasses.motion }}
+        />
         <AuthProvider>
           <BrowserRouter>
             <SkipLink />

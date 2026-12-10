@@ -428,7 +428,7 @@ es eine Seite.
 - **Toast** (Mantine Notifications) nur für Ergebnisse im Hintergrund: „Gespeichert“, „Training
   fertig – Ergebnisse ansehen“ (mit Link), „Link kopiert“. Schließt nach 4 s, Fehler bleiben
   stehen.
-- Ort: Desktop oben rechts unter dem Kopf, Telefon unten über der Navigation.
+- Ort: Desktop unten rechts (so verdecken sie weder Kopf noch Werkzeugleiste mit „Trainieren“), Telefon unten über der Navigation.
 - Keine Toasts für Fehler, die eine Entscheidung brauchen, die gehören inline.
 - Laufende Trainings zeigt die Schritt-Leiste dauerhaft, kein Toast.
 - Aussehen (Konzept 4.6): ein kleines Blatt, erhöht, Haarlinie, Radius 10, Schatten 3; statt
@@ -642,10 +642,10 @@ components: {
   Paper: Paper.extend({ defaultProps: { radius: 'lg' } }),
   Card: Card.extend({ defaultProps: { radius: 'lg', withBorder: true } }),
   Title: Title.extend({ defaultProps: { textWrap: 'balance' } }),
-  Menu / Popover: { radius: 'lg', shadow: 'md' }, Tooltip: { radius: 'sm' },
-  SegmentedControl: { radius: 'md' },
-  Modal: { radius: 'xl', shadow: 'xl' } + classNames.title Dialog.module.css (Titel Display 22),
-  Drawer: { shadow: 'xl' } + Innenkante Radius 24 (nicht bei voller Breite),
+  Menu / Popover: { radius: 'lg', shadow: 'md', transitionProps: growIn 200 }, Tooltip: { radius: 'sm', transitionProps: growIn 120 },
+  SegmentedControl: { radius: 'md', transitionDuration: 200, ease-inout },
+  Modal: { radius: 'xl', shadow: 'xl', transitionProps: growIn 200 } + classNames.title Dialog.module.css (Titel Display 22),
+  Drawer / DrawerRoot: { shadow: 'xl', transitionProps: slideIn 320 } + Innenkante Radius 24 (nicht bei voller Breite) + `--bd-drawer-from` je Seite,
   Badge: { tt: 'none', variant: 'outline', color: 'gray', radius: 'xs' } + Tag.module.css,
   Tabs: classNames Tabs.module.css (Register; nicht für andere Varianten oder senkrecht),
   Alert: classNames Note.module.css (Notiz; `color="red"` zusätzlich die Fehler-Klasse),
@@ -660,7 +660,8 @@ Die Module der Theme-Komponenten liegen in `src/components/theme/`; `StatusGlyph
 In `global.css`: die Schriften (`@font-face`, `font-display: swap`, Ersatzschriften mit den
 Metriken von Inter und Fraunces), `body` auf `--bd-bg`, Seitentitel in der Display-Schrift,
 Schatten der Buttons, Feldlinie und Fokus-Hof, Rand von Checkbox und Radio, Schatten von `Paper`
-mit Rand, Menü-Innenabstand und Schleier.
+mit Rand, Menü-Innenabstand und Schleier, die Antworten der Buttons, Karten und Zeilen (5.7) und
+die Regel für weniger Bewegung.
 
 Die Landing (`frontend/landing/landing.css`, alle vorgerenderten Seiten) hat seit Schritt 4 des
 Umsetzungsplans dieselben Werte (Konzept 3.10 und 11): die Farbrollen unter den Namen der Landing
@@ -709,6 +710,47 @@ Wo die Landing über das Konzept hinaus entscheidet:
 
 Ihre CSP erlaubt die Schriften (`font-src 'self'` in `nginx.conf`). Neu bleibt: `data-theme` aus
 der App-Einstellung (siehe Audit F2).
+
+### 5.7 Bewegung
+
+Werte aus dem Konzept (3.8, 7). Eine Quelle: `src/motion.ts` (Zahlen für Mantine, Kurven, die
+Übergänge `growIn` und `slideIn`); `theme.ts` legt daraus die CSS-Variablen auf `:root`.
+
+| Token | Wert | Wofür |
+|---|---|---|
+| `--bd-t1` | 120 ms | Hover, Druck, Fokus, Tooltip, Hover-Fläche von Zeilen |
+| `--bd-t2` | 200 ms | Menü, Popover, Dialog, Toast, Register-Strich, Segment, Hebung einer Karte |
+| `--bd-t3` | 320 ms | Drawer, Sheet, Fortschrittsbogen je Epoche |
+| `--bd-t4` | 520 ms | Erfolg, Kennzahl zählt hoch (Schritt 14) |
+| `--bd-ease` | `cubic-bezier(0.22, 0.8, 0.24, 1)` | alles, was erscheint oder antwortet |
+| `--bd-ease-in` | `cubic-bezier(0.5, 0, 0.9, 0.4)` | schließen, verlassen; Dauer × 0,7 (`exitDuration`: 200 → 140, 320 → 220) |
+| `--bd-ease-inout` | `cubic-bezier(0.6, 0, 0.2, 1)` | bewegen: Register-Strich, Daumen des Segments |
+
+| Was | Bewegung |
+|---|---|
+| Menü, Popover | wächst von 98 % aus der Ecke des Auslösers (`transform-origin` aus `data-position`) und blendet ein |
+| Tooltip | dasselbe aus der Mitte, 120 ms |
+| Dialog | wächst von 98 % aus der Mitte und blendet ein; Schleier blendet |
+| Drawer | 24 px von seiner Seite + Einblendung (`--bd-drawer-from`), Sheet unten von 100 %; Schleier 32 % blendet |
+| Toast | Desktop unten rechts, Telefon unten; steigt 8 px und blendet ein, blendet am Ort aus |
+| Hauptaktion | Hover −1 px und dunkler; Druck `scale(0.98)` mit eingedrücktem Schatten; Fokus der Ring |
+| Sekundär-Button | Druck `scale(0.98)` |
+| Karte als Link/Button (`.bd-card-action`) | Hover −2 px, Schatten 3, Akzent-Linie (nur die Hebung bewegt sich) |
+| Zeile in Menü und Tabelle | Hover-Fläche in 120 ms |
+| Register (`RegisterList`) | der Strich gleitet zum neuen Abschnitt (nur `transform`), der Abschnitt blendet ein |
+| Fortschrittsbogen (`StatusGlyph`) | wächst je Epoche, 320 ms |
+
+Regeln: Nur `transform` und `opacity` bewegen sich; Ausnahmen sind Farbe und Schatten beim
+Zustandswechsel von Buttons und Zeilen (120 ms) und der dünne Fortschrittsbogen
+(`stroke-dashoffset`). Feste `ms`-Werte stehen nur in `motion.ts`, CSS nimmt die Variablen.
+Nichts federt; endlos läuft nur der Lade-Ring. Ein Dialog oder Drawer, der erst beim Öffnen
+geladen oder eingehängt wird, öffnet mit `useOpenedAfterMount`, damit er auch beim ersten Mal
+hereinkommt. Mit `prefers-reduced-motion: reduce` erscheinen Panels, Dialoge, Menüs und Toasts
+sofort (Mantine: `respectReducedMotion`, sonst die globale Regel), Buttons und Karten wechseln nur
+Farbe und Schatten, Strich und Bogen springen, der Lade-Ring steht.
+
+Später: Schritt-Wechsel, Wizard, Erfolg, Kennzahl, Skelette (Umsetzungsplan, Schritt 14) und die
+Fläche (Schritt 15).
 
 ---
 

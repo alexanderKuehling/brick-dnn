@@ -32,6 +32,7 @@ import { api, type GraphDocument, type TutorialExit, type Usage } from '@/api';
 import { useBillingInfo } from '@/billing/useBillingInfo';
 import { HEADER_HEIGHT } from '@/components/AppHeader';
 import { currentLocale, i18n, useTranslation } from '@/i18n';
+import { DURATION } from '@/motion';
 import { DEMO_DURATION_MS, demoRun } from './demoRun';
 import { DemoTraining, type DemoDataset } from './DemoTraining';
 import {
@@ -489,7 +490,7 @@ export function FirstSteps({
               size="xs"
               mb="sm"
               aria-hidden
-              transitionDuration={reduceMotion ? 0 : 200}
+              transitionDuration={reduceMotion ? 0 : DURATION.t2}
             />
             <Title
               order={2}

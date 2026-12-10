@@ -6,6 +6,7 @@ import { notifications } from '@mantine/notifications';
 import { api, type BillingEnabled, type BillingState, type BillingSubscription } from '@/api';
 import { StatusGlyph, StatusLabel, type StatusKind } from '@/components/status';
 import { i18n, useTranslation } from '@/i18n';
+import { useOpenedAfterMount } from '@/motion';
 import { formatDay, priceFor } from './format';
 
 const STATUS: Record<string, { label: string; kind: StatusKind }> = {
@@ -104,6 +105,8 @@ function CancelDialog({
   onClose: () => void;
   onCancelled: (state: BillingState) => void;
 }) {
+  // Mounted when it opens: it comes in all the same (motion.ts).
+  const shown = useOpenedAfterMount(true);
   useTranslation();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -129,7 +132,7 @@ function CancelDialog({
 
   return (
     <Modal
-      opened
+      opened={shown}
       onClose={onClose}
       title={i18n.t('ui.billing.PlanSection.cancelYourSubscription')}
       closeOnClickOutside={!busy}

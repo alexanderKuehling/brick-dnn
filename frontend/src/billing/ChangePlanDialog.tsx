@@ -10,6 +10,7 @@ import {
 } from '@/api';
 import { StatusGlyph } from '@/components/status';
 import { i18n, Trans, useTranslation } from '@/i18n';
+import { useOpenedAfterMount } from '@/motion';
 import { formatDay, formatPrice, priceFor } from './format';
 
 /** What Paddle does with the rest of the period that is paid already. */
@@ -41,6 +42,8 @@ export function ChangePlanDialog({
   onClose: () => void;
   onChanged: (state: BillingState) => void;
 }) {
+  // Mounted when it opens: it comes in all the same (motion.ts).
+  const shown = useOpenedAfterMount(true);
   useTranslation();
   const [preview, setPreview] = useState<PlanChangePreview | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -79,7 +82,7 @@ export function ChangePlanDialog({
   const price = priceFor(plan, preview?.interval ?? interval) || priceFor(plan);
   return (
     <Modal
-      opened
+      opened={shown}
       onClose={onClose}
       title={i18n.t('ui.billing.ChangePlanDialog.switchToThePlan', { name: plan.name })}
       closeOnClickOutside={!busy}

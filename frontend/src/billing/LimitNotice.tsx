@@ -12,6 +12,7 @@ import { Link } from 'react-router-dom';
 import { Anchor, Button, Group, Loader, Modal, Stack, Text, VisuallyHidden } from '@mantine/core';
 import { api, type PlanOffer, type Usage } from '@/api';
 import { currentLocale, i18n, useTranslation } from '@/i18n';
+import { useOpenedAfterMount } from '@/motion';
 import { formatBytes } from '@/training/format';
 import { formatCpu, formatResetDate } from '@/usage/format';
 import { OverageForm } from '@/usage/UsageSection';
@@ -212,6 +213,8 @@ function AccountAnchor({ newTab }: { newTab: boolean }) {
  * account page (off until the user decides, with a limit of their own).
  */
 function OverageDialog({ onClose, onSaved }: { onClose: () => void; onSaved?: () => void }) {
+  // Mounted when it opens: it comes in all the same (motion.ts).
+  const shown = useOpenedAfterMount(true);
   useTranslation();
   const [usage, setUsage] = useState<Usage | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -224,7 +227,7 @@ function OverageDialog({ onClose, onSaved }: { onClose: () => void; onSaved?: ()
     return () => controller.abort();
   }, []);
   return (
-    <Modal opened onClose={onClose} title={i18n.t('plans.upgrade.overageTitle')} centered>
+    <Modal opened={shown} onClose={onClose} title={i18n.t('plans.upgrade.overageTitle')} centered>
       {error ? (
         <Text size="sm" c="red" role="alert">
           {error}

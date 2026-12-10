@@ -37,6 +37,7 @@ import { useAuth } from '@/auth/AuthContext';
 import { projectDraft } from '@/builder/draft';
 import { useOpenInBuilder } from '@/builder/useOpenInBuilder';
 import { StatusGlyph } from '@/components/status';
+import { RegisterList } from '@/components/theme/RegisterList';
 import { currentLocale, useTranslation } from '@/i18n';
 import { leaveProject } from '@/sharing/roles';
 import { ShareDialog, type ShareTab } from '@/sharing/ShareDialog';
@@ -233,14 +234,14 @@ export function ProjectsPage() {
             setSearchParams(value === 'shared' ? { tab: 'shared' } : {}, { replace: true })
           }
         >
-          <Tabs.List>
+          <RegisterList>
             <Tabs.Tab value="mine" rightSection={count('mine')}>
               {t('projects.mine')}
             </Tabs.Tab>
             <Tabs.Tab value="shared" rightSection={count('shared')}>
               {t('projects.sharedWithMe')}
             </Tabs.Tab>
-          </Tabs.List>
+          </RegisterList>
           {panel('mine')}
           {panel('shared')}
         </Tabs>

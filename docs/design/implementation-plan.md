@@ -414,6 +414,38 @@ Register-Strich), `src/App.tsx` (Notifications-Position und Dauer), `docs/design
 **Bilder:** kurze Bildfolge (3 Bilder) Drawer öffnen, Menü öffnen; ein Bild mit reduzierter
 Bewegung. Maßstab: `20`, `21`.
 
+✅ erledigt (dieser PR). Anders als oben oder zusätzlich:
+
+- Die Werte stehen einmal in `src/motion.ts` (Zahlen für Mantine, Kurven, die Übergänge
+  `growIn` und `slideIn`); `theme.ts` legt daraus die CSS-Variablen an. Menü und Popover wachsen
+  aus der Seite bzw. Ecke ihres Auslösers (`transform-origin` aus Mantines `data-position`),
+  nicht fest aus „top-right“. Alles verlässt den Bildschirm mit `--bd-ease-in` in 0,7 der Zeit.
+- Drawer: eine eigene Transition mit `--bd-drawer-from` je Seite (24 px; unten das Sheet 100 %),
+  auch für `Drawer.Root` (Trainings-Panel, eigener Theme-Eintrag `DrawerRoot`).
+- Was erst beim Öffnen eingehängt wird (Trainings-Panel beim ersten Mal, Code-Dialog, Teilen,
+  Tarif-, Zwei-Faktor-, Versions-Dialoge), erschien bisher ohne Übergang; `useOpenedAfterMount`
+  öffnet sie einen Effekt-Durchgang später, damit sie hereinkommen. Ihr Schließen bleibt ein
+  Schnitt, solange die Eltern sie beim Schließen entfernen.
+- Toast: `@mantine/notifications` schiebt seine Toasts mit federnder Kurve über die ganze Breite
+  herein und faltet ihre Höhe weg, in Inline-Styles; drei `!important` in
+  `Notification.module.css` halten sie am Ort (nur noch das Wischen verschiebt), die 8 px Anstieg
+  sind die eigene Eigenschaft `translate`. Ort: unten rechts (entschieden: so bleibt „Trainieren“ frei), Telefon unten.
+- Register: der Strich ist ein eigenes Element (`RegisterList` statt `Tabs.List` in den sechs
+  Registern), das per `transform` gleitet; der neue Abschnitt blendet ein, aber erst nach dem
+  ersten Wechsel (nichts bewegt sich beim Laden). Ohne `RegisterList` bleibt der feste Strich.
+- Vorgezogen aus Schritt 14: der Fortschrittsbogen wächst je Epoche (320 ms,
+  `stroke-dashoffset`); die Ausnahme von „nur transform und opacity“ ist ein Bogen von 16 px.
+- Anklickbare Karte: die Klasse `.bd-card-action` (Hover −2 px, Schatten 3, Akzent-Linie), heute
+  an den Beispielen im leeren Editor; die Netz-Karten bekommen sie mit Schritt 7.
+- Zeilen von Menüs und Tabellen nehmen ihre Hover-Fläche in 120 ms (wie die Palette); bestehende
+  Übergänge in den Modulen (Auswahl-Karten, Aufbereitung, Tour, Aktivität) laufen auf den Tokens.
+  Feste Zeiten bleiben nur, wo sie keine Übergänge sind: eine Umdrehung des Lade-Rings (1,1 s),
+  das Nachleuchten neuer Einträge der Aktivität (2,4 s, eine Farbe) und eine Wartezeit (250 ms).
+- Segment: der Daumen gleitet mit `--bd-ease-inout` (200 ms).
+- Noch nicht: Kennzahl zählt hoch, Erfolg, Schritt-Marke, Wizard (Schritt 14; es gibt sie noch
+  nicht), die Fläche (Schritt 15), `Collapse` (Mantine animiert dort noch die Höhe; Konzept 7.2
+  „Höhe springt“), Fehler-Toasts, die stehen bleiben (Wireframe 4.4).
+
 ---
 
 ## 6 · Layout-Bausteine (Wireframe-Schritt 5) — **vor Launch**

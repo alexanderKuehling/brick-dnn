@@ -3,13 +3,14 @@
  * of a page as quiet text hanging from a line above them. The active one is in the text colour
  * with a 2 px stroke of ink on the line, as wide as its word; the weight stays the same, so
  * nothing jumps. No icons; a count is a small superscript after the word. Views inside a panel
- * are a SegmentedControl instead.
+ * are a SegmentedControl instead. RegisterList makes the stroke glide to a new section.
  */
 .root {
   --tabs-list-border-width: 0px;
 }
 
 .list {
+  position: relative;
   gap: 2px 26px;
   border-top: 1px solid var(--bd-line-strong);
 
@@ -43,6 +44,22 @@
     height: 2px;
     border-radius: 1px;
     background-color: var(--mantine-color-text);
+  }
+}
+
+/* With RegisterList the stroke is one element that glides (RegisterList.module.css). */
+.list[data-glide] .tab[data-active]::after {
+  content: none;
+}
+
+/* After the section changed, the content of the new one fades in. */
+.root:has(.list[data-switched]) .panel {
+  animation: register-panel-in var(--bd-t2) var(--bd-ease);
+}
+
+@keyframes register-panel-in {
+  from {
+    opacity: 0;
   }
 }
 
