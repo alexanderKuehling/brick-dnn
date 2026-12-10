@@ -440,7 +440,7 @@ export function FirstSteps({
             style={cardStyle}
             data-phone={phone || undefined}
             shadow="xl"
-            radius="md"
+            radius="lg"
             p="md"
             withBorder
             role="dialog"

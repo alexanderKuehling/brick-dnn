@@ -144,6 +144,14 @@ aus `images/` statt sie einzubetten.
 **Bilder:** Editor, Daten, Meine Netze, Trainings, Konto, Anmelden, Preise, je 1280 und 390, hell;
 Editor und Konto dunkel; vorher/nachher.
 
+✅ erledigt (dieser PR). Anders als oben: Die App lädt keine Schrift vorab (der Build-Check in
+`landing.test.ts` nimmt `index.html` unverarbeitet als `app.html`; die Ersatzschriften mit Inters
+Metriken halten den Tausch ruhig); die zwei Preloads kommen mit Schritt 4 auf die Landing. Der
+Innenabstand 6 gilt nur für Menüs, nicht für Popover mit Text oder Formular (`InfoHint`,
+Budget, Freigabe-Regeln). Die Scrollleisten bleiben, wie Mantine sie zeichnet; der farbige Balken
+der Benachrichtigungen bleibt, bis Schritt 3 ihnen ein Zeichen gibt. Dialog-Titel in der
+Display-Schrift (Konzept 4.10) hat noch keinen Schritt: mit `EmptyState` in Schritt 6.
+
 ---
 
 ## 2 · Arbeitsfläche — **vor Launch**

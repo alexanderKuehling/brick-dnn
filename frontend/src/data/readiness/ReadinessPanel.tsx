@@ -592,7 +592,7 @@ function IssueItem({ issue, done, disabled, onFix }: IssueItemProps) {
     <Paper
       component="li"
       withBorder
-      radius="md"
+      radius="lg"
       className={classes.issue}
       data-severity={issue.severity}
       data-code={issue.code}

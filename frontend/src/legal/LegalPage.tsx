@@ -77,7 +77,7 @@ export function LegalPage({ page }: { page: LegalPageName }) {
       )}
       {state.status === 'ready' && (
         <>
-          <Paper component="article" p={{ base: 'md', sm: 'xl' }} withBorder radius="md">
+          <Paper component="article" p={{ base: 'md', sm: 'xl' }} withBorder radius="lg">
             <Markdown text={content} />
           </Paper>
           <Text size="xs" c="dimmed" mt="sm">

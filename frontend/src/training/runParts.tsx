@@ -128,7 +128,7 @@ export function QueueNotice({ run }: { run: RunDetail }) {
         component="section"
         withBorder
         p="sm"
-        radius="md"
+        radius="lg"
         aria-label={i18n.t('ui.training.runParts.queue')}
       >
         <Group gap="xs" wrap="nowrap" align="flex-start">

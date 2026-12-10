@@ -289,7 +289,7 @@ function ProjectCard({ project, username, ...actions }: ProjectCardProps) {
   const isOwner = project.role === 'owner';
   const changedBy = project.updated_by !== username ? project.updated_by : null;
   return (
-    <Card withBorder padding="lg" radius="md" component="article" aria-label={project.name}>
+    <Card withBorder padding="lg" radius="lg" component="article" aria-label={project.name}>
       <Group justify="space-between" wrap="nowrap" align="flex-start">
         <Text fw={600} lineClamp={2} style={{ overflowWrap: 'anywhere' }}>
           {project.name}

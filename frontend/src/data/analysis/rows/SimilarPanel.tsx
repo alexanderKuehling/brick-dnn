@@ -57,7 +57,7 @@ export function SimilarPanel({
   return (
     <Paper
       withBorder
-      radius="md"
+      radius="lg"
       p="sm"
       className={classes.card}
       aria-label={i18n.t('ui.data.SimilarPanel.similarRows')}

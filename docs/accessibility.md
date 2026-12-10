@@ -115,6 +115,33 @@ pages reflow at 320 px and at 200 % zoom without horizontal scrolling (the edito
 a two-dimensional area, which WCAG 1.4.10 exempts). Modals and drawers (Mantine) trap the focus
 and close with Escape.
 
+## Colours and contrast (December 2026)
+
+The app's colours follow the design concept „Atelier“
+([`design/design-concept.md`](design/design-concept.md), sections 3 and 9): warm paper as the
+page, white surfaces on it, ink-coloured text, and a blue-black dark theme. The roles are CSS
+variables set in `src/theme.ts`. Their contrast (WCAG 2.x, computed from the hex values):
+
+| Pair | Light | Dark |
+|---|---|---|
+| Text on page / surface / sunk area | 15.9 / 16.9 / 14.8 | 16.2 / 15.0 / 16.8 |
+| Secondary text on page / surface / sunk area | 9.0 / 9.5 / 8.4 | 11.3 / 10.5 / 11.7 |
+| Dimmed text on page / surface / sunk area / hover | 5.6 / 5.9 / 5.2 / 5.3 | 7.3 / 6.8 / 7.6 / 5.7 |
+| Dimmed text on raised surfaces (menus, dialogs, fields) | – | 6.2 |
+| Links on page / surface / the light accent | 8.9 / 9.5 / 8.2 | 8.4 / 7.8 / 6.8 |
+| White on the primary colour / its hover | 7.6 / 9.5 | 6.8 / 5.2 |
+| Success text on the surface | 6.0 | 9.0 |
+| Error text on the page | 6.5 | 8.5 |
+| Coloured text (`LIGHT_INK`) on paper / sunk areas, lowest (yellow) | 5.3 / 4.9 | – |
+| Coloured text (`DARK_INK`) on page / surface / raised, lowest (red) | – | 8.5 / 7.9 / 7.2 |
+| Border of fields, checkboxes and radios against their surface (≥ 3) | 3.4 | 3.6 |
+| Focus ring against page / surface / raised | 7.2 / 7.6 / 7.6 | 5.5 / 5.2 / 4.8 |
+
+Two things got better with it: fields have a border with 3:1 (WCAG 1.4.11; before 1.5:1), and
+placeholders use the dimmed colour (4.5:1 or more) instead of Mantine's gray-5 (about 2:1). The
+dark chart surface is the app's surface (`#191923` instead of `#242424`); the chart colours keep
+their contrast on it (`src/components/charts/colors.test.ts`).
+
 ## The editor without a mouse
 
 React Flow (`@xyflow/react`) already makes layers and connections focusable (`nodesFocusable`,

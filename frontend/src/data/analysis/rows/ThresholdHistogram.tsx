@@ -120,7 +120,7 @@ export function ThresholdHistogram({
     : null;
 
   return (
-    <Paper withBorder radius="md" p="sm" className={classes.card}>
+    <Paper withBorder radius="lg" p="sm" className={classes.card}>
       <Stack gap={6}>
         <div>
           <Text fw={600} size="sm">

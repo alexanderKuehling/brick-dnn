@@ -1,2 +1,11 @@
 Brick DNN
 Copyright 2024-2026 Alexander Kühling
+
+The web app ships three fonts (frontend/src/fonts/), each under the SIL Open Font License,
+Version 1.1 (license text in frontend/src/fonts/OFL.txt):
+
+- Inter, Copyright (c) 2016 The Inter Project Authors (https://github.com/rsms/inter)
+- Fraunces, Copyright 2018 The Fraunces Project Authors
+  (https://github.com/undercasetype/Fraunces)
+- JetBrains Mono, Copyright 2020 The JetBrains Mono Project Authors
+  (https://github.com/JetBrains/JetBrainsMono)

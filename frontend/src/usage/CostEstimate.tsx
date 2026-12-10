@@ -119,7 +119,7 @@ export function CostEstimate({
           component="section"
           withBorder
           p="sm"
-          radius="md"
+          radius="lg"
           aria-label={i18n.t('ui.usage.CostEstimate.estimatedCompute')}
         >
           <Group justify="space-between" gap="xs" wrap="wrap">

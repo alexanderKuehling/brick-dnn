@@ -224,7 +224,7 @@ export function PipelineEditor({
         </Group>
 
         {uptoIndex >= 0 && (
-          <Paper withBorder radius="md" p="xs" mb="xs" className={classes.uptoBanner}>
+          <Paper withBorder radius="lg" p="xs" mb="xs" className={classes.uptoBanner}>
             <Group gap="xs" justify="space-between" wrap="nowrap">
               <Text size="sm" className={classes.reportLine}>
                 <IconEye size={16} aria-hidden />
@@ -246,7 +246,7 @@ export function PipelineEditor({
         )}
 
         {deleted && (
-          <Paper withBorder radius="md" p="xs" mb="xs" role="status">
+          <Paper withBorder radius="lg" p="xs" mb="xs" role="status">
             <Group gap="xs" justify="space-between" wrap="nowrap">
               <Text size="sm" truncate>
                 {i18n.t('ui.data.PipelineEditor.deleted', {
@@ -266,7 +266,7 @@ export function PipelineEditor({
         )}
 
         {steps.length === 0 ? (
-          <Paper withBorder radius="md" p="md" className={classes.empty}>
+          <Paper withBorder radius="lg" p="md" className={classes.empty}>
             <Text size="sm" fw={500}>
               {i18n.t('ui.data.PipelineEditor.noStepsYet')}
             </Text>
