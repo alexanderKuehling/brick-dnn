@@ -129,6 +129,13 @@
   instead of „Baustein“ in the explanations, „Aufbereitung“ instead of „Pipeline“ for the
   data preparation, and „Free-Tarif“ instead of „Tarif Free“. A test keeps „Lauf“, „Läufe“
   and „Demodaten“ out of the German texts.
+- **German results of the fill and date steps without English parts.** „81 fehlende Werte in
+  2 columns with the median gefüllt.“ is now „81 fehlende Werte in 2 Spalten mit dem Median
+  gefüllt.“, and *Date parts* says „2 Spalten (Jahr, Tag im Jahr) aus 1 Datumsspalte
+  (sowing_date) hinzugefügt und das Original entfernt.“ instead of staying English. The steps
+  write one whole sentence per way of filling and per case (the English text is unchanged,
+  except that added indicator columns are a sentence of their own: "… with the median. Added
+  2 indicator columns."), and the names of the date parts are translated as a list.
 - **10 CPU minutes before the e-mail address is confirmed** (brickdnn.com's free plan,
   `cpu_minutes_unconfirmed`), up from 5: enough for a first real training.
 - brickdnn.com's site settings switch on two-factor authentication for staff

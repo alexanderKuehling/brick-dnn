@@ -6890,6 +6890,26 @@ msgstr "Es gibt keine Datumsspalten; nichts geändert."
 
 #: brickdnn
 msgctxt "brickdnn"
+msgid "Added {0} ({1}) from {2} ({3}) and dropped the original."
+msgstr "{0} ({1}) aus {2} ({3}) hinzugefügt und das Original entfernt."
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "Added {0} ({1}) from {2} ({3}) and dropped the originals."
+msgstr "{0} ({1}) aus {2} ({3}) hinzugefügt und die Originale entfernt."
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "Added {0} ({1}) from {2} ({3}) and kept the original."
+msgstr "{0} ({1}) aus {2} ({3}) hinzugefügt und das Original behalten."
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "Added {0} ({1}) from {2} ({3}) and kept the originals."
+msgstr "{0} ({1}) aus {2} ({3}) hinzugefügt und die Originale behalten."
+
+#: brickdnn
+msgctxt "brickdnn"
 msgid "Encoded {0} into {1}, one per class of '{2}' (smoothed class shares)."
 msgstr ""
 "{0} in {1} kodiert, eine pro Klasse von '{2}' (geglättete Klassenanteile)."
@@ -7091,6 +7111,99 @@ msgstr ""
 
 #: brickdnn
 msgctxt "brickdnn"
+msgid "Filled {0} in {1} with the mean."
+msgstr "{0} in {1} mit dem Mittelwert gefüllt."
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "Filled {0} in {1} with the median."
+msgstr "{0} in {1} mit dem Median gefüllt."
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "Filled {0} in {1} with the most frequent value."
+msgstr "{0} in {1} mit dem häufigsten Wert gefüllt."
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "Filled {0} in {1} with the previous value."
+msgstr "{0} in {1} mit dem vorigen Wert gefüllt."
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "Filled {0} in {1} with the next value."
+msgstr "{0} in {1} mit dem nächsten Wert gefüllt."
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "Filled {0} in {1} by linear interpolation."
+msgstr "{0} in {1} durch lineare Interpolation gefüllt."
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "Filled {0} in {1} with {2}."
+msgstr "{0} in {1} mit {2} gefüllt."
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "Filled {0} in {1} with the mean of the {2} (KNN)."
+msgstr "{0} in {1} mit dem Mittelwert der {2} gefüllt (KNN)."
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "No missing values to fill; new data will be filled with the mean."
+msgstr ""
+"Keine fehlenden Werte zum Auffüllen; neue Daten werden mit dem Mittelwert aufgefüllt."
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "No missing values to fill; new data will be filled with the median."
+msgstr ""
+"Keine fehlenden Werte zum Auffüllen; neue Daten werden mit dem Median aufgefüllt."
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid ""
+"No missing values to fill; new data will be filled with the most frequent value."
+msgstr ""
+"Keine fehlenden Werte zum Auffüllen; neue Daten werden mit dem häufigsten Wert aufgefüllt."
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid ""
+"No missing values to fill; new data will be filled with the previous value."
+msgstr ""
+"Keine fehlenden Werte zum Auffüllen; neue Daten werden mit dem vorigen Wert aufgefüllt."
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid ""
+"No missing values to fill; new data will be filled with the next value."
+msgstr ""
+"Keine fehlenden Werte zum Auffüllen; neue Daten werden mit dem nächsten Wert aufgefüllt."
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid ""
+"No missing values to fill; new data will be filled by linear interpolation."
+msgstr ""
+"Keine fehlenden Werte zum Auffüllen; neue Daten werden durch lineare Interpolation aufgefüllt."
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "No missing values to fill; new data will be filled with {0}."
+msgstr ""
+"Keine fehlenden Werte zum Auffüllen; neue Daten werden mit {0} aufgefüllt."
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid ""
+"No missing values to fill; new data will be filled with the mean of the {0} (KNN)."
+msgstr ""
+"Keine fehlenden Werte zum Auffüllen; neue Daten werden mit dem Mittelwert der {0} aufgefüllt (KNN)."
+
+#: brickdnn
+msgctxt "brickdnn"
 msgid "'{0}' holds {1}; {2} only works for numbers."
 msgstr "'{0}' enthält {1}; {2} funktioniert nur für Zahlen."
 
@@ -7130,6 +7243,11 @@ msgstr "Keine Spalte mit fehlenden Werten zum Auffüllen."
 
 #: brickdnn
 msgctxt "brickdnn"
+msgid "Added {0}."
+msgstr "{0} hinzugefügt."
+
+#: brickdnn
+msgctxt "brickdnn"
 msgid "Placeholder values: add at least one value, e.g. -999 or ?."
 msgstr ""
 "Platzhalterwerte: Fügen Sie mindestens einen Wert hinzu, z. B. -999 oder ?."
@@ -7153,17 +7271,6 @@ msgstr "{0} mit {1} übersprungen ({2}): {3} funktioniert nicht für {4}.{5}"
 msgctxt "brickdnn"
 msgid "{0} could not be filled{1}."
 msgstr "{0} konnten nicht gefüllt werden{1}."
-
-#: brickdnn
-msgctxt "brickdnn"
-msgid "Filled {0} in {1} {2}."
-msgstr "{0} in {1} {2} gefüllt."
-
-#: brickdnn
-msgctxt "brickdnn"
-msgid "No missing values to fill; new data will be filled {0}."
-msgstr ""
-"Keine fehlenden Werte zum Auffüllen; neue Daten werden {0} aufgefüllt."
 
 #: brickdnn
 msgctxt "brickdnn"
@@ -8376,6 +8483,56 @@ msgstr "Validierungs- und Test"
 
 #: brickdnn
 msgctxt "brickdnn"
+msgid "year"
+msgstr "Jahr"
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "quarter"
+msgstr "Quartal"
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "month"
+msgstr "Monat"
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "day"
+msgstr "Tag"
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "weekday"
+msgstr "Wochentag"
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "day of year"
+msgstr "Tag im Jahr"
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "hour"
+msgstr "Stunde"
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "minute"
+msgstr "Minute"
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "weekend"
+msgstr "Wochenende"
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "timestamp"
+msgstr "Zeitstempel"
+
+#: brickdnn
+msgctxt "brickdnn"
 msgid "row"
 msgid_plural "rows"
 msgstr[0] "Zeile"
@@ -8579,17 +8736,17 @@ msgstr[1] "nächsten Trainingszeilen"
 
 #: brickdnn
 msgctxt "brickdnn"
-msgid "missing value"
-msgid_plural "missing values"
-msgstr[0] "fehlender Wert"
-msgstr[1] "fehlende Werte"
-
-#: brickdnn
-msgctxt "brickdnn"
 msgid "indicator column"
 msgid_plural "indicator columns"
 msgstr[0] "Indikatorspalte"
 msgstr[1] "Indikatorspalten"
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "missing value"
+msgid_plural "missing values"
+msgstr[0] "fehlender Wert"
+msgstr[1] "fehlende Werte"
 
 #: brickdnn
 msgctxt "brickdnn"

@@ -215,13 +215,29 @@ STRATEGY_KINDS = {
     "backward_fill": ("numeric", "boolean", "datetime", "categorical", "text"),
     "interpolate": ("numeric", "boolean"),
 }
-FILLED_WITH = {
-    "mean": "with the mean",
-    "median": "with the median",
-    "most_frequent": "with the most frequent value",
-    "forward_fill": "with the previous value",
-    "backward_fill": "with the next value",
-    "interpolate": "by linear interpolation",
+# The summary of a fill: a whole sentence for every way of filling, so that the web app
+# translates each as a whole (brick_dnn_core/messages.py), not "with the median" as a value.
+FILLED = {
+    "mean": "Filled {values} in {columns} with the mean.",
+    "median": "Filled {values} in {columns} with the median.",
+    "most_frequent": "Filled {values} in {columns} with the most frequent value.",
+    "forward_fill": "Filled {values} in {columns} with the previous value.",
+    "backward_fill": "Filled {values} in {columns} with the next value.",
+    "interpolate": "Filled {values} in {columns} by linear interpolation.",
+    "constant": "Filled {values} in {columns} with {value}.",
+    "knn": "Filled {values} in {columns} with the mean of the {rows} (KNN).",
+}
+NOTHING_FILLED = {
+    "mean": "No missing values to fill; new data will be filled with the mean.",
+    "median": "No missing values to fill; new data will be filled with the median.",
+    "most_frequent": (
+        "No missing values to fill; new data will be filled with the most frequent value."
+    ),
+    "forward_fill": "No missing values to fill; new data will be filled with the previous value.",
+    "backward_fill": "No missing values to fill; new data will be filled with the next value.",
+    "interpolate": "No missing values to fill; new data will be filled by linear interpolation.",
+    "constant": "No missing values to fill; new data will be filled with {value}.",
+    "knn": "No missing values to fill; new data will be filled with the mean of the {rows} (KNN).",
 }
 # KNN: reference rows (a seeded sample of the training rows), fewer when very many values
 # are missing (rows to fill × reference rows ≤ the budget, at least the minimum), and rows
@@ -504,23 +520,23 @@ class Impute(Step):
             warnings.append(
                 f"{plural(unfilled, 'value')} could not be filled{' ' + where if where else ''}."
             )
-        if strategy == "constant" and updates:
-            how = f"with {_shown_value(params['fill_value'])}"
-        elif strategy == "knn":
-            how = f"with the mean of the {plural(params['k'], 'nearest training row')} (KNN)"
-        else:
-            how = FILLED_WITH[strategy]
+        values = {
+            "value": _shown_value(params["fill_value"]) if strategy == "constant" else "",
+            "rows": plural(params["k"], "nearest training row") if strategy == "knn" else "",
+        }
         if not columns:
             summary = "No column with missing values to fill."
         elif filled_total:
-            summary = (
-                f"Filled {plural(filled_total, 'missing value')} in "
-                f"{plural(sum(1 for c in updates if before_missing[c].any()), 'column')} {how}."
+            summary = FILLED[strategy].format(
+                values=plural(filled_total, "missing value"),
+                columns=plural(sum(1 for c in updates if before_missing[c].any()), "column"),
+                **values,
             )
         else:
-            summary = f"No missing values to fill; new data will be filled {how}."
+            summary = NOTHING_FILLED[strategy].format(**values)
         if indicators:
-            summary = summary[:-1] + f", and added {plural(len(indicators), 'indicator column')}."
+            added = f"Added {plural(len(indicators), 'indicator column')}."
+            summary = f"{summary} {added}"
         return StepResult(result, summary, details=details, fitted=fitted, warnings=warnings)
 
     def _fill(

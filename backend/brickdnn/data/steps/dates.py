@@ -142,13 +142,25 @@ class DatetimeFeaturesStep(Step):
             if missing:
                 text += f" · {plural(missing, 'missing date')}, their parts are missing too"
             details.append({"column": column, "text": text})
-        originals = "dropped the originals" if drop else "kept the originals"
-        if len(columns) == 1:
-            originals = "dropped the original" if drop else "kept the original"
-        part_names = ", ".join(PART_NAMES.get(p, p) for p in params["parts"])
-        summary = (
-            f"Added {plural(len(new_names), 'column')} ({part_names}) from "
-            f"{plural(len(columns), 'date column')} ({name_list(columns)}) and {originals}."
+        # Whole sentences, so that the web app translates each as a whole; the names of the
+        # parts are translated as a list (brick_dnn_core/messages.py, DATE_PARTS).
+        if drop:
+            template = (
+                "Added {new} ({parts}) from {dates} ({names}) and dropped the original."
+                if len(columns) == 1
+                else "Added {new} ({parts}) from {dates} ({names}) and dropped the originals."
+            )
+        else:
+            template = (
+                "Added {new} ({parts}) from {dates} ({names}) and kept the original."
+                if len(columns) == 1
+                else "Added {new} ({parts}) from {dates} ({names}) and kept the originals."
+            )
+        summary = template.format(
+            new=plural(len(new_names), "column"),
+            parts=", ".join(PART_NAMES.get(p, p) for p in params["parts"]),
+            dates=plural(len(columns), "date column"),
+            names=name_list(columns),
         )
         return StepResult(result, summary, details)
 
