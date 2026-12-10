@@ -183,8 +183,11 @@ describe('Why the model decides: a model trained on a CSV file', () => {
     render(<RunExplanations run={RUN} />);
     expect(await screen.findByRole('table', { name: 'Permutation importance' })).toBeVisible();
     expect(screen.queryByRole('button', { name: 'Show what matters' })).not.toBeInTheDocument();
-    // The run moves to the front of the list.
-    expect(JSON.parse(localStorage.getItem(EXPLAINED_RUNS_KEY)!)).toEqual([RUN.id, 'other']);
+    // The run moves to the front of the list (in an effect after the answers arrived, which
+    // may run after the table is on screen).
+    await waitFor(() =>
+      expect(JSON.parse(localStorage.getItem(EXPLAINED_RUNS_KEY)!)).toEqual([RUN.id, 'other'])
+    );
   });
 
   it('shows the decision boundary of a model with two input features', async () => {
