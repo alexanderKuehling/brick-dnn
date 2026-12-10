@@ -19,6 +19,7 @@ import { api, type ProjectVersion, type ProjectVersionDetail } from '@/api';
 import { NetworkViewer } from '@/builder/NetworkViewer';
 import { WithoutCollab } from '@/collab/context';
 import { fullDateTime, relativeTime } from '@/collab/time';
+import { StatusGlyph } from '@/components/status';
 import { i18n, useTranslation } from '@/i18n';
 import { layerCount } from './labels';
 import classes from './History.module.css';
@@ -103,9 +104,7 @@ export function VersionPreview({
           <Group gap="xs">
             <Text fw={700}>{title}</Text>
             {current && (
-              <Badge size="sm" variant="light" tt="none">
-                {i18n.t('ui.history.VersionPreview.currentVersion')}
-              </Badge>
+              <Badge size="sm">{i18n.t('ui.history.VersionPreview.currentVersion')}</Badge>
             )}
           </Group>
           <Text size="xs" c="dimmed" title={fullDateTime(entry.updated_at)}>
@@ -196,6 +195,7 @@ export function VersionPreview({
         ) : error ? (
           <Center style={{ flex: 1 }} p="md">
             <Alert
+              icon={<StatusGlyph kind="failed" />}
               color="red"
               variant="light"
               title={i18n.t('ui.history.VersionPreview.couldNotLoadThisVersion')}

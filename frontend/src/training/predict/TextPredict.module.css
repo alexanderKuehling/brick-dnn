@@ -1,0 +1,6 @@
+/* A word the network does not know (`<unk>`): a dashed outline in orange instead of the tag's line. */
+.token[data-unknown] {
+  border: 1px dashed var(--mantine-color-orange-text);
+  box-shadow: none;
+  color: var(--mantine-color-orange-text);
+}

@@ -1,12 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import {
-  IconAlertTriangle,
   IconChevronDown,
   IconChevronRight,
-  IconCircleCheck,
   IconFileSpreadsheet,
-  IconLink,
-  IconMoodSmile,
   IconUpload,
 } from '@tabler/icons-react';
 import {
@@ -40,6 +36,7 @@ import {
   type ImportReport,
 } from '@/api';
 import { limitOf, UpgradeHint, type Limit } from '@/billing/LimitNotice';
+import { StatusGlyph } from '@/components/status';
 import { UploadNotice } from '@/components/UploadNotice';
 import { UploadProgress } from '@/components/UploadProgress';
 import { useUploadProgress } from '@/components/useUploadProgress';
@@ -641,7 +638,7 @@ export function ImportDialog({
         <Stack gap="md">
           <Alert
             color="green"
-            icon={<IconCircleCheck size={18} />}
+            icon={<StatusGlyph kind="done" />}
             title={`“${imported.name}”: ${tableSize(imported.n_rows, imported.n_columns)}`}
           >
             <Text size="sm">
@@ -652,7 +649,7 @@ export function ImportDialog({
           </Alert>
           <Alert
             color="yellow"
-            icon={<IconAlertTriangle size={18} />}
+            icon={<StatusGlyph kind="warning" />}
             title={i18n.t('ui.data.ImportDialog.pleaseCheck')}
           >
             <List size="sm" spacing={4}>
@@ -713,7 +710,7 @@ export function ImportDialog({
             {error && (
               <Alert
                 color="red"
-                icon={<IconAlertTriangle size={18} />}
+                icon={<StatusGlyph kind="failed" />}
                 title={i18n.t('ui.data.ImportDialog.cannotImport')}
               >
                 {error}
@@ -755,17 +752,17 @@ export function ImportDialog({
               }}
             >
               {(urlImport || hubImport) && (
-                <Tabs.List grow mb="md">
-                  <Tabs.Tab value="file" leftSection={<IconUpload size={14} />} disabled={busy}>
+                <Tabs.List mb="md">
+                  <Tabs.Tab value="file" disabled={busy}>
                     {i18n.t('ui.data.ImportDialog.file')}
                   </Tabs.Tab>
                   {urlImport && (
-                    <Tabs.Tab value="link" leftSection={<IconLink size={14} />} disabled={busy}>
+                    <Tabs.Tab value="link" disabled={busy}>
                       {i18n.t('ui.data.ImportDialog.fromALink')}
                     </Tabs.Tab>
                   )}
                   {hubImport && (
-                    <Tabs.Tab value="hub" leftSection={<IconMoodSmile size={14} />} disabled={busy}>
+                    <Tabs.Tab value="hub" disabled={busy}>
                       {i18n.t('huggingface.import.tab')}
                     </Tabs.Tab>
                   )}
@@ -1055,7 +1052,7 @@ export function ImportDialog({
             {error && (
               <Alert
                 color="red"
-                icon={<IconAlertTriangle size={18} />}
+                icon={<StatusGlyph kind="failed" />}
                 title={i18n.t('ui.data.ImportDialog.cannotImport')}
               >
                 {error}

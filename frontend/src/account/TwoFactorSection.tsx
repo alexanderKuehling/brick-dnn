@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import {
-  IconAlertCircle,
   IconCheck,
   IconCopy,
   IconDownload,
@@ -9,7 +8,6 @@ import {
 } from '@tabler/icons-react';
 import {
   Alert,
-  Badge,
   Button,
   Checkbox,
   Code,
@@ -25,6 +23,7 @@ import {
 import { notifications } from '@mantine/notifications';
 import { api, setTokens, type TwoFactorSetup, type TwoFactorState } from '@/api';
 import { downloadText } from '@/builder/download';
+import { StatusGlyph, StatusLabel } from '@/components/status';
 import { i18n, useTranslation } from '@/i18n';
 import { formatDate } from '@/training/format';
 import { fieldError } from './fieldError';
@@ -150,7 +149,7 @@ function SetupDialog({
   if (codes) {
     body = (
       <Stack gap="sm">
-        <Alert color="green" icon={<IconShieldCheck size={18} />}>
+        <Alert color="green" icon={<StatusGlyph kind="done" />}>
           {i18n.t('ui.account.TwoFactorSection.twoFactorAuthenticationIsOn')}
         </Alert>
         <Text size="sm">
@@ -202,7 +201,7 @@ function SetupDialog({
             </CopyButton>
           </Group>
           {errors.other && (
-            <Alert color="red" icon={<IconAlertCircle size={18} />}>
+            <Alert color="red" icon={<StatusGlyph kind="failed" />}>
               {errors.other}
             </Alert>
           )}
@@ -234,7 +233,7 @@ function SetupDialog({
         <Stack gap="sm">
           <Text size="sm">{i18n.t('ui.account.TwoFactorSection.afterYourPasswordLoggingIn')}</Text>
           {errors.other && (
-            <Alert color="red" icon={<IconAlertCircle size={18} />}>
+            <Alert color="red" icon={<StatusGlyph kind="failed" />}>
               {errors.other}
             </Alert>
           )}
@@ -340,7 +339,7 @@ function ConfirmDialog({
                 : i18n.t('ui.account.TwoFactorSection.thisReplacesAllYourRecovery')}
             </Text>
             {errors.other && (
-              <Alert color="red" icon={<IconAlertCircle size={18} />}>
+              <Alert color="red" icon={<StatusGlyph kind="failed" />}>
                 {errors.other}
               </Alert>
             )}
@@ -404,9 +403,7 @@ export function TwoFactorSection({
       {state.enabled ? (
         <>
           <Group gap="xs">
-            <Badge color="green" leftSection={<IconShieldCheck size={14} />}>
-              {i18n.t('ui.account.TwoFactorSection.on')}
-            </Badge>
+            <StatusLabel kind="done">{i18n.t('ui.account.TwoFactorSection.on')}</StatusLabel>
             <Text size="sm" c="dimmed">
               {i18n.t('ui.account.TwoFactorSection.recoveryCodeLeft', {
                 value:
@@ -420,7 +417,7 @@ export function TwoFactorSection({
             </Text>
           </Group>
           {state.recovery_codes_left <= 3 && (
-            <Alert color="yellow" icon={<IconAlertCircle size={18} />}>
+            <Alert color="yellow" icon={<StatusGlyph kind="warning" />}>
               {i18n.t('ui.account.TwoFactorSection.fewRecoveryCodesAreLeft')}
             </Alert>
           )}

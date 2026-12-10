@@ -15,7 +15,6 @@ import {
 import {
   ActionIcon,
   Anchor,
-  Badge,
   Group,
   Menu,
   Paper,
@@ -27,13 +26,14 @@ import {
   VisuallyHidden,
 } from '@mantine/core';
 import type { ColumnInfo, DataSource, PipelineStep, StepReport, StepSpec } from '@/api/types';
+import { StatusLabel } from '@/components/status';
 import { i18n, useTranslation } from '@/i18n';
 import { formatCount } from '../table/format';
 import { GroupIcon } from './groups';
 import { errorField, isParamVisible, paramSummary, paramValue } from './params';
 import {
-  STATUS_COLORS,
   STATUS_HINTS,
+  STATUS_KINDS,
   STATUS_LABELS,
   stepStatus,
   type StepDisplayStatus,
@@ -224,9 +224,7 @@ export function StepCard({
               </Text>
             </span>
           </div>
-          <Badge size="sm" variant="light" color="red">
-            {i18n.t('ui.data.StepCard.unknown')}
-          </Badge>
+          <StatusLabel kind="failed">{i18n.t('ui.data.StepCard.unknown')}</StatusLabel>
           {actionsMenu}
         </div>
         <Text size="sm" c="red" mt={6} className={classes.reportLine}>
@@ -283,9 +281,9 @@ export function StepCard({
           </span>
         </UnstyledButton>
         <Tooltip label={STATUS_HINTS[status]} multiline w={220} withArrow>
-          <Badge size="sm" variant="light" color={STATUS_COLORS[status]} className={classes.badge}>
+          <StatusLabel kind={STATUS_KINDS[status]} className={classes.badge}>
             {STATUS_LABELS[status]}
-          </Badge>
+          </StatusLabel>
         </Tooltip>
         <Tooltip
           label={

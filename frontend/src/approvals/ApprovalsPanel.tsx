@@ -2,7 +2,6 @@ import { useState } from 'react';
 import {
   IconAlertTriangle,
   IconCheck,
-  IconClockHour4,
   IconEye,
   IconKey,
   IconPlayerPlay,
@@ -28,6 +27,7 @@ import type { OpenTarget } from '@/activity/ActivityItem';
 import { summaryParts, TARGET_LABELS, unnamedTargets } from '@/activity/format';
 import { api, type AgentTarget, type ApprovalCategory, type ApprovalRequest } from '@/api';
 import { relativeTime } from '@/collab/time';
+import { StatusGlyph } from '@/components/status';
 import { i18n, lowerCase, useTranslation } from '@/i18n';
 import { formatCpu } from '@/usage/format';
 import { estimateText, expiresIn } from './format';
@@ -201,19 +201,10 @@ function ApprovalCard({
         <div className={classes.main} id={titleId}>
           <Summary approval={approval} onOpen={onOpen} />
           <Group gap={8} mt={4} wrap="wrap">
-            <Badge
-              variant="light"
-              color={approval.agent.kind === 'app' ? 'teal' : 'gray'}
-              radius="sm"
-              leftSection={<AgentIcon size={12} />}
-              className={classes.agent}
-            >
+            <Badge leftSection={<AgentIcon size={12} />} className={classes.agent}>
               {approval.agent.name}
             </Badge>
-            {/* "default", not a grey outline: grey text on white is too faint (WCAG 1.4.3). */}
-            <Badge variant="default" radius="sm">
-              {CATEGORY_LABELS[approval.category]}
-            </Badge>
+            <Badge>{CATEGORY_LABELS[approval.category]}</Badge>
             <Text span size="xs" c="dimmed">
               {i18n.t('ui.approvals.ApprovalsPanel.askedExpires', {
                 relativeTime: relativeTime(approval.created_at, now),
@@ -350,18 +341,13 @@ export function ApprovalsPanel({
   return (
     <section className={classes.panel} aria-labelledby="approvals-title">
       <Group gap="xs" mb="xs">
-        <IconClockHour4 size={20} aria-hidden color="var(--mantine-color-yellow-7)" />
+        <StatusGlyph kind="waiting" size={18} />
         <Title order={3} size="h4" id="approvals-title">
           {i18n.t('ui.approvals.ApprovalsPanel.waitingForYourApproval')}
         </Title>
-        <Badge
-          color="yellow"
-          variant="filled"
-          circle
-          aria-label={i18n.t('ui.approvals.ApprovalsPanel.waiting', { count: approvals.length })}
-        >
-          {approvals.length}
-        </Badge>
+        <Text span size="sm" fw={600} c="var(--mantine-color-anchor)">
+          {i18n.t('ui.approvals.ApprovalsPanel.waiting', { count: approvals.length })}
+        </Text>
       </Group>
       <Text size="sm" c="dimmed" mb="sm">
         {i18n.t('ui.approvals.ApprovalsPanel.approvingDoesItRightAway')}

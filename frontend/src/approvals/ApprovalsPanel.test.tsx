@@ -93,7 +93,7 @@ describe('ApprovalsPanel', () => {
   it('shows what each request would do, with the estimate and what it exposes', async () => {
     const { onOpen } = setup();
     expect(screen.getByRole('heading', { name: 'Waiting for your approval' })).toBeInTheDocument();
-    expect(screen.getByLabelText('2 waiting')).toBeInTheDocument();
+    expect(screen.getByText('2 waiting')).toBeInTheDocument();
     expect(screen.getByText('42.1 CPU min (14–126) · €0.70')).toBeInTheDocument();
     expect(screen.getByText('up to 15 CPU min')).toBeInTheDocument();
     expect(screen.getByText(/5 layers \(Input/)).toBeInTheDocument();

@@ -217,7 +217,9 @@ export const builder: Messages<typeof en> = {
     model: 'Modell',
     emptyCanvas:
       'Die Arbeitsfläche ist leer. Beginnen Sie mit einer <b>Input</b>-Schicht aus der Palette oder laden Sie ein Beispiel.',
+    validLead: 'Bereit.',
     valid: 'Das Netz ist gültig und bereit zum Training. Es lässt sich auch als Code exportieren.',
+    problemsLead: 'Noch nicht bereit.',
     problems_one: '{{count}} Problem muss vor Training und Export behoben werden.',
     problems_other: '{{count}} Probleme müssen vor Training und Export behoben werden.',
     neuralLayers: 'Neuronale Schichten (PyTorch): gelernte Merkmale',

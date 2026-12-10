@@ -6,6 +6,7 @@
 import { useEffect, useState } from 'react';
 import { Alert, Box, Group, Loader, Paper, ScrollArea, Stack, Table, Text } from '@mantine/core';
 import { api, type RunDetail, type RunPreviews, type SegmentationRunState } from '@/api';
+import { StatusGlyph } from '@/components/status';
 import { i18n, useTranslation } from '@/i18n';
 import { formatPercent } from './format';
 import classes from './Training.module.css';
@@ -224,6 +225,7 @@ export function PreviewGallery({ run }: { run: RunDetail }) {
       </Group>
       {error && (
         <Alert
+          icon={<StatusGlyph kind="failed" />}
           color="red"
           title={i18n.t('ui.training.SegmentationResults.cannotLoadThePredictions')}
         >

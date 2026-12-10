@@ -13,6 +13,7 @@ import {
   TextInput,
 } from '@mantine/core';
 import { api, type EnsembleMethod, type RunDetail, type RunSummary } from '@/api';
+import { StatusGlyph } from '@/components/status';
 import { i18n, useTranslation } from '@/i18n';
 import { defaultEnsembleName, METHOD_LABELS, methodText, shares } from './ensemble';
 import { formatPercent, runDatasetName } from './format';
@@ -182,6 +183,7 @@ export function CombineDialog({ opened, runs, project, onClose, onCreated }: Com
         )}
         {error && (
           <Alert
+            icon={<StatusGlyph kind="failed" />}
             color="red"
             variant="light"
             title={i18n.t('ui.training.CombineDialog.cannotCombineTheseRuns')}

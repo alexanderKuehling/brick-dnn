@@ -27,6 +27,7 @@ import {
   type ApprovalRules,
 } from '@/api';
 import { ApprovalRuleEditor } from '@/approvals/ApprovalRuleEditor';
+import { StatusGlyph, StatusLabel } from '@/components/status';
 import { i18n, Trans, useTranslation } from '@/i18n';
 import { formatDate } from '@/training/format';
 import { BudgetEditor, MonthUsage } from '@/usage/BudgetEditor';
@@ -67,10 +68,7 @@ function TokenItem({
             <Text fw={600} className={classes.name}>
               {token.name}
             </Text>
-            <Badge
-              variant="light"
-              color={token.scope === 'runs:log' ? 'teal' : token.read_only ? 'gray' : 'brick'}
-            >
+            <Badge>
               {token.scope === 'runs:log'
                 ? i18n.t('experiments.logging.scopeBadge')
                 : token.read_only
@@ -78,9 +76,7 @@ function TokenItem({
                   : i18n.t('ui.tokens.ApiTokensPage.fullAccess')}
             </Badge>
             {expired && (
-              <Badge variant="filled" color="red">
-                {i18n.t('ui.tokens.ApiTokensPage.expired')}
-              </Badge>
+              <StatusLabel kind="failed">{i18n.t('ui.tokens.ApiTokensPage.expired')}</StatusLabel>
             )}
           </Group>
           <Text ff="monospace" size="sm" c="dimmed" mt={2} className={classes.name}>
@@ -325,7 +321,11 @@ export function ApiTokensPage() {
           )}
         </Group>
 
-        {error && <Alert color="red">{error}</Alert>}
+        {error && (
+          <Alert icon={<StatusGlyph kind="failed" />} color="red">
+            {error}
+          </Alert>
+        )}
         {!tokens && !error && (
           <Center h={120}>
             <Loader />

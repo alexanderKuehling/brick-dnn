@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
-import { IconAlertCircle, IconCircleCheck } from '@tabler/icons-react';
 import { Link } from 'react-router-dom';
 import { Alert, Anchor, Button, Center, Loader, PasswordInput, Stack, Text } from '@mantine/core';
 import { fieldError } from '@/account/fieldError';
 import { api, ApiError } from '@/api';
+import { StatusGlyph } from '@/components/status';
 import { Trans, useTranslation } from '@/i18n';
 import { AuthLayout } from './AuthLayout';
 import { useLinkParams } from './linkParams';
@@ -71,7 +71,7 @@ export function ResetPasswordPage() {
       <Stack>
         <Alert
           color="green"
-          icon={<IconCircleCheck size={18} />}
+          icon={<StatusGlyph kind="done" />}
           title={t('auth.reset.changedTitle')}
         >
           {t('auth.reset.changed')}
@@ -86,7 +86,7 @@ export function ResetPasswordPage() {
       <Stack>
         <Alert
           color="red"
-          icon={<IconAlertCircle size={18} />}
+          icon={<StatusGlyph kind="failed" />}
           title={t('auth.reset.invalidTitle')}
         >
           {t('auth.reset.invalid')}
@@ -110,7 +110,7 @@ export function ResetPasswordPage() {
             </Text>
           )}
           {errors.other && (
-            <Alert color="red" icon={<IconAlertCircle size={18} />}>
+            <Alert color="red" icon={<StatusGlyph kind="failed" />}>
               {errors.other}
             </Alert>
           )}

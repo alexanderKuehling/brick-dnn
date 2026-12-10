@@ -34,6 +34,7 @@ import {
 import { ActionIcon, Anchor, Badge, Collapse, Text, ThemeIcon, Tooltip } from '@mantine/core';
 import type { AgentAction, AgentTarget } from '@/api';
 import { fullDateTime, timeInDay } from '@/collab/time';
+import { StatusGlyph, StatusLabel, type StatusKind } from '@/components/status';
 import { i18n, lowerCase, useTranslation } from '@/i18n';
 import {
   actionLabel,
@@ -158,11 +159,13 @@ function Summary({ entry, onOpen }: { entry: AgentAction; onOpen: OpenTarget }) 
   );
 }
 
-const OUTCOME_COLORS: Partial<Record<AgentAction['outcome'], string>> = {
-  error: 'red',
-  pending: 'yellow',
-  approved: 'green',
-  denied: 'gray',
+/** The sign of an approval's outcome: waiting, approved, denied, or approved but failed. */
+const OUTCOME_KINDS: Record<AgentAction['outcome'], StatusKind> = {
+  ok: 'done',
+  error: 'failed',
+  pending: 'waiting',
+  approved: 'done',
+  denied: 'stopped',
 };
 
 /** "Waiting for approval", "Approved" or "Denied" for entries of an approval request. */
@@ -182,14 +185,9 @@ function ApprovalBadge({ entry, waiting }: { entry: AgentAction; waiting: boolea
           ? i18n.t('ui.activity.ActivityItem.denied')
           : i18n.t('ui.activity.ActivityItem.approvedFailed');
   return (
-    <Badge
-      size="sm"
-      radius="sm"
-      variant={waiting ? 'filled' : 'light'}
-      color={OUTCOME_COLORS[entry.outcome] ?? 'gray'}
-    >
+    <StatusLabel kind={OUTCOME_KINDS[entry.outcome] ?? 'info'}>
       {label} #{entry.approval}
-    </Badge>
+    </StatusLabel>
   );
 }
 
@@ -318,16 +316,26 @@ export function ActivityItem({
       {/* The whole row opens the details; the button is for keyboards and screen readers. */}
       {/* eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions */}
       <div className={classes.row} onClick={toggle}>
-        <ThemeIcon
-          className={classes.icon}
-          variant="light"
-          color={OUTCOME_COLORS[entry.outcome] ?? (entry.writes ? 'brick' : 'gray')}
-          radius="xl"
-          size={32}
-          aria-hidden
-        >
-          <ItemIcon size={17} />
-        </ThemeIcon>
+        {failed ? (
+          <span className={classes.failedSign}>
+            <StatusGlyph kind="failed" size={22} />
+          </span>
+        ) : (
+          <ThemeIcon
+            className={classes.icon}
+            variant="light"
+            color={entry.writes && entry.outcome !== 'pending' ? 'brick' : 'gray'}
+            radius="xl"
+            size={32}
+            aria-hidden
+          >
+            {entry.outcome === 'pending' ? (
+              <StatusGlyph kind="waiting" size={18} />
+            ) : (
+              <ItemIcon size={17} />
+            )}
+          </ThemeIcon>
+        )}
         <div className={classes.main}>
           <Summary entry={entry} onOpen={onOpen} />
           {failed && (
@@ -341,13 +349,7 @@ export function ActivityItem({
             </Text>
           )}
           <div className={classes.meta}>
-            <Badge
-              variant="light"
-              color={entry.agent.kind === 'app' ? 'teal' : 'gray'}
-              radius="sm"
-              leftSection={<AgentIcon size={12} />}
-              className={classes.agentBadge}
-            >
+            <Badge leftSection={<AgentIcon size={12} />} className={classes.agentBadge}>
               {entry.agent.name}
             </Badge>
             <ApprovalBadge entry={entry} waiting={waiting} />
@@ -358,18 +360,18 @@ export function ActivityItem({
               {formatDuration(entry.duration_ms)}
             </Text>
             {group.entries.length > 1 && (
-              <Badge
+              <Text
                 key={entry.id}
-                size="sm"
-                variant="default"
-                radius="sm"
+                span
+                size="xs"
+                fw={600}
                 className={classes.count}
                 aria-label={i18n.t('ui.activity.ActivityItem.callsInARow', {
                   length: group.entries.length,
                 })}
               >
                 ×{group.entries.length}
-              </Badge>
+              </Text>
             )}
           </div>
         </div>

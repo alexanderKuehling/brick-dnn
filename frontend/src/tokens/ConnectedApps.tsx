@@ -11,6 +11,7 @@ import {
   type OAuthConnection,
 } from '@/api';
 import { ApprovalRuleEditor } from '@/approvals/ApprovalRuleEditor';
+import { StatusGlyph } from '@/components/status';
 import { i18n, useTranslation } from '@/i18n';
 import { urlHost } from '@/oauth/url';
 import { formatDate } from '@/training/format';
@@ -43,7 +44,7 @@ function ConnectionItem({
             <Text fw={600} className={classes.name}>
               {connection.client_name}
             </Text>
-            <Badge variant="light" color={connection.read_only ? 'gray' : 'brick'}>
+            <Badge>
               {connection.read_only
                 ? i18n.t('ui.tokens.ConnectedApps.readOnly')
                 : i18n.t('ui.tokens.ConnectedApps.fullAccess')}
@@ -179,7 +180,11 @@ export function ConnectedApps({
       <Title order={3} id="apps-title" mb="md">
         {i18n.t('ui.tokens.ConnectedApps.connectedApps')}
       </Title>
-      {error && <Alert color="red">{error}</Alert>}
+      {error && (
+        <Alert icon={<StatusGlyph kind="failed" />} color="red">
+          {error}
+        </Alert>
+      )}
       {!connections && !error && (
         <Center h={80}>
           <Loader size="sm" />

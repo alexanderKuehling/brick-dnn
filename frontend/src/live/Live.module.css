@@ -1,12 +1,3 @@
-/* The status dot of the live badge in the toolbar. */
-.dot {
-  display: inline-block;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: currentcolor;
-}
-
 /* The rest of "Offline – changes will sync": phones only show "Offline". */
 .more {
   @media (max-width: $mantine-breakpoint-sm) {
@@ -14,7 +5,7 @@
   }
 }
 
-/* "Live", "Saving…" and "Offline": phones only show the dot (screen readers the label). */
+/* "Live", "Saving…" and "Offline": phones only show the sign (screen readers the label). */
 .label {
   @media (max-width: $mantine-breakpoint-xs) {
     position: absolute;

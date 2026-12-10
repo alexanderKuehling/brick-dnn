@@ -1,7 +1,6 @@
 import {
   IconAdjustmentsHorizontal,
   IconChevronDown,
-  IconCircleCheck,
   IconCode,
   IconCopyPlus,
   IconDeviceFloppy,
@@ -23,13 +22,14 @@ import {
   Button,
   Divider,
   Group,
-  Loader,
   Menu,
   Text,
   TextInput,
   Tooltip,
+  UnstyledButton,
 } from '@mantine/core';
 import type { Analysis, Example } from '@/api/types';
+import { StatusGlyph, StatusLabel } from '@/components/status';
 import { i18n, useTranslation } from '@/i18n';
 import { LiveBadge } from '@/live/LiveBadge';
 import type { LiveIndicator } from '@/live/useLiveBuilder';
@@ -92,64 +92,60 @@ function Status({
   const { t } = useTranslation();
   if (empty) {
     return (
-      <Badge color="gray" variant="light" tt="none" style={{ flexShrink: 0 }} data-tour="status">
+      <StatusLabel kind="waiting" data-tour="status">
         {t('builder.toolbar.empty')}
-      </Badge>
+      </StatusLabel>
     );
   }
   if (analysisError) {
     return (
       <Tooltip label={analysisError} multiline w={260}>
-        <Badge color="red" variant="light" tt="none" style={{ flexShrink: 0 }} data-tour="status">
+        <StatusLabel kind="failed" data-tour="status">
           {t('builder.toolbar.unreachable')}
-        </Badge>
+        </StatusLabel>
       </Tooltip>
     );
   }
   if (!analysis) {
-    return <Loader size="xs" />;
+    return <StatusGlyph kind="running" />;
   }
   if (analysis.valid) {
     const count = networkSize(analysis);
     return (
       // A button: it opens the model summary (keyboard too). While the network is checked
-      // again a spinner replaces the icon (dimming the badge made its text too faint).
-      <Badge
-        component="button"
-        type="button"
-        color="green"
-        variant="light"
-        leftSection={analyzing ? <Loader size={10} color="green" /> : <IconCircleCheck size={12} />}
-        tt="none"
-        style={{ cursor: 'pointer', flexShrink: 0 }}
+      // again the ring turns.
+      <UnstyledButton
+        className={classes.status}
         onClick={onShowSummary}
         aria-busy={analyzing || undefined}
         data-tour="status"
       >
-        {/* Phones keep the space for the network name: the check says it is valid. */}
-        <Box component="span" visibleFrom="xs">
-          {t('builder.toolbar.valid')} ·{' '}
-        </Box>
-        {count}
-      </Badge>
+        {/* Phones keep the space for the network name: sign and word, without the size. */}
+        <StatusLabel
+          kind={analyzing ? 'running' : 'done'}
+          detail={
+            <Box component="span" visibleFrom="xs">
+              · {count}
+            </Box>
+          }
+        >
+          {t('builder.toolbar.valid')}
+        </StatusLabel>
+      </UnstyledButton>
     );
   }
   const count = analysis.errors.length;
   return (
-    <Badge
-      component="button"
-      type="button"
-      color="red"
-      variant="light"
-      leftSection={analyzing ? <Loader size={10} color="red" /> : undefined}
-      tt="none"
-      style={{ cursor: 'pointer', flexShrink: 0 }}
+    <UnstyledButton
+      className={classes.status}
       onClick={onShowSummary}
       aria-busy={analyzing || undefined}
       data-tour="status"
     >
-      {t('builder.toolbar.problems', { count })}
-    </Badge>
+      <StatusLabel kind={analyzing ? 'running' : 'failed'}>
+        {t('builder.toolbar.problems', { count })}
+      </StatusLabel>
+    </UnstyledButton>
   );
 }
 
@@ -227,13 +223,7 @@ export function Toolbar(props: ToolbarProps) {
             multiline
             w={240}
           >
-            <Badge
-              color="gray"
-              variant="outline"
-              tt="none"
-              leftSection={<IconEye size={12} />}
-              style={{ flexShrink: 0 }}
-            >
+            <Badge leftSection={<IconEye size={12} />} style={{ flexShrink: 0 }}>
               <span className={sharingClasses.badgeLabel}>
                 {i18n.t('ui.builder.Toolbar.viewOnly')}
               </span>

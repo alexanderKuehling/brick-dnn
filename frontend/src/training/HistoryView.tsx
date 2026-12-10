@@ -16,6 +16,7 @@ import {
   UnstyledButton,
 } from '@mantine/core';
 import type { RunDetail, RunSummary } from '@/api';
+import { StatusGlyph } from '@/components/status';
 import { CompareLink } from '@/experiments/CompareLink';
 import { ElsewhereBadge } from '@/experiments/ElsewhereBadge';
 import { i18n, useTranslation } from '@/i18n';
@@ -36,10 +37,11 @@ import {
   isActive,
   progressLabel,
   runDatasetName,
+  runShare,
   searchLabel,
   startsIn,
 } from './format';
-import { confirmDeleteRun, StatusBadge } from './runActions';
+import { confirmDeleteRun, RunStatusLabel } from './runActions';
 import classes from './Training.module.css';
 
 interface HistoryViewProps {
@@ -115,7 +117,7 @@ export function HistoryView({
   const [combining, setCombining] = useState(false);
   if (error && !runs) {
     return (
-      <Alert color="red">
+      <Alert icon={<StatusGlyph kind="failed" />} color="red">
         {error}{' '}
         <Button size="compact-xs" variant="light" color="red" onClick={onRetry}>
           {i18n.t('ui.training.HistoryView.tryAgain')}
@@ -258,11 +260,11 @@ export function HistoryView({
                     </Text>
                     {run.external && <ElsewhereBadge external={run.external} />}
                     {isEnsemble(run) && (
-                      <Badge variant="outline" color="grape" tt="none" style={{ flexShrink: 0 }}>
+                      <Badge style={{ flexShrink: 0 }}>
                         {i18n.t('ui.training.HistoryView.ensemble')}
                       </Badge>
                     )}
-                    <StatusBadge status={run.status} />
+                    <RunStatusLabel status={run.status} progress={runShare(run)} />
                     {run.starred && (
                       <IconStarFilled
                         size={14}

@@ -1,12 +1,9 @@
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
-  IconAlertTriangle,
   IconArrowLeft,
-  IconCircleCheck,
   IconDots,
   IconDownload,
   IconFileCode,
-  IconInfoCircle,
   IconPlayerPlay,
   IconPlayerStop,
   IconReplace,
@@ -16,6 +13,7 @@ import {
 import {
   ActionIcon,
   Alert,
+  Anchor,
   Badge,
   Box,
   Button,
@@ -58,6 +56,7 @@ import { seriesColor } from '@/components/charts/colors';
 import { formatPercentTick } from '@/components/chartScale';
 import { InfoHint } from '@/components/InfoHint';
 import { LineChart, SERIES_COLORS, type LineSeries } from '@/components/LineChart';
+import { StatusGlyph } from '@/components/status';
 import { ElsewhereBadge } from '@/experiments/ElsewhereBadge';
 import { ExplainButton } from '@/explain/ExplainButton';
 import { RunExplanations } from '@/explain/RunExplanations';
@@ -102,7 +101,7 @@ import {
 } from './format';
 import { KernelBoundsHint } from './KernelBounds';
 import { PredictionPanel } from './predict/PredictionPanel';
-import { confirmDeleteRun, confirmStopRun, StatusBadge } from './runActions';
+import { confirmDeleteRun, confirmStopRun, RunStatusLabel } from './runActions';
 import { CpuTime, QueueNotice, ToggleButton } from './runParts';
 import { formatMetricValue, metricDirection, metricInfo, metricInSentence } from './search';
 import { ClassTable, PreviewGallery } from './SegmentationResults';
@@ -419,7 +418,7 @@ function NetworkRunView({
           </Title>
           <Group gap={6} wrap="nowrap">
             {run.external && <ElsewhereBadge external={run.external} />}
-            <StatusBadge status={run.status} />
+            <RunStatusLabel status={run.status} run={run} size="md" />
           </Group>
         </Group>
         {run.external && (
@@ -451,7 +450,7 @@ function NetworkRunView({
         <Alert
           color="yellow"
           variant="light"
-          icon={<IconReplace size={18} />}
+          icon={<StatusGlyph kind="info" />}
           title={
             olderVersion
               ? i18n.t('ui.training.RunView.networkChangedSince')
@@ -464,17 +463,11 @@ function NetworkRunView({
               ? i18n.t('ui.training.RunView.networkChangedSinceText')
               : i18n.t('ui.training.RunView.otherNetworkText')}
           </Text>
-          <Button
-            size="compact-sm"
-            variant="default"
-            mt="xs"
-            leftSection={<IconReplace size={14} />}
-            onClick={loadNetwork}
-          >
+          <Anchor component="button" type="button" size="sm" fw={550} mt={4} onClick={loadNetwork}>
             {olderVersion
               ? i18n.t('ui.training.RunView.loadTrainedVersion')
               : i18n.t('ui.training.RunView.loadThisRunsNetwork')}
-          </Button>
+          </Anchor>
         </Alert>
       )}
 
@@ -1081,7 +1074,11 @@ function RunProgress({
   }
   if (run.status === 'completed') {
     return (
-      <Alert color="green" icon={<IconCircleCheck size={18} />}>
+      <Alert
+        color="green"
+        icon={<StatusGlyph kind="done" />}
+        title={message ? i18n.t('ui.training.RunView.leadDone') : undefined}
+      >
         {message || i18n.t('ui.training.RunView.trainingFinished')}
       </Alert>
     );
@@ -1092,8 +1089,14 @@ function RunProgress({
     return (
       <Alert
         color="orange"
-        icon={<IconInfoCircle size={18} />}
-        title={reason === 'budget' || reason === 'run_limit' ? STOP_TITLES[reason] : undefined}
+        icon={<StatusGlyph kind="stopped" />}
+        title={
+          reason === 'budget' || reason === 'run_limit'
+            ? STOP_TITLES[reason]
+            : message
+              ? i18n.t('ui.training.RunView.leadStopped')
+              : undefined
+        }
       >
         {message || i18n.t('ui.training.RunView.trainingWasStopped')}
         {/* A limit ended it: the plan that lifts it, for who started the run. */}
@@ -1106,7 +1109,7 @@ function RunProgress({
   return (
     <Alert
       color="red"
-      icon={<IconAlertTriangle size={18} />}
+      icon={<StatusGlyph kind="failed" />}
       title={
         noBudget
           ? i18n.t('ui.training.RunView.notStartedNoComputeBudget')
@@ -2016,11 +2019,7 @@ function TrialStatus({
     );
   }
   if (best) {
-    return (
-      <Badge size="xs" variant="filled">
-        {i18n.t('ui.training.RunView.best')}
-      </Badge>
-    );
+    return <Badge size="xs">{i18n.t('ui.training.RunView.best')}</Badge>;
   }
   return (
     <Text span size="xs" c="dimmed">

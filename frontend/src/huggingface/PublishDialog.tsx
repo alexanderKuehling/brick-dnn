@@ -1,9 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import {
-  IconAlertTriangle,
   IconChevronDown,
   IconChevronRight,
-  IconCircleCheck,
   IconExternalLink,
   IconWorld,
 } from '@tabler/icons-react';
@@ -33,6 +31,7 @@ import {
   type HubPublishResult,
   type RunSummary,
 } from '@/api';
+import { StatusGlyph } from '@/components/status';
 import { i18n, useTranslation } from '@/i18n';
 import { formatBytes } from '@/training/format';
 import { hubErrorMessage, licenseLabel, validRepoName } from './errors';
@@ -139,7 +138,7 @@ export function PublishDialog({ opened, onClose, run, hub }: PublishDialogProps)
     >
       {result ? (
         <Stack gap="md">
-          <Alert color="green" icon={<IconCircleCheck size={18} />}>
+          <Alert color="green" icon={<StatusGlyph kind="done" />}>
             <Text size="sm">
               {i18n.t('huggingface.publish.doneText', {
                 repo: result.repo_id,
@@ -257,7 +256,7 @@ export function PublishDialog({ opened, onClose, run, hub }: PublishDialogProps)
             ) : previewError ? (
               <Alert
                 color="red"
-                icon={<IconAlertTriangle size={18} />}
+                icon={<StatusGlyph kind="failed" />}
                 title={i18n.t('huggingface.publish.previewFailed')}
               >
                 {previewError}
@@ -306,12 +305,12 @@ export function PublishDialog({ opened, onClose, run, hub }: PublishDialogProps)
               </div>
             )}
             {preview?.too_large && (
-              <Alert color="yellow" icon={<IconAlertTriangle size={18} />}>
+              <Alert color="yellow" icon={<StatusGlyph kind="warning" />}>
                 {i18n.t('huggingface.publish.tooLarge', { max: preview.max_upload_mb })}
               </Alert>
             )}
             {preview && !preview.can_publish && (
-              <Alert color="yellow" icon={<IconAlertTriangle size={18} />}>
+              <Alert color="yellow" icon={<StatusGlyph kind="warning" />}>
                 {i18n.t('huggingface.publish.notAllowed')}
               </Alert>
             )}
@@ -321,7 +320,7 @@ export function PublishDialog({ opened, onClose, run, hub }: PublishDialogProps)
             {error && (
               <Alert
                 color="red"
-                icon={<IconAlertTriangle size={18} />}
+                icon={<StatusGlyph kind="failed" />}
                 title={i18n.t('huggingface.publish.failed')}
               >
                 {error}

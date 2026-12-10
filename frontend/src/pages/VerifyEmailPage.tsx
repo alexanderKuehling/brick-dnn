@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
-import { IconAlertCircle, IconCircleCheck } from '@tabler/icons-react';
 import { Link } from 'react-router-dom';
 import { Alert, Button, Center, Loader, Stack } from '@mantine/core';
 import { api, ApiError } from '@/api';
 import { useAuth } from '@/auth/AuthContext';
+import { StatusGlyph } from '@/components/status';
 import { useTranslation } from '@/i18n';
 import { AuthLayout } from './AuthLayout';
 import { useLinkParams } from './linkParams';
@@ -51,7 +51,7 @@ export function VerifyEmailPage() {
   } else if (result.ok) {
     content = (
       <Stack>
-        <Alert color="green" icon={<IconCircleCheck size={18} />} title={t('auth.verify.thanks')}>
+        <Alert color="green" icon={<StatusGlyph kind="done" />} title={t('auth.verify.thanks')}>
           {result.email
             ? t('auth.verify.confirmedAddress', { email: result.email })
             : t('auth.verify.confirmed')}
@@ -66,7 +66,7 @@ export function VerifyEmailPage() {
       <Stack>
         <Alert
           color="red"
-          icon={<IconAlertCircle size={18} />}
+          icon={<StatusGlyph kind="failed" />}
           title={t('auth.verify.notConfirmed')}
         >
           {result.message}

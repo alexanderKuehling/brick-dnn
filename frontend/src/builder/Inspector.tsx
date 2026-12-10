@@ -1,15 +1,7 @@
-import {
-  IconAlertTriangle,
-  IconCircleCheck,
-  IconCopy,
-  IconDatabase,
-  IconInfoCircle,
-  IconTrash,
-} from '@tabler/icons-react';
+import { IconCopy, IconDatabase, IconTrash } from '@tabler/icons-react';
 import {
   ActionIcon,
   Alert,
-  Badge,
   Button,
   Code,
   Divider,
@@ -28,6 +20,7 @@ import {
 } from '@mantine/core';
 import type { Analysis, LayerSpec, ModelMember, NodeAnalysis } from '@/api/types';
 import { LayerComments } from '@/comments/LayerComments';
+import { StatusGlyph, StatusLabel } from '@/components/status';
 import { LayerLearning } from '@/explain/LayerLearning';
 import { currentLocale, i18n, Trans, useTranslation } from '@/i18n';
 import { categoryColor } from '@/theme';
@@ -208,7 +201,9 @@ function LayerInspector({ node, nodes }: { node: LayerFlowNode; nodes: LayerFlow
   if (!spec) {
     return (
       <Stack p="md">
-        <Alert color="red">{t('builder.inspector.unknownType', { type: node.data.type })}</Alert>
+        <Alert icon={<StatusGlyph kind="failed" />} color="red">
+          {t('builder.inspector.unknownType', { type: node.data.type })}
+        </Alert>
       </Stack>
     );
   }
@@ -264,12 +259,12 @@ function LayerInspector({ node, nodes }: { node: LayerFlowNode; nodes: LayerFlow
       </Text>
 
       {errors.map((message) => (
-        <Alert key={message} color="red" variant="light" icon={<IconAlertTriangle size={18} />}>
+        <Alert key={message} color="red" variant="light" icon={<StatusGlyph kind="failed" />}>
           {message}
         </Alert>
       ))}
       {warnings.map((message) => (
-        <Alert key={message} color="yellow" variant="light" icon={<IconInfoCircle size={18} />}>
+        <Alert key={message} color="yellow" variant="light" icon={<StatusGlyph kind="info" />}>
           {message}
         </Alert>
       ))}
@@ -365,14 +360,9 @@ function DatasetFit({ fit }: { fit: InputFit }) {
   const { t } = useTranslation();
   if (fit.matches) {
     return (
-      <Badge
-        color="green"
-        variant="light"
-        leftSection={<IconCircleCheck size={12} />}
-        style={{ alignSelf: 'flex-start', textTransform: 'none' }}
-      >
+      <StatusLabel kind="done" style={{ alignSelf: 'flex-start' }}>
         {t('builder.inspector.matches', { name: fit.datasetName })}
-      </Badge>
+      </StatusLabel>
     );
   }
   return (
@@ -422,11 +412,21 @@ function ModelSummary({ nodes, tips }: { nodes: LayerFlowNode[]; tips?: React.Re
       {analysis && nodes.length > 0 && (
         <>
           {analysis.valid ? (
-            <Alert color="green" variant="light" icon={<IconCircleCheck size={18} />}>
+            <Alert
+              color="green"
+              variant="light"
+              icon={<StatusGlyph kind="done" />}
+              title={t('builder.inspector.validLead')}
+            >
               {t('builder.inspector.valid')}
             </Alert>
           ) : (
-            <Alert color="red" variant="light" icon={<IconAlertTriangle size={18} />}>
+            <Alert
+              color="red"
+              variant="light"
+              icon={<StatusGlyph kind="failed" />}
+              title={t('builder.inspector.problemsLead')}
+            >
               {t('builder.inspector.problems', { count: analysis.errors.length })}
             </Alert>
           )}
@@ -529,7 +529,7 @@ function ModelSummary({ nodes, tips }: { nodes: LayerFlowNode[]; tips?: React.Re
           )}
 
           {analysis.warnings.map((issue, index) => (
-            <Alert key={index} color="yellow" variant="light" icon={<IconInfoCircle size={18} />}>
+            <Alert key={index} color="yellow" variant="light" icon={<StatusGlyph kind="info" />}>
               {issue.message}
             </Alert>
           ))}

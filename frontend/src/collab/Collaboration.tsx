@@ -1,7 +1,15 @@
 import { useCallback, useEffect } from 'react';
 import { IconHistory, IconMessageCircle } from '@tabler/icons-react';
 import { Panel, useNodes } from '@xyflow/react';
-import { Badge, Box, Button, CloseButton, Drawer, Tabs, useMantineTheme } from '@mantine/core';
+import {
+  Box,
+  Button,
+  CloseButton,
+  Drawer,
+  SegmentedControl,
+  useMantineTheme,
+  VisuallyHidden,
+} from '@mantine/core';
 import { useMediaQuery } from '@mantine/hooks';
 import type { Project, ProjectRole } from '@/api';
 import { useAuth } from '@/auth/AuthContext';
@@ -112,64 +120,75 @@ export function Collaboration({
         classNames={{ inner: classes.drawerInner }}
         style={{ '--collab-top': `${HEADER_HEIGHT}px` } as React.CSSProperties}
       >
-        <Tabs
-          value={panel}
-          onChange={(value) => value && store.openPanel(value as CollabPanel)}
-          keepMounted={false}
+        <div className={classes.panelHeader}>
+          {/* Two views of one panel: a segment, not a register. */}
+          <SegmentedControl
+            className={classes.tabs}
+            fullWidth
+            size="sm"
+            value={panel ?? 'history'}
+            onChange={(value) => store.openPanel(value as CollabPanel)}
+            data={[
+              { value: 'history', label: i18n.t('ui.collab.Collaboration.history') },
+              {
+                value: 'comments',
+                label: (
+                  <>
+                    {i18n.t('ui.collab.Collaboration.comments')}
+                    <OpenCount count={openCount} />
+                  </>
+                ),
+              },
+            ]}
+          />
+          <CloseButton
+            className={classes.close}
+            onClick={() => store.closePanel()}
+            aria-label={i18n.t('ui.collab.Collaboration.closeThePanel')}
+          />
+        </div>
+        <Box
+          component="section"
+          p="md"
+          aria-label={
+            panel === 'comments'
+              ? i18n.t('ui.collab.Collaboration.comments')
+              : i18n.t('ui.collab.Collaboration.history')
+          }
         >
-          <div className={classes.panelHeader}>
-            <Tabs.List grow className={classes.tabs}>
-              <Tabs.Tab value="history" leftSection={<IconHistory size={16} />}>
-                {i18n.t('ui.collab.Collaboration.history')}
-              </Tabs.Tab>
-              <Tabs.Tab
-                value="comments"
-                leftSection={<IconMessageCircle size={16} />}
-                rightSection={<OpenBadge count={openCount} />}
-              >
-                {i18n.t('ui.collab.Collaboration.comments')}
-              </Tabs.Tab>
-            </Tabs.List>
-            <CloseButton
-              className={classes.close}
-              onClick={() => store.closePanel()}
-              aria-label={i18n.t('ui.collab.Collaboration.closeThePanel')}
-            />
-          </div>
-          <Tabs.Panel value="history" p="md">
-            <HistoryPanel
-              projectId={openId}
-              role={role}
-              subscribe={subscribe}
-              live={live}
-              unsaved={unsaved}
-              onRestored={onRestored}
-            />
-          </Tabs.Panel>
-          <Tabs.Panel value="comments" p="md">
+          {panel === 'comments' ? (
             <BuilderComments store={store} />
-          </Tabs.Panel>
-        </Tabs>
+          ) : (
+            panel === 'history' && (
+              <HistoryPanel
+                projectId={openId}
+                role={role}
+                subscribe={subscribe}
+                live={live}
+                unsaved={unsaved}
+                onRestored={onRestored}
+              />
+            )
+          )}
+        </Box>
       </Drawer>
     </>
   );
 }
 
-function OpenBadge({ count }: { count: number }) {
+/** The number of open threads: a small raised number in the accent's text colour. */
+function OpenCount({ count }: { count: number }) {
   if (count === 0) {
     return null;
   }
+  // One hidden piece with its comma: names drop the spaces at the edges of elements.
   return (
-    <Badge
-      size="xs"
-      circle
-      color="yellow"
-      c="black"
-      variant="filled"
-      aria-label={i18n.t('ui.collab.Collaboration.open', { count })}
-    >
-      {count}
-    </Badge>
+    <>
+      <span className={classes.openCount} aria-hidden>
+        {count}
+      </span>
+      <VisuallyHidden>{`, ${i18n.t('ui.collab.Collaboration.open', { count })}`}</VisuallyHidden>
+    </>
   );
 }
 
@@ -245,9 +264,9 @@ function CollabButtons({ store, panel, openCount }: CollabButtonsProps) {
           {i18n.t('ui.collab.Collaboration.comments')}
         </Box>
         {openCount > 0 && (
-          <Box component="span" className={classes.buttonLabel}>
-            <OpenBadge count={openCount} />
-          </Box>
+          <span className={classes.openCount} aria-hidden>
+            {openCount}
+          </span>
         )}
       </Button>
     </div>

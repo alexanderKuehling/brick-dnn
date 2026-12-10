@@ -13,6 +13,7 @@ import {
 } from '@mantine/core';
 import { useStoreState } from '@/collab/context';
 import type { CollabStore } from '@/collab/store';
+import { StatusGlyph } from '@/components/status';
 import { i18n, useTranslation } from '@/i18n';
 import { CommentComposer } from './CommentComposer';
 import { CommentThread } from './CommentThread';
@@ -69,14 +70,7 @@ export function CommentsPanel({ store, layerName, onFocusLayer }: CommentsPanelP
     <Stack gap="sm">
       {layerLabel !== null && (
         <Group gap={6} wrap="nowrap" justify="space-between">
-          <Badge
-            variant="light"
-            color="gray"
-            tt="none"
-            size="lg"
-            leftSection={<IconStack2 size={14} />}
-            style={{ minWidth: 0 }}
-          >
+          <Badge size="lg" leftSection={<IconStack2 size={14} />} style={{ minWidth: 0 }}>
             {i18n.t('ui.comments.CommentsPanel.on', { layerLabel })}
           </Badge>
           <Button
@@ -129,6 +123,7 @@ export function CommentsPanel({ store, layerName, onFocusLayer }: CommentsPanelP
 
       {error && !loaded && (
         <Alert
+          icon={<StatusGlyph kind="failed" />}
           color="red"
           variant="light"
           title={i18n.t('ui.comments.CommentsPanel.couldNotLoadTheComments')}

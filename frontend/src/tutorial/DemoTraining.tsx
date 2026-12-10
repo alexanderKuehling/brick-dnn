@@ -6,6 +6,7 @@
 import { IconFlask, IconPlayerPlay } from '@tabler/icons-react';
 import { Alert, Badge, Button, Group, Radio, ScrollArea, Stack, Text, Title } from '@mantine/core';
 import type { GraphDocument, RunDetail } from '@/api/types';
+import { StatusGlyph } from '@/components/status';
 import { useTranslation } from '@/i18n';
 import { RunView } from '@/training/RunView';
 import recorded from './demoRun.json';
@@ -43,11 +44,9 @@ export function DemoTraining({
             <Title order={3} id={titleId} size="h4">
               {t('tutorial.demo.title')}
             </Title>
-            <Badge color="orange" variant="light" leftSection={<IconFlask size={14} />} tt="none">
-              {t('tutorial.demo.badge')}
-            </Badge>
+            <Badge leftSection={<IconFlask size={12} />}>{t('tutorial.demo.badge')}</Badge>
           </Group>
-          <Alert color="orange" variant="light" p="xs">
+          <Alert icon={<StatusGlyph kind="warning" />} color="orange" variant="light">
             <Text size="sm">{t('tutorial.demo.note')}</Text>
           </Alert>
           {run ? (

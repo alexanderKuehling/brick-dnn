@@ -1,22 +1,17 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   IconAlertTriangle,
-  IconChartHistogram,
-  IconCircleCheck,
   IconDatabaseOff,
   IconFileImport,
-  IconListDetails,
   IconLock,
   IconPlugConnectedX,
   IconPlus,
-  IconTable,
   IconTableImport,
 } from '@tabler/icons-react';
 import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom';
 import {
   Alert,
   Anchor,
-  Badge,
   Box,
   Button,
   Center,
@@ -53,6 +48,7 @@ import { useAuth } from '@/auth/AuthContext';
 import { downloadBlob } from '@/builder/download';
 import { HEADER_HEIGHT } from '@/components/AppHeader';
 import { EDITOR_PATH } from '@/components/RedirectToEditor';
+import { StatusGlyph } from '@/components/status';
 import { currentLocale, i18n, Trans, useTranslation } from '@/i18n';
 import { ShareInNetworkDialog } from '@/sharing/ShareInNetworkDialog';
 import { formatDate } from '@/training/format';
@@ -770,16 +766,18 @@ function Workspace({ resources, status }: WorkspaceProps) {
         </>
       );
       const trainButton = (
-        <Button
-          size="compact-xs"
-          variant="light"
+        <Anchor
+          component="button"
+          type="button"
+          size="sm"
+          fw={550}
           onClick={() => {
             notifications.hide(id);
             trainWith(dataset);
           }}
         >
           {i18n.t('ui.data.DataPage.trainWithIt')}
-        </Button>
+        </Anchor>
       );
       notifications.hide(id); // a new one replaces it
       notifications.show({
@@ -1219,7 +1217,7 @@ function PrepContent(props: PrepContentProps) {
   ) : catalogError ? (
     <Alert
       color="red"
-      icon={<IconAlertTriangle size={18} />}
+      icon={<StatusGlyph kind="failed" />}
       title={i18n.t('ui.data.DataPage.cannotLoadTheStepTypes')}
     >
       <Text size="sm">{catalogError}</Text>
@@ -1259,37 +1257,23 @@ function PrepContent(props: PrepContentProps) {
       onChange={(value) => value && onViewChange(value as View)}
       keepMounted={false}
       className={classes.tabs}
-      classNames={{ tab: classes.tab }}
     >
       <div className={classes.tabBar}>
         <Tabs.List className={classes.tabList}>
           {!split && (
-            <Tabs.Tab
-              value="steps"
-              leftSection={<IconListDetails size={14} />}
-              rightSection={
-                <Badge size="xs" variant="light" color="gray" circle>
-                  {prep.steps.length}
-                </Badge>
-              }
-            >
+            <Tabs.Tab value="steps" rightSection={String(prep.steps.length)}>
               {i18n.t('ui.data.DataPage.steps')}
             </Tabs.Tab>
           )}
-          <Tabs.Tab value="data" leftSection={<IconTable size={14} />}>
-            {i18n.t('ui.data.DataPage.data')}
-          </Tabs.Tab>
-          <Tabs.Tab value="analysis" leftSection={<IconChartHistogram size={14} />}>
-            {i18n.t('ui.data.DataPage.analysis')}
-          </Tabs.Tab>
+          <Tabs.Tab value="data">{i18n.t('ui.data.DataPage.data')}</Tabs.Tab>
+          <Tabs.Tab value="analysis">{i18n.t('ui.data.DataPage.analysis')}</Tabs.Tab>
           <Tabs.Tab
             value="readiness"
-            leftSection={<IconCircleCheck size={14} />}
             rightSection={
               errors ? (
                 // The tab's name is its text and then the count: "Readiness, 2 problems". The
                 // hidden text is one piece (names drop the spaces at the edges of elements).
-                <Badge size="xs" color="red" circle>
+                <span className={classes.problemCount}>
                   <span aria-hidden>{errors}</span>
                   <VisuallyHidden>
                     {`, ${errors} ${
@@ -1298,9 +1282,9 @@ function PrepContent(props: PrepContentProps) {
                         : i18n.t('ui.data.DataPage.problems')
                     }`}
                   </VisuallyHidden>
-                </Badge>
+                </span>
               ) : result?.readiness.ready && !exportBlocked ? (
-                <IconCircleCheck size={14} color="var(--mantine-color-green-6)" aria-hidden />
+                <StatusGlyph kind="done" size={12} />
               ) : undefined
             }
           >
@@ -1419,7 +1403,7 @@ function PreviewError({ message, onRetry }: { message: string; onRetry: () => vo
   return (
     <Alert
       color="red"
-      icon={<IconAlertTriangle size={18} />}
+      icon={<StatusGlyph kind="failed" />}
       title={i18n.t('ui.data.DataPage.thePreviewFailed')}
     >
       <Text size="sm">{message}</Text>
@@ -1455,7 +1439,7 @@ function Notices({ prep, resources, split, onViewChange }: PrepContentProps) {
   return (
     <div className={classes.notices}>
       {prep.previewError && (
-        <Alert color="red" icon={<IconAlertTriangle size={16} />} p="xs">
+        <Alert color="red" icon={<StatusGlyph kind="failed" />}>
           <Group gap="xs" justify="space-between">
             <Text size="sm">
               {i18n.t('ui.data.DataPage.thePreviewCouldNotBe', { previewError: prep.previewError })}
@@ -1467,7 +1451,7 @@ function Notices({ prep, resources, split, onViewChange }: PrepContentProps) {
         </Alert>
       )}
       {failed && (
-        <Alert color="red" icon={<IconAlertTriangle size={16} />} p="xs">
+        <Alert color="red" icon={<StatusGlyph kind="failed" />}>
           <Text size="sm">
             {i18n.t('ui.data.DataPage.stepFailedSoTheSteps', {
               value: failedIndex + 1,
@@ -1478,7 +1462,7 @@ function Notices({ prep, resources, split, onViewChange }: PrepContentProps) {
         </Alert>
       )}
       {uptoIndex >= 0 && !failed && (
-        <Alert color="blue" p="xs">
+        <Alert icon={<StatusGlyph kind="info" />} color="blue">
           <Group gap="xs" justify="space-between">
             <Text size="sm">
               {i18n.t('ui.data.DataPage.showingTheDataAfterStep', {
@@ -1493,7 +1477,7 @@ function Notices({ prep, resources, split, onViewChange }: PrepContentProps) {
         </Alert>
       )}
       {result.warnings.length > 0 && (
-        <Alert color="yellow" icon={<IconAlertTriangle size={16} />} p="xs">
+        <Alert color="yellow" icon={<StatusGlyph kind="warning" />}>
           {result.warnings.length === 1 ? (
             <Text size="sm">{result.warnings[0]}</Text>
           ) : (

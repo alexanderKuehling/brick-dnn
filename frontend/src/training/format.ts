@@ -13,6 +13,7 @@ import type {
   TunableSetting,
   TuningConfig,
 } from '@/api/types';
+import type { StatusKind } from '@/components/status';
 import { currentLanguage, currentLocale, i18n, lowerCase } from '@/i18n';
 import { isClassicalRun, isHybridRun } from './classical';
 import { classicalParamLabel } from './search';
@@ -53,14 +54,15 @@ export const STATUS_LABELS: Record<RunStatus, string> = {
   },
 };
 
-export const STATUS_COLORS: Record<RunStatus, string> = {
-  queued: 'grape',
-  starting: 'gray',
-  preparing: 'cyan',
-  running: 'blue',
-  completed: 'green',
-  stopped: 'orange',
-  failed: 'red',
+/** The sign of each state (components/status): starting and preparing run without progress. */
+export const STATUS_KINDS: Record<RunStatus, StatusKind> = {
+  queued: 'waiting',
+  starting: 'running',
+  preparing: 'running',
+  running: 'running',
+  completed: 'done',
+  stopped: 'stopped',
+  failed: 'failed',
 };
 
 /** 0.9812 → "98.1%". */

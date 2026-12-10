@@ -7,6 +7,23 @@
   container: builder-toolbar / inline-size;
 }
 
+/* The network's state opens the model summary: a button that looks like text, underlined on hover. */
+.status {
+  flex-shrink: 0;
+  min-width: 0;
+  padding-block: 4px;
+  border-radius: var(--mantine-radius-xs);
+
+  @media (hover: hover) {
+    &:hover > span > span {
+      text-decoration: underline;
+      text-decoration-color: var(--bd-line-field);
+      text-decoration-thickness: 1px;
+      text-underline-offset: 4px;
+    }
+  }
+}
+
 /*
  * "Export .py" with its label, and as an icon on the narrowest phones (below 384px), where
  * the buttons next to it (File, live status, Properties) take the rest of the row.

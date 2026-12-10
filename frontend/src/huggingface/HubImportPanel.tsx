@@ -1,10 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import {
-  IconAlertTriangle,
-  IconExternalLink,
-  IconInfoCircle,
-  IconSearch,
-} from '@tabler/icons-react';
+import { IconExternalLink, IconSearch } from '@tabler/icons-react';
 import {
   Alert,
   Anchor,
@@ -20,6 +15,7 @@ import {
   TextInput,
 } from '@mantine/core';
 import { api, type HubDatasetFile, type HubDatasetFiles } from '@/api';
+import { StatusGlyph } from '@/components/status';
 import { i18n, Trans, useTranslation } from '@/i18n';
 import { formatBytes } from '@/training/format';
 import { hubErrorMessage } from './errors';
@@ -207,7 +203,7 @@ export function HubImportPanel({
       {error && (
         <Alert
           color="red"
-          icon={<IconAlertTriangle size={18} />}
+          icon={<StatusGlyph kind="failed" />}
           title={i18n.t('huggingface.import.listFailed')}
         >
           {error}
@@ -285,7 +281,7 @@ function DatasetFiles({
         </Anchor>
       </Group>
       {notes.map((note) => (
-        <Alert key={note} color="blue" variant="light" icon={<IconInfoCircle size={16} />} p="xs">
+        <Alert key={note} color="blue" variant="light" icon={<StatusGlyph kind="info" />}>
           <Text size="xs">{note}</Text>
         </Alert>
       ))}

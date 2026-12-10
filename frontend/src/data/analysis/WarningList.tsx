@@ -87,9 +87,7 @@ function GroupEntry({
           <Stack gap={4} style={{ minWidth: 0 }}>
             <Text size="sm">{group.title}</Text>
             <Group gap="xs">
-              <Badge size="xs" variant="light" color="gray">
-                {codeLabel(group.code)}
-              </Badge>
+              <Badge size="xs">{codeLabel(group.code)}</Badge>
               <UnstyledButton
                 onClick={() => setOpen((value) => !value)}
                 aria-expanded={open}
@@ -239,9 +237,7 @@ export function WarningList({
                 <Stack gap={4} style={{ minWidth: 0 }}>
                   <Text size="sm">{warning.message}</Text>
                   <Group gap="xs">
-                    <Badge size="xs" variant="light" color="gray">
-                      {codeLabel(warning.code)}
-                    </Badge>
+                    <Badge size="xs">{codeLabel(warning.code)}</Badge>
                     {warning.column && onShowColumn && (
                       <Anchor
                         component="button"

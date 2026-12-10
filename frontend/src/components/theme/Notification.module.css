@@ -1,0 +1,84 @@
+/*
+ * Toast (Mantine's Notification through the theme, docs/design/design-concept.md, 4.6): a small
+ * sheet of paper. Raised, a hairline, radius 10, depth 3; the sign of its state (the same shapes
+ * as StatusGlyph) in place of Mantine's coloured bar, without a disc behind it. The tone comes
+ * from the notification's colour (theme.ts): green done, red failed, yellow or orange a warning,
+ * anything else a hint.
+ */
+.root {
+  --toast-color: var(--bd-text-2);
+  --toast-glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.25' stroke-linecap='round'%3E%3Ccircle cx='8' cy='8' r='6.4'/%3E%3Cpath d='M8 7.3v3.7' stroke-width='1.4'/%3E%3Ccircle cx='8' cy='5' r='.85' fill='black' stroke='none'/%3E%3C/svg%3E");
+
+  gap: 10px;
+  align-items: flex-start;
+  padding: 11px 10px 11px 14px;
+  border: 1px solid var(--bd-line);
+  border-radius: var(--mantine-radius-md);
+  background-color: var(--bd-raised);
+  box-shadow: var(--bd-e3);
+
+  /* The sign, where Mantine draws its bar. */
+  &::before {
+    position: static;
+    flex: none;
+    width: 16px;
+    height: 16px;
+    margin-top: 2px;
+    border-radius: 0;
+    background-color: var(--toast-color);
+    -webkit-mask: var(--toast-glyph) center / contain no-repeat;
+    mask: var(--toast-glyph) center / contain no-repeat;
+  }
+}
+
+.done {
+  --toast-color: var(--mantine-color-green-text);
+  --toast-glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='8' cy='8' r='6.4'/%3E%3Cpath d='m5.2 8.2 1.9 1.9 3.8-4.1' stroke-width='1.5'/%3E%3C/svg%3E");
+}
+
+.failed {
+  --toast-color: var(--mantine-color-red-text);
+  --toast-glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.25' stroke-linecap='round'%3E%3Ccircle cx='8' cy='8' r='6.4'/%3E%3Cpath d='M8 4.7v3.9' stroke-width='1.5'/%3E%3Ccircle cx='8' cy='11' r='.9' fill='black' stroke='none'/%3E%3C/svg%3E");
+}
+
+.warning {
+  --toast-color: var(--mantine-color-yellow-text);
+  --toast-glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 2.2 14.3 13.2H1.7z'/%3E%3Cpath d='M8 6.4v3.1' stroke-width='1.4'/%3E%3Ccircle cx='8' cy='11.3' r='.8' fill='black' stroke='none'/%3E%3C/svg%3E");
+}
+
+.stopped {
+  --toast-color: var(--mantine-color-dimmed);
+  --toast-glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.25'%3E%3Ccircle cx='8' cy='8' r='6.4'/%3E%3Crect x='5.3' y='5.3' width='5.4' height='5.4' rx='.6' fill='black' stroke='none'/%3E%3C/svg%3E");
+}
+
+/* A sign of its own (an icon given to the notification): no disc behind it. */
+.icon {
+  width: 18px;
+  height: 18px;
+  margin-inline-end: 0;
+  border-radius: 0;
+  background-color: transparent;
+  color: var(--toast-color);
+}
+
+.loader {
+  margin-inline-end: 0;
+}
+
+.body {
+  margin-inline-end: 4px;
+}
+
+.title {
+  margin-bottom: 1px;
+  color: var(--mantine-color-text);
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+.description {
+  color: var(--bd-text-2);
+  font-size: 13.5px;
+  line-height: 1.45;
+}
