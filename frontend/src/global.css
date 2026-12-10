@@ -61,8 +61,28 @@ body {
 }
 
 /*
- * Page titles in the display face. Today's pages have an h2 as their title (PageHeader will
- * make it an h1), so both levels get it for now; 26 px on phones.
+ * The rhythm of a page (design concept 3.4, wireframe 5.1), for the layout building blocks
+ * (components/layout) and the editor's floating panels: the page's side margin, the space
+ * between its sections and below its header, how far floating bars and panels keep from the
+ * edge, and the height of the floating action bar on phones.
+ */
+:root {
+  --app-page-pad: var(--mantine-spacing-md);
+  --app-section-gap: var(--mantine-spacing-xl);
+  --app-header-gap: 24px;
+  --app-float: 6px;
+  --app-action-bar-h: 56px;
+
+  @media (min-width: $mantine-breakpoint-sm) {
+    --app-page-pad: var(--mantine-spacing-xl);
+    --app-float: 10px;
+  }
+}
+
+/*
+ * Page titles in the display face. PageHeader sets its h1 so itself; the pages that are not
+ * built on it yet (steps 7 and 8 of docs/design/implementation-plan.md) have an h2 as their
+ * title, so both levels get it here for now; 26 px on phones.
  */
 .mantine-Title-root[data-order='1'],
 .mantine-Title-root[data-order='2'] {

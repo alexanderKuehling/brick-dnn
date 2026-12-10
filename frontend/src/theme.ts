@@ -20,6 +20,7 @@ import {
   type CSSVariablesResolver,
   type MantineColorsTuple,
 } from '@mantine/core';
+import dialogClasses from './components/theme/Dialog.module.css';
 import noteClasses from './components/theme/Note.module.css';
 import toastClasses from './components/theme/Notification.module.css';
 import tabsClasses from './components/theme/Tabs.module.css';
@@ -225,8 +226,18 @@ export const cssVariablesResolver: CSSVariablesResolver = () => ({
     '--mantine-color-brick-light': ROLES_DARK['--bd-accent-soft'],
     '--mantine-color-brick-light-hover': '#2b2a4d',
     '--mantine-color-brick-light-color': ANCHOR_DARK,
+    // Red buttons (the confirmation of deleting): red-8 as in the light theme; Mantine's red-5
+    // has 2.8:1 with white text.
+    '--mantine-color-red-filled': 'var(--mantine-color-red-8)',
+    '--mantine-color-red-filled-hover': 'var(--mantine-color-red-9)',
   },
 });
+
+/**
+ * The widths of the page templates (wireframe 2, design concept 5.2): lists and settings 1140 px,
+ * a detail page 1320 px, a flow (wizard) 720 px; the editor has none. PageShell uses them.
+ */
+export const PAGE_WIDTHS = { list: 1140, detail: 1320, settings: 1140, flow: 720 } as const;
 
 /**
  * The state a coloured toast stands for, and so the sign it shows (Notification.module.css):
@@ -329,7 +340,13 @@ export const theme = createTheme({
       h6: { fontSize: rem(14), lineHeight: '1.4', fontWeight: '600' },
     },
   },
-  other: { kpiSize: 48, kpiSizeHero: 72, headerHeight: 56, toolbarHeight: 52 },
+  other: {
+    kpiSize: 48,
+    kpiSizeHero: 72,
+    headerHeight: 56,
+    toolbarHeight: 52,
+    pageWidths: PAGE_WIDTHS,
+  },
   components: {
     // The primary action (filled in the primary colour) gets its own shadow (global.css).
     Button: Button.extend({
@@ -397,8 +414,10 @@ export const theme = createTheme({
         },
       }),
     }),
+    // Dialog titles in the display face (design concept 4.10).
     Modal: Modal.extend({
       defaultProps: { radius: 'xl', shadow: 'xl' },
+      classNames: { title: dialogClasses.title },
       styles: (_theme, { fullScreen }) => ({
         content: fullScreen
           ? {

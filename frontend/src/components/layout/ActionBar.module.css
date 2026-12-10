@@ -1,0 +1,51 @@
+/*
+ * ActionBar (design concept 5.2): a row of buttons in the page, ⋯ at its end. On a phone it is
+ * one line: the primary action fills it, its icon buttons stand next to it. Sticky on a phone:
+ * a raised card floating above the bottom edge (`--app-float` from the edges, above the home
+ * indicator and, once there is one, the bottom navigation), hairline, radius 16, the second
+ * level of depth. 6 px inside, so the buttons' radius of 10 follows the card's 16 (design
+ * concept 3.5). Its height is `--app-action-bar-h`, the room PageShell keeps below the content.
+ */
+.root {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--mantine-spacing-xs);
+  align-items: center;
+}
+
+.more {
+  margin-inline-start: auto;
+}
+
+/* A destructive item of ⋯ in the text colour of errors (Mantine's red-6 has 3.3:1 on white). */
+.danger {
+  --menu-item-color: var(--mantine-color-red-text);
+  --menu-item-hover: var(--mantine-color-red-light-hover);
+}
+
+@media (max-width: 47.99em) {
+  .root {
+    flex-wrap: nowrap;
+    gap: 6px;
+  }
+
+  .primary {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .root[data-action-bar='sticky'] {
+    position: fixed;
+    z-index: var(--mantine-z-index-app);
+    right: calc(var(--app-float) + env(safe-area-inset-right));
+    bottom: calc(var(--app-float) + var(--app-bottom-nav-h, 0px) + env(safe-area-inset-bottom));
+    left: calc(var(--app-float) + env(safe-area-inset-left));
+    box-sizing: border-box;
+    height: var(--app-action-bar-h);
+    padding: 6px;
+    border: 1px solid var(--bd-line);
+    border-radius: var(--mantine-radius-lg);
+    background: var(--bd-raised);
+    box-shadow: var(--bd-e2);
+  }
+}

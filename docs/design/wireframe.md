@@ -63,6 +63,11 @@ Schritt führt.
 └──────────────────────────────┘
 ```
 
+- Die Aktionsleiste (`ActionBar sticky`, `components/layout`) schwebt als erhöhte Karte
+  (Haarlinie, Radius 16, Schatten 2) `--app-float` über dem unteren Rand bzw. der Navigation,
+  56 px hoch; die Hauptaktion füllt sie, daneben höchstens zwei Symbol-Buttons (die erste
+  Sekundär-Aktion mit Symbol und ⋯). `PageShell` hält unten Platz für sie frei. Hat eine Seite
+  ihre Hauptaktion im `PageHeader`, wandert sie auf dem Telefon von selbst hierher.
 - Kein ☰-Menü mehr: Seiten sind die vier Schritte unten, alles andere steckt im Konto-Menü.
 - Gäste: oben rechts `Registrieren` statt (A).
 - Sprache und Design liegen im Konto-Menü (Gäste: im Hilfe-Abschnitt des Menüs ⋯).
@@ -105,9 +110,29 @@ lassen.
 
 ## 2. Seitenvorlagen
 
-Jede Seite nutzt eine von fünf Vorlagen. Gemeinsame Bausteine (neu in
-`src/components/layout/`): `PageShell` (Breite, Ränder), `PageHeader` (Titel, ein Satz,
-Hauptaktion rechts), `SectionCard`, `EmptyState`, `ActionBar`.
+Jede Seite nutzt eine von fünf Vorlagen. Gemeinsame Bausteine in `src/components/layout/`
+(Konzept 5.2; alle zusammen zeigt in der Entwicklung die Seite `/__layout`):
+
+- `PageShell` (`template`: `list`, `detail`, `settings`, `flow`): Breite der Vorlage
+  (`PAGE_WIDTHS` in `theme.ts`, auch `theme.other.pageWidths`), Rand `--app-page-pad`, oben
+  32 px (Telefon 20 px), unten 64 px; auf dem Telefon zusätzlich Platz für eine schwebende
+  `ActionBar`. Der Editor und die Aufbereitung sind randlos und nutzen sie nicht.
+- `PageHeader` (`title`, `sentence`, `primary`, `back`, `meta`, `status`): Zurück-Zeile, die
+  eine `h1` der Seite in der Display-Schrift (30 px, Telefon 26), rechts daneben der Zustand,
+  darunter Kennwerte und ein Satz, die Hauptaktion rechts unten (`md`); 24 px
+  (`--app-header-gap`) zum Inhalt. Auf dem Telefon steht die Hauptaktion in einer schwebenden
+  `ActionBar`.
+- `SectionCard` (`title`, `description`, `action`, `footer`, `tone="danger"`, `order`): ein
+  benannter Abschnitt (`section` mit `h2`, in einem anderen Abschnitt `h3`) als Karte; Kopf mit
+  Titel (Inter 18/650), einem Satz und einer Aktion rechts (rutscht unter den Titel, wo beides
+  nicht nebeneinander passt), optional ein Fuß auf leicht vertiefter Fläche.
+- `EmptyState` (`title`, `text`, `action`, `secondary`, `art`, `order`, `withBorder`): siehe
+  4.3.
+- `ActionBar` (`primary`, `secondary`, `more`, `sticky`): Aktionen als Daten (`PageAction`:
+  `label`, `icon`, `onClick` oder `to` bzw. `href`, `danger`, `expanded`/`controls`), damit
+  dieselbe Aktion Button, Symbol-Button oder Eintrag im ⋯ sein kann. Desktop: Primär zuerst,
+  Sekundär als `default`, ⋯ ganz rechts mit dem Rest (Löschen in Fehlerfarbe). Telefon: siehe
+  1.2.
 
 | Vorlage | Breite (`Container`) | Ränder Desktop / Telefon | Beispiele |
 |---|---|---|---|
@@ -383,8 +408,13 @@ Faustregel: Wenn der Inhalt länger als ein Bildschirm ist **und** man ihn wiede
 es eine Seite.
 
 ### 4.3 Leer-, Lade- und Fehlerzustände
-- **Leer**: `EmptyState` mit Symbol (40 px, `light`), Titel (h3), ein Satz, eine Hauptaktion,
-  optional ein Link „Wie geht das?“ (Anleitung). Immer zum nächsten Schritt im Ablauf.
+- **Leer**: `EmptyState` mit einer feinen Strichzeichnung (zwei Bricks, der zweite gestrichelt
+  mit „+“ in Akzent-Text, Strich 1,25 px in der Feldlinie, `aria-hidden`; keine getönte
+  Kachel), Titel in der Display-Schrift (22 px; `h2` unter dem Seitentitel, `h3` in einem
+  Abschnitt), ein Satz, eine Hauptaktion, optional ein Tertiär-Link „Wie geht das?“
+  (Anleitung). Immer zum nächsten Schritt im Ablauf. Für eine ganze Liste, die nicht geladen
+  werden konnte, `art="error"`: das Zeichen „!“ (26 px), Titel 18 px, „Erneut versuchen“ als
+  Sekundär-Button.
 - **Laden**: Skelette für Listen, Karten und Tabellen. Ein Loader im Button bei Aktionen. Ein
   ganzseitiger Loader nur unter 1 s, danach mit Text („Lade Trainings …“).
 - **Fehler**: eine **Notiz** (4.7) inline, wo der Fehler entstand (`Alert color="red"`, das Theme
@@ -487,10 +517,13 @@ Theme-Einträge in `src/theme.ts`; die Werte kommen aus dem Design-Konzept (Absc
 | `lg` | 20 | Abstand zwischen Formular-Gruppen, Innenabstand Drawer |
 | `xl` | 32 | Abstand zwischen Seitenabschnitten, Seitenrand Desktop |
 
-Neu (CSS-Variablen in `cssVariablesResolver`): `--app-page-pad` (md → xl ab `sm`),
-`--app-section-gap` (xl), `--app-toolbar-h` (52 px, die schwebende Leiste des Konzepts),
-`--app-header-h` (56 px); die beiden Höhen stehen schon im Theme, die übrigen kommen mit den
-Layout-Bausteinen (Schritt 5). Feste px-Werte in `*.module.css` (heute 397) schrittweise durch
+Neu: `--app-toolbar-h` (52 px, die schwebende Leiste des Konzepts) und `--app-header-h`
+(56 px) in `cssVariablesResolver`; in `global.css` (weil sie sich mit dem Breakpoint ändern)
+`--app-page-pad` (md, ab `sm` xl), `--app-section-gap` (xl), `--app-header-gap` (24 px),
+`--app-float` (6 px, ab `sm` 10 px: Abstand schwebender Panels und Leisten zum Rand, auch im
+Editor) und `--app-action-bar-h` (56 px, die schwebende Aktionsleiste auf dem Telefon). Die
+untere Navigation (Schritt 9) kann ihre Höhe als `--app-bottom-nav-h` setzen; Aktionsleiste
+und `PageShell` rechnen sie schon ein. Feste px-Werte in `*.module.css` (heute 397) schrittweise durch
 `var(--mantine-spacing-*)` ersetzen.
 
 ### 5.2 Schrift (`theme.fontFamily`, `theme.headings`)
@@ -503,7 +536,7 @@ das Leitwort einer Notiz; **JetBrains Mono** für Formen und Code.
 | Rolle | Element | Mantine | px |
 |---|---|---|---|
 | Seitentitel | `Title order={1}`, Display-Schrift (`global.css`) | `h1` | 30 (Telefon 26) |
-| Dialog-, Leerzustand-Titel | Display-Schrift | – | 22 |
+| Dialog-, Leerzustand-Titel | Display-Schrift (`Modal` über das Theme, `EmptyState`) | `h2` | 22 |
 | Abschnitt | `Title order={2} size="h4"` | `h4` | 18 |
 | Karten-/Paneltitel | `Title order={3} size="h5"` | `h5` | 15 |
 | Hauptkennzahl | Display-Schrift, `theme.other.kpiSize` (Ergebnisseite `kpiSizeHero`) | – | 48 (72) |
@@ -515,9 +548,11 @@ das Leitwort einer Notiz; **JetBrains Mono** für Formen und Code.
 Regel: `xs` nur für Metadaten unter einem Wert, nicht für Erklärsätze. Ab Ebene 4 keine
 Überschrift, sondern fetter Text. Überschriften in Inter haben das Gewicht 650 (`h5`, `h6`: 600).
 
-Übergang: Bis `PageHeader` da ist (Schritt 5), sind die Seitentitel `Title order={2}`. So lange
-setzt `global.css` auch `h2`-Titel in die Display-Schrift, und `h2` hat wie `h1` 30 px;
-Abschnittstitel bleiben bis dahin `order={3}`.
+Übergang: `PageHeader` (Schritt 5) setzt seine `h1` selbst in die Display-Schrift. Die Seiten,
+die noch nicht darauf stehen (Umsetzungsplan Schritte 7 und 8), haben `Title order={2}` als
+Seitentitel; so lange setzt `global.css` auch `h2`-Titel in die Display-Schrift, und `h2` hat
+wie `h1` 30 px; Abschnittstitel bleiben dort bis dahin `order={3}`. `SectionCard` und
+`EmptyState` setzen ihre Überschriften (`h2`/`h3`) selbst und sind davon nicht betroffen.
 
 ### 5.3 Farben und Rollen
 
@@ -600,7 +635,7 @@ radius: { xs: 6, sm: 8, md: 10, lg: 16, xl: 24 },
 shadows: { xs: 'var(--bd-e1)', sm: 'var(--bd-e2)', md: 'var(--bd-e3)', lg: 'var(--bd-e3)', xl: 'var(--bd-e4)' },
 fontFamily: 'Inter, "Inter Fallback", …', fontFamilyMonospace: '"JetBrains Mono", …',
 headings: { fontWeight: '650', sizes: { h1: 30, h2: 30 /* bis PageHeader */, h3: 18, h4: 18, h5: 15, h6: 14 } },
-other: { kpiSize: 48, kpiSizeHero: 72, headerHeight: 56, toolbarHeight: 52 },
+other: { kpiSize: 48, kpiSizeHero: 72, headerHeight: 56, toolbarHeight: 52, pageWidths: PAGE_WIDTHS },
 components: {
   Button: Button.extend({ classNames: /* bd-button, bd-button-primary */ }),
   ActionIcon: ActionIcon.extend({ defaultProps: { variant: 'subtle', color: 'gray' } }),
@@ -608,7 +643,8 @@ components: {
   Card: Card.extend({ defaultProps: { radius: 'lg', withBorder: true } }),
   Title: Title.extend({ defaultProps: { textWrap: 'balance' } }),
   Menu / Popover: { radius: 'lg', shadow: 'md' }, Tooltip: { radius: 'sm' },
-  SegmentedControl: { radius: 'md' }, Modal: { radius: 'xl', shadow: 'xl' },
+  SegmentedControl: { radius: 'md' },
+  Modal: { radius: 'xl', shadow: 'xl' } + classNames.title Dialog.module.css (Titel Display 22),
   Drawer: { shadow: 'xl' } + Innenkante Radius 24 (nicht bei voller Breite),
   Badge: { tt: 'none', variant: 'outline', color: 'gray', radius: 'xs' } + Tag.module.css,
   Tabs: classNames Tabs.module.css (Register; nicht für andere Varianten oder senkrecht),
@@ -758,7 +794,9 @@ aufnehmen, wo Bilder betroffen sind). Reihenfolge nach Wirkung pro Aufwand.
    Noch keine Seite umgebaut, nur Storybook-artige Tests.
    Teilweise vorgezogen (Konzept „Atelier“, Schritt 1): `primaryShade`, `Paper`, `Card`, Radius,
    Schatten, Schriften. ✅ `Badge` (Marke), `Tabs` (Register), `Alert` (Notiz) und
-   `StatusLabel` mit Atelier-Schritt 3; offen sind die Layout-Bausteine selbst.
+   `StatusLabel` mit Atelier-Schritt 3. ✅ erledigt (Atelier-Schritt 6): die Bausteine in
+   `components/layout/` (2), Tests mit axe und die Seite `/__layout` (nur in der Entwicklung);
+   dazu Dialog-Titel in der Display-Schrift. Noch keine Seite umgebaut.
 6. **PR „Listen auf die Vorlage“**: Meine Netze (`/networks`, Karten mit „Bestes Training“), Trainings,
    Agenten-Aktivität auf Listen-Vorlage, Leerzustände nach Regel. Redirect `/projects`.
 7. **PR „Einstellungen“**: `/settings` mit Abschnitts-Navigation. Konto, Tarif & Verbrauch (zusammengelegt),

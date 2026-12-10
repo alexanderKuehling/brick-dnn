@@ -140,6 +140,18 @@
   and icons do not fit next to each other (e.g. at 1280 px with both panels open), *Share*,
   *Save* and *Export .py* move into the *File* menu. Networks with more than 150 layers draw them
   with a lighter shadow.
+- **Dialog titles in the serif face, and the building blocks of the coming pages.** Every dialog
+  and confirmation has its title in Fraunces (22 px), like the page titles. In the dark theme,
+  the red button that confirms deleting is a darker red with readable white text (it had 2.8:1).
+  For the pages that follow, the app has shared layout blocks (`src/components/layout/`):
+  `PageShell` (the width and margins of a page template), `PageHeader` (the one h1 in the
+  serif face, a sentence, facts, state, a way back and the page's primary action), `SectionCard`
+  (a titled card with one action and an optional foot, also as a danger zone), `EmptyState` (a
+  fine line drawing of two bricks, a serif title, one sentence and the action that leads on; or
+  the sign of a failure with *Try again*) and `ActionBar` (the primary action first, the others
+  next to it and the rest in ⋯; on phones one line that can float above the bottom edge, with
+  room kept for it below the page). `npm run dev` shows them all at `/__layout`; no page uses
+  them yet.
 - **The landing pages in the new look.** Every page of brickdnn.com that is not the app (the
   start page, examples, guides, the page for AI agents, teaching, about, security, pricing and
   the price sheet of the offers) takes the app's colours, fonts, corners and depth: warm paper
