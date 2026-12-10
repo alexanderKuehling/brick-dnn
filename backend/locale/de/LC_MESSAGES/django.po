@@ -40,7 +40,7 @@ msgstr "„order“ muss asc oder desc sein."
 
 #: brick_dnn_core/experiments.py:530
 msgid "Give the runs as a list of run ids."
-msgstr "Geben Sie die Läufe als Liste von Lauf-IDs an."
+msgstr "Geben Sie die Trainings als Liste von Trainings-IDs an."
 
 #: brick_dnn_core/experiments.py:638
 msgid "'tags' must be a list of words."
@@ -60,11 +60,11 @@ msgstr "„options“ muss ein Objekt sein."
 
 #: brick_dnn_core/experiments.py:817
 msgid "Send the runs to share."
-msgstr "Senden Sie die Läufe, die Sie teilen möchten."
+msgstr "Senden Sie die Trainings, die Sie teilen möchten."
 
 #: brick_dnn_core/experiments.py:820
 msgid "Choose at least one run to share."
-msgstr "Wählen Sie mindestens einen Lauf zum Teilen."
+msgstr "Wählen Sie mindestens ein Training zum Teilen."
 
 #: brick_dnn_core/experiments.py:836
 msgid "'name' must be text."
@@ -84,11 +84,11 @@ msgstr "Unbekannte Sortierspalte „%(sort)s“."
 
 #: brick_dnn_core/experiments.py:546
 msgid "Compare at most %(count)d runs at a time."
-msgstr "Vergleichen Sie höchstens %(count)d Läufe auf einmal."
+msgstr "Vergleichen Sie höchstens %(count)d Trainings auf einmal."
 
 #: brick_dnn_core/experiments.py:652
 msgid "A run has at most %(count)d tags."
-msgstr "Ein Lauf hat höchstens %(count)d Tags."
+msgstr "Ein Training hat höchstens %(count)d Tags."
 
 #: brick_dnn_core/experiments.py:671
 msgid "'note' must be text."
@@ -130,13 +130,13 @@ msgstr "Die Option „%(name)s“ ist ungültig."
 
 #: brick_dnn_core/experiments.py:825
 msgid "No such training run: '%(id)s'."
-msgstr "Diesen Trainingslauf gibt es nicht: „%(id)s“."
+msgstr "Dieses Training gibt es nicht: „%(id)s“."
 
 #: brick_dnn_core/experiments.py:828
 msgid ""
 "'%(name)s' was started by someone else in a network you do not own: share only your own runs and runs of your networks."
 msgstr ""
-"„%(name)s“ hat jemand anderes in einem Netz gestartet, das Ihnen nicht gehört: Teilen Sie nur eigene Läufe und Läufe Ihrer Netze."
+"„%(name)s“ hat jemand anderes in einem Netz gestartet, das Ihnen nicht gehört: Teilen Sie nur eigene Trainings und Trainings Ihrer Netze."
 
 #: brick_dnn_core/explain_service.py:132
 msgid "A classical model (scikit-learn) has no layers to look into."
@@ -151,17 +151,18 @@ msgstr ""
 
 #: brick_dnn_core/explain_service.py:141
 msgid "How the inputs of this run were prepared is not known."
-msgstr "Wie die Eingaben dieses Laufs vorbereitet wurden, ist nicht bekannt."
+msgstr ""
+"Wie die Eingaben dieses Trainings vorbereitet wurden, ist nicht bekannt."
 
 #: brick_dnn_core/explain_service.py:147
 msgid "Not for this kind of run."
-msgstr "Nicht für diese Art von Lauf."
+msgstr "Nicht für diese Art von Training."
 
 #: brick_dnn_core/explain_service.py:149
 msgid ""
 "Trained on random demo data, which is not kept: train on a dataset to explain it."
 msgstr ""
-"Mit zufälligen Demodaten trainiert, die nicht aufbewahrt werden: Trainieren Sie auf einem Datensatz, um das Modell zu erklären."
+"Mit zufälligen Testdaten trainiert, die nicht aufbewahrt werden: Trainieren Sie auf einem Datensatz, um das Modell zu erklären."
 
 #: brick_dnn_core/explain_service.py:153
 msgid ""
@@ -217,7 +218,7 @@ msgstr "Diese Seite ist auf diesem Server nicht eingerichtet."
 msgid ""
 "Training runs compared side by side in Brick DNN: their settings, results and curves, read-only."
 msgstr ""
-"Trainingsläufe im Vergleich in Brick DNN: Einstellungen, Ergebnisse und Kurven nebeneinander, nur zum Ansehen."
+"Trainings im Vergleich in Brick DNN: Einstellungen, Ergebnisse und Kurven nebeneinander, nur zum Ansehen."
 
 #: brick_dnn_core/link_previews.py:88
 msgid "Brick DNN: neural networks built from layers."
@@ -231,7 +232,7 @@ msgstr ""
 
 #: brick_dnn_core/link_previews.py:71
 msgid "%(name)s – training runs compared in Brick DNN"
-msgstr "%(name)s – Trainingsläufe im Vergleich in Brick DNN"
+msgstr "%(name)s – Trainings im Vergleich in Brick DNN"
 
 #: brick_dnn_core/link_previews.py:64
 msgid "%(name)s – a network built with Brick DNN"
@@ -457,7 +458,7 @@ msgstr ""
 
 #: brick_dnn_core/tracking.py:407
 msgid "Run from a script"
-msgstr "Lauf aus einem Skript"
+msgstr "Training aus einem Skript"
 
 #: brick_dnn_core/tracking.py:408
 msgid "Elsewhere"
@@ -485,7 +486,7 @@ msgstr "Punkt %(index)d"
 
 #: brick_dnn_core/tracking.py:337
 msgid "Send the run as a JSON object."
-msgstr "Senden Sie den Lauf als JSON-Objekt."
+msgstr "Senden Sie das Training als JSON-Objekt."
 
 #: brick_dnn_core/tracking.py:398
 msgid "'task' must be classification, regression or segmentation."
@@ -497,7 +498,7 @@ msgstr "„epochs“ muss eine ganze Zahl ab 1 sein."
 
 #: brick_dnn_core/tracking.py:437
 msgid "Logging from a script elsewhere."
-msgstr "Ein Skript anderswo protokolliert diesen Lauf."
+msgstr "Ein Skript anderswo protokolliert dieses Training."
 
 #: brick_dnn_core/tracking.py:462
 msgid "Send the points as {\"points\": [...]}."
@@ -509,7 +510,7 @@ msgstr "Senden Sie die Änderungen als JSON-Objekt."
 
 #: brick_dnn_core/tracking.py:531
 msgid "Send the end of the run as a JSON object."
-msgstr "Senden Sie das Ende des Laufs als JSON-Objekt."
+msgstr "Senden Sie das Ende des Trainings als JSON-Objekt."
 
 #: brick_dnn_core/tracking.py:534
 msgid "'status' must be completed, failed or stopped."
@@ -554,19 +555,19 @@ msgstr "Senden Sie höchstens %(count)d Punkte auf einmal."
 #: brick_dnn_core/tracking.py:317
 msgid "This run has ended (%(status)s): it takes no more reports."
 msgstr ""
-"Dieser Lauf ist beendet (%(status)s): Er nimmt keine Meldungen mehr an."
+"Dieses Training ist beendet (%(status)s): Es nimmt keine Meldungen mehr an."
 
 #: brick_dnn_core/tracking.py:342
 msgid ""
 "Your account has %(count)d runs logged from elsewhere, the most it may keep. Delete some on the runs page."
 msgstr ""
-"Ihr Konto hat %(count)d anderswo protokollierte Läufe, so viele, wie es behalten darf. Löschen Sie einige auf der Seite „Läufe“."
+"Ihr Konto hat %(count)d anderswo protokollierte Trainings, so viele, wie es behalten darf. Löschen Sie einige auf der Seite „Trainings“."
 
 #: brick_dnn_core/tracking.py:354
 msgid ""
 "%(count)d runs of your account are logging at the moment, the most at a time. Finish one first."
 msgstr ""
-"Gerade protokollieren %(count)d Läufe Ihres Kontos, die meisten, die gleichzeitig erlaubt sind. Beenden Sie zuerst einen."
+"Gerade protokollieren %(count)d Trainings Ihres Kontos, die meisten, die gleichzeitig erlaubt sind. Beenden Sie zuerst eines."
 
 #: brick_dnn_core/tracking.py:584
 msgid "Stopped in Brick DNN; the script's further reports are refused."
@@ -575,7 +576,7 @@ msgstr ""
 
 #: brick_dnn_core/tracking.py:711
 msgid "No such run logged from elsewhere."
-msgstr "Diesen anderswo protokollierten Lauf gibt es nicht."
+msgstr "Dieses anderswo protokollierte Training gibt es nicht."
 
 #: brick_dnn_core/tracking.py:216
 msgid "Summary: '%(name)s' must be a finite number."
@@ -601,7 +602,7 @@ msgstr "Netz %(id)d gehört Ihnen nicht, und Sie bearbeiten es nicht."
 msgid ""
 "A run logged from elsewhere keeps at most %(count)d points; this one has %(has)d. Log less often (e.g. once per epoch)."
 msgstr ""
-"Ein anderswo protokollierter Lauf behält höchstens %(count)d Punkte; dieser hat %(has)d. Protokollieren Sie seltener (z. B. einmal pro Epoche)."
+"Ein anderswo protokolliertes Training behält höchstens %(count)d Punkte; dieser hat %(has)d. Protokollieren Sie seltener (z. B. einmal pro Epoche)."
 
 #: brick_dnn_core/tracking.py:545
 msgid "Finished elsewhere."
@@ -636,35 +637,35 @@ msgstr ""
 msgid ""
 "This run has no trained weights (it was stopped before the training started)."
 msgstr ""
-"Dieser Lauf hat keine trainierten Gewichte (er wurde gestoppt, bevor das Training begann)."
+"Dieses Training hat keine trainierten Gewichte (es wurde gestoppt, bevor es begann)."
 
 #: brick_dnn_core/training_service.py:1848
 msgid ""
 "This run was trained elsewhere and logged its curves here: its weights stayed where it ran."
 msgstr ""
-"Dieser Lauf wurde anderswo trainiert und hat nur seine Kurven hier protokolliert: Seine Gewichte sind dort geblieben, wo er lief."
+"Dieses Training lief anderswo und hat nur seine Kurven hier protokolliert: Seine Gewichte sind dort geblieben, wo es lief."
 
 #: brick_dnn_core/training_service.py:1853
 msgid ""
 "An ensemble has no weights of its own: it predicts with its members. Their runs have the weights, explanations and code."
 msgstr ""
-"Ein Ensemble hat keine eigenen Gewichte: Es sagt mit seinen Mitgliedern vorher. Deren Läufe haben die Gewichte, Erklärungen und den Code."
+"Ein Ensemble hat keine eigenen Gewichte: Es sagt mit seinen Mitgliedern vorher. Deren Trainings haben die Gewichte, Erklärungen und den Code."
 
 #: brick_dnn_core/training_service.py:1858
 msgid "This run still waits in the queue: it has not trained anything yet."
 msgstr ""
-"Dieser Lauf wartet noch in der Warteschlange: Er hat noch nichts trainiert."
+"Dieses Training wartet noch in der Warteschlange: Es hat noch nichts gelernt."
 
 #: brick_dnn_core/training_service.py:1860
 msgid ""
 "This run is still %(status)s: its weights are saved when it finishes or is stopped."
 msgstr ""
-"Dieser Lauf ist noch nicht fertig (%(status)s): Seine Gewichte werden gespeichert, wenn er endet oder gestoppt wird."
+"Dieses Training ist noch nicht fertig (%(status)s): Seine Gewichte werden gespeichert, wenn es endet oder gestoppt wird."
 
 #: brick_dnn_core/training_service.py:1864
 msgid "This run failed before it saved weights: %(message)s"
 msgstr ""
-"Dieser Lauf ist fehlgeschlagen, bevor er Gewichte gespeichert hat: %(message)s"
+"Dieses Training ist fehlgeschlagen, bevor es Gewichte gespeichert hat: %(message)s"
 
 #: brick_dnn_core/two_factor.py:348
 msgid "The login has expired. Log in again."
@@ -694,7 +695,7 @@ msgstr "Der Code ist falsch. Prüfen Sie die App."
 msgid ""
 "Only who started the run and the editors of its network can change this."
 msgstr ""
-"Das können nur, wer den Lauf gestartet hat, und die Bearbeiter seines Netzes ändern."
+"Das können nur, wer das Training gestartet hat, und die Bearbeiter seines Netzes ändern."
 
 #: brick_dnn_core/views.py:125
 msgid "Registration is disabled on this server."
@@ -4437,9 +4438,9 @@ msgstr ""
 #: brickdnn
 msgctxt "brickdnn"
 msgid ""
-"Demo data checks whether the model can learn at all: random features and a hidden rule. The numbers say nothing about real-world accuracy."
+"Random test data checks whether the model can learn at all: random features and a hidden rule. The numbers say nothing about real-world accuracy."
 msgstr ""
-"Demodaten prüfen, ob das Modell überhaupt lernen kann: zufällige Merkmale und eine versteckte Regel. Die Zahlen sagen nichts über die Genauigkeit in der Praxis."
+"Zufällige Testdaten prüfen, ob das Modell überhaupt lernen kann: zufällige Merkmale und eine versteckte Regel. Die Zahlen sagen nichts über die Genauigkeit in der Praxis."
 
 #: brickdnn
 msgctxt "brickdnn"
@@ -4462,29 +4463,29 @@ msgstr "Unbekannte Datensatzart '{0}'."
 #: brickdnn
 msgctxt "brickdnn"
 msgid ""
-"Training on {0} needs a network with exactly one Input layer. Networks with several inputs can only be trained on demo data."
+"Training on {0} needs a network with exactly one Input layer. Networks with several inputs can only be trained on random test data."
 msgstr ""
-"Training auf {0} braucht ein Netz mit genau einer Input-Schicht. Netze mit mehreren Eingaben lassen sich nur auf Demodaten trainieren."
+"Training auf {0} braucht ein Netz mit genau einer Input-Schicht. Netze mit mehreren Eingaben lassen sich nur auf zufälligen Testdaten trainieren."
 
 #: brickdnn
 msgctxt "brickdnn"
 msgid ""
-"Training on {0} needs a network with exactly one output. Networks with several outputs can only be trained on demo data."
+"Training on {0} needs a network with exactly one output. Networks with several outputs can only be trained on random test data."
 msgstr ""
-"Training auf {0} braucht ein Netz mit genau einer Ausgabe. Netze mit mehreren Ausgaben lassen sich nur auf Demodaten trainieren."
+"Training auf {0} braucht ein Netz mit genau einer Ausgabe. Netze mit mehreren Ausgaben lassen sich nur auf zufälligen Testdaten trainieren."
 
 #: brickdnn
 msgctxt "brickdnn"
 msgid ""
-"This network expects integer token ids (Input data type 'long'). Text models train on the built-in text datasets (Sentiment, Key lookup, Topics) or on demo data."
+"This network expects integer token ids (Input data type 'long'). Text models train on the built-in text datasets (Sentiment, Key lookup, Topics) or on random test data."
 msgstr ""
-"Dieses Netz erwartet ganzzahlige Token-IDs (Datentyp 'long' der Eingabe). Textmodelle trainieren auf den eingebauten Textdatensätzen (Sentiment, Key lookup, Topics) oder auf Demodaten."
+"Dieses Netz erwartet ganzzahlige Token-IDs (Datentyp 'long' der Eingabe). Textmodelle trainieren auf den eingebauten Textdatensätzen (Sentiment, Key lookup, Topics) oder auf zufälligen Testdaten."
 
 #: brickdnn
 msgctxt "brickdnn"
-msgid "Demo data: random inputs and a hidden rule to learn ({0})."
+msgid "Random test data: inputs with a hidden rule to learn ({0})."
 msgstr ""
-"Demodaten: zufällige Eingaben und eine versteckte Regel zum Lernen ({0})."
+"Zufällige Testdaten: Eingaben mit einer versteckten Regel zum Lernen ({0})."
 
 #: brickdnn
 msgctxt "brickdnn"
@@ -4686,16 +4687,16 @@ msgstr ""
 #: brickdnn
 msgctxt "brickdnn"
 msgid ""
-"{0} is a classical model: it trains on tabular data (a CSV file or a dataset from the Data tab) or on demo data, not on texts like {1}. Build a neural network with an Embedding layer (e.g. the Transformer example) for texts."
+"{0} is a classical model: it trains on tabular data (a CSV file or a dataset from the Data tab) or on random test data, not on texts like {1}. Build a neural network with an Embedding layer (e.g. the Transformer example) for texts."
 msgstr ""
-"{0} ist ein klassisches Modell: Es trainiert auf Tabellendaten (einer CSV-Datei oder einem Datensatz aus dem Daten-Tab) oder auf Demodaten, nicht auf Texten wie {1}. Bauen Sie für Texte ein neuronales Netz mit einer Embedding-Schicht (z. B. das Beispiel Transformer)."
+"{0} ist ein klassisches Modell: Es trainiert auf Tabellendaten (einer CSV-Datei oder einem Datensatz aus dem Daten-Tab) oder auf zufälligen Testdaten, nicht auf Texten wie {1}. Bauen Sie für Texte ein neuronales Netz mit einer Embedding-Schicht (z. B. das Beispiel Transformer)."
 
 #: brickdnn
 msgctxt "brickdnn"
 msgid ""
-"{0} is a classical model: it trains on tabular data (a CSV file or a dataset from the Data tab) or on demo data, not on images like {1}. Build a neural network (e.g. a CNN) for images."
+"{0} is a classical model: it trains on tabular data (a CSV file or a dataset from the Data tab) or on random test data, not on images like {1}. Build a neural network (e.g. a CNN) for images."
 msgstr ""
-"{0} ist ein klassisches Modell: Es trainiert auf Tabellendaten (einer CSV-Datei oder einem Datensatz aus dem Daten-Tab) oder auf Demodaten, nicht auf Bildern wie {1}. Bauen Sie für Bilder ein neuronales Netz (z. B. ein CNN)."
+"{0} ist ein klassisches Modell: Es trainiert auf Tabellendaten (einer CSV-Datei oder einem Datensatz aus dem Daten-Tab) oder auf zufälligen Testdaten, nicht auf Bildern wie {1}. Bauen Sie für Bilder ein neuronales Netz (z. B. ein CNN)."
 
 #: brickdnn
 msgctxt "brickdnn"
@@ -4711,9 +4712,9 @@ msgstr ""
 
 #: brickdnn
 msgctxt "brickdnn"
-msgid "Demo data: random features and a hidden rule to learn ({0} classes)."
+msgid "Random test data: features with a hidden rule to learn ({0} classes)."
 msgstr ""
-"Demodaten: zufällige Merkmale und eine versteckte Regel zum Lernen ({0} Klassen)."
+"Zufällige Testdaten: Merkmale mit einer versteckten Regel zum Lernen ({0} Klassen)."
 
 #: brickdnn
 msgctxt "brickdnn"
@@ -4732,9 +4733,9 @@ msgstr ""
 #: brickdnn
 msgctxt "brickdnn"
 msgid ""
-"Demo data checks whether the network can learn at all. The numbers say nothing about real-world accuracy."
+"Random test data checks whether the network can learn at all. The numbers say nothing about real-world accuracy."
 msgstr ""
-"Demodaten prüfen, ob das Netz überhaupt lernen kann. Die Zahlen sagen nichts über die Genauigkeit in der Praxis."
+"Zufällige Testdaten prüfen, ob das Netz überhaupt lernen kann. Die Zahlen sagen nichts über die Genauigkeit in der Praxis."
 
 #: brickdnn
 msgctxt "brickdnn"
@@ -4904,9 +4905,9 @@ msgstr "Klassifikation in {0} Klassen aus {1} ({2}) mit {3}."
 
 #: brickdnn
 msgctxt "brickdnn"
-msgid "Demo data: random features and a hidden rule to learn (regression)."
+msgid "Random test data: features with a hidden rule to learn (regression)."
 msgstr ""
-"Demodaten: zufällige Merkmale und eine versteckte Regel zum Lernen (Regression)."
+"Zufällige Testdaten: Merkmale mit einer versteckten Regel zum Lernen (Regression)."
 
 #: brickdnn
 msgctxt "brickdnn"
@@ -6895,6 +6896,26 @@ msgstr "Es gibt keine Datumsspalten; nichts geändert."
 
 #: brickdnn
 msgctxt "brickdnn"
+msgid "Added {0} ({1}) from {2} ({3}) and dropped the original."
+msgstr "{0} ({1}) aus {2} ({3}) hinzugefügt und das Original entfernt."
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "Added {0} ({1}) from {2} ({3}) and dropped the originals."
+msgstr "{0} ({1}) aus {2} ({3}) hinzugefügt und die Originale entfernt."
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "Added {0} ({1}) from {2} ({3}) and kept the original."
+msgstr "{0} ({1}) aus {2} ({3}) hinzugefügt und das Original behalten."
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "Added {0} ({1}) from {2} ({3}) and kept the originals."
+msgstr "{0} ({1}) aus {2} ({3}) hinzugefügt und die Originale behalten."
+
+#: brickdnn
+msgctxt "brickdnn"
 msgid "Encoded {0} into {1}, one per class of '{2}' (smoothed class shares)."
 msgstr ""
 "{0} in {1} kodiert, eine pro Klasse von '{2}' (geglättete Klassenanteile)."
@@ -7096,6 +7117,99 @@ msgstr ""
 
 #: brickdnn
 msgctxt "brickdnn"
+msgid "Filled {0} in {1} with the mean."
+msgstr "{0} in {1} mit dem Mittelwert gefüllt."
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "Filled {0} in {1} with the median."
+msgstr "{0} in {1} mit dem Median gefüllt."
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "Filled {0} in {1} with the most frequent value."
+msgstr "{0} in {1} mit dem häufigsten Wert gefüllt."
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "Filled {0} in {1} with the previous value."
+msgstr "{0} in {1} mit dem vorigen Wert gefüllt."
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "Filled {0} in {1} with the next value."
+msgstr "{0} in {1} mit dem nächsten Wert gefüllt."
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "Filled {0} in {1} by linear interpolation."
+msgstr "{0} in {1} durch lineare Interpolation gefüllt."
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "Filled {0} in {1} with {2}."
+msgstr "{0} in {1} mit {2} gefüllt."
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "Filled {0} in {1} with the mean of the {2} (KNN)."
+msgstr "{0} in {1} mit dem Mittelwert der {2} gefüllt (KNN)."
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "No missing values to fill; new data will be filled with the mean."
+msgstr ""
+"Keine fehlenden Werte zum Auffüllen; neue Daten werden mit dem Mittelwert aufgefüllt."
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "No missing values to fill; new data will be filled with the median."
+msgstr ""
+"Keine fehlenden Werte zum Auffüllen; neue Daten werden mit dem Median aufgefüllt."
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid ""
+"No missing values to fill; new data will be filled with the most frequent value."
+msgstr ""
+"Keine fehlenden Werte zum Auffüllen; neue Daten werden mit dem häufigsten Wert aufgefüllt."
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid ""
+"No missing values to fill; new data will be filled with the previous value."
+msgstr ""
+"Keine fehlenden Werte zum Auffüllen; neue Daten werden mit dem vorigen Wert aufgefüllt."
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid ""
+"No missing values to fill; new data will be filled with the next value."
+msgstr ""
+"Keine fehlenden Werte zum Auffüllen; neue Daten werden mit dem nächsten Wert aufgefüllt."
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid ""
+"No missing values to fill; new data will be filled by linear interpolation."
+msgstr ""
+"Keine fehlenden Werte zum Auffüllen; neue Daten werden durch lineare Interpolation aufgefüllt."
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "No missing values to fill; new data will be filled with {0}."
+msgstr ""
+"Keine fehlenden Werte zum Auffüllen; neue Daten werden mit {0} aufgefüllt."
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid ""
+"No missing values to fill; new data will be filled with the mean of the {0} (KNN)."
+msgstr ""
+"Keine fehlenden Werte zum Auffüllen; neue Daten werden mit dem Mittelwert der {0} aufgefüllt (KNN)."
+
+#: brickdnn
+msgctxt "brickdnn"
 msgid "'{0}' holds {1}; {2} only works for numbers."
 msgstr "'{0}' enthält {1}; {2} funktioniert nur für Zahlen."
 
@@ -7135,6 +7249,11 @@ msgstr "Keine Spalte mit fehlenden Werten zum Auffüllen."
 
 #: brickdnn
 msgctxt "brickdnn"
+msgid "Added {0}."
+msgstr "{0} hinzugefügt."
+
+#: brickdnn
+msgctxt "brickdnn"
 msgid "Placeholder values: add at least one value, e.g. -999 or ?."
 msgstr ""
 "Platzhalterwerte: Fügen Sie mindestens einen Wert hinzu, z. B. -999 oder ?."
@@ -7158,17 +7277,6 @@ msgstr "{0} mit {1} übersprungen ({2}): {3} funktioniert nicht für {4}.{5}"
 msgctxt "brickdnn"
 msgid "{0} could not be filled{1}."
 msgstr "{0} konnten nicht gefüllt werden{1}."
-
-#: brickdnn
-msgctxt "brickdnn"
-msgid "Filled {0} in {1} {2}."
-msgstr "{0} in {1} {2} gefüllt."
-
-#: brickdnn
-msgctxt "brickdnn"
-msgid "No missing values to fill; new data will be filled {0}."
-msgstr ""
-"Keine fehlenden Werte zum Auffüllen; neue Daten werden {0} aufgefüllt."
 
 #: brickdnn
 msgctxt "brickdnn"
@@ -7735,12 +7843,12 @@ msgstr "{0} eingefrorene Zufallsmerkmale"
 #: brickdnn
 msgctxt "brickdnn"
 msgid "Combined {0} runs ({1})."
-msgstr "{0} Läufe kombiniert ({1})."
+msgstr "{0} Trainings kombiniert ({1})."
 
 #: brickdnn
 msgctxt "brickdnn"
 msgid "Combined {0} runs ({1}): {2}."
-msgstr "{0} Läufe kombiniert ({1}): {2}."
+msgstr "{0} Trainings kombiniert ({1}): {2}."
 
 #: brickdnn
 msgctxt "brickdnn"
@@ -7770,7 +7878,7 @@ msgstr "Gradient-Boosting-Modell"
 #: brickdnn
 msgctxt "brickdnn"
 msgid "Ensemble of {0} runs ({1}): {2}."
-msgstr "Ensemble aus {0} Läufen ({1}): {2}."
+msgstr "Ensemble aus {0} Trainings ({1}): {2}."
 
 #: brickdnn
 msgctxt "brickdnn"
@@ -7799,22 +7907,23 @@ msgstr "Versuch {0} fehlgeschlagen: {1}"
 
 #: brickdnn
 msgctxt "brickdnn"
-msgid "Demo data: random inputs and a hidden rule to learn (classification)."
+msgid ""
+"Random test data: inputs with a hidden rule to learn (classification)."
 msgstr ""
-"Demodaten: zufällige Eingaben und eine versteckte Regel zum Lernen (Klassifikation)."
+"Zufällige Testdaten: Eingaben mit einer versteckten Regel zum Lernen (Klassifikation)."
 
 #: brickdnn
 msgctxt "brickdnn"
-msgid "Demo data: random inputs and a hidden rule to learn (regression)."
+msgid "Random test data: inputs with a hidden rule to learn (regression)."
 msgstr ""
-"Demodaten: zufällige Eingaben und eine versteckte Regel zum Lernen (Regression)."
+"Zufällige Testdaten: Eingaben mit einer versteckten Regel zum Lernen (Regression)."
 
 #: brickdnn
 msgctxt "brickdnn"
 msgid ""
-"Demo data: random inputs and a hidden rule to learn (classification and regression)."
+"Random test data: inputs with a hidden rule to learn (classification and regression)."
 msgstr ""
-"Demodaten: zufällige Eingaben und eine versteckte Regel zum Lernen (Klassifikation und Regression)."
+"Zufällige Testdaten: Eingaben mit einer versteckten Regel zum Lernen (Klassifikation und Regression)."
 
 #: brickdnn
 msgctxt "brickdnn"
@@ -7917,12 +8026,12 @@ msgctxt "brickdnn"
 msgid ""
 "Stopped: the compute budget ran out ({0}; {1} were left when the run started)."
 msgstr ""
-"Angehalten: Das Rechenbudget ist aufgebraucht ({0}; beim Start des Laufs waren noch {1} übrig)."
+"Angehalten: Das Rechenbudget ist aufgebraucht ({0}; beim Start des Trainings waren noch {1} übrig)."
 
 #: brickdnn
 msgctxt "brickdnn"
 msgid "Stopped: this run used {0}, {1}."
-msgstr "Angehalten: Dieser Lauf hat {0} verbraucht, {1}."
+msgstr "Angehalten: Dieses Training hat {0} verbraucht, {1}."
 
 #: brickdnn
 msgctxt "brickdnn"
@@ -7932,7 +8041,7 @@ msgstr "das Höchste, was ein Training auf diesem Server verbrauchen darf"
 #: brickdnn
 msgctxt "brickdnn"
 msgid "the most one training may use with the {0} plan"
-msgstr "das Höchste, was ein Training im Tarif {0} verbrauchen darf"
+msgstr "das Höchste, was ein Training im {0}-Tarif verbrauchen darf"
 
 #: brickdnn
 msgctxt "brickdnn"
@@ -7942,7 +8051,7 @@ msgstr "das monatliche Rechenkontingent dieses Kontos"
 #: brickdnn
 msgctxt "brickdnn"
 msgid "the monthly compute allowance of this account ({0} plan)"
-msgstr "das monatliche Rechenkontingent dieses Kontos (Tarif {0})"
+msgstr "das monatliche Rechenkontingent dieses Kontos ({0}-Tarif)"
 
 #: brickdnn
 msgctxt "brickdnn"
@@ -8380,6 +8489,56 @@ msgstr "Validierungs- und Test"
 
 #: brickdnn
 msgctxt "brickdnn"
+msgid "year"
+msgstr "Jahr"
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "quarter"
+msgstr "Quartal"
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "month"
+msgstr "Monat"
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "day"
+msgstr "Tag"
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "weekday"
+msgstr "Wochentag"
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "day of year"
+msgstr "Tag im Jahr"
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "hour"
+msgstr "Stunde"
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "minute"
+msgstr "Minute"
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "weekend"
+msgstr "Wochenende"
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "timestamp"
+msgstr "Zeitstempel"
+
+#: brickdnn
+msgctxt "brickdnn"
 msgid "row"
 msgid_plural "rows"
 msgstr[0] "Zeile"
@@ -8583,17 +8742,17 @@ msgstr[1] "nächsten Trainingszeilen"
 
 #: brickdnn
 msgctxt "brickdnn"
-msgid "missing value"
-msgid_plural "missing values"
-msgstr[0] "fehlender Wert"
-msgstr[1] "fehlende Werte"
-
-#: brickdnn
-msgctxt "brickdnn"
 msgid "indicator column"
 msgid_plural "indicator columns"
 msgstr[0] "Indikatorspalte"
 msgstr[1] "Indikatorspalten"
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "missing value"
+msgid_plural "missing values"
+msgstr[0] "fehlender Wert"
+msgstr[1] "fehlende Werte"
 
 #: brickdnn
 msgctxt "brickdnn"

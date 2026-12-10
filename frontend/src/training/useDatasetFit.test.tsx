@@ -144,6 +144,7 @@ function Harness({
     source,
     setSource: vi.fn(),
     selection,
+    preselect: vi.fn(),
     datasets: [IRIS],
     datasetsError: null,
     reloadDatasets: vi.fn(),

@@ -61,7 +61,8 @@ interface DataSourcePickerProps {
   onDelete: (dataset: Dataset) => void;
 }
 
-const TABS: SourceTab[] = ['random', 'builtin', 'upload'];
+// Random test data last: it only shows whether a network can learn at all.
+const TABS: SourceTab[] = ['builtin', 'upload', 'random'];
 
 export function DataSourcePicker(props: DataSourcePickerProps) {
   const { t } = useTranslation();

@@ -290,7 +290,7 @@ describe('Why the model decides: demo data', () => {
     render(
       <RunExplanations run={{ ...RUN, dataset: { kind: 'random', id: null, name: 'demo' } }} />
     );
-    expect(await screen.findByText(/Trained on random demo data/)).toBeInTheDocument();
+    expect(await screen.findByText(/Trained on random test data/)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /^Show/ })).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Look inside the network' }));
     expect(

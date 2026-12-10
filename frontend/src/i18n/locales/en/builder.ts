@@ -206,9 +206,9 @@ export const builder = {
     model: 'Model',
     emptyCanvas:
       'The canvas is empty. Start with an <b>Input</b> layer from the palette or load an example.',
-    valid: 'The network is valid and ready to export.',
-    problems_one: '{{count}} problem needs fixing before export.',
-    problems_other: '{{count}} problems need fixing before export.',
+    valid: 'The network is valid and ready to train. It can also be exported as code.',
+    problems_one: '{{count}} problem needs fixing before training or export.',
+    problems_other: '{{count}} problems need fixing before training or export.',
     neuralLayers: 'Neural layers (PyTorch): learned features',
     hybridFeatures: '{{features}} features from {{from}}, {{params}} trainable parameters',
     classicalModel: 'Classical model (scikit-learn)',
@@ -260,7 +260,7 @@ export const builder = {
     },
     train: {
       title: 'Train it',
-      body: 'Press Train, pick a built-in dataset such as MNIST or Fashion-MNIST (or your own CSV file), and watch loss and accuracy live; it needs an account. The ? button shows this guide again.',
+      body: 'Press Train: a built-in dataset that fits the network, such as MNIST, is already chosen (or pick your own CSV file). Then watch loss and accuracy live; it needs an account. The ? button shows this guide again.',
     },
   },
   empty: {

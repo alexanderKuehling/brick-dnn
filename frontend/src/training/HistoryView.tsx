@@ -35,6 +35,7 @@ import {
   headlineMetric,
   isActive,
   progressLabel,
+  runDatasetName,
   searchLabel,
   startsIn,
 } from './format';
@@ -197,8 +198,9 @@ export function HistoryView({
                 i18n.t('ui.training.HistoryView.runsSelected', { length: picked.length }))
               : i18n.t('ui.training.HistoryView.finishedRunsOfOneDataset')}
           </Text>
+          {/* The buttons keep their labels; the sentence beside them wraps. */}
           {selecting ? (
-            <Group gap={4} wrap="nowrap">
+            <Group gap={4} wrap="nowrap" style={{ flexShrink: 0 }}>
               <Button size="compact-xs" variant="subtle" color="gray" onClick={stopSelecting}>
                 {i18n.t('ui.training.HistoryView.cancel')}
               </Button>
@@ -217,6 +219,7 @@ export function HistoryView({
               variant="light"
               leftSection={<IconStack2 size={14} />}
               onClick={() => setSelecting(true)}
+              style={{ flexShrink: 0 }}
             >
               {i18n.t('ui.training.HistoryView.combineRuns')}
             </Button>
@@ -272,7 +275,7 @@ export function HistoryView({
                   <Text size="xs" c="dimmed" truncate>
                     {[
                       by && `by ${by}`,
-                      run.dataset.name,
+                      runDatasetName(run.dataset),
                       run.tuning && searchLabel(run.tuning),
                       formatDate(run.created_at),
                       duration,

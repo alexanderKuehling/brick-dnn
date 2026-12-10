@@ -117,6 +117,21 @@ test('accounts without limits have no such line', async () => {
   expect(screen.queryByTestId('menu-plan-usage')).not.toBeInTheDocument();
 });
 
+test('visitors see "Sign up" on phones too, with "Log in" in the menu there', async () => {
+  setTokens(null);
+  renderHeader();
+  const signUp = await screen.findByRole('link', { name: 'Sign up' });
+  expect(signUp).toHaveAttribute('href', '/register');
+  expect(signUp).not.toHaveClass('mantine-visible-from-xs');
+  // Wider screens show both; phones only "Sign up" (Mantine hides it with this class).
+  expect(screen.getByRole('link', { name: 'Log in' })).toHaveClass('mantine-visible-from-xs');
+  // The menu of phones (hidden at jsdom's width of 1024 px).
+  await userEvent.click(screen.getByRole('button', { name: 'Pages', hidden: true }));
+  const login = await screen.findByRole('menuitem', { name: 'Log in', hidden: true });
+  expect(login).toHaveAttribute('href', '/login');
+  expect(login.parentElement).toHaveClass('mantine-hidden-from-xs');
+});
+
 test('the donation link is in the footer row, not in the header', async () => {
   renderHeader();
   const support = await screen.findByRole('link', { name: 'Support this project' });

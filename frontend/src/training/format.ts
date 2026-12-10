@@ -20,6 +20,11 @@ import { classicalParamLabel } from './search';
 /** Not finished yet: waiting in the queue or training. */
 export const ACTIVE_STATUSES: readonly RunStatus[] = ['queued', 'starting', 'preparing', 'running'];
 
+/** The data a run trained on, as the training panel names it ("Random test data"). */
+export function runDatasetName(dataset: { kind: string | null; name: string | null }): string {
+  return dataset.kind === 'random' ? i18n.t('training.source.tabs.random') : (dataset.name ?? '–');
+}
+
 export function isActive(status: RunStatus | null | undefined): boolean {
   return !!status && ACTIVE_STATUSES.includes(status);
 }
@@ -786,7 +791,7 @@ export function weightsNote(run: RunDetail): string | null {
 /**
  * How the inputs were prepared (`state.preprocessing`) as a JSON file to download with the
  * weights: normalisation statistics of the training data, image size or CSV columns and class
- * names. Null for demo data and runs without it.
+ * names. Null for random test data and runs without it.
  */
 export function preprocessingJson(run: RunDetail): string | null {
   const pre = run.state?.preprocessing;
@@ -857,7 +862,7 @@ export function weightsSnippet(run: RunDetail, scriptName: string, weightsName: 
   if (pre.kind === 'demo' || run.dataset.kind === 'random') {
     const shape = plan.inputs?.[0]?.shape;
     lines.push(
-      '# Trained on random demo data: good for testing, not for real predictions.',
+      '# Trained on random test data: good for testing, not for real predictions.',
       `x = torch.randn(1, ${shape && shape.length > 0 ? shape.join(', ') : '...'})`
     );
   } else if (image) {
@@ -1017,7 +1022,7 @@ export function classicalSnippet(run: RunDetail, modelName: string): string {
   } else {
     const n = run.plan?.inputs?.[0]?.shape?.[0] ?? 1;
     lines.push(
-      '# Trained on random demo data: the predictions mean nothing.',
+      '# Trained on random test data: the predictions mean nothing.',
       `rows = [${four(Array<number>(n).fill(0))}]  # one list of ${n} values per sample`
     );
   }

@@ -526,7 +526,7 @@ test('the page is German in the German app', async () => {
   logIn(NO_SUBSCRIPTION);
   renderPage('/pricing?plan=starter');
   expect(await screen.findByRole('heading', { name: 'Tarife und Preise' })).toBeInTheDocument();
-  const starter = within(screen.getByRole('region', { name: 'Tarif Starter' }));
+  const starter = within(screen.getByRole('region', { name: 'Starter-Tarif' }));
   expect(starter.getByText('10 CPU-Stunden pro Monat')).toBeInTheDocument();
   expect(starter.getByText('5 GB Speicher')).toBeInTheDocument();
   expect(starter.getByText('Bis zu 1 CPU-Stunde pro Training')).toBeInTheDocument();
@@ -871,7 +871,7 @@ test('the comparison is German in the German app', async () => {
     '/de/preise/angebote/'
   );
   expect(
-    within(screen.getByRole('region', { name: 'Tarif Starter' })).getByText(
+    within(screen.getByRole('region', { name: 'Starter-Tarif' })).getByText(
       /Oder einmalig: 39 € für 6 Monate, ohne Abonnement\./
     )
   ).toBeInTheDocument();

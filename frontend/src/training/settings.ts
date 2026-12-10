@@ -1462,7 +1462,7 @@ export const DEFAULT_SOURCE: SourceChoice = { tab: 'random', builtin: null, uplo
 /**
  * The built-in dataset a network was made for, by the shape of its Input: `[784]` or
  * `[1, 28, 28]` is MNIST's. Of several with that shape, the one named in the network's name
- * ("MLP classifier (MNIST)"), else the first. Null when none fits: demo data stays.
+ * ("MLP classifier (MNIST)"), else the first. Null when none fits.
  */
 export function matchingBuiltin(
   doc: GraphDocument,
@@ -1673,3 +1673,43 @@ export function loadSource(): SourceChoice {
   return ['random', 'builtin', 'upload'].includes(choice.tab) ? choice : DEFAULT_SOURCE;
 }
 export const saveSource = (choice: SourceChoice) => write(SOURCE_KEY, choice);
+
+// The data chosen for each network, the latest last (at most NETWORK_SOURCES_KEPT).
+const NETWORK_SOURCES_KEY = 'brickdnn:training-source-by-network';
+const NETWORK_SOURCES_KEPT = 50;
+
+/** Which network a data choice belongs to: a saved network by its id, others by their name. */
+export function networkSourceKey(projectId: number | null, name: string): string {
+  return projectId !== null ? `project:${projectId}` : `name:${name.trim()}`;
+}
+
+function readNetworkSources(): [string, SourceChoice][] {
+  try {
+    const data: unknown = JSON.parse(localStorage.getItem(NETWORK_SOURCES_KEY) ?? '[]');
+    return Array.isArray(data)
+      ? data.filter(
+          (entry): entry is [string, SourceChoice] =>
+            Array.isArray(entry) &&
+            typeof entry[0] === 'string' &&
+            typeof entry[1] === 'object' &&
+            entry[1] !== null &&
+            ['random', 'builtin', 'upload'].includes((entry[1] as SourceChoice).tab)
+        )
+      : [];
+  } catch {
+    return [];
+  }
+}
+
+/** The data the user chose for a network (by `networkSourceKey`), if any. */
+export function loadNetworkSource(key: string): SourceChoice | null {
+  const entry = readNetworkSources().find(([name]) => name === key);
+  return entry ? { ...DEFAULT_SOURCE, ...entry[1] } : null;
+}
+
+/** Remembers the data the user chose for a network. */
+export function saveNetworkSource(key: string, choice: SourceChoice): void {
+  const entries = readNetworkSources().filter(([name]) => name !== key);
+  entries.push([key, { tab: choice.tab, builtin: choice.builtin, upload: choice.upload }]);
+  write(NETWORK_SOURCES_KEY, entries.slice(-NETWORK_SOURCES_KEPT));
+}

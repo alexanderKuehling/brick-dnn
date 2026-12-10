@@ -43,7 +43,12 @@ export const STEPS: TutorialStep[] = [
   { id: 'check', section: 'build', targets: ['status'] },
   { id: 'code', section: 'build', targets: ['code', 'export', 'export-icon'], also: ['export'] },
   { id: 'train', section: 'train', targets: ['train', 'train-icon'], interactive: true },
-  { id: 'results', section: 'train', targets: ['run-metrics'], also: ['run-curves', 'run-files'] },
+  {
+    id: 'results',
+    section: 'train',
+    targets: ['run-metrics'],
+    also: ['run-actions', 'run-curves', 'run-files'],
+  },
   { id: 'usage', section: 'train', targets: ['account-menu'] },
   { id: 'agents', section: 'train', targets: ['account-menu'] },
   { id: 'done', section: 'train', targets: [] },

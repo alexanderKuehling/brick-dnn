@@ -24,8 +24,6 @@
   templates, one primary action per view, component rules, tokens, EN/DE glossary and a
   migration plan), an HTML view of it and the UX audit it answers. `CLAUDE.md` points UI work
   to it.
-
-### Added
 - **First steps after signing up.** A new account gets a short tour after its first login
   (about two minutes, ten steps in three sections: *Data*, *Build model*, *Train*). It points
   at the real editor: where datasets come from, loading a small CNN and the green shape check,
@@ -45,6 +43,9 @@
   `cpu_minutes_unconfirmed` on servers that send e-mail.
 
 ### Fixed
+- **A click on the highlighted canvas no longer closes the tutorial opened with "?".** In a
+  replay, any click beside the card closed it, also on the part a step points at; now only the
+  close button and Escape close it.
 - **Claude's protocol probe no longer shows up as a failed agent action.** Clients of MCP
   2026-07-28 send their first request in that version and fall back to `initialize` when the
   server answers 400 without a modern error, which is how they learn that Brick DNN speaks
@@ -90,11 +91,11 @@
 ### Changed
 - **Train is the main action of the editor.** It is a filled button with a play icon at the
   end of the toolbar, set apart from the other actions by a divider; *Export .py* is an
-  outlined button like *Code* and *Share* (which show only their icons below 1408 px, so that
-  *Train* keeps its place). On phones it is a full-width button under the canvas instead of an
+  outlined button like *Code* and *Share* (which show only their icons where the toolbar is
+  narrow, so that *Train* keeps its place). On phones it is a full-width button under the canvas instead of an
   icon. The button says what stands in the way or comes next: it is disabled with *Add layers
   first* on an empty canvas and *Fix 2 problems first* while the network has problems,
-  shows *Then choose the data* while the demo data is selected, and *Training… 45%* with the
+  shows *Then choose the data* while the random test data is selected, and *Training… 45%* with the
   epoch while a training runs or *Queued #3* while it waits (a click opens that run).
 - **The data area leads on to training.** The *Readiness* view of a preparation that is ready
   says what comes next and has *Train with this data* (it creates the training dataset and
@@ -102,6 +103,58 @@
   training datasets made from the preparation before are listed there with *Train with this
   dataset*, which selects one without making it again. Without any data yet, the data page
   points to the editor's built-in datasets.
+- **The editor's side panel calls a valid network ready to train**, not "ready to export":
+  *The network is valid and ready to train. It can also be exported as code.* Problems need
+  fixing "before training or export" („bereit zum Training“, „vor Training und Export“).
+- **The training panel chooses the built-in dataset that fits the network.** Whenever no data
+  was chosen for the open network, the panel preselects the built-in dataset its Input fits
+  (MNIST for the MNIST examples, CIFAR-10 for 3×32×32 images, the network's name decides
+  between several), not only after signing up from *Train*. The choice is remembered per
+  network in the browser (saved networks by their id, others by their name) and comes back
+  with it; a network without a choice of its own and without a fitting dataset keeps the last
+  choice. A preselection does not change the network. *Demo data* is now **Random test data**
+  („Zufällige Testdaten“), the last of the three choices, with the line "Only shows whether
+  the network can learn at all: the model learns nothing meaningful from random inputs."; the
+  server's check, the runs, the tutorial, the docs and the landing pages use the new name
+  (the dataset's name in the API stays "Demo data").
+- **Phones show "Sign up" in the header.** Logged-out visitors below 576 px saw only *Log in*;
+  now they see *Sign up* („Registrieren“) as the header's main button, and *Log in* is the
+  first entry of the page menu (☰). Wider screens keep both buttons.
+- **A run shown in the training panel stays with its network.** The panel's title names the
+  run (*Run “U-Net (Shapes)”*) instead of *Train this network*. A run that trained another
+  network than the one on the canvas, e.g. opened from the runs page or the agent activity,
+  says so (*Not the network on the canvas*, or *The network has changed since this run* for an
+  older version of the open network) with *Load this run's network*. Right under the run's
+  summary an action bar has **Predict** (it opens the prediction form there, instead of a
+  collapsed section at the end), the weights download and a ⋯ menu with *Load into editor*
+  and *Delete* (still with its confirmation); *Stop* of a running training moved there too.
+  The other files (script, preprocessing, explanations, Hugging Face) stay under *Model and
+  files*.
+- **The editor's toolbar fits its buttons to the room it has**, not to the window: it is a
+  container query now, so the side panels and the comments or history panel count. Where the
+  labels do not fit, *Share* and *Code* become icons first, then the guide's *?* gives way (it
+  is in the *File* menu too), then *Export .py* becomes an icon; each keeps its tooltip and
+  name for screen readers, and *Train* always keeps its label. The toolbar takes at most two
+  rows (it took three in German at some widths) and no label is cut off, in English and
+  German, with or without the comments.
+- **German: „Training“ instead of „Lauf“.** The app, the server's messages and the German
+  website call a run „das Training“ (plural „die Trainings“): the page and the panel's tab
+  „Trainings“, „Alle Trainings“, „Trainings vergleichen“, „Dieses Training kann nicht
+  vorhersagen.“ Sentences that would have said „ein Training trainieren“ were reworded. With
+  it, a few more terms of the glossary (docs/translations.md, *German terms*): „Versionen“
+  for the history of a network (not „Verlauf“, which is the course of a training), „Schicht“
+  instead of „Baustein“ in the explanations, „Aufbereitung“ instead of „Pipeline“ for the
+  data preparation, and „Free-Tarif“ instead of „Tarif Free“. A test keeps „Lauf“, „Läufe“
+  and „Demodaten“ out of the German texts. The buttons above the list of trainings in the
+  panel (*Trainings vergleichen*, *Trainings kombinieren*) keep their labels whole; the
+  sentence beside them wraps.
+- **German results of the fill and date steps without English parts.** „81 fehlende Werte in
+  2 columns with the median gefüllt.“ is now „81 fehlende Werte in 2 Spalten mit dem Median
+  gefüllt.“, and *Date parts* says „2 Spalten (Jahr, Tag im Jahr) aus 1 Datumsspalte
+  (sowing_date) hinzugefügt und das Original entfernt.“ instead of staying English. The steps
+  write one whole sentence per way of filling and per case (the English text is unchanged,
+  except that added indicator columns are a sentence of their own: "… with the median. Added
+  2 indicator columns."), and the names of the date parts are translated as a list.
 - **Unchanged data is not exported twice.** Every click on *Train with this data* or *Create
   training dataset* used to store a new training dataset, even when neither the preparation
   nor its tables had changed. A dataset made from a preparation now stores a fingerprint of

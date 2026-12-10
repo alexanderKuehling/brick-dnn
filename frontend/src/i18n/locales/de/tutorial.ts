@@ -46,12 +46,12 @@ export const tutorial: Messages<typeof en> = {
       open: 'Training öffnen',
       pick: 'Wählen Sie den eingebauten Datensatz MNIST und klicken Sie dann auf „Trainieren (Demo)“.',
       running:
-        'Der Beispiel-Lauf wird abgespielt: Verlust und Genauigkeit erscheinen Epoche für Epoche. Die Zeile unter dem Namen zeigt Prozessorkerne und Laufzeit.',
+        'Das Beispiel-Training wird abgespielt: Verlust und Genauigkeit erscheinen Epoche für Epoche. Die Zeile unter dem Namen zeigt Prozessorkerne und Laufzeit.',
       done: 'Fertig! Als Nächstes: Was das Ergebnis sagt.',
     },
     results: {
       title: 'Das Ergebnis',
-      body: 'Die Kacheln zeigen Verlust und Genauigkeit, die Kurven den Verlauf des Trainings. Darunter laden Sie die Gewichte herunter und probieren das Modell aus („vorhersagen“).',
+      body: 'Die Kacheln zeigen Verlust und Genauigkeit, die Kurven den Verlauf des Trainings. Direkt unter der Zusammenfassung probieren Sie das Modell aus („Vorhersagen“) und laden die Gewichte herunter.',
     },
     usage: {
       title: 'Rechenzeit und Tarife',
@@ -72,10 +72,10 @@ export const tutorial: Messages<typeof en> = {
   },
   demo: {
     title: 'Training',
-    badge: 'Beispiel-Lauf: keine Rechenzeit',
-    note: 'Ein aufgezeichnetes Training dieses kleinen CNN wird abgespielt. Es wird nichts gerechnet, es zählt nicht zu Ihren CPU-Minuten und erscheint nicht in Ihren Läufen.',
+    badge: 'Beispiel-Training: keine Rechenzeit',
+    note: 'Ein aufgezeichnetes Training dieses kleinen CNN wird abgespielt. Es wird nichts gerechnet, es zählt nicht zu Ihren CPU-Minuten und erscheint nicht in Ihren Trainings.',
     dataset: 'Daten',
-    random: 'Demodaten (zufällig)',
+    random: 'Zufällige Testdaten',
     mnist: 'MNIST (eingebaut): handgeschriebene Ziffern, 28×28',
     upload: 'Eigene Daten (CSV, Bilder)',
     uploadHint: 'Laden Sie sie unter „Daten“ hoch.',

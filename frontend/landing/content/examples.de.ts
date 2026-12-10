@@ -102,7 +102,7 @@ const examples: ExampleCopy[] = [
       'Als Ausgangspunkt für eigene Bilder: Für Farbbilder setzen Sie den Input auf <code>3, 64, 64</code>, bei größeren Bildern ergänzen Sie einen dritten Block.',
     ],
     train:
-      'Wählen Sie im Trainingsbereich <strong>MNIST</strong> oder <strong>Fashion-MNIST</strong>; beide passen zum Input <code>1, 28, 28</code> und haben zehn Klassen. Auch ein Ordner mit eigenen Bildern funktioniert (eine ZIP-Datei mit einem Ordner je Klasse): Die Bilder werden in die Kanäle des Inputs umgewandelt und auf seine Höhe und Breite skaliert. Die Ansicht des Laufs zeigt Verlust und Genauigkeit je Epoche, am Ende die Konfusionsmatrix sowie Precision und Recall je Klasse auf den Testbildern.',
+      'Wählen Sie im Trainingsbereich <strong>MNIST</strong> oder <strong>Fashion-MNIST</strong>; beide passen zum Input <code>1, 28, 28</code> und haben zehn Klassen. Auch ein Ordner mit eigenen Bildern funktioniert (eine ZIP-Datei mit einem Ordner je Klasse): Die Bilder werden in die Kanäle des Inputs umgewandelt und auf seine Höhe und Breite skaliert. Die Ansicht des Trainings zeigt Verlust und Genauigkeit je Epoche, am Ende die Konfusionsmatrix sowie Precision und Recall je Klasse auf den Testbildern.',
     related: ['mlp_mnist', 'resnet_block', 'unet_classifier'],
   },
   {
@@ -151,7 +151,7 @@ const examples: ExampleCopy[] = [
       'Für zwei Klassen (Vordergrund und Hintergrund) bekommt die letzte Faltung einen Kanal, bei mehr Klassen einen Kanal je Klasse.',
     ],
     train:
-      'Klicken Sie auf <strong>Trainieren</strong>, wählen Sie <strong>Eingebaut → Shapes</strong> und starten Sie: Der erzeugte Datensatz (400 Trainings- und 100 Testbilder mit Quadraten, Kreisen und Dreiecken samt Maske) passt so, wie er ist, und zehn Epochen erreichen auf einer CPU etwa 80 % mittlere IoU. Eigene Daten laden Sie als ZIP-Datei mit den Ordnern <code>images/</code> und <code>masks/</code> hoch. Jede Epoche meldet mittlere IoU, Dice und Pixelgenauigkeit, und der Lauf zeigt die vorhergesagten Masken neben den echten. Die <a href="/de/anleitungen/bildsegmentierung-u-net/">Anleitung zur Segmentierung</a> führt Schritt für Schritt hindurch.',
+      'Klicken Sie auf <strong>Trainieren</strong>, wählen Sie <strong>Eingebaut → Shapes</strong> und starten Sie: Der erzeugte Datensatz (400 Trainings- und 100 Testbilder mit Quadraten, Kreisen und Dreiecken samt Maske) passt so, wie er ist, und zehn Epochen erreichen auf einer CPU etwa 80 % mittlere IoU. Eigene Daten laden Sie als ZIP-Datei mit den Ordnern <code>images/</code> und <code>masks/</code> hoch. Jede Epoche meldet mittlere IoU, Dice und Pixelgenauigkeit, und das Training zeigt die vorhergesagten Masken neben den echten. Die <a href="/de/anleitungen/bildsegmentierung-u-net/">Anleitung zur Segmentierung</a> führt Schritt für Schritt hindurch.',
     related: ['unet_classifier', 'resnet_block', 'cnn_mnist'],
   },
   {
@@ -175,7 +175,7 @@ const examples: ExampleCopy[] = [
       'Als Ausgangspunkt für Aufgaben, die beides brauchen: Derselbe Encoder und Decoder kann eine Maske und eine Klasse liefern.',
     ],
     train:
-      'Wählen Sie <strong>Fashion-MNIST</strong>: Die 28×28-Graustufenbilder werden automatisch auf den Input <code>1, 32, 32</code> skaliert. Der Lauf meldet die Genauigkeit je Epoche und am Ende die Konfusionsmatrix der zehn Kleidungsklassen, an der Sie sehen, welche das Netz verwechselt (typischerweise Hemden und T-Shirts).',
+      'Wählen Sie <strong>Fashion-MNIST</strong>: Die 28×28-Graustufenbilder werden automatisch auf den Input <code>1, 32, 32</code> skaliert. Das Training meldet die Genauigkeit je Epoche und am Ende die Konfusionsmatrix der zehn Kleidungsklassen, an der Sie sehen, welche das Netz verwechselt (typischerweise Hemden und T-Shirts).',
     related: ['unet', 'cnn_mnist', 'resnet_block'],
   },
   {
@@ -198,7 +198,7 @@ const examples: ExampleCopy[] = [
       'Für lange Texte oder große Datenmengen eignet sich oft ein <a href="/de/beispiele/transformer-classifier/">Transformer-Encoder</a> besser, vortrainierte Sprachmodelle noch mehr.',
     ],
     train:
-      'Textmodelle trainieren in Brick DNN bisher auf Demodaten: zufällige Token-Folgen mit einer verborgenen Regel. Das zeigt, dass das Netz lernt. Für echte Texte exportieren Sie das Skript: Es enthält das <code>nn.Module</code> und einen Test mit einem zufälligen Batch von Token-IDs. Zerlegen Sie Ihre Texte in IDs unter 20.000, füllen Sie sie auf 128 auf und trainieren Sie mit einer eigenen Schleife.',
+      'Textmodelle trainieren in Brick DNN bisher auf zufälligen Testdaten: Token-Folgen mit einer verborgenen Regel. Das zeigt, dass das Netz lernt. Für echte Texte exportieren Sie das Skript: Es enthält das <code>nn.Module</code> und einen Test mit einem zufälligen Batch von Token-IDs. Zerlegen Sie Ihre Texte in IDs unter 20.000, füllen Sie sie auf 128 auf und trainieren Sie mit einer eigenen Schleife.',
     related: ['transformer_classifier', 'multi_input', 'mlp_mnist'],
   },
   {
@@ -222,7 +222,7 @@ const examples: ExampleCopy[] = [
       'Für längere Texte erhöhen Sie <code>max_len</code> des Positions-Embeddings und die Länge des Inputs; der Aufwand der Attention wächst mit dem Quadrat der Länge.',
     ],
     train:
-      'Textmodelle trainieren in Brick DNN bisher auf Demodaten, was prüft, dass das Netz lernt. Das exportierte PyTorch-Modul ist bereit für Ihr eigenes Training auf zerlegten Texten: 64 Token-IDs je Text aus einem Vokabular von 10.000.',
+      'Textmodelle trainieren in Brick DNN bisher auf zufälligen Testdaten, was prüft, dass das Netz lernt. Das exportierte PyTorch-Modul ist bereit für Ihr eigenes Training auf zerlegten Texten: 64 Token-IDs je Text aus einem Vokabular von 10.000.',
     related: ['lstm_sentiment', 'multi_input', 'mlp_mnist'],
   },
   {
@@ -270,7 +270,7 @@ const examples: ExampleCopy[] = [
       'Statt zweier getrennter Modelle, deren Vorhersagen gemittelt werden: Das Netz lernt, wie die Eingaben zusammenwirken.',
     ],
     train:
-      'Netze mit mehreren Eingaben trainieren in Brick DNN bisher auf Demodaten, was prüft, dass das Netz aus beiden Eingaben lernt. Das exportierte Modul nimmt beide Tensoren in <code>forward(x_1, x_2)</code> und ist bereit für einen eigenen Data Loader.',
+      'Netze mit mehreren Eingaben trainieren in Brick DNN bisher auf zufälligen Testdaten, was prüft, dass das Netz aus beiden Eingaben lernt. Das exportierte Modul nimmt beide Tensoren in <code>forward(x_1, x_2)</code> und ist bereit für einen eigenen Data Loader.',
     related: ['mlp_mnist', 'tabular_regression', 'cnn_mnist'],
   },
   {
@@ -294,7 +294,7 @@ const examples: ExampleCopy[] = [
       'Nicht für große Tabellen: Die Rechenzeit wächst mit der dritten Potenz der Zeilenzahl. Brick DNN passt ihn an höchstens 5.000 Trainingszeilen an.',
     ],
     train:
-      'Laden Sie eine CSV-Datei mit acht numerischen Merkmalsspalten und einer numerischen Zielgröße (letzte Spalte) hoch oder verwenden Sie einen Datensatz aus dem Bereich <strong>Daten</strong>. Das Modell wird einmal angepasst, ohne Epochen; der Lauf zeigt den angepassten Kernel, seine Log Marginal Likelihood, RMSE und R². Endet ein Hyperparameter an seiner Grenze, weist Brick DNN darauf hin und bietet eine Korrektur an.',
+      'Laden Sie eine CSV-Datei mit acht numerischen Merkmalsspalten und einer numerischen Zielgröße (letzte Spalte) hoch oder verwenden Sie einen Datensatz aus dem Bereich <strong>Daten</strong>. Das Modell wird einmal angepasst, ohne Epochen; das Training zeigt den angepassten Kernel, seine Log Marginal Likelihood, RMSE und R². Endet ein Hyperparameter an seiner Grenze, weist Brick DNN darauf hin und bietet eine Korrektur an.',
     related: ['periodic_gp', 'stacking_ensemble_regression', 'tabular_regression'],
   },
   {
@@ -318,7 +318,7 @@ const examples: ExampleCopy[] = [
       'Bei seltenen Klassen setzen Sie <code>class_weight</code> auf <code>balanced</code>.',
     ],
     train:
-      'Laden Sie eine CSV-Datei mit vier numerischen Merkmalen und einer Klassenspalte hoch (Textlabels wie <code>setosa</code> sind in Ordnung) oder einen aufbereiteten Datensatz aus dem Bereich <strong>Daten</strong>. Der Lauf zeigt Genauigkeit, Konfusionsmatrix und die Zahl der Stützvektoren; eine Hyperparametersuche über <code>C</code> und <code>gamma</code> mit Kreuzvalidierung ist nur einen Schalter entfernt.',
+      'Laden Sie eine CSV-Datei mit vier numerischen Merkmalen und einer Klassenspalte hoch (Textlabels wie <code>setosa</code> sind in Ordnung) oder einen aufbereiteten Datensatz aus dem Bereich <strong>Daten</strong>. Das Training zeigt Genauigkeit, Konfusionsmatrix und die Zahl der Stützvektoren; eine Hyperparametersuche über <code>C</code> und <code>gamma</code> mit Kreuzvalidierung ist nur einen Schalter entfernt.',
     related: [
       'gradient_boosting_classifier',
       'voting_ensemble_classifier',
@@ -346,7 +346,7 @@ const examples: ExampleCopy[] = [
       'Um zu lernen, wie zusammengesetzte Kernel Struktur beschreiben: Entfernen Sie den Baustein für den Trend und sehen Sie, was die Anpassung aus den Daten macht.',
     ],
     train:
-      'Verwenden Sie eine CSV-Datei mit der Zeit als Zahl (etwa Tage seit der ersten Messung) als einziger Merkmalsspalte und dem Messwert als Zielgröße in der letzten Spalte. Der Lauf zeigt den angepassten Kernel mit allen Hyperparametern und die Log Marginal Likelihood.',
+      'Verwenden Sie eine CSV-Datei mit der Zeit als Zahl (etwa Tage seit der ersten Messung) als einziger Merkmalsspalte und dem Messwert als Zielgröße in der letzten Spalte. Das Training zeigt den angepassten Kernel mit allen Hyperparametern und die Log Marginal Likelihood.',
     related: ['gp_regression', 'stacking_ensemble_regression', 'tabular_regression'],
   },
   {
@@ -370,7 +370,7 @@ const examples: ExampleCopy[] = [
       'Für unausgewogene Klassen, mit ausgeglichenen Gewichten und einem Blick auf Balanced Accuracy, Recall und PR AUC statt auf die Genauigkeit: siehe die <a href="/de/anleitungen/unausgewogene-klassen/">Anleitung zu unausgewogenen Klassen</a>.',
     ],
     train:
-      'Laden Sie eine CSV-Datei hoch oder bereiten Sie eine Tabelle im Bereich <strong>Daten</strong> auf; fehlende Werte müssen wie bei den anderen klassischen Modellen vorher ergänzt werden. Der Lauf meldet Genauigkeit, Balanced Accuracy, F1, die Konfusionsmatrix und bei zwei Klassen ROC- und PR-Kurven mit verschiebbarer Entscheidungsschwelle. Eine Suche über Lernrate, Blätter und Zeilen je Blatt mit Kreuzvalidierung findet bessere Einstellungen.',
+      'Laden Sie eine CSV-Datei hoch oder bereiten Sie eine Tabelle im Bereich <strong>Daten</strong> auf; fehlende Werte müssen wie bei den anderen klassischen Modellen vorher ergänzt werden. Das Training meldet Genauigkeit, Balanced Accuracy, F1, die Konfusionsmatrix und bei zwei Klassen ROC- und PR-Kurven mit verschiebbarer Entscheidungsschwelle. Eine Suche über Lernrate, Blätter und Zeilen je Blatt mit Kreuzvalidierung findet bessere Einstellungen.',
     related: ['svm_classifier', 'voting_ensemble_classifier', 'hybrid_mlp_gradient_boosting'],
   },
   {
@@ -394,7 +394,7 @@ const examples: ExampleCopy[] = [
       'Textspalten werden vorher im Bereich <strong>Daten</strong> One-hot-kodiert, wie bei den anderen klassischen Modellen.',
     ],
     train:
-      'Laden Sie eine CSV-Datei mit 20 numerischen Merkmalen und einer Klassenspalte hoch oder nehmen Sie einen Datensatz aus dem Bereich <strong>Daten</strong>, und lassen Sie für das frühe Stoppen einen Validierungsanteil über 0. Der Lauf meldet, wie viele Bäume das frühe Stoppen behalten hat, Genauigkeit, Balanced Accuracy, die Konfusionsmatrix und bei zwei Klassen ROC- und PR-Kurven. Eine Suche über Lernrate, Blätter und Zeilen je Blatt findet bessere Einstellungen; das heruntergeladene Modell läuft im erzeugten Skript, wenn LightGBM installiert ist.',
+      'Laden Sie eine CSV-Datei mit 20 numerischen Merkmalen und einer Klassenspalte hoch oder nehmen Sie einen Datensatz aus dem Bereich <strong>Daten</strong>, und lassen Sie für das frühe Stoppen einen Validierungsanteil über 0. Das Training meldet, wie viele Bäume das frühe Stoppen behalten hat, Genauigkeit, Balanced Accuracy, die Konfusionsmatrix und bei zwei Klassen ROC- und PR-Kurven. Eine Suche über Lernrate, Blätter und Zeilen je Blatt findet bessere Einstellungen; das heruntergeladene Modell läuft im erzeugten Skript, wenn LightGBM installiert ist.',
     related: ['boosting_stacking_ensemble', 'gradient_boosting_classifier', 'svm_classifier'],
   },
   {
@@ -415,7 +415,7 @@ const examples: ExampleCopy[] = [
     when: [
       'Wenn mehrere Modelle etwa gleich gut sind und bei verschiedenen Zeilen danebenliegen: Der Mittelwert ist oft besser als das beste Einzelmodell.',
       'Für kleine und mittlere Tabellen: Das langsamste Modell setzt die Grenze, hier der Gauß-Prozess-Klassifikator (höchstens 2.000 Trainingszeilen in Brick DNN).',
-      'Um zu prüfen, ob das Kombinieren hilft: Der Lauf zeigt den Score jedes Modells neben dem des Ensembles.',
+      'Um zu prüfen, ob das Kombinieren hilft: Das Training zeigt den Score jedes Modells neben dem des Ensembles.',
     ],
     train:
       'Laden Sie eine CSV-Datei mit vier numerischen Merkmalen und einer Klassenspalte hoch oder verwenden Sie einen Datensatz aus dem Bereich <strong>Daten</strong>. Das Ensemble trainiert wie ein einzelnes klassisches Modell, mit derselben Auswertung (Konfusionsmatrix, Schwellenanalyse bei zwei Klassen), denselben Erklärungen und demselben Download.',
@@ -442,7 +442,7 @@ const examples: ExampleCopy[] = [
       'Hier für Tabellen bis zu einigen tausend Zeilen, wegen des Gauß-Prozesses (höchstens 5.000 Trainingszeilen in Brick DNN).',
     ],
     train:
-      'Laden Sie eine CSV-Datei mit acht numerischen Merkmalen und einer numerischen Zielgröße hoch oder verwenden Sie einen Datensatz aus dem Bereich <strong>Daten</strong>. Der Lauf meldet RMSE und R² des Ensembles und jedes einzelnen Modells auf den Validierungszeilen; so sehen Sie, ob das Stacking sein bestes Modell schlägt.',
+      'Laden Sie eine CSV-Datei mit acht numerischen Merkmalen und einer numerischen Zielgröße hoch oder verwenden Sie einen Datensatz aus dem Bereich <strong>Daten</strong>. Das Training meldet RMSE und R² des Ensembles und jedes einzelnen Modells auf den Validierungszeilen; so sehen Sie, ob das Stacking sein bestes Modell schlägt.',
     related: ['voting_ensemble_classifier', 'gp_regression', 'tabular_regression'],
   },
   {
@@ -463,7 +463,7 @@ const examples: ExampleCopy[] = [
     when: [
       'Wenn jede Bibliothek für sich gute Einstellungen erreicht hat und Sie die zusätzliche Genauigkeit der Kombination wollen.',
       'Für Tabellen bis zu Hunderttausenden Zeilen: Die Anpassung dauert etwa sechsmal so lange wie die der drei Modelle einzeln.',
-      'Um die Bibliotheken zu vergleichen: Der Lauf zeigt die Bewertung jedes Modells neben der des Ensembles.',
+      'Um die Bibliotheken zu vergleichen: Das Training zeigt die Bewertung jedes Modells neben der des Ensembles.',
     ],
     train:
       'Laden Sie eine CSV-Datei mit 20 numerischen Merkmalen und einer Klassenspalte hoch oder nehmen Sie einen Datensatz aus dem Bereich <strong>Daten</strong>. Das Ensemble trainiert wie ein einzelnes klassisches Modell, mit derselben Auswertung, denselben Erklärungen und demselben Download; das erzeugte Skript braucht installiertes xgboost, lightgbm und catboost.',
@@ -481,7 +481,7 @@ const examples: ExampleCopy[] = [
       'Ein MLP lernt 32 Merkmale, danach werden geboostete Bäume darauf angepasst und sagen die Klasse vorher.',
     lead: 'Eine Mischung aus Deep Learning und Bäumen: Zwei <code>Linear</code>-Schichten lernen aus acht Spalten 32 neue Merkmale, und ein Gradient-Boosting-Klassifikator wird auf diese Merkmale angepasst statt auf die Rohspalten.',
     what: [
-      'Das Training hat zwei Phasen in einem Lauf. Zuerst lernen die neuronalen Schichten mit einem vorübergehenden linearen Kopf auf die Zielgröße, wie ein kleines eigenes Netz: 8 → 64 → ReLU → 32, mit 2.656 trainierbaren Parametern. Dann fällt der Kopf weg, die Schichten berechnen die 32 Merkmale jeder Zeile, und der <code>HistGradientBoostingClassifier</code> wird auf die Merkmale der Trainingszeilen angepasst.',
+      'Das Training hat zwei Phasen. Zuerst lernen die neuronalen Schichten mit einem vorübergehenden linearen Kopf auf die Zielgröße, wie ein kleines eigenes Netz: 8 → 64 → ReLU → 32, mit 2.656 trainierbaren Parametern. Dann fällt der Kopf weg, die Schichten berechnen die 32 Merkmale jeder Zeile, und der <code>HistGradientBoostingClassifier</code> wird auf die Merkmale der Trainingszeilen angepasst.',
       'Das erzeugte Skript enthält beide Teile: die Schichten als PyTorch-Modul (<code>FeatureExtractor</code>), den Klassifikator als scikit-learn-Pipeline und den Code, der beide Phasen auf einer CSV-Datei trainiert und beides speichert.',
     ],
     when: [
@@ -490,7 +490,7 @@ const examples: ExampleCopy[] = [
       'Als Muster für Bilder: ein kleines CNN, das mit <code>Flatten</code> oder <code>Linear</code> endet, vor einer SVM oder einem Gradient Boosting.',
     ],
     train:
-      'Setzen Sie den Input auf die Zahl der Merkmalsspalten Ihrer Daten und trainieren Sie dann auf einer CSV-Datei, einem Datensatz aus dem Bereich <strong>Daten</strong> oder auf Demodaten. Der Trainingsbereich zeigt für die erste Phase die Einstellungen eines Netzes (Epochen, Lernrate …); die Kurven gehören zum Lernen der Merkmale, die Auswertung zum angepassten Klassifikator. Der Download ist eine ZIP-Datei mit beiden Teilen und dem Skript.',
+      'Setzen Sie den Input auf die Zahl der Merkmalsspalten Ihrer Daten und trainieren Sie dann auf einer CSV-Datei, einem Datensatz aus dem Bereich <strong>Daten</strong> oder auf zufälligen Testdaten. Der Trainingsbereich zeigt für die erste Phase die Einstellungen eines Netzes (Epochen, Lernrate …); die Kurven gehören zum Lernen der Merkmale, die Auswertung zum angepassten Klassifikator. Der Download ist eine ZIP-Datei mit beiden Teilen und dem Skript.',
     related: ['gradient_boosting_classifier', 'tabular_regression', 'mlp_mnist'],
   },
 ];

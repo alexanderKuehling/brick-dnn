@@ -131,6 +131,7 @@ function mockTraining(role: 'editor' | 'viewer') {
     const data = {
       source: { tab: 'upload', builtin: null, upload: 7 },
       setSource: vi.fn(),
+      preselect: vi.fn(),
       selection,
       datasets: [dataset({ id: 7, name: 'iris' })],
       reloadDatasets: vi.fn(),

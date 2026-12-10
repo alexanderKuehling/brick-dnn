@@ -15,7 +15,7 @@ import {
 import { api, type EnsembleMethod, type RunDetail, type RunSummary } from '@/api';
 import { i18n, useTranslation } from '@/i18n';
 import { defaultEnsembleName, METHOD_LABELS, methodText, shares } from './ensemble';
-import { formatPercent } from './format';
+import { formatPercent, runDatasetName } from './format';
 
 interface CombineDialogProps {
   opened: boolean;
@@ -141,7 +141,7 @@ export function CombineDialog({ opened, runs, project, onClose, onCreated }: Com
                         : run.family === 'hybrid'
                           ? i18n.t('ui.training.CombineDialog.hybridNetwork')
                           : i18n.t('ui.training.CombineDialog.neuralNetwork'),
-                      run.dataset.name,
+                      runDatasetName(run.dataset),
                     ]
                       .filter(Boolean)
                       .join(' · ')}

@@ -122,9 +122,9 @@ EXTRA_TEMPLATES = (
     "Fitting failed: {0}",
     "Trial {0} failed: {1}",
     # What a training check says about its data (training/compat.py).
-    "Demo data: random inputs and a hidden rule to learn (classification).",
-    "Demo data: random inputs and a hidden rule to learn (regression).",
-    "Demo data: random inputs and a hidden rule to learn (classification and regression).",
+    "Random test data: inputs with a hidden rule to learn (classification).",
+    "Random test data: inputs with a hidden rule to learn (regression).",
+    "Random test data: inputs with a hidden rule to learn (classification and regression).",
     "{0}: neural layers learn {1} features, {2} is fitted on them.",
     "{0} training, {1} validation and {2} test rows",
     "{0} training and {1} validation rows, no test set",
@@ -169,11 +169,10 @@ EXTRA_TEMPLATES = (
 # Found in the source, but not used. The first one: an entry of EXTRA_TEMPLATES translates
 # the message better (the metric of "validation {2} {3}" is a value there, which would stay
 # English). The others have values that are English words of the package ("is", "too
-# typical", "year, month"): half a sentence in each language is worse than an English one.
+# typical"): half a sentence in each language is worse than an English one.
 SKIPPED_TEMPLATES = (
     "Best: trial {0} ({1}), validation {2} {3}",
     "Already {0}: {1}.",
-    "Added {0} ({1}) from {2} ({3}) and {4}.",
     "Removed {0} ({1}) that {2} {3} on {4} ({5}).",
     "Removed {0} ({1}) {2}.",
     "Removed {0} ({1}) with {2}.",
@@ -229,6 +228,21 @@ MORE_TEMPLATE = "{0} and {1} more"
 # "images" ("no {0} rows"): translated to the first part of a German compound ("Validierungs",
 # for "{0}zeilen"). Elsewhere a value "test" may be the name of a column.
 SPLIT_WORDS = ("validation …", "test …", "training …", "validation and test …")
+# The parts a date column is split into (data/steps/dates.py), named in its summary as a list:
+# "Added 2 columns (year, day of year) from …". A value that lists only these is translated
+# part by part.
+DATE_PARTS = (
+    "year",
+    "quarter",
+    "month",
+    "day",
+    "weekday",
+    "day of year",
+    "hour",
+    "minute",
+    "weekend",
+    "timestamp",
+)
 _SPLIT_VALUE = re.compile(r"\{(\d+)\} (?:rows|scores|images)\b")
 
 
@@ -377,6 +391,7 @@ def phrases() -> tuple[str, ...]:
         *METRIC_PREFIXES,
         MORE_TEMPLATE,
         *SPLIT_WORDS,
+        *DATE_PARTS,
     )
 
 
@@ -520,6 +535,9 @@ def _translate_value(value: str, depth: int) -> str:
         return f"{seconds.group(1)},{seconds.group(2)} s"
     if value in _layer_labels():
         return gettext(value)
+    parts = value.split(", ")
+    if all(part in DATE_PARTS for part in parts):
+        return ", ".join(pgettext(CONTEXT, part) for part in parts)
     if depth >= 2 or " " not in value.strip():
         return value
     metrics = _translate_metrics(value)

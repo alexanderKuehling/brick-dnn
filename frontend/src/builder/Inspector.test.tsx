@@ -359,7 +359,9 @@ describe('Inspector of classical bricks', () => {
       total_params: null,
       errors: [{ node: 'gp', message }],
     });
-    expect(screen.getByText('1 problem needs fixing before export.')).toBeInTheDocument();
+    expect(
+      screen.getByText('1 problem needs fixing before training or export.')
+    ).toBeInTheDocument();
     expect(screen.getByText(message)).toBeInTheDocument();
   });
 });

@@ -52,7 +52,12 @@ import { DataFlowTour } from '@/explain/DataFlowTour';
 import { i18n, Trans, useTranslation } from '@/i18n';
 import { useLiveBuilder } from '@/live/useLiveBuilder';
 import { ShareDialog } from '@/sharing/ShareDialog';
-import { matchingBuiltin } from '@/training/settings';
+import {
+  loadNetworkSource,
+  matchingBuiltin,
+  networkSourceKey,
+  saveNetworkSource,
+} from '@/training/settings';
 import { useDatasetFit } from '@/training/useDatasetFit';
 import { useTraining } from '@/training/useTraining';
 import { TUTORIAL_EXAMPLE, TUTORIAL_Z_INDEX } from '@/tutorial/steps';
@@ -235,39 +240,64 @@ function Builder() {
   // dataset selected (also when the builder is open already, e.g. from a notification); the
   // agent activity page opens a run (`run`) or selects a dataset the same way. The state is
   // cleared, so going back or reloading does not open it again.
-  const { setSource: setTrainingSource, reloadDatasets } = training.data;
-  // Asked for after signing up from "Train": once the server's datasets are known, the
-  // built-in one that fits the network is chosen, unless the user chose data before.
-  const [matchDataset, setMatchDataset] = useState(false);
-  const builtinDatasets = training.status?.builtin_datasets;
+  const {
+    setSource: setTrainingSource,
+    reloadDatasets,
+    selection: dataSelection,
+    source: dataSource,
+    preselect: preselectData,
+  } = training.data;
+  // The data choice belongs to the network it was made for. Every choice of the user is
+  // remembered for the open network (by its id, unsaved ones by their name) ...
+  const networkKey = networkSourceKey(projectId, name);
+  const seenSelection = useRef(dataSelection);
   useEffect(() => {
-    if (!matchDataset || !builtinDatasets) {
+    if (dataSelection !== seenSelection.current) {
+      seenSelection.current = dataSelection;
+      saveNetworkSource(networkKey, dataSource);
+    }
+  }, [dataSelection, dataSource, networkKey]);
+  // ... and comes back with it. A network without a choice of its own gets the built-in
+  // dataset that fits it (MNIST for the MNIST examples), else the last choice stays. Checked
+  // when another network is opened and whenever the training panel opens (the network may
+  // have changed since).
+  const builtinDatasets = training.status?.builtin_datasets;
+  const networkRef = useRef({ doc, name });
+  networkRef.current = { doc, name };
+  useEffect(() => {
+    if (!builtinDatasets) {
       return;
     }
-    setMatchDataset(false);
-    const match = matchingBuiltin(doc, name, builtinDatasets);
+    const stored = loadNetworkSource(networkKey);
+    if (stored) {
+      preselectData((current) =>
+        current.tab === stored.tab &&
+        current.builtin === stored.builtin &&
+        current.upload === stored.upload
+          ? current
+          : stored
+      );
+      return;
+    }
+    const match = matchingBuiltin(networkRef.current.doc, networkRef.current.name, builtinDatasets);
     if (match) {
-      setTrainingSource((current) =>
-        current.tab === 'random' && current.builtin === null
-          ? { ...current, tab: 'builtin', builtin: match }
-          : current
+      preselectData((current) =>
+        current.tab === 'builtin' && current.builtin === match
+          ? current
+          : { ...current, tab: 'builtin', builtin: match }
       );
     }
-  }, [matchDataset, builtinDatasets, doc, name, setTrainingSource]);
+  }, [networkKey, training.opened, builtinDatasets, preselectData]);
   useEffect(() => {
     const state = location.state as {
       openTraining?: boolean;
       dataset?: unknown;
       run?: unknown;
-      matchDataset?: boolean;
     } | null;
     if (!state?.openTraining) {
       return;
     }
     const { dataset, run } = state;
-    if (state.matchDataset) {
-      setMatchDataset(true);
-    }
     if (typeof dataset === 'number') {
       setTrainingSource((current) => ({ ...current, tab: 'upload', upload: dataset }));
       reloadDatasets();
@@ -1282,13 +1312,11 @@ function Builder() {
     showSummary();
   };
 
-  // After logging in or signing up the panel opens again, and a network that fits one of
-  // the built-in datasets (the MNIST example) gets that dataset instead of demo data.
+  // After logging in or signing up the panel opens again (with the built-in dataset that
+  // fits the network, if there is one, see above).
   const accountToTrain = (page: '/login' | '/register') => {
     training.close();
-    navigate(page, {
-      state: { from: '/', returnState: { openTraining: true, matchDataset: true } },
-    });
+    navigate(page, { state: { from: '/', returnState: { openTraining: true } } });
   };
   const loginToTrain = () => accountToTrain('/login');
   const registerToTrain = () => accountToTrain('/register');

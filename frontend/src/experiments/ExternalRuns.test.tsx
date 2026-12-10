@@ -151,7 +151,7 @@ it('shows the badge in the history too', async () => {
 it('finds nothing serious with axe in German', async () => {
   await i18n.changeLanguage('de');
   renderPage();
-  await screen.findByRole('table', { name: 'Läufe' });
+  await screen.findByRole('table', { name: 'Trainings' });
   expect(screen.getByText('anderswo trainiert')).toBeInTheDocument();
   expect(await axeViolations()).toEqual([]);
 });

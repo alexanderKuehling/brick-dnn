@@ -73,7 +73,7 @@ export function DemoTraining({
                 data-tour="demo-dataset"
               >
                 <Stack gap="xs" mt="xs">
-                  <Radio value="random" label={t('tutorial.demo.random')} />
+                  {/* As in the training panel: random test data last. */}
                   <Radio value="mnist" label={t('tutorial.demo.mnist')} />
                   <Radio
                     value="upload"
@@ -81,6 +81,7 @@ export function DemoTraining({
                     label={t('tutorial.demo.upload')}
                     description={t('tutorial.demo.uploadHint')}
                   />
+                  <Radio value="random" label={t('tutorial.demo.random')} />
                 </Stack>
               </Radio.Group>
               <Text size="sm" c="dimmed">

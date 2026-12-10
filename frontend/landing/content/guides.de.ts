@@ -100,7 +100,7 @@ const guides: Guide[] = [
       {
         id: 'trainieren',
         title: 'Optional: auf dem Server trainieren',
-        html: '<p>Mit einem kostenlosen Konto trainiert <strong>Trainieren</strong> das Netz auf dem Server von Brick DNN in der Schweiz. Zur Wahl stehen MNIST, Fashion-MNIST, CIFAR-10, eine eigene CSV-Datei oder eine ZIP-Datei mit Bildern. Brick DNN prüft vorab, ob Netz und Daten zusammenpassen, passt Input und letzte Schicht an, wenn nur diese abweichen, und zeigt dann Verlust und Genauigkeit je Epoche. Nach dem Lauf laden Sie die Gewichte (<code>.pt</code>) zusammen mit dem passenden Skript herunter:</p><pre class="snippet"><code>import torch\nfrom model import NeuralNetwork  # das heruntergeladene Skript\n\nmodel = NeuralNetwork()\nmodel.load_state_dict(torch.load("model.pt"))\nmodel.eval()</code></pre>',
+        html: '<p>Mit einem kostenlosen Konto trainiert <strong>Trainieren</strong> das Netz auf dem Server von Brick DNN in der Schweiz. Zur Wahl stehen MNIST, Fashion-MNIST, CIFAR-10, eine eigene CSV-Datei oder eine ZIP-Datei mit Bildern. Brick DNN prüft vorab, ob Netz und Daten zusammenpassen, passt Input und letzte Schicht an, wenn nur diese abweichen, und zeigt dann Verlust und Genauigkeit je Epoche. Nach dem Training laden Sie die Gewichte (<code>.pt</code>) zusammen mit dem passenden Skript herunter:</p><pre class="snippet"><code>import torch\nfrom model import NeuralNetwork  # das heruntergeladene Skript\n\nmodel = NeuralNetwork()\nmodel.load_state_dict(torch.load("model.pt"))\nmodel.eval()</code></pre>',
         image: {
           id: 'export',
           alt: 'Das Ende eines abgeschlossenen Trainings mit Schaltflächen zum Herunterladen der Gewichte und der Vorverarbeitung sowie zum Laden des Netzes in den Editor; darunter steht, wie man die Gewichte in eigenem Code lädt.',
@@ -177,7 +177,7 @@ const guides: Guide[] = [
           },
           {
             title: 'Die Testwerte vergleichen',
-            html: 'Vergleichen Sie auf den Testzeilen, nicht auf den Validierungszeilen, die die Epoche oder den Versuch ausgewählt haben: Balanced Accuracy, Makro-F1 oder PR AUC bei Klassen, RMSE und R² bei einer Zahl. Der Verlauf behält beide Läufe, jeden mit genau dem Netz, das trainiert wurde.',
+            html: 'Vergleichen Sie auf den Testzeilen, nicht auf den Validierungszeilen, die die Epoche oder den Versuch ausgewählt haben: Balanced Accuracy, Makro-F1 oder PR AUC bei Klassen, RMSE und R² bei einer Zahl. Unter „Trainings“ bleiben beide erhalten, jedes mit genau dem Netz, das trainiert wurde.',
           },
         ],
         image: {
@@ -204,7 +204,7 @@ const guides: Guide[] = [
       {
         id: 'erklaeren',
         title: 'Ansehen, was der Gewinner gelernt hat',
-        html: '<p><strong>Das Modell erklären</strong> unter einem abgeschlossenen Lauf funktioniert für beide Arten: Die Permutation Importance zeigt, wie stark der Validierungswert sinkt, wenn eine Spalte durchmischt wird, und Shapley-Werte zeigen, wie jedes Merkmal eine einzelne Vorhersage verschoben hat. Stützen sich die beiden Modelle auf ganz verschiedene Spalten, sehen Sie sich die Daten noch einmal an, bevor Sie einem der beiden trauen.</p>',
+        html: '<p><strong>Das Modell erklären</strong> unter einem abgeschlossenen Training funktioniert für beide Arten: Die Permutation Importance zeigt, wie stark der Validierungswert sinkt, wenn eine Spalte durchmischt wird, und Shapley-Werte zeigen, wie jedes Merkmal eine einzelne Vorhersage verschoben hat. Stützen sich die beiden Modelle auf ganz verschiedene Spalten, sehen Sie sich die Daten noch einmal an, bevor Sie einem der beiden trauen.</p>',
         image: {
           id: 'explain',
           alt: 'Permutation Importance eines Gradient-Boosting-Modells: wie stark die Validierungsgenauigkeit sinkt, wenn ein Merkmal durchmischt wird, am meisten beim Niederschlag, danach bei Temperatur und Stickstoff.',
@@ -277,7 +277,7 @@ const guides: Guide[] = [
       {
         id: 'ergebnisse',
         title: 'Die Ergebnisse lesen',
-        html: '<p>Nach jeder Epoche misst Brick DNN auf den Validierungsbildern drei Werte:</p><ul class="checks"><li><strong>Mittlere IoU</strong>: je Klasse die Überschneidung von vorhergesagten und echten Pixeln geteilt durch ihre Vereinigung, gemittelt über die Klassen. Das ist die wichtigste Zahl.</li><li><strong>Dice</strong>: die doppelte Überschneidung geteilt durch die Summe beider, ebenso gemittelt; immer mindestens so groß wie die IoU.</li><li><strong>Pixelgenauigkeit</strong>: der Anteil der Pixel mit der richtigen Klasse. Bei viel Hintergrund ist sie auch für ein schwaches Netz hoch, verlassen Sie sich also nicht allein auf sie.</li></ul><p>Die Ansicht des Laufs ergänzt die IoU jeder Klasse für die behaltenen Gewichte und zeigt Vorhersagen für acht Validierungsbilder: das Bild, die echte Maske, die vorhergesagte Maske und eine Überlagerung.</p>',
+        html: '<p>Nach jeder Epoche misst Brick DNN auf den Validierungsbildern drei Werte:</p><ul class="checks"><li><strong>Mittlere IoU</strong>: je Klasse die Überschneidung von vorhergesagten und echten Pixeln geteilt durch ihre Vereinigung, gemittelt über die Klassen. Das ist die wichtigste Zahl.</li><li><strong>Dice</strong>: die doppelte Überschneidung geteilt durch die Summe beider, ebenso gemittelt; immer mindestens so groß wie die IoU.</li><li><strong>Pixelgenauigkeit</strong>: der Anteil der Pixel mit der richtigen Klasse. Bei viel Hintergrund ist sie auch für ein schwaches Netz hoch, verlassen Sie sich also nicht allein auf sie.</li></ul><p>Die Ansicht des Trainings ergänzt die IoU jeder Klasse für die behaltenen Gewichte und zeigt Vorhersagen für acht Validierungsbilder: das Bild, die echte Maske, die vorhergesagte Maske und eine Überlagerung.</p>',
         image: {
           id: 'segmentation',
           alt: 'Vorhersagen eines auf Shapes trainierten U-Net: zu jedem Validierungsbild das Bild, die echte Maske, die vorhergesagte Maske und eine Überlagerung, mit IoU und Pixelgenauigkeit.',
@@ -311,7 +311,7 @@ const guides: Guide[] = [
       {
         id: 'metriken',
         title: 'Zuerst das Richtige messen',
-        html: '<p>Die Genauigkeit zählt jede Zeile gleich, also bestimmt die große Klasse das Ergebnis. Bei unausgewogenen Daten helfen Metriken, die der seltenen Klasse eigenes Gewicht geben:</p><ul class="checks"><li><strong>Balanced Accuracy</strong>, der mittlere Recall über die Klassen: 50 % für ein Modell, das immer die größere von zwei Klassen vorhersagt, egal wie unausgewogen sie sind.</li><li><strong>Recall und Precision</strong> der seltenen Klasse: wie viele ihrer Zeilen gefunden wurden und wie viele Alarme stimmten.</li><li><strong>PR AUC</strong> (Average Precision, bei zwei Klassen), die bei seltenen Positiven mehr sagt als ROC AUC; ein ratendes Modell erreicht den Anteil der Positiven.</li><li><strong>Die Konfusionsmatrix</strong>, die genau zeigt, wo die Fehler liegen.</li></ul><p>Brick DNN meldet sie für jeden abgeschlossenen Klassifikationslauf, auf den Validierungs- und den Testzeilen. Die Bereitschaftsprüfung im Bereich Daten weist auf Klassen hin, die stärker als 3 : 1 unausgewogen sind.</p>',
+        html: '<p>Die Genauigkeit zählt jede Zeile gleich, also bestimmt die große Klasse das Ergebnis. Bei unausgewogenen Daten helfen Metriken, die der seltenen Klasse eigenes Gewicht geben:</p><ul class="checks"><li><strong>Balanced Accuracy</strong>, der mittlere Recall über die Klassen: 50 % für ein Modell, das immer die größere von zwei Klassen vorhersagt, egal wie unausgewogen sie sind.</li><li><strong>Recall und Precision</strong> der seltenen Klasse: wie viele ihrer Zeilen gefunden wurden und wie viele Alarme stimmten.</li><li><strong>PR AUC</strong> (Average Precision, bei zwei Klassen), die bei seltenen Positiven mehr sagt als ROC AUC; ein ratendes Modell erreicht den Anteil der Positiven.</li><li><strong>Die Konfusionsmatrix</strong>, die genau zeigt, wo die Fehler liegen.</li></ul><p>Brick DNN meldet sie für jedes abgeschlossene Training einer Klassifikation, auf den Validierungs- und den Testzeilen. Die Bereitschaftsprüfung im Bereich Daten weist auf Klassen hin, die stärker als 3 : 1 unausgewogen sind.</p>',
       },
       {
         id: 'stellschrauben',
@@ -320,23 +320,24 @@ const guides: Guide[] = [
 <tr><th scope="row">Klassengewichte</th><td>Fehler bei der seltenen Klasse kosten im Training mehr. <code>balanced</code> gewichtet jede Klasse mit <code>n / (k · Anzahl)</code>, sodass jede Klasse insgesamt gleich viel zählt.</td><td>Verlust <em>Gewichtete Kreuzentropie</em> eines Netzes; <code>class_weight</code> von Gradient Boosting und SVMs</td></tr>
 <tr><th scope="row">Focal Loss</th><td>Zeilen, die das Netz schon gut einordnet, zählen weniger (<code>focal_gamma</code>, Standard 2); das Training konzentriert sich auf die schweren. Klassengewichte lassen sich als Alpha ergänzen.</td><td>Verlust <em>Focal Loss</em> eines Netzes</td></tr>
 <tr><th scope="row">Oversampling</th><td>Wiederholt seltene Zeilen des Trainingsteils (oder lässt häufige weg). Das ändert die Klassenanteile, die das Modell sieht, und verlängert die Epochen.</td><td>Schritt <em>Klassen ausgleichen</em> im Bereich Daten, nur Trainingszeilen</td></tr>
-<tr><th scope="row">Entscheidungsschwelle</th><td>Ändert nichts am Training: Sie verschiebt die Wahrscheinlichkeit, ab der eine Zeile als positiv gilt.</td><td>Unter <em>Metriken</em> eines abgeschlossenen Laufs mit zwei Klassen</td></tr>
+<tr><th scope="row">Entscheidungsschwelle</th><td>Ändert nichts am Training: Sie verschiebt die Wahrscheinlichkeit, ab der eine Zeile als positiv gilt.</td><td>Unter <em>Metriken</em> eines abgeschlossenen Trainings mit zwei Klassen</td></tr>
 </tbody></table></div>`,
       },
       {
         id: 'schwelle',
         title: 'Mit der Schwelle beginnen',
-        html: '<p>Ein Modell, das die seltenen Zeilen zwar über die häufigen einordnet, ihnen aber selten mehr als 0,5 gibt, braucht nur eine niedrigere Schwelle. Das kostet nichts: kein neues Training, keine kopierten Zeilen. Unter <strong>Metriken</strong> eines abgeschlossenen binären Laufs zeigt ein Schieberegler über die gemessenen Schwellen Precision, Recall, F1 und die Zahl der richtig und falsch Positiven auf den Validierungs- und den Testzeilen. Zwei Schaltflächen springen zur Schwelle mit dem besten F1 und zur höchsten Schwelle mit mindestens 80 % Recall. <strong>Diesen Schwellenwert für Vorhersagen verwenden</strong> speichert sie im Lauf, und seine Vorhersagen verwenden sie von da an.</p><p>Positiv ist die zweite Klasse: bei Textlabels in alphabetischer Reihenfolge, bei Klassenindizes die 1. <code>fraud</code> vor <code>ok</code> macht <code>ok</code> zur positiven Klasse; benennen Sie die Klassen also so, dass die seltene an zweiter Stelle steht, oder verwenden Sie 0 und 1.</p>',
+        html: '<p>Ein Modell, das die seltenen Zeilen zwar über die häufigen einordnet, ihnen aber selten mehr als 0,5 gibt, braucht nur eine niedrigere Schwelle. Das kostet nichts: kein neues Training, keine kopierten Zeilen. Unter <strong>Metriken</strong> eines abgeschlossenen binären Trainings zeigt ein Schieberegler über die gemessenen Schwellen Precision, Recall, F1 und die Zahl der richtig und falsch Positiven auf den Validierungs- und den Testzeilen. Zwei Schaltflächen springen zur Schwelle mit dem besten F1 und zur höchsten Schwelle mit mindestens 80 % Recall. <strong>Diesen Schwellenwert für Vorhersagen verwenden</strong> speichert sie im Training, und seine Vorhersagen verwenden sie von da an.</p><p>Positiv ist die zweite Klasse: bei Textlabels in alphabetischer Reihenfolge, bei Klassenindizes die 1. <code>fraud</code> vor <code>ok</code> macht <code>ok</code> zur positiven Klasse; benennen Sie die Klassen also so, dass die seltene an zweiter Stelle steht, oder verwenden Sie 0 und 1.</p>',
         image: {
           id: 'evaluation',
-          alt: 'Die Auswertung eines abgeschlossenen Laufs: eine Konfusionsmatrix mit den echten Klassen in den Zeilen und den vorhergesagten in den Spalten, fast alles auf der Diagonalen.',
-          caption: 'Die Konfusionsmatrix eines abgeschlossenen Laufs zeigt, wo die Fehler liegen.',
+          alt: 'Die Auswertung eines abgeschlossenen Trainings: eine Konfusionsmatrix mit den echten Klassen in den Zeilen und den vorhergesagten in den Spalten, fast alles auf der Diagonalen.',
+          caption:
+            'Die Konfusionsmatrix eines abgeschlossenen Trainings zeigt, wo die Fehler liegen.',
         },
       },
       {
         id: 'gewichte',
         title: 'Danach Gewichte oder Focal Loss',
-        html: '<p>Trennt das Modell die seltene Klasse bei keiner Schwelle gut (eine niedrige PR AUC), ändern Sie, was es lernt. Bei Gradient Boosting und SVMs setzen Sie <code>class_weight</code> auf <code>balanced</code>, wie im <a href="/de/beispiele/gradient-boosting-classifier/">Gradient-Boosting-Beispiel</a>. Bei einem Netz wählen Sie die Gewichtete Kreuzentropie, oder den Focal Loss, wenn es viele leichte und wenige schwere Zeilen gibt. Der Lauf zeigt die Gewichte, die er aus den Klassenzahlen der Trainingszeilen berechnet hat.</p><p>Gewichte und Oversampling schieben beide die vorhergesagten Wahrscheinlichkeiten zur seltenen Klasse; sehen Sie sich danach also die Schwelle noch einmal an. Gewichte und Oversampling zu kombinieren ist selten nötig, denn sie bewirken weitgehend dasselbe.</p>',
+        html: '<p>Trennt das Modell die seltene Klasse bei keiner Schwelle gut (eine niedrige PR AUC), ändern Sie, was es lernt. Bei Gradient Boosting und SVMs setzen Sie <code>class_weight</code> auf <code>balanced</code>, wie im <a href="/de/beispiele/gradient-boosting-classifier/">Gradient-Boosting-Beispiel</a>. Bei einem Netz wählen Sie die Gewichtete Kreuzentropie, oder den Focal Loss, wenn es viele leichte und wenige schwere Zeilen gibt. Das Training zeigt die Gewichte, die es aus den Klassenzahlen der Trainingszeilen berechnet hat.</p><p>Gewichte und Oversampling schieben beide die vorhergesagten Wahrscheinlichkeiten zur seltenen Klasse; sehen Sie sich danach also die Schwelle noch einmal an. Gewichte und Oversampling zu kombinieren ist selten nötig, denn sie bewirken weitgehend dasselbe.</p>',
       },
       {
         id: 'oversampling',
@@ -346,7 +347,7 @@ const guides: Guide[] = [
       {
         id: 'vergleichen',
         title: 'Die Möglichkeiten fair vergleichen',
-        html: '<p>Verluste verschiedener Art lassen sich nicht miteinander vergleichen (ein Focal Loss ist kleiner als die Kreuzentropie desselben Modells); vergleichen Sie Läufe daher über ihre Metriken. Eine Hyperparametersuche kann die Verluste für Sie ausprobieren: Geben Sie ihr die Liste <code>cross_entropy</code>, <code>weighted_cross_entropy</code> und <code>focal</code> und ordnen Sie die Versuche nach PR AUC, Balanced Accuracy oder Makro-F1. Eine Suche über den Verlust, die nach dem Verlust selbst geordnet wird, lehnt Brick DNN aus diesem Grund ab.</p>',
+        html: '<p>Verluste verschiedener Art lassen sich nicht miteinander vergleichen (ein Focal Loss ist kleiner als die Kreuzentropie desselben Modells); vergleichen Sie Trainings daher über ihre Metriken. Eine Hyperparametersuche kann die Verluste für Sie ausprobieren: Geben Sie ihr die Liste <code>cross_entropy</code>, <code>weighted_cross_entropy</code> und <code>focal</code> und ordnen Sie die Versuche nach PR AUC, Balanced Accuracy oder Makro-F1. Eine Suche über den Verlust, die nach dem Verlust selbst geordnet wird, lehnt Brick DNN aus diesem Grund ab.</p>',
         image: {
           id: 'search-results',
           alt: 'Die Versuche einer Suche für ein Gradient-Boosting-Modell, jeder mit Lernrate, Tiefe, Zeilen je Blatt und Klassengewichten sowie kreuzvalidiertem Verlust, Genauigkeit und PR AUC; der beste Versuch ist hervorgehoben.',

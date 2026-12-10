@@ -23,7 +23,7 @@ network (see [Segmentation](#segmentation)).
 predictions (see [Limits and costs](#limits-and-costs)); a run whose preview was shown in this
 browser before shows it at once from the server's cache. *Open the full explanation* opens the
 dialog on the matching tab. When a method does not work for a run, the section says why; runs
-on demo data only offer a look inside the network. With the training panel at full width,
+on random test data only offer a look inside the network. With the training panel at full width,
 the section sits in a second column beside the charts and metrics.
 
 The builder also has two aids that need no training at all:
@@ -149,7 +149,7 @@ class: the predicted one, or another one you pick ("why not a 7?").
   (one input channel), or as colours (three input channels).
 - **Weight histograms** of every brick with weights, with mean, standard deviation and norm.
 
-Runs trained on random demo data have nothing to explain, but their activations (for a random
+Runs trained on random test data have nothing to explain, but their activations (for a random
 input) and weights can still be looked at. Text models (token inputs) can only be trained on
 demo data so far, so there are no token attributions yet.
 

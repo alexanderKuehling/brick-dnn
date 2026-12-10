@@ -2,10 +2,16 @@
 import { act, render, screen, userEvent } from '@test-utils';
 import { MemoryRouter, useLocation, useNavigate, type NavigateFunction } from 'react-router-dom';
 import { beforeEach, vi } from 'vitest';
-import type { Analysis, LayerCatalog, LayerSpec } from '@/api/types';
+import type { TrainingStatus } from '@/api';
+import type { Analysis, GraphDocument, LayerCatalog, LayerSpec } from '@/api/types';
 import { useAuth } from '@/auth/AuthContext';
-import { ANALYSIS, DOC } from '@/training/fixtures';
-import { DEFAULT_SOURCE, type SourceChoice } from '@/training/settings';
+import { ANALYSIS, DOC, STATUS } from '@/training/fixtures';
+import {
+  DEFAULT_SOURCE,
+  loadNetworkSource,
+  saveNetworkSource,
+  type SourceChoice,
+} from '@/training/settings';
 import { useTraining, type TrainingController } from '@/training/useTraining';
 import { BuilderPage } from './BuilderPage';
 import { saveDraft } from './draft';
@@ -35,21 +41,34 @@ function Probe() {
   );
 }
 
-function setup(initial: SourceChoice = { tab: 'builtin', builtin: 'iris', upload: 7 }) {
+function setup(
+  initial: SourceChoice = { tab: 'builtin', builtin: 'iris', upload: 7 },
+  status: TrainingStatus | null = null
+) {
   let source = initial;
+  let selection = 0;
+  const apply = (update: SourceChoice | ((current: SourceChoice) => SourceChoice)) => {
+    source = typeof update === 'function' ? update(source) : update;
+  };
   const data = {
     get source() {
       return source;
     },
+    get selection() {
+      return selection;
+    },
     setSource: vi.fn((update: SourceChoice | ((current: SourceChoice) => SourceChoice)) => {
-      source = typeof update === 'function' ? update(source) : update;
+      apply(update);
+      selection += 1;
     }),
+    preselect: vi.fn(apply),
     reloadDatasets: vi.fn(),
   };
   const training = {
     open: vi.fn(),
     opened: false,
     activeRun: null,
+    status,
     data,
   } as unknown as TrainingController;
   vi.mocked(useTraining).mockReturnValue(training);
@@ -71,6 +90,14 @@ const layer = (type: string, category: string): LayerSpec => ({
   min_inputs: type === 'Input' ? 0 : 1,
   max_inputs: type === 'Input' ? 0 : 1,
 });
+/** A network for MNIST's images. */
+const MNIST_DOC: GraphDocument = {
+  ...DOC,
+  nodes: [
+    { ...DOC.nodes[0], params: { shape: [1, 28, 28] } },
+    { ...DOC.nodes[1], params: { out_features: 10 } },
+  ],
+};
 const CATALOG: LayerCatalog = {
   categories: ['Input', 'Basic'],
   layers: [layer('Input', 'Input'), layer('Linear', 'Basic')],
@@ -124,6 +151,32 @@ describe('BuilderPage', () => {
     const button = screen.getByRole('button', { name: 'Train Then choose the data' });
     await userEvent.click(button);
     expect(training.open).toHaveBeenCalledTimes(1);
+  });
+
+  it('preselects the built-in dataset that fits a network without a data choice of its own', () => {
+    saveDraft({ doc: MNIST_DOC, name: 'Small CNN (MNIST)', projectId: null });
+    const { data, source } = setup(DEFAULT_SOURCE, STATUS);
+    expect(source()).toEqual({ tab: 'builtin', builtin: 'mnist', upload: null });
+    // Not a choice of the user: the network is not adapted, nothing is remembered for it.
+    expect(data.setSource).not.toHaveBeenCalled();
+    expect(loadNetworkSource('name:Small CNN (MNIST)')).toBeNull();
+  });
+
+  it('brings back the data chosen for the network and remembers new choices', () => {
+    saveDraft({ doc: MNIST_DOC, name: 'Small CNN (MNIST)', projectId: null });
+    saveNetworkSource('name:Small CNN (MNIST)', { tab: 'random', builtin: null, upload: null });
+    const { source } = setup({ tab: 'upload', builtin: null, upload: 3 }, STATUS);
+    expect(source()).toEqual({ tab: 'random', builtin: null, upload: null });
+
+    act(() => navigate('/', { state: { openTraining: true, dataset: 42 } }));
+    expect(source()).toEqual({ tab: 'upload', builtin: null, upload: 42 });
+    expect(loadNetworkSource('name:Small CNN (MNIST)')).toEqual(source());
+  });
+
+  it('keeps the last choice for a network that no built-in dataset fits', () => {
+    saveDraft({ doc: DOC, name: 'Iris MLP', projectId: null });
+    const { source } = setup({ tab: 'upload', builtin: null, upload: 7 }, STATUS);
+    expect(source()).toEqual({ tab: 'upload', builtin: null, upload: 7 });
   });
 
   it('only opens the panel without a dataset', () => {

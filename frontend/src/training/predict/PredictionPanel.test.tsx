@@ -382,7 +382,7 @@ describe('PredictionPanel', () => {
 
   it('notes demo data and used-up budgets', async () => {
     await show({ ...BASE, kind: 'demo', budget_note: 'The monthly budget is used up.' });
-    expect(screen.getByText(/random demo data/)).toBeInTheDocument();
+    expect(screen.getByText(/random test data/)).toBeInTheDocument();
     expect(screen.getByText('The monthly budget is used up.')).toBeInTheDocument();
     expect(screen.getByText('No compute left')).toBeInTheDocument();
   });

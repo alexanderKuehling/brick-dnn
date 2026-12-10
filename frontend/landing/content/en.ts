@@ -160,7 +160,7 @@ export const en: LandingContent = {
       },
       {
         title: 'Train',
-        html: 'Choose demo data, MNIST, Fashion-MNIST, CIFAR-10 or your own CSV or image files. Brick DNN checks beforehand whether network and data fit, then trains on the server with live loss and metric curves, early stopping and an optional hyperparameter search.',
+        html: 'Choose MNIST, Fashion-MNIST, CIFAR-10, your own CSV or image files, or random test data to see whether a network learns at all. Brick DNN checks beforehand whether network and data fit, then trains on the server with live loss and metric curves, early stopping and an optional hyperparameter search.',
         image: {
           id: 'training-setup',
           alt: 'The training panel with a prepared dataset selected and the check “Ready to train: classification into 2 classes from 18 features”.',

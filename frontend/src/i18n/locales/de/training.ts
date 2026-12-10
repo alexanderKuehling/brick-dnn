@@ -5,6 +5,7 @@ export const training: Messages<typeof en> = {
   drawer: {
     title: 'Dieses Netz trainieren',
     titleRuns: 'Trainings dieses Netzes',
+    titleRun: 'Training „{{name}}“',
     sidePanel: 'Zurück zur Seitenleiste',
     fullWidth: 'Volle Breite',
     unavailable: 'Training ist nicht verfügbar',
@@ -12,11 +13,11 @@ export const training: Messages<typeof en> = {
     loginText:
       'Das Training läuft auf dem Brick-DNN-Server und braucht wie das Speichern ein kostenloses Konto. Ihr Netz bleibt auf der Arbeitsfläche, während Sie sich anmelden.',
     newTraining: 'Neues Training',
-    runs: 'Läufe',
+    runs: 'Trainings',
     viewerNote:
       'Sie können dieses Netz ansehen: Sie sehen, wie es trainiert wurde, können darin aber keine Trainings starten. Um es selbst zu trainieren, kopieren Sie es.',
     cannotLoad: 'Das Training kann nicht geladen werden',
-    allRuns: 'Alle Läufe',
+    allRuns: 'Alle Trainings',
     lostConnection: 'Verbindung zum Server verloren ({{error}}). Neuer Versuch …',
     noSklearn: 'scikit-learn ist auf dem Server nicht installiert.',
     hybridNoSklearn:
@@ -38,9 +39,9 @@ export const training: Messages<typeof en> = {
   },
   source: {
     label: 'Datenquelle',
-    tabs: { random: 'Demodaten', builtin: 'Eingebaut', upload: 'Ihre Daten' },
+    tabs: { builtin: 'Eingebaut', upload: 'Ihre Daten', random: 'Zufällige Testdaten' },
     random:
-      'Zufällige Eingaben mit einer versteckten Regel zum Lernen. Funktioniert mit jedem Netz und zeigt, ob es überhaupt lernen kann. Es wird nichts heruntergeladen.',
+      'Zeigt nur, ob das Netz überhaupt lernen kann: Aus zufälligen Eingaben lernt das Modell nichts Sinnvolles.',
     dataset: 'Datensatz',
     downloadedOrGenerated: 'Wird beim ersten Mal auf den Server geladen oder dort erzeugt.',
     downloaded: 'Wird beim ersten Mal auf den Server geladen.',

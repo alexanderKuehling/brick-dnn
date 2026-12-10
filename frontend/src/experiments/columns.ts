@@ -12,6 +12,7 @@ import {
   formatPercent,
   formatSetting,
   LOSS_NAMES,
+  runDatasetName,
   SETTING_LABELS,
   STATUS_LABELS,
 } from '@/training/format';
@@ -221,8 +222,9 @@ function runColumn(id: (typeof RUN_COLUMNS)[number]): Column {
         label,
         sort: 'dataset',
         numeric: false,
-        value: (row) => row.dataset.name,
-        text: (row) => row.dataset.name ?? '–',
+        value: (row) =>
+          row.dataset.kind === 'random' ? runDatasetName(row.dataset) : row.dataset.name,
+        text: (row) => runDatasetName(row.dataset),
       };
     case 'model':
       return {

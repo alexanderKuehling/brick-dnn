@@ -431,12 +431,12 @@ def test_run_messages_in_german():
             "Validierungsgenauigkeit 91,0 %"
         ),
         "Combined 2 runs (weighted average): validation accuracy 92.0%; test accuracy 94.0%.": (
-            "2 Läufe kombiniert (gewichteter Mittelwert): Validierungsgenauigkeit 92,0 %; "
+            "2 Trainings kombiniert (gewichteter Mittelwert): Validierungsgenauigkeit 92,0 %; "
             "Testgenauigkeit 94,0 %."
         ),
         "Waiting for a free training slot.": "Wartet auf einen freien Trainingsplatz.",
-        "Demo data: random inputs and a hidden rule to learn (classification).": (
-            "Demodaten: zufällige Eingaben und eine versteckte Regel zum Lernen (Klassifikation)."
+        "Random test data: inputs with a hidden rule to learn (classification).": (
+            "Zufällige Testdaten: Eingaben mit einer versteckten Regel zum Lernen (Klassifikation)."
         ),
         # A value that only looks like a metric stays as it is.
         "Finished: accuracy unknown": "Abgeschlossen: accuracy unknown",
@@ -444,17 +444,17 @@ def test_run_messages_in_german():
         "Stopped: the compute budget ran out (the monthly compute allowance of this account "
         "(Free plan); 12 CPU minutes were left when the run started).": (
             "Angehalten: Das Rechenbudget ist aufgebraucht (das monatliche Rechenkontingent "
-            "dieses Kontos (Tarif Free); beim Start des Laufs waren noch 12 CPU-Minuten übrig)."
+            "dieses Kontos (Free-Tarif); beim Start des Trainings waren noch 12 CPU-Minuten übrig)."
         ),
         "Stopped: the compute budget ran out (the monthly budget of the API token “agent”; "
         "1 CPU minute were left when the run started).": (
             "Angehalten: Das Rechenbudget ist aufgebraucht (das Monatsbudget des API-Tokens "
-            "„agent“; beim Start des Laufs waren noch 1 CPU-Minute übrig)."
+            "„agent“; beim Start des Trainings waren noch 1 CPU-Minute übrig)."
         ),
         "Stopped: this run used 15 CPU minutes, the most one training may use with the Free "
         "plan.": (
-            "Angehalten: Dieser Lauf hat 15 CPU-Minuten verbraucht, das Höchste, was ein "
-            "Training im Tarif Free verbrauchen darf."
+            "Angehalten: Dieses Training hat 15 CPU-Minuten verbraucht, das Höchste, was ein "
+            "Training im Free-Tarif verbrauchen darf."
         ),
     }
     with translation.override("de"):
@@ -463,6 +463,45 @@ def test_run_messages_in_german():
     assert messages.translate_message("Finished: validation accuracy 16.8%") == (
         "Finished: validation accuracy 16.8%"
     )
+
+
+def test_step_summaries_in_german_without_english_parts():
+    """Filling and date parts: whole German sentences, the names of the parts too."""
+    from brick_dnn_core import messages
+    from brickdnn.data.steps.dates import PART_NAMES, PART_OPTIONS
+    from brickdnn.data.steps.missing import FILLED, NOTHING_FILLED
+
+    cases = {
+        "Filled 81 missing values in 2 columns with the median.": (
+            "81 fehlende Werte in 2 Spalten mit dem Median gefüllt."
+        ),
+        "Filled 3 missing values in 1 column with the mean of the 5 nearest training rows "
+        "(KNN). Added 1 indicator column.": (
+            "3 fehlende Werte in 1 Spalte mit dem Mittelwert der 5 nächsten Trainingszeilen "
+            "gefüllt (KNN). 1 Indikatorspalte hinzugefügt."
+        ),
+        "No missing values to fill; new data will be filled with the previous value.": (
+            "Keine fehlenden Werte zum Auffüllen; neue Daten werden mit dem vorigen Wert "
+            "aufgefüllt."
+        ),
+        "Added 2 columns (year, day of year) from 1 date column (sowing_date) and dropped the "
+        "original.": (
+            "2 Spalten (Jahr, Tag im Jahr) aus 1 Datumsspalte (sowing_date) hinzugefügt und das "
+            "Original entfernt."
+        ),
+    }
+    with translation.override("de"):
+        for english, german in cases.items():
+            assert messages.translate_message(english) == german
+        # Every way of filling has German sentences, with no English word left in them.
+        values = {"values": "2 missing values", "columns": "1 column", "value": "0"}
+        for template in (*FILLED.values(), *NOTHING_FILLED.values()):
+            text = template.format(**values, rows="5 nearest training rows")
+            german = messages.translate_message(text)
+            assert not re.search(r"\b(with|the|by|missing|column|filled)\b", german), german
+    # Every part of a date has its translated name.
+    names = {PART_NAMES.get(part, part) for part, _ in PART_OPTIONS}
+    assert names == set(messages.DATE_PARTS)
 
 
 def test_readiness_messages_and_fix_labels_in_german():

@@ -1881,7 +1881,8 @@ export const ui = {
       explainTheModel: 'Explain the model',
     },
     ExplainModal: {
-      aRandomInputTheRun: 'A random input (the run trained on demo data, which is not kept).',
+      aRandomInputTheRun:
+        'A random input (the run trained on random test data, which is not kept).',
       classNumber: 'class {{number}}',
       decisionBoundary: 'Decision boundary',
       explain: 'Explain “{{name}}”',
@@ -1898,7 +1899,7 @@ export const ui = {
       thePermutationImportance: 'the permutation importance',
       theWeights: 'the weights',
       trainedOnRandomDemoData:
-        'Trained on random demo data: the network has learned nothing meaningful, but you can still look inside it.',
+        'Trained on random test data: the network has learned nothing meaningful, but you can still look inside it.',
     },
     ImageExplanation: {
       at: 'at {{name}} ({{shape}})',
@@ -2007,7 +2008,7 @@ export const ui = {
         'Models trained on texts have no preview here. The full explanation shows the weights the network learned (Inside the network).',
       thereIsNoPreviewFor: 'There is no preview for this run.',
       trainedOnRandomDemoData:
-        'Trained on random demo data, so there is nothing meaningful to explain: train on a dataset to see what the model relies on. You can still look inside the network.',
+        'Trained on random test data, so there is nothing meaningful to explain: train on a dataset to see what the model relies on. You can still look inside the network.',
       trueModel: 'true {{value}} · model {{value2}}',
       tryAgain: 'Try again',
       whatMattersMost: 'What matters most',
@@ -2784,7 +2785,7 @@ export const ui = {
       theSecondClass: 'the second class',
       thisRunCannotPredict: 'This run cannot predict.',
       thisRunWasTrainedOn:
-        'This run was trained on random demo data, so its predictions mean nothing. Train it on a dataset to try it here.',
+        'This run was trained on random test data, so its predictions mean nothing. Train it on a dataset to try it here.',
     },
     PredictionResults: {
       actual: 'actual: {{actual}}',
@@ -2967,7 +2968,15 @@ export const ui = {
       trial2: 'Trial',
       trialOf: 'Trial {{trial}} of {{trials}}',
       trials: 'Trials',
-      tryTheModelPredict: 'Try the model: predict',
+      predict: 'Predict',
+      moreActions: 'More actions',
+      otherNetwork: 'Not the network on the canvas',
+      otherNetworkText:
+        'This run trained another network than the one in the editor: its results belong to that network.',
+      networkChangedSince: 'The network has changed since this run',
+      networkChangedSinceText: 'The network in the editor is no longer the one this run trained.',
+      loadThisRunsNetwork: 'Load this run’s network',
+      loadTrainedVersion: 'Load the trained version',
       valAcc: 'Val. acc.',
       valDice: 'Val. Dice',
       valIou: 'Val. IoU',

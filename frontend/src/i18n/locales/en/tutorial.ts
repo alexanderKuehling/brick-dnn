@@ -48,7 +48,7 @@ export const tutorial = {
     },
     results: {
       title: 'The result',
-      body: 'The tiles show loss and accuracy, the curves how training went. Below you download the weights and try the model (“predict”).',
+      body: 'The tiles show loss and accuracy, the curves how training went. Right under the summary you try the model (“Predict”) and download the weights.',
     },
     usage: {
       title: 'Compute and plans',
@@ -72,7 +72,7 @@ export const tutorial = {
     badge: 'Demo run: no compute used',
     note: 'A recorded training of this small CNN is played back. Nothing is computed, it does not count towards your CPU minutes and is not saved in your runs.',
     dataset: 'Data',
-    random: 'Demo data (random)',
+    random: 'Random test data',
     mnist: 'MNIST (built-in): handwritten digits, 28×28',
     upload: 'Your own data (CSV, images)',
     uploadHint: 'Upload it under “Data”.',

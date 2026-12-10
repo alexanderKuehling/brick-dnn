@@ -64,8 +64,8 @@ export const ui: Messages<typeof en> = {
       storedSharedNetworks_other: 'Zugriff auf {{n}} Netze anderer Personen',
       storedTrainingDatasets_one: '{{n}} Trainingsdatensatz',
       storedTrainingDatasets_other: '{{n}} Trainingsdatensätze',
-      storedTrainingRuns_one: '{{n}} Trainingslauf',
-      storedTrainingRuns_other: '{{n}} Trainingsläufe',
+      storedTrainingRuns_one: '{{n}} Training',
+      storedTrainingRuns_other: '{{n}} Trainings',
       thisDeletesYourAccountAnd:
         'Damit werden Ihr Konto und alles, was Sie auf diesem Server gespeichert haben, endgültig gelöscht:',
       thisServerStoresYourUsername:
@@ -90,7 +90,7 @@ export const ui: Messages<typeof en> = {
       yourImportedTablesDataPreparations:
         'Ihre importierten Tabellen, Datenaufbereitungen, Datensätze und Trainings mit ihren Dateien',
       yourNetworksWithTheirHistory:
-        'Ihre Netze mit ihrem Verlauf und ihren Kommentaren (Personen, mit denen Sie sie geteilt haben, verlieren den Zugriff)',
+        'Ihre Netze mit ihren Versionen und Kommentaren (Personen, mit denen Sie sie geteilt haben, verlieren den Zugriff)',
       yourPassword: 'Ihr Passwort',
       yourPasswordWasChangedYou:
         'Ihr Passwort wurde geändert. Sie wurden überall sonst abgemeldet.',
@@ -222,7 +222,7 @@ export const ui: Messages<typeof en> = {
       deleting: 'Löschen',
       enterTheCpuMinutes0: 'Geben Sie die CPU-Minuten ein (0: vor jedem Training fragen).',
       estimatedCpuMinutes0Every: 'Geschätzte CPU-Minuten; 0: jedes Training',
-      networksTrainingRunsDatasetsAnd: 'Netze, Trainingsläufe, Datensätze und Daten',
+      networksTrainingRunsDatasetsAnd: 'Netze, Trainings, Datensätze und Daten',
       publishing: 'Veröffentlichen',
       save: 'Speichern',
       trainingsAbove: 'Trainings über',
@@ -291,12 +291,12 @@ export const ui: Messages<typeof en> = {
       keep: '{{currentName}} behalten',
       nextPayment: ' Nächste Zahlung: {{next_billed_at}}.',
       switchTo: 'Zu {{name}} wechseln',
-      switchToThePlan: 'Zum Tarif {{name}} wechseln?',
+      switchToThePlan: 'Zum {{name}}-Tarif wechseln?',
       theDifferenceForTheRest:
         'Die Differenz für den Rest des bezahlten Zeitraums wird jetzt berechnet.',
       theDifferenceForTheRest2:
         'Die Differenz für den Rest des bezahlten Zeitraums wird Ihrer nächsten Rechnung gutgeschrieben.',
-      youAreOnThePlan: 'Sie sind jetzt im Tarif {{name}}',
+      youAreOnThePlan: 'Sie sind jetzt im {{name}}-Tarif',
       yourNewLimitsApplyAt: 'Ihre neuen Grenzen gelten sofort.',
       yourSubscriptionChangesFromTo:
         'Ihr Abonnement wechselt sofort von {{currentName}} zu <0>{{name}}</0> und kostet ab dann <1>{{price}}</1> (inkl. MwSt.).',
@@ -326,7 +326,7 @@ export const ui: Messages<typeof en> = {
       paymentMethodAndInvoices: 'Zahlungsmethode und Rechnungen',
       paymentMethodAndInvoicesOpens:
         ' „Zahlungsmethode und Rechnungen“ öffnet das Kundenportal von Paddle in einem neuen Tab.',
-      plan: 'Tarif {{name}}',
+      plan: '{{name}}-Tarif',
       renewsOn: 'Verlängert sich am {{renews_at}}{{value}}.',
       seePlans: 'Tarife ansehen',
       testMode: 'Testmodus',
@@ -391,7 +391,7 @@ export const ui: Messages<typeof en> = {
       thankYouYourNewLimits: 'Vielen Dank! Ihre neuen Grenzen gelten sofort.',
       thePlanIsNotActive:
         'Der Tarif ist noch nicht aktiv. Das kann einige Minuten dauern; laden Sie die Seite dann erneut.',
-      youAreOnThePlan: 'Sie sind jetzt im Tarif {{name}}',
+      youAreOnThePlan: 'Sie sind jetzt im {{name}}-Tarif',
       yourPaymentArrived: 'Ihre Zahlung ist eingegangen',
     },
   },
@@ -453,7 +453,7 @@ export const ui: Messages<typeof en> = {
       commentsOnThisNetworkAnd: 'Kommentare zu diesem Netz und seinen Schichten',
       commentsOpen: 'Kommentare ({{openCount}} offen)',
       earlierVersionsOfThisNetwork: 'Frühere Versionen dieses Netzes',
-      history: 'Verlauf',
+      history: 'Versionen',
       open_one: '{{count}} offen',
       open_other: '{{count}} offen',
     },
@@ -603,8 +603,8 @@ export const ui: Messages<typeof en> = {
       brickDnn: 'Brick DNN',
     },
     OverlayChart: {
-      against_one: '{{yLabel}} über {{xLabel}}, {{count}} Lauf.',
-      against_other: '{{yLabel}} über {{xLabel}}, {{count}} Läufe.',
+      against_one: '{{yLabel}} über {{xLabel}}, {{count}} Training.',
+      against_other: '{{yLabel}} über {{xLabel}}, {{count}} Trainings.',
       fromTo:
         '{{label}}: {{first}} bei {{xLabel}} {{firstX}} bis {{last}} bei {{xLabel}} {{lastX}}.',
       noValues: '{{label}}: keine Werte.',
@@ -612,10 +612,10 @@ export const ui: Messages<typeof en> = {
       useTheArrowKeys: '{{title}}: Lesen Sie die Werte pro {{xLabel}} mit den Pfeiltasten',
     },
     ParallelCoordinates: {
-      summary_one: '{{title}}: {{count}} Lauf auf den Achsen {{axes}}.',
-      summary_other: '{{title}}: {{count}} Läufe auf den Achsen {{axes}}.',
+      summary_one: '{{title}}: {{count}} Training auf den Achsen {{axes}}.',
+      summary_other: '{{title}}: {{count}} Trainings auf den Achsen {{axes}}.',
       needTwo: 'Wählen Sie mindestens zwei Achsen.',
-      useTheArrowKeys: '{{title}}: Gehen Sie mit den Pfeiltasten durch die Läufe',
+      useTheArrowKeys: '{{title}}: Gehen Sie mit den Pfeiltasten durch die Trainings',
     },
     MissingMatrix: {
       column: 'Spalte',
@@ -696,7 +696,7 @@ export const ui: Messages<typeof en> = {
       addsAStepThatConverts:
         'Fügt einen Schritt hinzu, der die Spalte umwandelt. Werte, die sich nicht umwandeln lassen, werden zu fehlenden Werten; der Schritt meldet, wie viele.',
       addsAStepThatRenames:
-        'Fügt einen Schritt hinzu, der die Spalte am Ende der Pipeline umbenennt.',
+        'Fügt einen Schritt hinzu, der die Spalte am Ende der Aufbereitung umbenennt.',
       cancel: 'Abbrechen',
       changeTheTypeOf: 'Typ von „{{name}}“ ändern',
       changeType: 'Typ ändern',
@@ -1310,7 +1310,7 @@ export const ui: Messages<typeof en> = {
       dates: 'Datumswerte',
       datesAsText: 'Datumswerte als Text',
       duplicates: 'Duplikate',
-      eachFixAddsAStep: ' Jede Korrektur fügt der Pipeline einen Schritt hinzu.',
+      eachFixAddsAStep: ' Jede Korrektur fügt der Aufbereitung einen Schritt hinzu.',
       features: 'Merkmale',
       fewRows: 'Wenige Zeilen',
       fixAll: 'Alle beheben ({{length}})',
@@ -1739,7 +1739,7 @@ export const ui: Messages<typeof en> = {
         'Ein niedriger Wert schließt einen nichtlinearen oder kombinierten Effekt nicht aus.',
       accuracyOfAlways: 'Genauigkeit von immer „{{className}}“',
       addAStepAddsSelect:
-        '„Schritt hinzufügen“ fügt „Merkmale auswählen: wenig Zusammenhang mit der Zielspalte“ hinzu: Der Schritt misst den Zusammenhang bei jedem Lauf der Aufbereitung erneut auf den Trainingszeilen und passt sich so an, wenn sich frühere Schritte oder die Daten ändern. „Diese Spalten entfernen“ entfernt genau die hier aufgeführten Spalten, gemessen auf der gezeigten Stichprobe. Text- und Datumsspalten haben keinen Zusammenhang und bleiben erhalten.',
+        '„Schritt hinzufügen“ fügt „Merkmale auswählen: wenig Zusammenhang mit der Zielspalte“ hinzu: Der Schritt misst den Zusammenhang bei jeder Ausführung der Aufbereitung erneut auf den Trainingszeilen und passt sich so an, wenn sich frühere Schritte oder die Daten ändern. „Diese Spalten entfernen“ entfernt genau die hier aufgeführten Spalten, gemessen auf der gezeigten Stichprobe. Text- und Datumsspalten haben keinen Zusammenhang und bleiben erhalten.',
       addAStepDropBelow: 'Einen Schritt hinzufügen: darunter entfernen',
       andMore: ' und {{n}} weitere',
       association: 'Zusammenhang',
@@ -1781,7 +1781,7 @@ export const ui: Messages<typeof en> = {
       stepAdded: 'Schritt hinzugefügt',
       text0NoRelation1Perfect: '0 = kein Zusammenhang, 1 = perfekt. {{analysisNote}}',
       theTargetColumnIsNot:
-        'Die Zielspalte {{target}} ist an dieser Stelle der Pipeline nicht in den Daten.',
+        'Die Zielspalte {{target}} ist an dieser Stelle der Aufbereitung nicht in den Daten.',
     },
     ThresholdHistogram: {
       belowTheThreshold: 'unter dem Schwellenwert',
@@ -1928,7 +1928,7 @@ export const ui: Messages<typeof en> = {
     },
     ExplainModal: {
       aRandomInputTheRun:
-        'Eine zufällige Eingabe (der Lauf hat auf Demodaten trainiert, die nicht gespeichert werden).',
+        'Eine zufällige Eingabe (das Training lief auf zufälligen Testdaten, die nicht gespeichert werden).',
       classNumber: 'Klasse {{number}}',
       decisionBoundary: 'Entscheidungsgrenze',
       explain: '„{{name}}“ erklären',
@@ -1937,20 +1937,20 @@ export const ui: Messages<typeof en> = {
         'Erklärungen laufen wie Vorhersagen auf dem Server und zählen bei Ihrer Rechenzeit als Vorhersagen; dieselbe Frage erneut ist kostenlos. Was jede Methode sagen kann und was nicht, steht in der Dokumentation.',
       featureImportance: 'Merkmalswichtigkeit',
       insideTheNetwork: 'Im Inneren des Netzes',
-      nothingCanBeExplainedFor: 'Für diesen Lauf lässt sich nichts erklären.',
+      nothingCanBeExplainedFor: 'Für dieses Training lässt sich nichts erklären.',
       saliencyGradCamAndOcclusion: 'Saliency, Grad-CAM und Occlusion',
       theAttributions: 'die Beiträge',
       theDecisionBoundary: 'die Entscheidungsgrenze',
-      theOutputOfEveryBrick: 'die Ausgabe jedes Bausteins',
+      theOutputOfEveryBrick: 'die Ausgabe jeder Schicht',
       thePermutationImportance: 'die Permutation Importance',
       theWeights: 'die Gewichte',
       trainedOnRandomDemoData:
-        'Auf zufälligen Demodaten trainiert: Das Netz hat nichts Sinnvolles gelernt, aber Sie können trotzdem hineinschauen.',
+        'Auf zufälligen Testdaten trainiert: Das Netz hat nichts Sinnvolles gelernt, aber Sie können trotzdem hineinschauen.',
     },
     ImageExplanation: {
       at: 'bei {{name}} ({{shape}})',
       explainTheClass: 'Die Klasse erklären',
-      gradCamBrick: 'Grad-CAM-Baustein',
+      gradCamBrick: 'Grad-CAM-Schicht',
       heatmapOpacity: 'Deckkraft der Heatmap',
       model: 'Modell: <0>{{class}}</0> ({{percent}})',
       occlusion: 'Occlusion',
@@ -1981,7 +1981,7 @@ export const ui: Messages<typeof en> = {
       model: 'Modell:',
       rowsPositionsColumnsFeatures: '{{rows}} Zeilen (Positionen) × {{cols}} Spalten (Merkmale)',
       std: 'Std. <0>{{std}}</0>',
-      theBricksInTheOrder: 'Die Bausteine in der Reihenfolge, in der die Daten sie durchlaufen:',
+      theBricksInTheOrder: 'Die Schichten in der Reihenfolge, in der die Daten sie durchlaufen:',
       theFirstOfFeatureMaps: 'Die ersten {{shown}} von {{channels}} Feature Maps',
       theFirstOfValues: 'Die ersten {{length}} von {{total}} Werten.',
       theFirstShown: ', die ersten {{value}}×{{value2}} angezeigt',
@@ -2016,7 +2016,7 @@ export const ui: Messages<typeof en> = {
     RunExplanations: {
       andWhatItPredictsAcross: ' und was es über seine beiden Merkmale hinweg vorhersagt',
       cannotCheckWhichExplanationsWork:
-        'Es lässt sich nicht prüfen, welche Erklärungen für diesen Lauf funktionieren: {{error}}',
+        'Es lässt sich nicht prüfen, welche Erklärungen für dieses Training funktionieren: {{error}}',
       checkingWhichExplanationsWork: 'Es wird geprüft, welche Erklärungen funktionieren',
       computedOnTheServerIn:
         'Wird in wenigen Sekunden auf dem Server berechnet; zählt als Vorhersage. Danach wird es sofort angezeigt.',
@@ -2054,9 +2054,9 @@ export const ui: Messages<typeof en> = {
       theValidationImages: 'die Validierungsbilder',
       textsWeightsOnly:
         'Für Modelle, die auf Texten trainiert wurden, gibt es hier keine Vorschau. Die vollständige Erklärung zeigt die Gewichte, die das Netz gelernt hat (Im Inneren des Netzes).',
-      thereIsNoPreviewFor: 'Für diesen Lauf gibt es keine Vorschau.',
+      thereIsNoPreviewFor: 'Für dieses Training gibt es keine Vorschau.',
       trainedOnRandomDemoData:
-        'Auf zufälligen Demodaten trainiert, daher gibt es nichts Sinnvolles zu erklären: Trainieren Sie auf einem Datensatz, um zu sehen, worauf sich das Modell stützt. Sie können trotzdem ins Netz hineinschauen.',
+        'Auf zufälligen Testdaten trainiert, daher gibt es nichts Sinnvolles zu erklären: Trainieren Sie auf einem Datensatz, um zu sehen, worauf sich das Modell stützt. Sie können trotzdem ins Netz hineinschauen.',
       trueModel: 'wahr {{value}} · Modell {{value2}}',
       tryAgain: 'Erneut versuchen',
       whatMattersMost: 'Was am meisten zählt',
@@ -2091,7 +2091,7 @@ export const ui: Messages<typeof en> = {
       thisBrowserCannotReadImages: 'Dieser Browser kann keine Bilder lesen.',
       training: 'Training',
       trainingImagesTheModelLearned:
-        'Trainingsbilder (das Modell hat aus ihnen gelernt: der Lauf hat keine anderen zurückgehalten)',
+        'Trainingsbilder (das Modell hat aus ihnen gelernt: Das Training hat keine anderen zurückgehalten)',
       trueModel: 'Wahr: {{label}} · Modell: {{predicted}} ({{value}} %)',
       upload: 'Hochladen',
       validation: 'Validierung',
@@ -2161,9 +2161,9 @@ export const ui: Messages<typeof en> = {
     },
     texts: {
       gradCamWhereTheFeature:
-        'Grad-CAM: wo die Feature Maps eines Faltungsbausteins Belege für die Klasse sehen (die Karten gewichtet danach, wie stark der Klassen-Score von ihnen abhängt). Grob: ein Wert pro Position dieses Bausteins, auf das Bild hochskaliert.',
+        'Grad-CAM: wo die Feature Maps einer Faltungsschicht Belege für die Klasse sehen (die Karten gewichtet danach, wie stark der Klassen-Score von ihnen abhängt). Grob: ein Wert pro Position dieser Schicht, auf das Bild hochskaliert.',
       howTheTrainedWeightsOf:
-        'Wie die trainierten Gewichte jedes Bausteins verteilt sind. Die meisten Gewichte nahe 0 und wenige große sind typisch; sehr große Werte können bedeuten, dass das Training instabil war.',
+        'Wie die trainierten Gewichte jeder Schicht verteilt sind. Die meisten Gewichte nahe 0 und wenige große sind typisch; sehr große Werte können bedeuten, dass das Training instabil war.',
       integratedGradientsTheGradientOf:
         'Integrated Gradients: der Gradient der Ausgabe entlang des geraden Wegs von der durchschnittlichen Zeile zu dieser Zeile, mal die Änderung jedes Merkmals. Bei einem linearen Modell sind sie gleich den Shapley-Werten.',
       occlusionHowMuchTheProbability:
@@ -2181,14 +2181,14 @@ export const ui: Messages<typeof en> = {
       thePredictionOfTheModel:
         'Die Vorhersage des Modells für jeden Punkt der Ebene, die die beiden Eingabemerkmale aufspannen, mit den Trainingspunkten darüber. Blasse Bereiche sind dort, wo das Modell zögert.',
       whatEveryBrickPutsOut:
-        'Was jeder Baustein für diese Stichprobe ausgibt. Faltungen: die ersten Feature Maps als kleine Graustufenbilder (hell = hoch). Vektoren: die Werte als Balken. Sequenzen: eine Heatmap (Zeilen = Positionen).',
+        'Was jede Schicht für diese Stichprobe ausgibt. Faltungen: die ersten Feature Maps als kleine Graustufenbilder (hell = hoch). Vektoren: die Werte als Balken. Sequenzen: eine Heatmap (Zeilen = Positionen).',
     },
   },
   history: {
     HistoryPanel: {
       actionsFor: 'Aktionen für „{{title}}“',
       cancel: 'Abbrechen',
-      couldNotLoadTheHistory: 'Der Verlauf konnte nicht geladen werden',
+      couldNotLoadTheHistory: 'Die Versionen konnten nicht geladen werden',
       current: 'Aktuell',
       eGBaseline: 'z. B. Baseline',
       everyChangeIsKeptChanges:
@@ -2200,7 +2200,7 @@ export const ui: Messages<typeof en> = {
       nameTheCurrentVersion: 'Die aktuelle Version benennen',
       nameThisVersion: 'Diese Version benennen',
       namedVersionsAreKeptFor: 'Benannte Versionen werden dauerhaft aufbewahrt.',
-      noHistoryYet: 'Noch kein Verlauf.',
+      noHistoryYet: 'Noch keine Versionen.',
       preview: 'Vorschau',
       rename: 'Umbenennen',
       renameVersion: 'Version umbenennen',
@@ -2226,14 +2226,14 @@ export const ui: Messages<typeof en> = {
       currentVersion: 'Aktuelle Version',
       earlierVersionReadOnly: 'Das ist eine frühere Version des Netzes, nur zum Lesen.',
       itBecomesTheCurrentState:
-        'Sie wird zum aktuellen Stand des Netzes, für alle, die daran arbeiten. Nichts geht verloren: Der aktuelle Stand bleibt im Verlauf, sodass Sie das durch Wiederherstellen rückgängig machen können.',
+        'Sie wird zum aktuellen Stand des Netzes, für alle, die daran arbeiten. Nichts geht verloren: Der aktuelle Stand bleibt in den Versionen, sodass Sie das durch Wiederherstellen rückgängig machen können.',
       ownerAndEditorsCanRestore:
         'Die Besitzerin oder der Besitzer und Bearbeitende können sie wiederherstellen.',
       restore: '„{{title}}“ wiederherstellen?',
       restore2: 'Wiederherstellen',
       restoreThisVersion: 'Diese Version wiederherstellen',
       restoreToContinue:
-        'Stellen Sie diese Version wieder her, um von ihr aus weiterzuarbeiten. Der aktuelle Stand bleibt im Verlauf.',
+        'Stellen Sie diese Version wieder her, um von ihr aus weiterzuarbeiten. Der aktuelle Stand bleibt in den Versionen.',
       thisIsTheCurrentState: 'Das ist der aktuelle Stand des Netzes.',
       tryAgain: 'Erneut versuchen',
       yourUnsavedChangesOnThe:
@@ -2304,7 +2304,7 @@ export const ui: Messages<typeof en> = {
         'Wenn nichts passiert, gehen Sie zurück zu {{app}}. Sie können diese Seite schließen.',
       itAsksForReadOnly: 'Sie fordert nur Lesezugriff an und kann nichts ändern.',
       lookAtYourNetworksLayer:
-        'Ihre Netze, Schichttypen und Trainingsläufe ansehen, Netze analysieren und Code erzeugen',
+        'Ihre Netze, Schichttypen und Trainings ansehen, Netze analysieren und Code erzeugen',
       notYouLogOut: 'Nicht Sie? <0>Abmelden</0>',
       readOnlyItChangesNothing: 'Nur lesen: Sie ändert nichts.',
       returningToTheApp: 'Zurück zur App',
@@ -2475,7 +2475,7 @@ export const ui: Messages<typeof en> = {
       revoke2: '„{{name}}“ widerrufen?',
       revoke3: '„{{name}}“ widerrufen',
       withBrickDnnSMcp:
-        'Mit dem MCP-Server von Brick DNN kann ein Assistent Schichten und Beispiele nachschlagen, Netze prüfen, PyTorch-Code erzeugen und Ihre Netze und Trainingsläufe lesen. Mit vollem Zugriff kann er auch Netze speichern und Trainings starten oder stoppen. Geben Sie einem Token oder einer App ein Monatsbudget, um die Rechenzeit seiner Trainings und Vorhersagen zu begrenzen.',
+        'Mit dem MCP-Server von Brick DNN kann ein Assistent Schichten und Beispiele nachschlagen, Netze prüfen, PyTorch-Code erzeugen und Ihre Netze und Trainings lesen. Mit vollem Zugriff kann er auch Netze speichern und Trainings starten oder stoppen. Geben Sie einem Token oder einer App ein Monatsbudget, um die Rechenzeit seiner Trainings und Vorhersagen zu begrenzen.',
       youHaveNoApiTokens:
         'Sie haben noch keine API-Token. Erstellen Sie eines, um einen KI-Assistenten oder ein Skript zu verbinden.',
       yourTokens: 'Ihre Token',
@@ -2524,7 +2524,7 @@ export const ui: Messages<typeof en> = {
         'Ihre Netze lesen und ändern, Daten hochladen, Trainings starten und stoppen: was Sie in der Web-App dürfen, in jedem Tarif, im Rahmen seiner Grenzen und Ihrer Budgets.',
       readOnly: 'Nur lesen',
       readYourNetworksAndTraining:
-        'Ihre Netze und Trainingsläufe lesen, Netze analysieren und Code erzeugen. Ändert nichts.',
+        'Ihre Netze und Trainings lesen, Netze analysieren und Code erzeugen. Ändert nichts.',
       soThatYouCanRecognise: 'Damit Sie das Token später wiedererkennen.',
       storeItSomewhereSafeLike:
         'Bewahren Sie es sicher auf, etwa in einem Passwortmanager. Wenn Sie es verlieren, widerrufen Sie es und erstellen Sie ein neues.',
@@ -2571,7 +2571,7 @@ export const ui: Messages<typeof en> = {
     CombineDialog: {
       atLeastOneWeightMust: 'Mindestens ein Gewicht muss über 0 liegen.',
       cancel: 'Abbrechen',
-      cannotCombineTheseRuns: 'Diese Läufe lassen sich nicht kombinieren',
+      cannotCombineTheseRuns: 'Diese Trainings lassen sich nicht kombinieren',
       classicalModel: 'klassisches Modell',
       combineIntoAnEnsemble: 'Zu einem Ensemble kombinieren',
       createEnsemble: 'Ensemble erstellen',
@@ -2582,10 +2582,10 @@ export const ui: Messages<typeof en> = {
       method: 'Methode',
       name: 'Name',
       neuralNetwork: 'neuronales Netz',
-      run: 'Lauf',
+      run: 'Training',
       share: 'Anteil',
       theEnsemblePredictsWithAll:
-        'Das Ensemble sagt mit allen {{length}} Läufen vorher und kombiniert, was sie vorhersagen. Es wird auf den Validierungs- und Testzeilen ihres Datensatzes gemessen, neben jedem Lauf für sich.',
+        'Das Ensemble sagt mit allen {{length}} Trainings vorher und kombiniert, was sie vorhersagen. Es wird auf den Validierungs- und Testzeilen ihres Datensatzes gemessen, neben jedem Training für sich.',
       weight: 'Gewicht',
       weightOf: 'Gewicht von {{name}}',
     },
@@ -2629,7 +2629,7 @@ export const ui: Messages<typeof en> = {
     },
     EnsembleRunView: {
       aMemberIsGone: 'Ein Mitglied fehlt',
-      allRuns: 'Alle Läufe',
+      allRuns: 'Alle Trainings',
       cancel: 'Abbrechen',
       cannotSaveTheWeights: 'Die Gewichte können nicht gespeichert werden',
       combining: 'Wird kombiniert …',
@@ -2648,7 +2648,7 @@ export const ui: Messages<typeof en> = {
         'Keine Validierungs- oder Testzeilen: gemessen auf den Trainingszeilen, aus denen die Mitglieder gelernt haben (optimistisch).',
       reset: 'Zurücksetzen',
       rowsTheSameForAll: '{{size}} Zeilen, für alle dieselben.',
-      run: 'Lauf',
+      run: 'Training',
       saveWeights: 'Gewichte speichern',
       split: 'Aufteilung',
       stop: 'Stoppen',
@@ -2794,24 +2794,24 @@ export const ui: Messages<typeof en> = {
       whatIsWritten: 'Was geschrieben wird',
     },
     HistoryView: {
-      allMyRuns: 'Alle meine Läufe',
+      allMyRuns: 'Alle meine Trainings',
       cancel: 'Abbrechen',
       combineIntoAnEnsemble: 'Zu einem Ensemble kombinieren',
-      combineRuns: 'Läufe kombinieren',
+      combineRuns: 'Trainings kombinieren',
       delete: 'Löschen',
       delete2: '{{name}} löschen',
       ensemble: 'Ensemble',
       finishedRunsOfOneDataset:
-        'Abgeschlossene Läufe eines Datensatzes lassen sich zu einem Ensemble kombinieren.',
+        'Abgeschlossene Trainings eines Datensatzes lassen sich zu einem Ensemble kombinieren.',
       inProgress: 'läuft',
       inTheQueue: 'in der Warteschlange',
       noTrainingsYet: 'Noch keine Trainings.',
       nobodyHasTrainedThisNetwork: 'Dieses Netz hat noch niemand trainiert.',
       position: 'Position {{position}}',
-      runsSelected: '{{length}} Läufe ausgewählt.',
+      runsSelected: '{{length}} Trainings ausgewählt.',
       select: '{{name}} auswählen',
       setUpATraining: 'Ein Training einrichten',
-      showRuns: 'Läufe anzeigen',
+      showRuns: 'Trainings anzeigen',
       thisNetwork: 'Dieses Netz',
       tryAgain: 'Erneut versuchen',
       waiting: 'Wartet',
@@ -2856,13 +2856,13 @@ export const ui: Messages<typeof en> = {
       loading: 'Wird geladen',
       noComputeLeft: 'Keine Rechenzeit mehr übrig',
       predictionsForThisKindOf:
-        'Vorhersagen für diese Art von Lauf sind in der Web-App nicht verfügbar.',
+        'Vorhersagen für diese Art von Training sind in der Web-App nicht verfügbar.',
       predictionsUseComputeCpuTime:
         'Vorhersagen verbrauchen ebenfalls Rechenzeit (CPU-Zeit), daher sind sie erst wieder möglich, wenn sie zurückgesetzt wird.',
       theSecondClass: 'die zweite Klasse',
-      thisRunCannotPredict: 'Dieser Lauf kann nicht vorhersagen.',
+      thisRunCannotPredict: 'Dieses Training kann nicht vorhersagen.',
       thisRunWasTrainedOn:
-        'Dieser Lauf wurde auf zufälligen Demodaten trainiert, daher bedeuten seine Vorhersagen nichts. Trainieren Sie ihn auf einem Datensatz, um ihn hier auszuprobieren.',
+        'Dieses Training lief auf zufälligen Testdaten, daher bedeuten seine Vorhersagen nichts. Trainieren Sie das Netz auf einem Datensatz, um es hier auszuprobieren.',
     },
     PredictionResults: {
       actual: 'tatsächlich: {{actual}}',
@@ -2892,7 +2892,7 @@ export const ui: Messages<typeof en> = {
       acc: '{{prefix}} Gen.',
       accuracy: 'Genauigkeit',
       accuracyValue: 'Genauigkeit {{value}}',
-      allRuns: 'Alle Läufe',
+      allRuns: 'Alle Trainings',
       are: 'sind',
       atMostOnThisServer: 'auf diesem Server höchstens {{sizeText}}',
       best: 'Beste',
@@ -2953,7 +2953,7 @@ export const ui: Messages<typeof en> = {
         'Verlust: Kreuzentropie der vorhergesagten Klassenwahrscheinlichkeiten.',
       lossOnly: 'Verlust {{value}}',
       lossTheCurvesEarlyStopping:
-        'Verlust: {{loss}}. Die Kurven, Early Stopping und die behaltene Epoche verwenden diesen Verlust; Verluste verschiedener Art sind nicht vergleichbar, vergleichen Sie Läufe daher über ihre Metriken.',
+        'Verlust: {{loss}}. Die Kurven, Early Stopping und die behaltene Epoche verwenden diesen Verlust; Verluste verschiedener Art sind nicht vergleichbar, vergleichen Sie Trainings daher über ihre Metriken.',
       lossValue: 'Verlust {{loss}} · ',
       meanIou: 'Mean IoU',
       meanOverTheClasses: 'Mittelwert über die Klassen',
@@ -3047,7 +3047,15 @@ export const ui: Messages<typeof en> = {
       trial2: 'Versuch',
       trialOf: 'Versuch {{trial}} von {{trials}}',
       trials: 'Versuche',
-      tryTheModelPredict: 'Das Modell ausprobieren: vorhersagen',
+      predict: 'Vorhersagen',
+      moreActions: 'Weitere Aktionen',
+      otherNetwork: 'Nicht das Netz im Editor',
+      otherNetworkText:
+        'Dieses Training gehört zu einem anderen Netz als dem im Editor: Seine Ergebnisse gelten für jenes Netz.',
+      networkChangedSince: 'Das Netz wurde seit diesem Training geändert',
+      networkChangedSinceText: 'Das Netz im Editor ist nicht mehr das, das hier trainiert wurde.',
+      loadThisRunsNetwork: 'Netz dieses Trainings laden',
+      loadTrainedVersion: 'Trainierte Fassung laden',
       valAcc: 'Val. Gen.',
       valDice: 'Val. Dice',
       valIou: 'Val. IoU',
@@ -3155,7 +3163,7 @@ export const ui: Messages<typeof en> = {
       optimizer: 'Optimierer',
       optimizersToTry: 'Zu probierende Optimierer',
       parametersThatAreNotTicked:
-        'Nicht angehakte Parameter behalten die Werte des Bausteins. Der beste Versuch wird wie ein einzelnes Training auf den Testzeilen gemessen.',
+        'Nicht angehakte Parameter behalten die Werte der Schicht. Der beste Versuch wird wie ein einzelnes Training auf den Testzeilen gemessen.',
       pixelsOfTheTrainingImages: 'Pixel der Trainingsbilder',
       randomSearch: 'Zufallssuche',
       range: 'Bereich',
@@ -3183,7 +3191,7 @@ export const ui: Messages<typeof en> = {
         'Die Suche probiert die Verlustfunktionen: Reihen Sie sie nach einer Metrik, nicht nach dem Verlust.',
       theTrialsAreComparedOn:
         'Die Versuche werden auf den Validierungszeilen verglichen: Die Merkmale der Trainingszeilen wurden aus ihnen gelernt, eine Kreuzvalidierung darauf würde daher Einstellungen bevorzugen, die sie auswendig lernen.',
-      theValueOfTheBrick: 'der Wert des Bausteins',
+      theValueOfTheBrick: 'der Wert der Schicht',
       to: 'bis',
       toTry: 'Zu probierende {{label}}',
       trainingRows: 'Trainingszeilen',
@@ -3282,11 +3290,11 @@ export const ui: Messages<typeof en> = {
         'Keine Validierungs- oder Testzeilen: Schwellenwerte und Vorschläge kommen von den Trainingszeilen, aus denen das Modell gelernt hat, daher sind alle Zahlen optimistisch.',
       noValidationRowsTheThresholds:
         'Keine Validierungszeilen: Schwellenwerte und Vorschläge kommen von den Testzeilen, daher macht ein hier gewählter Schwellenwert die Testzahlen optimistisch.',
-      onlyWhoStartedTheRun: ' Nur wer den Lauf gestartet hat, kann ihn ändern.',
+      onlyWhoStartedTheRun: ' Nur wer das Training gestartet hat, kann es ändern.',
       precision: 'Präzision',
       precisionRecallCurve: 'Precision-Recall-Kurve',
       predictionsOfThisRunAre:
-        'Vorhersagen dieses Laufs sind jetzt „{{positive}}“ ab einer Wahrscheinlichkeit von {{threshold}}.',
+        'Vorhersagen dieses Trainings sind jetzt „{{positive}}“ ab einer Wahrscheinlichkeit von {{threshold}}.',
       predictionsUse: 'Vorhersagen verwenden',
       recall: 'Recall',
       recall2: 'Recall ≥ {{recall_target}}',
@@ -3338,7 +3346,7 @@ export const ui: Messages<typeof en> = {
       aRidgeRegressionLearnsFrom:
         'Eine Ridge-Regression lernt aus den Validierungszeilen, wie sie die vorhergesagten Werte der Mitglieder kombiniert; gemessen wird sie auf den Testzeilen.',
       accuracy: 'Genauigkeit',
-      anEnsembleCombinesAtMost: 'Ein Ensemble kombiniert höchstens {{MAX_MEMBERS}} Läufe.',
+      anEnsembleCombinesAtMost: 'Ein Ensemble kombiniert höchstens {{MAX_MEMBERS}} Trainings.',
       and: '{{value}}, {{value2}} und {{value3}}',
       andMore: '{{value}}, {{value2}} und {{value3}} weitere',
       balancedAcc: 'Balanced Acc.',
@@ -3346,13 +3354,13 @@ export const ui: Messages<typeof en> = {
       joinAnd: ' und ',
       logLoss: 'Log-Loss',
       macroF1: 'Makro-F1',
-      selectAtLeast2Finished: 'Wählen Sie mindestens 2 abgeschlossene Läufe.',
+      selectAtLeast2Finished: 'Wählen Sie mindestens 2 abgeschlossene Trainings.',
       stacking: 'Stacking',
       test: 'Test',
       theRunsSolveDifferentTasks:
-        'Die Läufe lösen verschiedene Aufgaben (Klassifikation und Regression).',
+        'Die Trainings lösen verschiedene Aufgaben (Klassifikation und Regression).',
       theRunsWereTrainedOn:
-        'Die Läufe wurden auf verschiedenen Datensätzen trainiert. Ein Ensemble braucht Läufe eines Datensatzes, damit ihre Validierungs- und Testzeilen übereinstimmen.',
+        'Die Trainings liefen auf verschiedenen Datensätzen. Ein Ensemble braucht Trainings eines Datensatzes, damit ihre Validierungs- und Testzeilen übereinstimmen.',
       theWeightedAverageOfThe:
         'Der gewichtete Mittelwert der Werte, die die Mitglieder vorhersagen.',
       theWeightedAverageOfThe2:
@@ -3719,7 +3727,7 @@ export const ui: Messages<typeof en> = {
       noMonthlyLimitApplies: 'Es gilt keine Monatsgrenze',
       otherPlans: 'Andere Tarife: {{map}}.',
       perMonth: '{{price}} pro Monat',
-      plan: 'Tarif {{name}}',
+      plan: '{{name}}-Tarif',
       save: 'Speichern',
       setAMonthlyBudgetTo:
         'Legen Sie ein Monatsbudget fest, um zu begrenzen, was Ihr Konto verbrauchen darf. ',

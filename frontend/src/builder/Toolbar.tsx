@@ -157,10 +157,16 @@ function Status({
  * Share and Code as icons below wide screens (1408 px), so that "Train" keeps its place next
  * to them; their names stay in the tooltip and for screen readers.
  */
+// Icons instead of labels when the toolbar is narrow (Toolbar.module.css).
 const COMPACT = {
   root: classes.compact,
   section: classes.compactSection,
   label: classes.compactLabel,
+};
+const EXPORT_COMPACT = {
+  root: classes.exportCompact,
+  section: classes.exportCompactSection,
+  label: classes.exportCompactLabel,
 };
 
 export function Toolbar(props: ToolbarProps) {
@@ -183,6 +189,7 @@ export function Toolbar(props: ToolbarProps) {
       px="sm"
       py={6}
       gap="xs"
+      className={classes.toolbar}
       style={{ borderBottom: '1px solid var(--mantine-color-default-border)' }}
     >
       <Group gap="xs" wrap="nowrap" style={{ minWidth: 0, flex: '1 1 auto' }}>
@@ -401,6 +408,8 @@ export function Toolbar(props: ToolbarProps) {
             leftSection={<IconDownload size={16} />}
             onClick={props.onExportPython}
             className={classes.exportLabelled}
+            classNames={EXPORT_COMPACT}
+            aria-label={t('builder.toolbar.export')}
             data-tour="export"
           >
             {t('builder.toolbar.export')}

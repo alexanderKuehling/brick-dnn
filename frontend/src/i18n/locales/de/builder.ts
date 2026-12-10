@@ -157,7 +157,7 @@ export const builder: Messages<typeof en> = {
   },
   flow: {
     title: 'Wie die Daten fließen',
-    tooltip: 'Eine Stichprobe Baustein für Baustein durch das Netz verfolgen',
+    tooltip: 'Eine Stichprobe Schicht für Schicht durch das Netz verfolgen',
     step: 'Schritt {{step}} von {{count}} · eine Stichprobe, ohne die Batch-Dimension',
     pause: 'Pause',
     play: 'Abspielen',
@@ -201,7 +201,7 @@ export const builder: Messages<typeof en> = {
     outputShape: 'Ausgabeform',
     kernel: 'Kernel (scikit-learn)',
     defaultKernel:
-      'Standard-Kernel (scikit-learn). Verbinden Sie Kernel-Bausteine mit dem Kernel-Eingang, um einen eigenen zu wählen.',
+      'Standard-Kernel (scikit-learn). Verbinden Sie Kernel-Schichten mit dem Kernel-Eingang, um einen eigenen zu wählen.',
     kernelCode: 'Kernel als scikit-learn-Code',
     settings: 'Einstellungen',
     noSettings: 'Diese Schicht hat keine Einstellungen.',
@@ -217,9 +217,9 @@ export const builder: Messages<typeof en> = {
     model: 'Modell',
     emptyCanvas:
       'Die Arbeitsfläche ist leer. Beginnen Sie mit einer <b>Input</b>-Schicht aus der Palette oder laden Sie ein Beispiel.',
-    valid: 'Das Netz ist gültig und bereit für den Export.',
-    problems_one: '{{count}} Problem muss vor dem Export behoben werden.',
-    problems_other: '{{count}} Probleme müssen vor dem Export behoben werden.',
+    valid: 'Das Netz ist gültig und bereit zum Training. Es lässt sich auch als Code exportieren.',
+    problems_one: '{{count}} Problem muss vor Training und Export behoben werden.',
+    problems_other: '{{count}} Probleme müssen vor Training und Export behoben werden.',
     neuralLayers: 'Neuronale Schichten (PyTorch): gelernte Merkmale',
     hybridFeatures: '{{features}} Merkmale aus {{from}}, {{params}} trainierbare Parameter',
     classicalModel: 'Klassisches Modell (scikit-learn)',
@@ -272,7 +272,7 @@ export const builder: Messages<typeof en> = {
     },
     train: {
       title: 'Trainieren',
-      body: 'Klicken Sie auf Trainieren, wählen Sie einen eingebauten Datensatz wie MNIST oder Fashion-MNIST (oder Ihre eigene CSV-Datei) und verfolgen Sie Verlust und Genauigkeit live; dafür brauchen Sie ein Konto. Der ?-Button zeigt diese Einführung erneut.',
+      body: 'Klicken Sie auf Trainieren: Ein eingebauter Datensatz, der zum Netz passt, etwa MNIST, ist schon gewählt (oder wählen Sie Ihre eigene CSV-Datei). Dann verfolgen Sie Verlust und Genauigkeit live; dafür brauchen Sie ein Konto. Der ?-Button zeigt diese Einführung erneut.',
     },
   },
   empty: {

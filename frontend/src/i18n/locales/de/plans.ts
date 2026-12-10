@@ -47,27 +47,27 @@ export const plans: Messages<typeof en> = {
     runTime:
       'Dieses Training braucht voraussichtlich {{estimate}}; erlaubt sind höchstens {{limit}} pro Training.',
     runTimePlan:
-      'Dieses Training braucht voraussichtlich {{estimate}}; im Tarif {{plan}} sind höchstens {{limit}} pro Training erlaubt.',
+      'Dieses Training braucht voraussichtlich {{estimate}}; im {{plan}}-Tarif sind höchstens {{limit}} pro Training erlaubt.',
     runTimeStopped: 'Dieses Training hat {{limit}} erreicht, das Höchste für ein Training.',
     runTimeStoppedPlan:
-      'Dieses Training hat {{limit}} erreicht, das Höchste für ein Training im Tarif {{plan}}.',
+      'Dieses Training hat {{limit}} erreicht, das Höchste für ein Training im {{plan}}-Tarif.',
     leftThisMonth:
       'Dieses Training braucht voraussichtlich {{estimate}}, von der Rechenzeit dieses Monats sind aber nur noch {{limit}} übrig.',
     probablyStopped:
       'Es wird wahrscheinlich stoppen, bevor es fertig ist; das bis dahin Gelernte bleibt erhalten.',
     fewerEpochs: 'Trainieren Sie weniger Epochen, mit weniger Stichproben oder ein kleineres Netz.',
     storage:
-      'Der Speicher Ihres Kontos ist voll: {{used}} von {{limit}}. Löschen Sie Daten oder Trainingsläufe, die Sie nicht mehr brauchen.',
+      'Der Speicher Ihres Kontos ist voll: {{used}} von {{limit}}. Löschen Sie Daten oder Trainings, die Sie nicht mehr brauchen.',
     storagePlan:
-      'Der Speicher des Tarifs {{plan}} ist voll: {{used}} von {{limit}}. Löschen Sie Daten oder Trainingsläufe, die Sie nicht mehr brauchen.',
+      'Der Speicher des Tarifs {{plan}} ist voll: {{used}} von {{limit}}. Löschen Sie Daten oder Trainings, die Sie nicht mehr brauchen.',
     concurrent_one:
       'Ihr Konto trainiert ein Netz zur selben Zeit. Warten Sie, bis Ihr laufendes Training fertig ist, oder stoppen Sie es.',
     concurrent_other:
       'Ihr Konto trainiert {{count}} Netze zur selben Zeit. Warten Sie, bis eines fertig ist, oder stoppen Sie eines.',
     concurrentPlan_one:
-      'Der Tarif {{plan}} trainiert ein Netz zur selben Zeit. Warten Sie, bis Ihr laufendes Training fertig ist, oder stoppen Sie es.',
+      'Der {{plan}}-Tarif trainiert ein Netz zur selben Zeit. Warten Sie, bis Ihr laufendes Training fertig ist, oder stoppen Sie es.',
     concurrentPlan_other:
-      'Der Tarif {{plan}} trainiert {{count}} Netze zur selben Zeit. Warten Sie, bis eines fertig ist, oder stoppen Sie eines.',
+      'Der {{plan}}-Tarif trainiert {{count}} Netze zur selben Zeit. Warten Sie, bis eines fertig ist, oder stoppen Sie eines.',
     queued_one:
       'Ein Training eines Kontos kann in der Warteschlange warten. Warten Sie, bis Ihres gestartet ist, oder brechen Sie es ab.',
     queued_other:
@@ -75,20 +75,20 @@ export const plans: Messages<typeof en> = {
     confirmEmail:
       'Bis die E-Mail-Adresse Ihres Kontos bestätigt ist, stehen {{limit}} Rechenzeit pro Monat bereit ({{used}} sind verbraucht). Bestätigen Sie sie auf der Kontoseite für die vollen {{full}}',
     search_trials:
-      'Der Tarif {{plan}} sucht mit bis zu {{limit}} Versuchen; diese Suche hat {{wanted}}. Verringern Sie die Zahl der Versuche oder der Werte.',
+      'Der {{plan}}-Tarif sucht mit bis zu {{limit}} Versuchen; diese Suche hat {{wanted}}. Verringern Sie die Zahl der Versuche oder der Werte.',
     predict_file_rows:
-      'Der Tarif {{plan}} sagt bis zu {{limit}} Zeilen aus einer Datei vorher. Teilen Sie die Datei auf.',
+      'Der {{plan}}-Tarif sagt bis zu {{limit}} Zeilen aus einer Datei vorher. Teilen Sie die Datei auf.',
     external_runs_per_month:
-      'Der Tarif {{plan}} protokolliert bis zu {{limit}} Läufe pro Monat aus eigenen Skripten. Der nächste Monat beginnt am 1.',
+      'Der {{plan}}-Tarif protokolliert bis zu {{limit}} Trainings pro Monat aus eigenen Skripten. Der nächste Monat beginnt am 1.',
     collaborators_one:
-      'Der Tarif {{plan}} teilt ein Netz mit einer Person. Das Teilen per Link ist nicht begrenzt.',
+      'Der {{plan}}-Tarif teilt ein Netz mit einer Person. Das Teilen per Link ist nicht begrenzt.',
     collaborators_other:
-      'Der Tarif {{plan}} teilt ein Netz mit bis zu {{limit}} Personen. Das Teilen per Link ist nicht begrenzt.',
+      'Der {{plan}}-Tarif teilt ein Netz mit bis zu {{limit}} Personen. Das Teilen per Link ist nicht begrenzt.',
     feature: {
       share_comparisons:
-        'Einen Vergleich von Läufen per Link zu teilen, gehört nicht zum Tarif {{plan}}.',
+        'Einen Vergleich von Trainings per Link zu teilen, gehört nicht zum {{plan}}-Tarif.',
       agent_write:
-        'Im Tarif {{plan}} lesen, prüfen und sagen API-Token und KI-Assistenten vorher; Netze speichern und Trainings starten braucht einen bezahlten Tarif.',
+        'Im {{plan}}-Tarif lesen, prüfen und sagen API-Token und KI-Assistenten vorher; Netze speichern und Trainings starten braucht einen bezahlten Tarif.',
     },
     titles: {
       cpuTime: 'Die Rechenzeit dieses Monats ist aufgebraucht',
@@ -101,7 +101,7 @@ export const plans: Messages<typeof en> = {
     },
   },
   upgrade: {
-    offer: 'Der Tarif {{name}} enthält {{includes}} für {{price}} pro Monat.',
+    offer: 'Der {{name}}-Tarif enthält {{includes}} für {{price}} pro Monat.',
     button: 'Zu {{name}} wechseln',
     newTab: '(öffnet in einem neuen Tab)',
     overage:
@@ -123,7 +123,7 @@ export const plans: Messages<typeof en> = {
     offer: '{{name}} enthält {{includes}} für {{price}} pro Monat.',
     fits_one: 'In den Rest passt etwa {{count}} Training wie dieses.',
     fits_other: 'In den Rest passen etwa {{count}} Trainings wie dieses.',
-    menu: 'Tarif {{plan}} · {{usage}}',
+    menu: '{{plan}}-Tarif · {{usage}}',
     menuNoPlan: 'Rechenzeit diesen Monat: {{usage}}',
     trainings: 'Trainings {{value}}',
     predictions: 'Vorhersagen {{value}}',
@@ -208,9 +208,9 @@ export const plans: Messages<typeof en> = {
       overage: 'Zusätzliche Rechenzeit, wenn Sie sie einschalten',
       search_trials: 'Versuche je Hyperparametersuche',
       predict_file_rows: 'Zeilen je Datei-Vorhersage',
-      external_runs_per_month: 'Protokollierte Läufe aus eigenen Skripten pro Monat',
+      external_runs_per_month: 'Protokollierte Trainings aus eigenen Skripten pro Monat',
       collaborators: 'Personen, mit denen ein Netz geteilt wird',
-      share_comparisons: 'Vergleiche von Läufen per Link teilen',
+      share_comparisons: 'Vergleiche von Trainings per Link teilen',
       agent_write: 'API-Token und KI-Assistenten',
       queue: 'Wenn der Server ausgelastet ist',
       support: 'Hilfe',
@@ -236,7 +236,7 @@ export const plans: Messages<typeof en> = {
       teamPlain: 'ein Team-Tarif',
       course: 'Kurslizenzen',
     },
-    planLabel: 'Tarif {{name}}',
+    planLabel: '{{name}}-Tarif',
   },
   gate: {
     create: 'Kostenloses Konto erstellen',

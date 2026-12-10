@@ -1,6 +1,7 @@
 import { render, screen, userEvent } from '@test-utils';
 import { vi } from 'vitest';
 import { Toolbar } from './Toolbar';
+import classes from './Toolbar.module.css';
 
 function renderToolbar(over: Partial<React.ComponentProps<typeof Toolbar>> = {}) {
   const props: React.ComponentProps<typeof Toolbar> = {
@@ -55,6 +56,28 @@ describe('Toolbar', () => {
     expect(train.closest('div')?.previousElementSibling).toHaveClass('mantine-Divider-root');
     await userEvent.click(train);
     expect(props.onTrain).toHaveBeenCalledTimes(1);
+  });
+
+  it('lets secondary labels give way to icons instead of cutting them off', () => {
+    renderToolbar({ onShare: vi.fn() });
+    // The toolbar is the container its buttons measure (Toolbar.module.css), not the window.
+    const toolbar = screen
+      .getByRole('textbox', { name: 'Network name' })
+      .closest(`.${classes.toolbar}`);
+    expect(toolbar).not.toBeNull();
+    // Each keeps its name for screen readers when only its icon is shown.
+    for (const [name, root, label] of [
+      ['Share', classes.compact, classes.compactLabel],
+      ['Code', classes.compact, classes.compactLabel],
+      ['Export .py', classes.exportCompact, classes.exportCompactLabel],
+    ]) {
+      const button = screen.getByRole('button', { name });
+      expect(button).toHaveClass(root);
+      expect(button.querySelector('.mantine-Button-label')).toHaveClass(label);
+    }
+    // Train never gives up its label.
+    const train = screen.getByRole('button', { name: 'Train' });
+    expect(train.className).not.toMatch(/compact/i);
   });
 
   it('shows why the network cannot be trained yet', () => {

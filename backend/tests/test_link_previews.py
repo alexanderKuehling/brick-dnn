@@ -162,7 +162,7 @@ def test_the_language_is_the_owners_else_the_requests(shared, comparison, ada):
     assert found["title"] == "Small CNN – ein Netz, gebaut mit Brick DNN"
     assert found["og:locale"] == "de_DE" and "PyTorch-Code" in found["description"]
     found = tags(APIClient().get(f"/api/link-preview/compare/{comparison.token}/").content.decode())
-    assert found["title"] == "LR sweep – Trainingsläufe im Vergleich in Brick DNN"
+    assert found["title"] == "LR sweep – Trainings im Vergleich in Brick DNN"
     english = APIClient().get(path, HTTP_ACCEPT_LANGUAGE="en")
     assert "ein Netz" in english.content.decode()  # the owner's language wins
 

@@ -17,6 +17,8 @@ export function CompareLink({ project }: { project: number | null }) {
     size: 'compact-xs' as const,
     variant: 'light' as const,
     leftSection: <IconChartLine size={14} />,
+    // Next to a sentence that wraps instead: the label is never cut off.
+    style: { flexShrink: 0 },
   };
   return inRouter ? (
     <Button component={Link} to={to} {...common}>

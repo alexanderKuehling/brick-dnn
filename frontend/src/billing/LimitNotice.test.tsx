@@ -118,7 +118,7 @@ describe('a used-up month', () => {
     ).toBeInTheDocument();
     expect(
       screen.getByText(
-        'Der Tarif Starter enthält 10 CPU-Stunden pro Monat, 3 GB Speicher und bis zu 1 CPU-Stunde pro Training für 5 € pro Monat.'
+        'Der Starter-Tarif enthält 10 CPU-Stunden pro Monat, 3 GB Speicher und bis zu 1 CPU-Stunde pro Training für 5 € pro Monat.'
       )
     ).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Zu Starter wechseln' })).toBeInTheDocument();
@@ -348,10 +348,10 @@ describe('what plans gate', () => {
   it('is German in the German app', async () => {
     await setLanguage('de', { save: false });
     expect(limitText({ limit: { kind: 'search_trials', used: 12, limit: 5 }, plan })).toBe(
-      'Der Tarif Free sucht mit bis zu 5 Versuchen; diese Suche hat 12. Verringern Sie die Zahl der Versuche oder der Werte.'
+      'Der Free-Tarif sucht mit bis zu 5 Versuchen; diese Suche hat 12. Verringern Sie die Zahl der Versuche oder der Werte.'
     );
     expect(limitText({ limit: { kind: 'predict_file_rows', limit: 10000 }, plan })).toBe(
-      'Der Tarif Free sagt bis zu 10.000 Zeilen aus einer Datei vorher. Teilen Sie die Datei auf.'
+      'Der Free-Tarif sagt bis zu 10.000 Zeilen aus einer Datei vorher. Teilen Sie die Datei auf.'
     );
   });
 });
