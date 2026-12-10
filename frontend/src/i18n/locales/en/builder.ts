@@ -260,7 +260,7 @@ export const builder = {
     },
     train: {
       title: 'Train it',
-      body: 'Press Train, pick a built-in dataset such as MNIST or Fashion-MNIST (or your own CSV file), and watch loss and accuracy live; it needs an account. The ? button shows this guide again.',
+      body: 'Press Train: a built-in dataset that fits the network, such as MNIST, is already chosen (or pick your own CSV file). Then watch loss and accuracy live; it needs an account. The ? button shows this guide again.',
     },
   },
   empty: {

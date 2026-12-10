@@ -43,9 +43,12 @@ stored per user.
 1. Build a network, or load one of the examples. It must be free of errors.
 2. Press **Train** at the end of the toolbar (on phones: under the canvas). The button says
    what is missing first: *Add layers first* on an empty canvas, *Fix 2 problems first* while
-   the network has problems (it is disabled then), *Then choose the data* while the demo data
-   is selected.
-3. Choose the data (see below). Brick DNN immediately checks whether the network fits the data
+   the network has problems (it is disabled then), *Then choose the data* while the random
+   test data is selected.
+3. Choose the data (see below). A network that fits one of the built-in datasets gets it
+   preselected (the MNIST examples get MNIST), unless you chose other data for this network
+   before: the panel remembers the choice per network (saved networks by their id, unsaved ones
+   by their name). Brick DNN immediately checks whether the network fits the data
    and explains what to change, for example *"The network outputs 5 values, but MNIST has 10
    classes. The last layer should output 10 values."* The Input layer follows the data: see
    [Adapting the network to the data](#adapting-the-network-to-the-data).
@@ -79,7 +82,6 @@ by default (`BRICKDNN_TRAINING_MAX_RUNS`), and refuses a start while it is busy.
 
 | Source | What it is | Network requirements |
 | ------ | ---------- | -------------------- |
-| **Demo data** | Random inputs plus a hidden rule that the network can learn. Shows whether a network trains at all. Works with every network, including text models and several inputs/outputs. | none |
 | **MNIST**, **Fashion-MNIST** | 70,000 grayscale 28×28 images of digits / clothing, 10 classes. Downloaded on first use (12 / 30 MB). | Input `1, 28, 28`, `28, 28` or `784`; 10 outputs |
 | **CIFAR-10** | 60,000 colour 32×32 photos, 10 classes. Downloaded on first use (170 MB). | Input `3, 32, 32` or `3072`; 10 outputs |
 | **CSV file** | Upload a `.csv`: every column but the last is a numeric feature, the last column is the target. | Input = number of feature columns; 1 output (regression) or one output per class |
@@ -88,6 +90,7 @@ by default (`BRICKDNN_TRAINING_MAX_RUNS`), and refuses a start while it is busy.
 | **Cells** | 500 generated 96×96 images like fluorescence microscopy: cells and their nuclei, with a class for every pixel (3 classes: background, cell, nucleus). Nothing is downloaded. See [Image segmentation](#image-segmentation). | Input `3, H, W` or `1, H, W`; output `3, H, W` |
 | **Images with masks** | Upload a `.zip` with the folders `images` and `masks` (same file names), see [Image segmentation](#image-segmentation). | Input `1, H, W` or `3, H, W`; output one channel per class at the same height and width |
 | **Sentiment**, **Key lookup**, **Topics** | Generated texts as token ids, one class per text: reviews where word order matters (2 classes), key-value pairs and a question (10 classes), four topics (4 classes). Nothing is downloaded. See [Text classification](#text-classification). | Input `24`, `10` or `64` with data type `long`, an Embedding of 151, 289 or 161 words; one output per class |
+| **Random test data** (last in the panel) | Random inputs plus a hidden rule that the network can learn. Only shows whether a network trains at all: the model learns nothing meaningful from it. Works with every network, including text models and several inputs/outputs. | none |
 
 Details:
 
@@ -106,8 +109,8 @@ Details:
     loss, the validation and test results are reported as RMSE in the units of the target and
     as R², see [Regression metrics](#regression-metrics).
 - Text models (Input data type `long`) train on the built-in text datasets (see
-  [Text classification](#text-classification)) or on demo data. Networks with several inputs
-  or outputs can only be trained on demo data so far.
+  [Text classification](#text-classification)) or on random test data. Networks with several
+  inputs or outputs can only be trained on random test data so far.
 - Uploads are limited to `BRICKDNN_MAX_UPLOAD_MB` (default 500 MB).
 
 ### Adapting the network to the data
@@ -238,7 +241,7 @@ The data is split randomly (with the seed) into up to three parts:
 
 | Data | Validation | Test |
 | ---- | ---------- | ---- |
-| CSV file, image folder, demo data | `val_split` of the data | `test_split` of the data (none if 0); the rest, at least 20 %, is for training |
+| CSV file, image folder, random test data | `val_split` of the data | `test_split` of the data (none if 0); the rest, at least 20 %, is for training |
 | MNIST, Fashion-MNIST, CIFAR-10 | `val_split` of the training images | always the official test images (10,000); `test_split` is not used |
 | Datasets from the *Data* tab | the split made there (also a split by groups) | the split made there; `val_split` and `test_split` are not used |
 
@@ -586,7 +589,7 @@ who can see the run can use it, also viewers of a shared project:
   Fashion-MNIST) can also be **drawn**: the drawing is scaled into the inner 20×20 of 28×28
   pixels and centred by its centre of mass, like the MNIST digits (white on black). The panel
   shows what the network gets.
-- Runs trained on random demo data only get a note: their predictions mean nothing.
+- Runs trained on random test data only get a note: their predictions mean nothing.
 
 Errors of the server appear next to the field they are about. Predictions use compute; when a
 budget is used up, the panel says so and the server refuses them.
@@ -697,7 +700,7 @@ own and those of your shared networks. They must
 - be trained on the **same dataset made in the Data tab**. Its stored split gives every
   member the same validation and test rows, so their predictions line up row by row. CSV
   files uploaded without a preparation split their rows anew for every run and cannot be
-  used; nor can image and segmentation runs or runs on demo data.
+  used; nor can image and segmentation runs or runs on random test data.
 
 Neural networks and classical models can be mixed; that is the point. The server checks all
 of this and says which run does not fit and why.
@@ -1081,7 +1084,7 @@ the hyperparameters the fit optimises instead of trainable parameters.
 They are trained with scikit-learn by the same runner process, with the same run view,
 history and API, but **fitted once instead of epoch by epoch**:
 
-- **Data**: CSV files, datasets from the *Data* tab (with their split) and demo data
+- **Data**: CSV files, datasets from the *Data* tab (with their split) and random test data
   (random rows with a hidden rule: 500 for Gaussian processes, 1,000 for SVMs, 2,000 for
   gradient boosting; 3 classes for classifiers). Images and the
   built-in datasets give a compatibility error. Regression models need a numeric target;

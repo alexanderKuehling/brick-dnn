@@ -72,7 +72,7 @@ export const tutorial = {
     badge: 'Demo run: no compute used',
     note: 'A recorded training of this small CNN is played back. Nothing is computed, it does not count towards your CPU minutes and is not saved in your runs.',
     dataset: 'Data',
-    random: 'Demo data (random)',
+    random: 'Random test data',
     mnist: 'MNIST (built-in): handwritten digits, 28×28',
     upload: 'Your own data (CSV, images)',
     uploadHint: 'Upload it under “Data”.',

@@ -96,7 +96,7 @@ describe('Explanations in the run view', () => {
         dataset: { kind: 'random', id: null, name: 'Demo data' },
       })
     );
-    expect(await screen.findByText(/Trained on random demo data/)).toBeInTheDocument();
+    expect(await screen.findByText(/Trained on random test data/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Look inside the network' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Explain the model' })).toBeInTheDocument();
   });

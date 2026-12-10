@@ -161,7 +161,7 @@ export const de: LandingContent = {
       },
       {
         title: 'Trainieren',
-        html: 'Wählen Sie Demodaten, MNIST, Fashion-MNIST, CIFAR-10 oder eigene CSV- und Bilddateien. Brick DNN prüft vorab, ob Netz und Daten zusammenpassen, und trainiert dann auf dem Server – mit Verlust- und Metrikkurven in Echtzeit, Early Stopping und auf Wunsch einer Hyperparametersuche.',
+        html: 'Wählen Sie MNIST, Fashion-MNIST, CIFAR-10, eigene CSV- und Bilddateien oder zufällige Testdaten, die zeigen, ob ein Netz überhaupt lernt. Brick DNN prüft vorab, ob Netz und Daten zusammenpassen, und trainiert dann auf dem Server – mit Verlust- und Metrikkurven in Echtzeit, Early Stopping und auf Wunsch einer Hyperparametersuche.',
         image: {
           id: 'training-setup',
           alt: 'Das Trainingsfenster mit einem ausgewählten aufbereiteten Datensatz und der Prüfung „Bereit zum Training“: Klassifikation in 2 Klassen aus 18 Merkmalen.',

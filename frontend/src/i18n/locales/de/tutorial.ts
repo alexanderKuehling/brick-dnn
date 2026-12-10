@@ -75,7 +75,7 @@ export const tutorial: Messages<typeof en> = {
     badge: 'Beispiel-Lauf: keine Rechenzeit',
     note: 'Ein aufgezeichnetes Training dieses kleinen CNN wird abgespielt. Es wird nichts gerechnet, es zählt nicht zu Ihren CPU-Minuten und erscheint nicht in Ihren Läufen.',
     dataset: 'Daten',
-    random: 'Demodaten (zufällig)',
+    random: 'Zufällige Testdaten',
     mnist: 'MNIST (eingebaut): handgeschriebene Ziffern, 28×28',
     upload: 'Eigene Daten (CSV, Bilder)',
     uploadHint: 'Laden Sie sie unter „Daten“ hoch.',

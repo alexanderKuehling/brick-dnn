@@ -35,6 +35,7 @@ import {
   headlineMetric,
   isActive,
   progressLabel,
+  runDatasetName,
   searchLabel,
   startsIn,
 } from './format';
@@ -272,7 +273,7 @@ export function HistoryView({
                   <Text size="xs" c="dimmed" truncate>
                     {[
                       by && `by ${by}`,
-                      run.dataset.name,
+                      runDatasetName(run.dataset),
                       run.tuning && searchLabel(run.tuning),
                       formatDate(run.created_at),
                       duration,

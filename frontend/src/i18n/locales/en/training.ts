@@ -35,9 +35,9 @@ export const training = {
   },
   source: {
     label: 'Data source',
-    tabs: { random: 'Demo data', builtin: 'Built-in', upload: 'Your data' },
+    tabs: { builtin: 'Built-in', upload: 'Your data', random: 'Random test data' },
     random:
-      'Random inputs with a hidden rule to learn. Works with any network and shows whether it can learn at all. Nothing is downloaded.',
+      'Only shows whether the network can learn at all: the model learns nothing meaningful from random inputs.',
     dataset: 'Dataset',
     downloadedOrGenerated: 'Downloaded to the server on first use, or generated there.',
     downloaded: 'Downloaded to the server on first use.',

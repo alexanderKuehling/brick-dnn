@@ -50,7 +50,14 @@ import {
   type ComparisonColumn,
 } from './ensemble';
 import { EvaluationResults, type ThresholdProps } from './EvaluationResults';
-import { formatDate, formatMetric, formatPercent, formatR2, isActive } from './format';
+import {
+  formatDate,
+  formatMetric,
+  formatPercent,
+  formatR2,
+  isActive,
+  runDatasetName,
+} from './format';
 import { PredictionPanel } from './predict/PredictionPanel';
 import { confirmDeleteRun, confirmStopRun, StatusBadge } from './runActions';
 import { CpuTime, cpuUsage, QueueNotice, ToggleButton } from './runParts';
@@ -130,7 +137,7 @@ export function EnsembleRunView({
             i18n.t('ui.training.EnsembleRunView.ensemble'),
             lowerCase(METHOD_LABELS[method]),
             by && i18n.t('ui.training.DataSourcePicker.byOwner', { owner: by }),
-            run.dataset.name,
+            runDatasetName(run.dataset),
             run.started_via?.name &&
               i18n.t('ui.training.EnsembleRunView.via', { name: run.started_via.name }),
             i18n.t('ui.training.EnsembleRunView.created', { date: formatDate(run.created_at) }),

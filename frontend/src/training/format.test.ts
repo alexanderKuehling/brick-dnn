@@ -499,7 +499,7 @@ describe('classical models', () => {
       ].join('\n')
     );
     const svc = classicalSnippet(svcDetail(), 'svm.joblib');
-    expect(svc).toContain('# Trained on random demo data: the predictions mean nothing.');
+    expect(svc).toContain('# Trained on random test data: the predictions mean nothing.');
     expect(svc).toContain('rows = [[0, 0, 0, 0, 0, 0, 0, 0]]');
     expect(svc).toContain('probabilities = model.predict_proba(rows)');
     expect(svc).not.toContain('torch');

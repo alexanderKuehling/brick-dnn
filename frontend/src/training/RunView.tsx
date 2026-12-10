@@ -90,6 +90,7 @@ import {
   paramLabel,
   preprocessingJson,
   reportsR2,
+  runDatasetName,
   searchedParams,
   searchLabel,
   weightsNote,
@@ -418,7 +419,7 @@ function NetworkRunView({
         <Text size="xs" c="dimmed" mt={4}>
           {[
             by && i18n.t('training.run.by', { user: by }),
-            run.dataset.name,
+            runDatasetName(run.dataset),
             tuning && searchLabel(tuning),
             state?.device_label,
             run.started_via?.name && i18n.t('training.run.via', { name: run.started_via.name }),

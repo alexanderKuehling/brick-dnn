@@ -40,6 +40,7 @@ function dataController(overrides: Partial<DataController> = {}): DataController
     source: DEFAULT_SOURCE,
     setSource: vi.fn(),
     selection: 0,
+    preselect: vi.fn(),
     datasets: [],
     datasetsError: null,
     reloadDatasets: vi.fn(),
@@ -227,6 +228,15 @@ describe('TrainingDrawer', () => {
 
     expect(await screen.findByText(/Demo data: random inputs/)).toBeInTheDocument();
     expect(screen.getByText(/only 10 classes/)).toBeInTheDocument();
+    // Random test data comes last, with what it is good for.
+    const sources = within(screen.getByRole('radiogroup', { name: 'Data source' }));
+    expect(
+      sources.getAllByRole('radio').map((radio) => radio.closest('label, div')?.textContent)
+    ).toEqual(['Built-in', 'Your data', 'Random test data']);
+    expect(sources.getByRole('radio', { name: 'Random test data' })).toBeChecked();
+    expect(
+      screen.getByText(/the model learns nothing meaningful from random inputs/)
+    ).toBeVisible();
     await waitFor(() => expect(startButton()).toBeEnabled());
     await userEvent.click(startButton());
 

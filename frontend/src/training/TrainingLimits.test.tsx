@@ -18,7 +18,13 @@ import {
 import { FREE, STARTER } from '@/billing/testData';
 import { NO_SCOPE } from './access';
 import { ANALYSIS, detail, DOC, STATUS } from './fixtures';
-import { DEFAULT_SOURCE, matchingBuiltin } from './settings';
+import {
+  DEFAULT_SOURCE,
+  loadNetworkSource,
+  matchingBuiltin,
+  networkSourceKey,
+  saveNetworkSource,
+} from './settings';
 import TrainingDrawer, { type TrainingDrawerProps } from './TrainingDrawer';
 import type { TrainingController } from './useTraining';
 
@@ -74,6 +80,7 @@ function controller(overrides: Partial<TrainingController> = {}): TrainingContro
       source: DEFAULT_SOURCE,
       setSource: vi.fn(),
       selection: 0,
+      preselect: vi.fn(),
       datasets: [],
       datasetsError: null,
       reloadDatasets: vi.fn(),
@@ -513,7 +520,7 @@ describe('the built-in dataset a network was made for', () => {
     expect(matchingBuiltin(network([1, 28, 28]), 'Untitled', DATASETS)).toBe('mnist');
   });
 
-  it('is none when nothing fits: demo data stays', () => {
+  it('is none when nothing fits', () => {
     expect(matchingBuiltin(network([4]), 'Iris', DATASETS)).toBeNull();
     expect(matchingBuiltin(network([32]), 'Dense', DATASETS)).toBeNull();
     expect(matchingBuiltin(network('?'), 'Odd', DATASETS)).toBeNull();
@@ -522,5 +529,42 @@ describe('the built-in dataset a network was made for', () => {
         dataset('mnist', 'MNIST', [1, 28, 28], { available: false }),
       ])
     ).toBeNull();
+  });
+});
+
+describe('the data chosen for a network', () => {
+  beforeEach(() => localStorage.clear());
+
+  it('is remembered per network: saved ones by their id, others by their name', () => {
+    const mnist = { tab: 'builtin' as const, builtin: 'mnist', upload: null };
+    const upload = { tab: 'upload' as const, builtin: null, upload: 7 };
+    expect(networkSourceKey(12, 'Churn MLP')).toBe('project:12');
+    expect(networkSourceKey(null, ' Churn MLP ')).toBe('name:Churn MLP');
+    expect(loadNetworkSource('project:12')).toBeNull();
+
+    saveNetworkSource('project:12', upload);
+    saveNetworkSource('name:Small CNN (MNIST)', mnist);
+    saveNetworkSource('project:12', { ...upload, upload: 8 });
+    expect(loadNetworkSource('project:12')).toEqual({ ...upload, upload: 8 });
+    expect(loadNetworkSource('name:Small CNN (MNIST)')).toEqual(mnist);
+    expect(loadNetworkSource('name:Other')).toBeNull();
+  });
+
+  it('keeps the latest 50 networks and ignores broken entries', () => {
+    for (let i = 0; i < 55; i += 1) {
+      saveNetworkSource(`project:${i}`, { tab: 'builtin', builtin: 'mnist', upload: null });
+    }
+    expect(loadNetworkSource('project:4')).toBeNull();
+    expect(loadNetworkSource('project:5')).not.toBeNull();
+    expect(loadNetworkSource('project:54')).not.toBeNull();
+
+    localStorage.setItem(
+      'brickdnn:training-source-by-network',
+      JSON.stringify([['a', { tab: 'nonsense' }], ['b', null], 'c', ['d', { tab: 'random' }]])
+    );
+    expect(loadNetworkSource('a')).toBeNull();
+    expect(loadNetworkSource('d')).toEqual(DEFAULT_SOURCE);
+    localStorage.setItem('brickdnn:training-source-by-network', '{oops');
+    expect(loadNetworkSource('d')).toBeNull();
   });
 });

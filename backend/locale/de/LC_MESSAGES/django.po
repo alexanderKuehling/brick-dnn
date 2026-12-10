@@ -161,7 +161,7 @@ msgstr "Nicht für diese Art von Lauf."
 msgid ""
 "Trained on random demo data, which is not kept: train on a dataset to explain it."
 msgstr ""
-"Mit zufälligen Demodaten trainiert, die nicht aufbewahrt werden: Trainieren Sie auf einem Datensatz, um das Modell zu erklären."
+"Mit zufälligen Testdaten trainiert, die nicht aufbewahrt werden: Trainieren Sie auf einem Datensatz, um das Modell zu erklären."
 
 #: brick_dnn_core/explain_service.py:154
 msgid "For models with one output only."
@@ -4431,9 +4431,9 @@ msgstr ""
 #: brickdnn
 msgctxt "brickdnn"
 msgid ""
-"Demo data checks whether the model can learn at all: random features and a hidden rule. The numbers say nothing about real-world accuracy."
+"Random test data checks whether the model can learn at all: random features and a hidden rule. The numbers say nothing about real-world accuracy."
 msgstr ""
-"Demodaten prüfen, ob das Modell überhaupt lernen kann: zufällige Merkmale und eine versteckte Regel. Die Zahlen sagen nichts über die Genauigkeit in der Praxis."
+"Zufällige Testdaten prüfen, ob das Modell überhaupt lernen kann: zufällige Merkmale und eine versteckte Regel. Die Zahlen sagen nichts über die Genauigkeit in der Praxis."
 
 #: brickdnn
 msgctxt "brickdnn"
@@ -4456,29 +4456,29 @@ msgstr "Unbekannte Datensatzart '{0}'."
 #: brickdnn
 msgctxt "brickdnn"
 msgid ""
-"Training on {0} needs a network with exactly one Input layer. Networks with several inputs can only be trained on demo data."
+"Training on {0} needs a network with exactly one Input layer. Networks with several inputs can only be trained on random test data."
 msgstr ""
-"Training auf {0} braucht ein Netz mit genau einer Input-Schicht. Netze mit mehreren Eingaben lassen sich nur auf Demodaten trainieren."
+"Training auf {0} braucht ein Netz mit genau einer Input-Schicht. Netze mit mehreren Eingaben lassen sich nur auf zufälligen Testdaten trainieren."
 
 #: brickdnn
 msgctxt "brickdnn"
 msgid ""
-"Training on {0} needs a network with exactly one output. Networks with several outputs can only be trained on demo data."
+"Training on {0} needs a network with exactly one output. Networks with several outputs can only be trained on random test data."
 msgstr ""
-"Training auf {0} braucht ein Netz mit genau einer Ausgabe. Netze mit mehreren Ausgaben lassen sich nur auf Demodaten trainieren."
+"Training auf {0} braucht ein Netz mit genau einer Ausgabe. Netze mit mehreren Ausgaben lassen sich nur auf zufälligen Testdaten trainieren."
 
 #: brickdnn
 msgctxt "brickdnn"
 msgid ""
-"This network expects integer token ids (Input data type 'long'). Text models train on the built-in text datasets (Sentiment, Key lookup, Topics) or on demo data."
+"This network expects integer token ids (Input data type 'long'). Text models train on the built-in text datasets (Sentiment, Key lookup, Topics) or on random test data."
 msgstr ""
-"Dieses Netz erwartet ganzzahlige Token-IDs (Datentyp 'long' der Eingabe). Textmodelle trainieren auf den eingebauten Textdatensätzen (Sentiment, Key lookup, Topics) oder auf Demodaten."
+"Dieses Netz erwartet ganzzahlige Token-IDs (Datentyp 'long' der Eingabe). Textmodelle trainieren auf den eingebauten Textdatensätzen (Sentiment, Key lookup, Topics) oder auf zufälligen Testdaten."
 
 #: brickdnn
 msgctxt "brickdnn"
-msgid "Demo data: random inputs and a hidden rule to learn ({0})."
+msgid "Random test data: inputs with a hidden rule to learn ({0})."
 msgstr ""
-"Demodaten: zufällige Eingaben und eine versteckte Regel zum Lernen ({0})."
+"Zufällige Testdaten: Eingaben mit einer versteckten Regel zum Lernen ({0})."
 
 #: brickdnn
 msgctxt "brickdnn"
@@ -4680,16 +4680,16 @@ msgstr ""
 #: brickdnn
 msgctxt "brickdnn"
 msgid ""
-"{0} is a classical model: it trains on tabular data (a CSV file or a dataset from the Data tab) or on demo data, not on texts like {1}. Build a neural network with an Embedding layer (e.g. the Transformer example) for texts."
+"{0} is a classical model: it trains on tabular data (a CSV file or a dataset from the Data tab) or on random test data, not on texts like {1}. Build a neural network with an Embedding layer (e.g. the Transformer example) for texts."
 msgstr ""
-"{0} ist ein klassisches Modell: Es trainiert auf Tabellendaten (einer CSV-Datei oder einem Datensatz aus dem Daten-Tab) oder auf Demodaten, nicht auf Texten wie {1}. Bauen Sie für Texte ein neuronales Netz mit einer Embedding-Schicht (z. B. das Beispiel Transformer)."
+"{0} ist ein klassisches Modell: Es trainiert auf Tabellendaten (einer CSV-Datei oder einem Datensatz aus dem Daten-Tab) oder auf zufälligen Testdaten, nicht auf Texten wie {1}. Bauen Sie für Texte ein neuronales Netz mit einer Embedding-Schicht (z. B. das Beispiel Transformer)."
 
 #: brickdnn
 msgctxt "brickdnn"
 msgid ""
-"{0} is a classical model: it trains on tabular data (a CSV file or a dataset from the Data tab) or on demo data, not on images like {1}. Build a neural network (e.g. a CNN) for images."
+"{0} is a classical model: it trains on tabular data (a CSV file or a dataset from the Data tab) or on random test data, not on images like {1}. Build a neural network (e.g. a CNN) for images."
 msgstr ""
-"{0} ist ein klassisches Modell: Es trainiert auf Tabellendaten (einer CSV-Datei oder einem Datensatz aus dem Daten-Tab) oder auf Demodaten, nicht auf Bildern wie {1}. Bauen Sie für Bilder ein neuronales Netz (z. B. ein CNN)."
+"{0} ist ein klassisches Modell: Es trainiert auf Tabellendaten (einer CSV-Datei oder einem Datensatz aus dem Daten-Tab) oder auf zufälligen Testdaten, nicht auf Bildern wie {1}. Bauen Sie für Bilder ein neuronales Netz (z. B. ein CNN)."
 
 #: brickdnn
 msgctxt "brickdnn"
@@ -4705,9 +4705,9 @@ msgstr ""
 
 #: brickdnn
 msgctxt "brickdnn"
-msgid "Demo data: random features and a hidden rule to learn ({0} classes)."
+msgid "Random test data: features with a hidden rule to learn ({0} classes)."
 msgstr ""
-"Demodaten: zufällige Merkmale und eine versteckte Regel zum Lernen ({0} Klassen)."
+"Zufällige Testdaten: Merkmale mit einer versteckten Regel zum Lernen ({0} Klassen)."
 
 #: brickdnn
 msgctxt "brickdnn"
@@ -4726,9 +4726,9 @@ msgstr ""
 #: brickdnn
 msgctxt "brickdnn"
 msgid ""
-"Demo data checks whether the network can learn at all. The numbers say nothing about real-world accuracy."
+"Random test data checks whether the network can learn at all. The numbers say nothing about real-world accuracy."
 msgstr ""
-"Demodaten prüfen, ob das Netz überhaupt lernen kann. Die Zahlen sagen nichts über die Genauigkeit in der Praxis."
+"Zufällige Testdaten prüfen, ob das Netz überhaupt lernen kann. Die Zahlen sagen nichts über die Genauigkeit in der Praxis."
 
 #: brickdnn
 msgctxt "brickdnn"
@@ -4898,9 +4898,9 @@ msgstr "Klassifikation in {0} Klassen aus {1} ({2}) mit {3}."
 
 #: brickdnn
 msgctxt "brickdnn"
-msgid "Demo data: random features and a hidden rule to learn (regression)."
+msgid "Random test data: features with a hidden rule to learn (regression)."
 msgstr ""
-"Demodaten: zufällige Merkmale und eine versteckte Regel zum Lernen (Regression)."
+"Zufällige Testdaten: Merkmale mit einer versteckten Regel zum Lernen (Regression)."
 
 #: brickdnn
 msgctxt "brickdnn"
@@ -7793,22 +7793,23 @@ msgstr "Versuch {0} fehlgeschlagen: {1}"
 
 #: brickdnn
 msgctxt "brickdnn"
-msgid "Demo data: random inputs and a hidden rule to learn (classification)."
+msgid ""
+"Random test data: inputs with a hidden rule to learn (classification)."
 msgstr ""
-"Demodaten: zufällige Eingaben und eine versteckte Regel zum Lernen (Klassifikation)."
+"Zufällige Testdaten: Eingaben mit einer versteckten Regel zum Lernen (Klassifikation)."
 
 #: brickdnn
 msgctxt "brickdnn"
-msgid "Demo data: random inputs and a hidden rule to learn (regression)."
+msgid "Random test data: inputs with a hidden rule to learn (regression)."
 msgstr ""
-"Demodaten: zufällige Eingaben und eine versteckte Regel zum Lernen (Regression)."
+"Zufällige Testdaten: Eingaben mit einer versteckten Regel zum Lernen (Regression)."
 
 #: brickdnn
 msgctxt "brickdnn"
 msgid ""
-"Demo data: random inputs and a hidden rule to learn (classification and regression)."
+"Random test data: inputs with a hidden rule to learn (classification and regression)."
 msgstr ""
-"Demodaten: zufällige Eingaben und eine versteckte Regel zum Lernen (Klassifikation und Regression)."
+"Zufällige Testdaten: Eingaben mit einer versteckten Regel zum Lernen (Klassifikation und Regression)."
 
 #: brickdnn
 msgctxt "brickdnn"

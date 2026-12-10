@@ -612,7 +612,7 @@ def test_every_example_trains_on_demo_data(example_id):
     assert result.ok and not result.errors
     plan = result.plan
     assert plan.task == "demo"
-    assert plan.summary.startswith("Demo data")
+    assert plan.summary.startswith("Random test data")
     assert plan.notes
     assert len(plan.inputs) >= 1 and len(plan.targets) >= 1
     assert TrainingPlan.from_dict(json.loads(json.dumps(plan.to_dict()))) == plan

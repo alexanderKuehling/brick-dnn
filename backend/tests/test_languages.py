@@ -435,8 +435,8 @@ def test_run_messages_in_german():
             "Testgenauigkeit 94,0 %."
         ),
         "Waiting for a free training slot.": "Wartet auf einen freien Trainingsplatz.",
-        "Demo data: random inputs and a hidden rule to learn (classification).": (
-            "Demodaten: zufällige Eingaben und eine versteckte Regel zum Lernen (Klassifikation)."
+        "Random test data: inputs with a hidden rule to learn (classification).": (
+            "Zufällige Testdaten: Eingaben mit einer versteckten Regel zum Lernen (Klassifikation)."
         ),
         # A value that only looks like a metric stays as it is.
         "Finished: accuracy unknown": "Abgeschlossen: accuracy unknown",

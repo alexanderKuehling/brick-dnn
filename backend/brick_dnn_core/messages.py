@@ -122,9 +122,9 @@ EXTRA_TEMPLATES = (
     "Fitting failed: {0}",
     "Trial {0} failed: {1}",
     # What a training check says about its data (training/compat.py).
-    "Demo data: random inputs and a hidden rule to learn (classification).",
-    "Demo data: random inputs and a hidden rule to learn (regression).",
-    "Demo data: random inputs and a hidden rule to learn (classification and regression).",
+    "Random test data: inputs with a hidden rule to learn (classification).",
+    "Random test data: inputs with a hidden rule to learn (regression).",
+    "Random test data: inputs with a hidden rule to learn (classification and regression).",
     "{0}: neural layers learn {1} features, {2} is fitted on them.",
     "{0} training, {1} validation and {2} test rows",
     "{0} training and {1} validation rows, no test set",

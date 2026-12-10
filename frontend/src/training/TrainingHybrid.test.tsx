@@ -59,6 +59,7 @@ function dataController(): DataController {
     source: DEFAULT_SOURCE,
     setSource: vi.fn(),
     selection: 0,
+    preselect: vi.fn(),
     datasets: [],
     datasetsError: null,
     reloadDatasets: vi.fn(),

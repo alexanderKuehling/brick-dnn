@@ -38,9 +38,9 @@ export const training: Messages<typeof en> = {
   },
   source: {
     label: 'Datenquelle',
-    tabs: { random: 'Demodaten', builtin: 'Eingebaut', upload: 'Ihre Daten' },
+    tabs: { builtin: 'Eingebaut', upload: 'Ihre Daten', random: 'Zufällige Testdaten' },
     random:
-      'Zufällige Eingaben mit einer versteckten Regel zum Lernen. Funktioniert mit jedem Netz und zeigt, ob es überhaupt lernen kann. Es wird nichts heruntergeladen.',
+      'Zeigt nur, ob das Netz überhaupt lernen kann: Aus zufälligen Eingaben lernt das Modell nichts Sinnvolles.',
     dataset: 'Datensatz',
     downloadedOrGenerated: 'Wird beim ersten Mal auf den Server geladen oder dort erzeugt.',
     downloaded: 'Wird beim ersten Mal auf den Server geladen.',

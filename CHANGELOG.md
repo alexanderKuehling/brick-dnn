@@ -82,6 +82,17 @@
 - **The editor's side panel calls a valid network ready to train**, not "ready to export":
   *The network is valid and ready to train. It can also be exported as code.* Problems need
   fixing "before training or export" („bereit zum Training“, „vor Training und Export“).
+- **The training panel chooses the built-in dataset that fits the network.** Whenever no data
+  was chosen for the open network, the panel preselects the built-in dataset its Input fits
+  (MNIST for the MNIST examples, CIFAR-10 for 3×32×32 images, the network's name decides
+  between several), not only after signing up from *Train*. The choice is remembered per
+  network in the browser (saved networks by their id, others by their name) and comes back
+  with it; a network without a choice of its own and without a fitting dataset keeps the last
+  choice. A preselection does not change the network. *Demo data* is now **Random test data**
+  („Zufällige Testdaten“), the last of the three choices, with the line "Only shows whether
+  the network can learn at all: the model learns nothing meaningful from random inputs."; the
+  server's check, the runs, the tutorial, the docs and the landing pages use the new name
+  (the dataset's name in the API stays "Demo data").
 - **10 CPU minutes before the e-mail address is confirmed** (brickdnn.com's free plan,
   `cpu_minutes_unconfirmed`), up from 5: enough for a first real training.
 - brickdnn.com's site settings switch on two-factor authentication for staff

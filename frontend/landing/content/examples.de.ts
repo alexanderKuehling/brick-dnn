@@ -198,7 +198,7 @@ const examples: ExampleCopy[] = [
       'Für lange Texte oder große Datenmengen eignet sich oft ein <a href="/de/beispiele/transformer-classifier/">Transformer-Encoder</a> besser, vortrainierte Sprachmodelle noch mehr.',
     ],
     train:
-      'Textmodelle trainieren in Brick DNN bisher auf Demodaten: zufällige Token-Folgen mit einer verborgenen Regel. Das zeigt, dass das Netz lernt. Für echte Texte exportieren Sie das Skript: Es enthält das <code>nn.Module</code> und einen Test mit einem zufälligen Batch von Token-IDs. Zerlegen Sie Ihre Texte in IDs unter 20.000, füllen Sie sie auf 128 auf und trainieren Sie mit einer eigenen Schleife.',
+      'Textmodelle trainieren in Brick DNN bisher auf zufälligen Testdaten: Token-Folgen mit einer verborgenen Regel. Das zeigt, dass das Netz lernt. Für echte Texte exportieren Sie das Skript: Es enthält das <code>nn.Module</code> und einen Test mit einem zufälligen Batch von Token-IDs. Zerlegen Sie Ihre Texte in IDs unter 20.000, füllen Sie sie auf 128 auf und trainieren Sie mit einer eigenen Schleife.',
     related: ['transformer_classifier', 'multi_input', 'mlp_mnist'],
   },
   {
@@ -222,7 +222,7 @@ const examples: ExampleCopy[] = [
       'Für längere Texte erhöhen Sie <code>max_len</code> des Positions-Embeddings und die Länge des Inputs; der Aufwand der Attention wächst mit dem Quadrat der Länge.',
     ],
     train:
-      'Textmodelle trainieren in Brick DNN bisher auf Demodaten, was prüft, dass das Netz lernt. Das exportierte PyTorch-Modul ist bereit für Ihr eigenes Training auf zerlegten Texten: 64 Token-IDs je Text aus einem Vokabular von 10.000.',
+      'Textmodelle trainieren in Brick DNN bisher auf zufälligen Testdaten, was prüft, dass das Netz lernt. Das exportierte PyTorch-Modul ist bereit für Ihr eigenes Training auf zerlegten Texten: 64 Token-IDs je Text aus einem Vokabular von 10.000.',
     related: ['lstm_sentiment', 'multi_input', 'mlp_mnist'],
   },
   {
@@ -270,7 +270,7 @@ const examples: ExampleCopy[] = [
       'Statt zweier getrennter Modelle, deren Vorhersagen gemittelt werden: Das Netz lernt, wie die Eingaben zusammenwirken.',
     ],
     train:
-      'Netze mit mehreren Eingaben trainieren in Brick DNN bisher auf Demodaten, was prüft, dass das Netz aus beiden Eingaben lernt. Das exportierte Modul nimmt beide Tensoren in <code>forward(x_1, x_2)</code> und ist bereit für einen eigenen Data Loader.',
+      'Netze mit mehreren Eingaben trainieren in Brick DNN bisher auf zufälligen Testdaten, was prüft, dass das Netz aus beiden Eingaben lernt. Das exportierte Modul nimmt beide Tensoren in <code>forward(x_1, x_2)</code> und ist bereit für einen eigenen Data Loader.',
     related: ['mlp_mnist', 'tabular_regression', 'cnn_mnist'],
   },
   {
@@ -490,7 +490,7 @@ const examples: ExampleCopy[] = [
       'Als Muster für Bilder: ein kleines CNN, das mit <code>Flatten</code> oder <code>Linear</code> endet, vor einer SVM oder einem Gradient Boosting.',
     ],
     train:
-      'Setzen Sie den Input auf die Zahl der Merkmalsspalten Ihrer Daten und trainieren Sie dann auf einer CSV-Datei, einem Datensatz aus dem Bereich <strong>Daten</strong> oder auf Demodaten. Der Trainingsbereich zeigt für die erste Phase die Einstellungen eines Netzes (Epochen, Lernrate …); die Kurven gehören zum Lernen der Merkmale, die Auswertung zum angepassten Klassifikator. Der Download ist eine ZIP-Datei mit beiden Teilen und dem Skript.',
+      'Setzen Sie den Input auf die Zahl der Merkmalsspalten Ihrer Daten und trainieren Sie dann auf einer CSV-Datei, einem Datensatz aus dem Bereich <strong>Daten</strong> oder auf zufälligen Testdaten. Der Trainingsbereich zeigt für die erste Phase die Einstellungen eines Netzes (Epochen, Lernrate …); die Kurven gehören zum Lernen der Merkmale, die Auswertung zum angepassten Klassifikator. Der Download ist eine ZIP-Datei mit beiden Teilen und dem Skript.',
     related: ['gradient_boosting_classifier', 'tabular_regression', 'mlp_mnist'],
   },
 ];

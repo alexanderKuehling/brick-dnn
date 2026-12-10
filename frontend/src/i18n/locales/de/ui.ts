@@ -1924,7 +1924,7 @@ export const ui: Messages<typeof en> = {
     },
     ExplainModal: {
       aRandomInputTheRun:
-        'Eine zufällige Eingabe (der Lauf hat auf Demodaten trainiert, die nicht gespeichert werden).',
+        'Eine zufällige Eingabe (der Lauf hat auf zufälligen Testdaten trainiert, die nicht gespeichert werden).',
       classNumber: 'Klasse {{number}}',
       decisionBoundary: 'Entscheidungsgrenze',
       explain: '„{{name}}“ erklären',
@@ -1941,7 +1941,7 @@ export const ui: Messages<typeof en> = {
       thePermutationImportance: 'die Permutation Importance',
       theWeights: 'die Gewichte',
       trainedOnRandomDemoData:
-        'Auf zufälligen Demodaten trainiert: Das Netz hat nichts Sinnvolles gelernt, aber Sie können trotzdem hineinschauen.',
+        'Auf zufälligen Testdaten trainiert: Das Netz hat nichts Sinnvolles gelernt, aber Sie können trotzdem hineinschauen.',
     },
     ImageExplanation: {
       at: 'bei {{name}} ({{shape}})',
@@ -2043,7 +2043,7 @@ export const ui: Messages<typeof en> = {
         'Für Modelle, die auf Texten trainiert wurden, gibt es hier keine Vorschau. Die vollständige Erklärung zeigt die Gewichte, die das Netz gelernt hat (Im Inneren des Netzes).',
       thereIsNoPreviewFor: 'Für diesen Lauf gibt es keine Vorschau.',
       trainedOnRandomDemoData:
-        'Auf zufälligen Demodaten trainiert, daher gibt es nichts Sinnvolles zu erklären: Trainieren Sie auf einem Datensatz, um zu sehen, worauf sich das Modell stützt. Sie können trotzdem ins Netz hineinschauen.',
+        'Auf zufälligen Testdaten trainiert, daher gibt es nichts Sinnvolles zu erklären: Trainieren Sie auf einem Datensatz, um zu sehen, worauf sich das Modell stützt. Sie können trotzdem ins Netz hineinschauen.',
       trueModel: 'wahr {{value}} · Modell {{value2}}',
       tryAgain: 'Erneut versuchen',
       whatMattersMost: 'Was am meisten zählt',
@@ -2842,7 +2842,7 @@ export const ui: Messages<typeof en> = {
       theSecondClass: 'die zweite Klasse',
       thisRunCannotPredict: 'Dieser Lauf kann nicht vorhersagen.',
       thisRunWasTrainedOn:
-        'Dieser Lauf wurde auf zufälligen Demodaten trainiert, daher bedeuten seine Vorhersagen nichts. Trainieren Sie ihn auf einem Datensatz, um ihn hier auszuprobieren.',
+        'Dieser Lauf wurde auf zufälligen Testdaten trainiert, daher bedeuten seine Vorhersagen nichts. Trainieren Sie ihn auf einem Datensatz, um ihn hier auszuprobieren.',
     },
     PredictionResults: {
       actual: 'tatsächlich: {{actual}}',

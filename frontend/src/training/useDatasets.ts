@@ -17,6 +17,11 @@ export interface DataController {
   setSource: (update: SourceChoice | ((current: SourceChoice) => SourceChoice)) => void;
   /** Counts the selections, so the builder can adapt the network once per selection. */
   selection: number;
+  /**
+   * Choose a data source for the user, e.g. the built-in dataset that fits a network: not a
+   * selection (the network is not adapted to it, and it is not remembered for the network).
+   */
+  preselect: (update: SourceChoice | ((current: SourceChoice) => SourceChoice)) => void;
   /** The user's uploaded datasets, newest first; null until loaded. */
   datasets: Dataset[] | null;
   datasetsError: string | null;
@@ -114,6 +119,11 @@ export function useDatasets(
     },
     []
   );
+  const preselect = useCallback(
+    (update: SourceChoice | ((current: SourceChoice) => SourceChoice)) =>
+      setSourceState((current) => (typeof update === 'function' ? update(current) : update)),
+    []
+  );
   useEffect(() => saveSource(source), [source]);
 
   const reloadDatasets = useCallback(() => {
@@ -205,6 +215,7 @@ export function useDatasets(
     source,
     setSource,
     selection,
+    preselect,
     datasets,
     datasetsError,
     reloadDatasets,

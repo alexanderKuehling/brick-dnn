@@ -272,12 +272,12 @@ def _check(
     if len(analysis.inputs) != 1:
         result.errors.append(
             f"Training on {name} needs a network with exactly one Input layer. "
-            "Networks with several inputs can only be trained on demo data."
+            "Networks with several inputs can only be trained on random test data."
         )
     if len(analysis.outputs) != 1:
         result.errors.append(
             f"Training on {name} needs a network with exactly one output. "
-            "Networks with several outputs can only be trained on demo data."
+            "Networks with several outputs can only be trained on random test data."
         )
     if result.errors:
         return result
@@ -286,8 +286,8 @@ def _check(
     if inputs[0]["dtype"] == "long" and dataset.tokens is None:
         result.errors.append(
             "This network expects integer token ids (Input data type 'long'). Text models "
-            "train on the built-in text datasets (Sentiment, Key lookup, Topics) or on demo "
-            "data."
+            "train on the built-in text datasets (Sentiment, Key lookup, Topics) or on random "
+            "test data."
         )
         return result
     if dataset.tokens is not None:
@@ -343,12 +343,12 @@ def _demo_plan(analysis: Analysis, inputs: list[dict[str, Any]]) -> TrainingPlan
     )
     return TrainingPlan(
         task="demo",
-        summary=f"Demo data: random inputs and a hidden rule to learn ({what}).",
+        summary=f"Random test data: inputs with a hidden rule to learn ({what}).",
         inputs=inputs,
         targets=targets,
         num_classes=targets[0].get("num_classes") if len(targets) == 1 else None,
         notes=[
-            "Demo data checks whether the network can learn at all. "
+            "Random test data checks whether the network can learn at all. "
             "The numbers say nothing about real-world accuracy."
         ],
     )
@@ -1433,7 +1433,7 @@ def _check_classical(
     if info.tokens is not None:
         result.errors.append(
             f"{layer.label} is a classical model: it trains on tabular data (a CSV file or a "
-            f"dataset from the Data tab) or on demo data, not on texts like {info.name}. "
+            f"dataset from the Data tab) or on random test data, not on texts like {info.name}. "
             "Build a neural network with an Embedding layer (e.g. the Transformer example) "
             "for texts."
         )
@@ -1441,7 +1441,7 @@ def _check_classical(
     if info.kind in ("builtin", "images", "segmentation"):
         result.errors.append(
             f"{layer.label} is a classical model: it trains on tabular data (a CSV file or a "
-            f"dataset from the Data tab) or on demo data, not on images like {info.name}. "
+            f"dataset from the Data tab) or on random test data, not on images like {info.name}. "
             "Build a neural network (e.g. a CNN) for images."
         )
         return
@@ -1586,15 +1586,15 @@ def _classical_demo_plan(
     layer: ClassicalModel, inputs: list[dict[str, Any]], classical: dict[str, Any]
 ) -> TrainingPlan:
     notes = [
-        "Demo data checks whether the model can learn at all: random features and a hidden "
-        "rule. The numbers say nothing about real-world accuracy.",
+        "Random test data checks whether the model can learn at all: random features and a "
+        "hidden rule. The numbers say nothing about real-world accuracy.",
         CLASSICAL_NOTE,
         *_model_notes(layer),
     ]
     if layer.task == "regression":
         return TrainingPlan(
             task="demo",
-            summary="Demo data: random features and a hidden rule to learn (regression).",
+            summary="Random test data: features with a hidden rule to learn (regression).",
             inputs=inputs,
             targets=[{"kind": "value", "shape": [1]}],
             notes=notes,
@@ -1603,7 +1603,7 @@ def _classical_demo_plan(
     k = CLASSICAL_DEMO_CLASSES
     return TrainingPlan(
         task="demo",
-        summary=f"Demo data: random features and a hidden rule to learn ({k} classes).",
+        summary=f"Random test data: features with a hidden rule to learn ({k} classes).",
         inputs=inputs,
         targets=[{"kind": "class", "num_classes": k}],
         num_classes=k,

@@ -195,7 +195,7 @@ const examples: ExampleCopy[] = [
       'For long texts or large datasets a <a href="/examples/transformer-classifier/">Transformer encoder</a> often works better; pretrained language models better still.',
     ],
     train:
-      'In Brick DNN, text models train on demo data so far: random token sequences with a hidden rule, which shows that the network learns. For real texts, export the script: it contains the <code>nn.Module</code> and a check with a random batch of token ids; tokenise your texts into ids up to 20,000 and padded to 128, and train it with your own loop.',
+      'In Brick DNN, text models train on random test data so far: random token sequences with a hidden rule, which shows that the network learns. For real texts, export the script: it contains the <code>nn.Module</code> and a check with a random batch of token ids; tokenise your texts into ids up to 20,000 and padded to 128, and train it with your own loop.',
     related: ['transformer_classifier', 'multi_input', 'mlp_mnist'],
   },
   {
@@ -219,7 +219,7 @@ const examples: ExampleCopy[] = [
       'Raise <code>max_len</code> of the positional embedding and the Input length for longer texts; attention costs grow with the square of the length.',
     ],
     train:
-      'Text models train on demo data in Brick DNN so far, which checks that the network learns. The exported PyTorch module is ready for your own training on tokenised texts: 64 token ids per text from a vocabulary of 10,000.',
+      'Text models train on random test data in Brick DNN so far, which checks that the network learns. The exported PyTorch module is ready for your own training on tokenised texts: 64 token ids per text from a vocabulary of 10,000.',
     related: ['lstm_sentiment', 'multi_input', 'mlp_mnist'],
   },
   {
@@ -265,7 +265,7 @@ const examples: ExampleCopy[] = [
       'Instead of two separate models whose predictions are averaged: the network learns how the inputs interact.',
     ],
     train:
-      'Networks with several inputs train on demo data in Brick DNN so far, which checks that the network learns from both inputs. The exported module takes both tensors in <code>forward(x_1, x_2)</code>, ready for your own data loader.',
+      'Networks with several inputs train on random test data in Brick DNN so far, which checks that the network learns from both inputs. The exported module takes both tensors in <code>forward(x_1, x_2)</code>, ready for your own data loader.',
     related: ['mlp_mnist', 'tabular_regression', 'cnn_mnist'],
   },
   {
@@ -483,7 +483,7 @@ const examples: ExampleCopy[] = [
       'As a pattern for images: a small CNN that ends in <code>Flatten</code> or <code>Linear</code> before an SVM or gradient boosting.',
     ],
     train:
-      'Set the Input to the number of feature columns of your data, then train on a CSV file, a dataset from the <strong>Data</strong> tab or demo data. The training panel shows the network’s settings (epochs, learning rate …) for the first phase; the curves are those of the feature learning, and the evaluation is that of the fitted classifier. The download is a ZIP file with both parts and the script.',
+      'Set the Input to the number of feature columns of your data, then train on a CSV file, a dataset from the <strong>Data</strong> tab or random test data. The training panel shows the network’s settings (epochs, learning rate …) for the first phase; the curves are those of the feature learning, and the evaluation is that of the fitted classifier. The download is a ZIP file with both parts and the script.',
     related: ['gradient_boosting_classifier', 'tabular_regression', 'mlp_mnist'],
   },
 ];

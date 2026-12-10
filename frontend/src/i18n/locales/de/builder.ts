@@ -272,7 +272,7 @@ export const builder: Messages<typeof en> = {
     },
     train: {
       title: 'Trainieren',
-      body: 'Klicken Sie auf Trainieren, wählen Sie einen eingebauten Datensatz wie MNIST oder Fashion-MNIST (oder Ihre eigene CSV-Datei) und verfolgen Sie Verlust und Genauigkeit live; dafür brauchen Sie ein Konto. Der ?-Button zeigt diese Einführung erneut.',
+      body: 'Klicken Sie auf Trainieren: Ein eingebauter Datensatz, der zum Netz passt, etwa MNIST, ist schon gewählt (oder wählen Sie Ihre eigene CSV-Datei). Dann verfolgen Sie Verlust und Genauigkeit live; dafür brauchen Sie ein Konto. Der ?-Button zeigt diese Einführung erneut.',
     },
   },
   empty: {
