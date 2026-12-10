@@ -434,4 +434,10 @@ def main(argv: list[str] | None = None) -> int:
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    # ``python -m`` runs this file as the module __main__, a copy beside the package's own
+    # brickdnn.training.predict, whose PredictionError the explanations raise (see
+    # explain.run). Its main catches them as messages for the user; this copy's would treat
+    # them as crashes ("The prediction failed: PredictionError: …").
+    from brickdnn.training.predict import main as package_main
+
+    raise SystemExit(package_main())

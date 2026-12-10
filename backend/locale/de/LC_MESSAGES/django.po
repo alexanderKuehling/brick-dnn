@@ -163,15 +163,21 @@ msgid ""
 msgstr ""
 "Mit zufälligen Demodaten trainiert, die nicht aufbewahrt werden: Trainieren Sie auf einem Datensatz, um das Modell zu erklären."
 
-#: brick_dnn_core/explain_service.py:154
+#: brick_dnn_core/explain_service.py:153
+msgid ""
+"Saliency, Grad-CAM and occlusion explain one class of a whole image, but a segmentation network predicts a class for every pixel. The tab “Inside the network” shows the predicted and the true mask of an image and what every brick puts out."
+msgstr ""
+"Saliency, Grad-CAM und Occlusion erklären eine Klasse eines ganzen Bildes, ein Segmentierungsnetz sagt aber für jedes Pixel eine Klasse voraus. Der Tab „Im Inneren des Netzes“ zeigt die vorhergesagte und die wahre Maske eines Bildes und was jeder Baustein ausgibt."
+
+#: brick_dnn_core/explain_service.py:161
 msgid "For models with one output only."
 msgstr "Nur für Modelle mit einer Ausgabe."
 
-#: brick_dnn_core/explain_service.py:156
+#: brick_dnn_core/explain_service.py:163
 msgid "For classification networks only."
 msgstr "Nur für Klassifikationsnetze."
 
-#: brick_dnn_core/explain_service.py:158
+#: brick_dnn_core/explain_service.py:165
 msgid "For models with exactly 2 input features."
 msgstr "Nur für Modelle mit genau 2 Eingabemerkmalen."
 

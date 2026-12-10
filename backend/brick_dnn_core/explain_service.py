@@ -149,6 +149,13 @@ def _why_not(
         return gettext(
             "Trained on random demo data, which is not kept: train on a dataset to explain it."
         )
+    if name == "image" and len(targets) == 1 and targets[0].get("kind") == "mask":
+        return gettext(
+            "Saliency, Grad-CAM and occlusion explain one class of a whole image, but a "
+            "segmentation network predicts a class for every pixel. The tab “Inside the "
+            "network” shows the predicted and the true mask of an image and what every brick "
+            "puts out."
+        )
     one = len(targets) == 1 and targets[0].get("kind") in ("class", "value")
     if name in ("image", "tabular", "permutation", "boundary") and not one:
         return gettext("For models with one output only.")

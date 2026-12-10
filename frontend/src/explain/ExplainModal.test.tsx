@@ -372,3 +372,110 @@ describe('Explaining an image model', () => {
     expect(await screen.findByText(/The maps show what speaks for “1”/)).toBeInTheDocument();
   });
 });
+
+describe('Explaining a segmentation network', () => {
+  const NAMES = ['background', 'cell', 'nucleus'];
+  const CELLS: RunDetail = {
+    ...IRIS,
+    plan: {
+      ...IRIS.plan!,
+      task: 'segmentation',
+      targets: [{ kind: 'mask', num_classes: 3, binary: false }],
+      num_classes: 3,
+      class_names: NAMES,
+    },
+    state: {
+      ...IRIS.state!,
+      preprocessing: { kind: 'image', channels: 3, height: 32, width: 32, class_names: NAMES },
+    },
+  };
+  const REASON =
+    'Saliency, Grad-CAM and occlusion explain one class of a whole image, but a segmentation network predicts a class for every pixel.';
+  const SAMPLES = {
+    method: 'samples',
+    kind: 'image',
+    task: 'segmentation',
+    source: 'validation',
+    total: 24,
+    pool_iou: 0.6,
+    pool_pixel_accuracy: 0.95,
+    class_names: NAMES,
+    samples: [
+      { index: 0, png: PNG, iou: 0.542, pixel_accuracy: 0.971, classes: [0, 1, 2] },
+      { index: 9, png: PNG, iou: 0.12, pixel_accuracy: 0.8, classes: [0, 1] },
+    ],
+  };
+  const activations = (index: number) => ({
+    ...ANSWERS.activations!,
+    kind: 'image',
+    sample: { source: 'validation', index },
+    prediction: undefined,
+    image: PNG,
+    segmentation: {
+      class_names: NAMES,
+      colors: ['#1a1a19', '#3987e5', '#d95926'],
+      prediction: PNG,
+      overlay: PNG,
+      truth: PNG,
+      predicted_classes: [{ index: 0, class: 'background', share: 0.9 }],
+      iou: index === 0 ? 0.542 : 0.12,
+      pixel_accuracy: index === 0 ? 0.971 : 0.8,
+      classes: index === 0 ? [0, 1, 2] : [0, 1],
+    },
+  });
+
+  it('picks an image by its IoU and shows its masks beside what every brick puts out', async () => {
+    const methodsOfRun = available('image', ['samples', 'activations', 'weights']);
+    methodsOfRun.methods.find((m) => m.id === 'image')!.reason = REASON;
+    methods.mockResolvedValue(methodsOfRun);
+    run.mockImplementation((_id: string, body: ExplainRequest) =>
+      Promise.resolve(
+        body.method === 'samples'
+          ? SAMPLES
+          : body.method === 'activations'
+            ? activations(body.sample ?? 0)
+            : ANSWERS[body.method]
+      )
+    );
+    render(<ExplainContent run={CELLS} />);
+
+    // Saliency and Grad-CAM explain one class: the dialog opens inside the network.
+    const prediction = await screen.findByRole('tab', { name: 'Explain a prediction' });
+    expect(prediction).toBeDisabled();
+    expect(prediction).toHaveAttribute('title', REASON);
+    expect(screen.getByRole('tab', { name: 'Inside the network' })).toHaveAttribute(
+      'aria-selected',
+      'true'
+    );
+    expect(await screen.findByRole('button', { name: 'Sample 0: IoU 54 %' })).toBeInTheDocument();
+    expect(screen.getByText(/with the IoU of the predicted mask/)).toBeInTheDocument();
+
+    // The first image: its masks like the run's previews.
+    let masks = await screen.findByRole('region', { name: 'The masks of the image' });
+    for (const name of ['Image', 'True mask', 'Prediction', 'Overlay']) {
+      expect(within(masks).getByRole('img', { name })).toBeInTheDocument();
+    }
+    expect(within(masks).getByRole('list', { name: 'Classes' })).toHaveTextContent(
+      'backgroundcellnucleus'
+    );
+    expect(
+      within(masks).getByText('IoU 54.2 % · pixel accuracy 97.1 % · background, cell, nucleus')
+    ).toBeInTheDocument();
+    expect(screen.getByText('Fully connected layer: y = xWᵀ + b.')).toBeInTheDocument();
+
+    // The worst one.
+    await userEvent.click(screen.getByRole('button', { name: 'Sample 9: IoU 12 %' }));
+    await waitFor(() =>
+      expect(run).toHaveBeenCalledWith(
+        CELLS.id,
+        { method: 'activations', sample: 9 },
+        expect.anything()
+      )
+    );
+    masks = await screen.findByRole('region', { name: 'The masks of the image' });
+    expect(
+      await within(masks).findByText('IoU 12 % · pixel accuracy 80 % · background, cell')
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/not downloaded/)).not.toBeInTheDocument();
+  });
+});

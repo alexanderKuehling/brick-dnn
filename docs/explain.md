@@ -14,6 +14,11 @@ The run view itself shows a preview in **Why the model decides**, after the resu
 - image classifiers: Grad-CAM (or saliency) over three validation images, two the model gets
   right and its first mistake; click an image to explain it in full.
 
+[Segmentation](training.md#image-segmentation) networks show their predicted masks in the
+run's previews already; saliency, Grad-CAM and occlusion explain one class of a whole image and
+do not apply to a class for every pixel, so the section says so and opens the dialog inside the
+network (see [Segmentation](#segmentation)).
+
 *Show what matters* (or *Show where it looks*) computes them, since they cost compute like
 predictions (see [Limits and costs](#limits-and-costs)); a run whose preview was shown in this
 browser before shows it at once from the server's cache. *Open the full explanation* opens the
@@ -32,6 +37,7 @@ The builder also has two aids that need no training at all:
 | Feature importance     | Permutation importance                        | models trained on a CSV file           |
 | Decision boundary      | Predictions on a grid, with training points   | models with exactly 2 input features   |
 | Inside the network     | Output of every brick, filters, weight histograms | neural networks                    |
+| Inside the network     | True and predicted mask, IoU of an image      | segmentation networks                  |
 
 Classical models (Gaussian processes, support vector machines, gradient boosting) have no
 layers: they get the
@@ -51,7 +57,32 @@ the one the run chose and wrote into its log), the same settings and the same sp
 give the same rows. The server reads them once from the dataset (at most 64 images, or 1,000
 validation rows and 400 training rows) and keeps them in the run's folder
 (`explain/pool.npz`). If the dataset was deleted, the seed is unknown or the CSV file is larger
-than 64 MB, only samples of your own can be explained.
+than 64 MB, only samples of your own can be explained. A built-in dataset that is downloaded
+(MNIST, Fashion-MNIST, CIFAR-10) and no longer on the server says so; any other reason is named
+as it is.
+
+## Segmentation
+
+A segmentation network gives every pixel a class, so there is no single class whose evidence
+saliency, Grad-CAM or occlusion could map; *Explain a prediction* is off for it. *Inside the
+network* works:
+
+- **Pick an image** shows validation images (test images, or training images, for a run
+  without them) with the **IoU** of the predicted mask (the overlap with the true mask over
+  their union, the mean over the classes in either mask): the first 16 of up to 64, then the 8
+  with the lowest IoU. They are the first held-out images in the order of the training's split,
+  so the first ones are the images of the run's previews.
+- For the picked image the dialog shows, like the previews, the image, its **true mask**, the
+  **predicted mask** and the prediction over the image, with the colours of the classes, the
+  IoU, the pixel accuracy and the classes that occur (pixels without a class grey); then the
+  output of every brick. For an image you upload it shows the predicted mask and the share of
+  each class.
+
+The generated built-in datasets (Shapes, Cells) are not downloaded: every image depends only on
+its number, so the server repeats the split of the training and generates just the images it
+keeps, resized to the Input like in the training (the masks by nearest neighbour). Uploaded
+segmentation datasets are read again from their folder (images and masks); if the folder
+changed since the training, the dialog says so.
 
 ## Images
 

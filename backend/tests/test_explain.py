@@ -615,3 +615,292 @@ def test_demo_runs_show_activations_of_a_random_input(tmp_path):
     assert kinds["Embedding"] == "matrix" and kinds["LSTM"] == "vector"
     with pytest.raises(ExplainError, match="demo data"):
         ask(directory, plan, {"kind": "demo"}, method="permutation")
+
+
+# --------------------------------------------------------------------------- #
+# Segmentation: generated built-in datasets and folders
+# --------------------------------------------------------------------------- #
+
+
+def decode(url: str) -> np.ndarray:
+    from PIL import Image
+
+    return np.asarray(Image.open(io.BytesIO(base64.b64decode(url.split(",", 1)[1]))))
+
+
+def mask_colours(classes: np.ndarray, count: int) -> np.ndarray:
+    """A class map in the colours of the masks of the previews (ignored pixels grey)."""
+    from brickdnn.training.segmentation import IGNORE_COLOR, IGNORE_INDEX, class_colors, rgb
+
+    palette = np.zeros((256, 3), dtype=np.uint8)
+    palette[:count] = [rgb(c) for c in class_colors(count)]
+    palette[IGNORE_INDEX] = rgb(IGNORE_COLOR)
+    return palette[classes]
+
+
+def check_segmentation_answers(directory: Path, plan, preprocessing, pool) -> None:
+    """``samples`` lists the IoU of the pool's images, ``activations`` of sample 0 add its
+    true and predicted mask; everything agrees with a forward pass of the network."""
+    import torch
+
+    from brickdnn.training.engine import build_model
+    from brickdnn.training.segmetrics import confusion, confusion_metrics, predicted_classes
+
+    graph = json.loads((directory / "job.json").read_text())["graph"]
+    torch.manual_seed(0)
+    model = build_model(graph)
+    torch.save(model.state_dict(), directory / "weights.pt")
+    mean = torch.tensor(preprocessing["mean"]).view(1, -1, 1, 1)
+    std = torch.tensor(preprocessing["std"]).view(1, -1, 1, 1)
+    with torch.no_grad():
+        out = model((torch.as_tensor(pool["images"]).float() / 255 - mean) / std)
+    out = out[0] if isinstance(out, tuple) else out
+    predicted = predicted_classes(out, False).numpy()
+    k = len(plan["class_names"])
+    expected = [
+        confusion_metrics(confusion(torch.as_tensor(t), torch.as_tensor(p), k))
+        for t, p in zip(pool["masks"], predicted, strict=True)
+    ]
+
+    answer = ask(directory, plan, preprocessing, method="samples")
+    assert answer["task"] == "segmentation" and answer["kind"] == "image"
+    assert answer["total"] == len(pool["masks"]) and answer["class_names"] == plan["class_names"]
+    assert answer["source"] == pool["meta"]["source"]
+    listed = {s["index"]: s for s in answer["samples"]}
+    first = list(range(min(16, len(pool["masks"]))))
+    assert list(listed)[: len(first)] == first
+    for index, sample in listed.items():
+        assert "label" not in sample and "correct" not in sample
+        assert sample["iou"] == pytest.approx(expected[index]["iou"], abs=1e-3)
+        assert sample["png"].startswith("data:image/png;base64,")
+
+    answer = ask(directory, plan, preprocessing, method="activations", sample={"index": 0})
+    assert answer["sample"] == {"source": pool["meta"]["source"], "index": 0}
+    view = answer["segmentation"]
+    assert view["class_names"] == plan["class_names"] and len(view["colors"]) == k
+    assert np.array_equal(decode(view["truth"]), mask_colours(pool["masks"][0], k))
+    assert np.array_equal(decode(view["prediction"]), mask_colours(predicted[0], k))
+    assert decode(view["overlay"]).shape == (*pool["masks"][0].shape, 3)
+    assert view["iou"] == pytest.approx(expected[0]["iou"], abs=1e-3)
+    assert view["pixel_accuracy"] == pytest.approx(expected[0]["pixel_accuracy"], abs=1e-3)
+    shares = {c["index"]: c["share"] for c in view["predicted_classes"]}
+    counts = np.bincount(predicted[0].ravel(), minlength=k) / predicted[0].size
+    assert shares == {c: pytest.approx(v, abs=2e-3) for c, v in enumerate(counts) if v > 0}
+    # Saliency and Grad-CAM explain one class: not for a class per pixel.
+    with pytest.raises(ExplainError, match="classification"):
+        ask(directory, plan, preprocessing, method="image", sample={"index": 0})
+
+
+@needs_torch
+@pytest.mark.parametrize(
+    ("dataset", "config", "size", "source"),
+    [
+        # Validation images from the training images (all of them: fewer than 64).
+        ("cells", {"val_split": 0.2, "max_samples": 60}, 32, "validation"),
+        # No validation images: the test images, shrunk at random by max_samples.
+        ("shapes", {"val_split": 0.0, "max_samples": 40}, 48, "test"),
+        # More validation images than the pool keeps: the first 64.
+        ("shapes", {"val_split": 0.25}, 32, "validation"),
+    ],
+)
+def test_generated_datasets_give_the_images_and_masks_of_the_training(
+    tmp_path, dataset, config, size, source
+):
+    """Shapes and Cells are generated, not downloaded: their samples used to fail with
+    "… is not downloaded on this server". The pool makes the run's held-out images again."""
+    import torch
+
+    from brickdnn.training.config import TrainingConfig
+    from brickdnn.training.datasets import builtin_info
+    from brickdnn.training.segdata import segmentation_data
+
+    from .segmentation_helpers import tiny_unet
+
+    info = builtin_info(dataset)
+    graph = tiny_unet(classes=len(info.class_names), size=size, width=8)
+    directory = run_dir(tmp_path, graph, info, config=config, log=["Random seed: 4242"])
+    plan = check_compatibility(graph, info).plan
+    data = segmentation_data(
+        plan,
+        info,
+        None,
+        TrainingConfig.from_dict(config),
+        Reporter(),
+        torch.Generator().manual_seed(4242),
+    )
+    held = data.val if source == "validation" else data.test
+    assert len(held) > 0
+    job = TrainingJob.from_dict(json.loads((directory / "job.json").read_text()))
+    pool = load_pool(directory, job, data.preprocessing)
+    assert pool["meta"] == {
+        "version": 1,
+        "source": source,
+        "task": "segmentation",
+        "dataset": info.name,
+    }
+    assert "labels" not in pool
+    count = min(len(held), 64)
+    # The same rows in the same order: the first ones are the images of the previews.
+    assert pool["rows"].tolist() == held.indices[:count].tolist()
+    inputs, targets = held.batch(torch.arange(count))
+    assert pool["masks"].shape == (count, size, size) and pool["masks"].dtype == np.uint8
+    assert np.array_equal(pool["masks"], targets[0].numpy())
+    mean = np.array(data.preprocessing["mean"]).reshape(1, -1, 1, 1)
+    std = np.array(data.preprocessing["std"]).reshape(1, -1, 1, 1)
+    # The images as the network got them (rounded to whole pixel values).
+    error = np.abs((pool["images"] / 255 - mean) / std - inputs[0].numpy()).max()
+    assert error < 0.51 / 255 / std.min()
+    assert (directory / "explain" / POOL_FILE).is_file()
+    assert np.array_equal(load_pool(directory, job, data.preprocessing)["masks"], pool["masks"])
+
+    check_segmentation_answers(directory, plan.to_dict(), data.preprocessing, pool)
+
+
+@needs_torch
+def test_segmentation_folders_give_their_held_out_images_and_masks(tmp_path):
+    import torch
+
+    from brickdnn.training.config import TrainingConfig
+    from brickdnn.training.segdata import segmentation_data
+    from brickdnn.training.segmentation import IGNORE_INDEX, inspect_segmentation_folder
+
+    from .segmentation_helpers import dataset_files, encode_mask, sample, tiny_unet, write_files
+
+    files = dataset_files(20)
+    for index in range(20):
+        mask = sample(index)[1].copy()
+        mask[:, :2] = IGNORE_INDEX  # an unlabelled border
+        files[f"masks/{index:03d}.png"] = encode_mask(mask)
+    folder = write_files(tmp_path / "data", files)
+    info = inspect_segmentation_folder(folder)
+    graph = tiny_unet(classes=3, size=16, width=8)
+    config = {"val_split": 0.25, "test_split": 0.2}
+    directory = run_dir(tmp_path, graph, info, folder, config, log=["Random seed: 31"])
+    plan = check_compatibility(graph, info).plan
+    data = segmentation_data(
+        plan,
+        info,
+        folder,
+        TrainingConfig.from_dict(config),
+        Reporter(),
+        torch.Generator().manual_seed(31),
+    )
+    job = TrainingJob.from_dict(json.loads((directory / "job.json").read_text()))
+    pool = load_pool(directory, job, data.preprocessing)
+    assert pool["meta"]["source"] == "validation" and pool["meta"]["task"] == "segmentation"
+    inputs, targets = data.val.batch(torch.arange(len(data.val)))
+    assert np.array_equal(pool["masks"], targets[0].numpy())
+    assert (pool["masks"][:, :, :2] == IGNORE_INDEX).all()
+    mean = np.array(data.preprocessing["mean"]).reshape(1, -1, 1, 1)
+    std = np.array(data.preprocessing["std"]).reshape(1, -1, 1, 1)
+    assert np.allclose((pool["images"] / 255 - mean) / std, inputs[0].numpy(), atol=1e-5)
+
+    check_segmentation_answers(directory, plan.to_dict(), data.preprocessing, pool)
+    answer = ask(
+        directory, plan.to_dict(), data.preprocessing, method="activations", sample={"index": 0}
+    )
+    assert answer["segmentation"]["ignore_color"] == "#8a8f98"
+
+    # A folder that changed since the training says so.
+    (folder / "masks" / "003.png").unlink()
+    (directory / "explain" / POOL_FILE).unlink()
+    with pytest.raises(ExplainError, match="has changed since it was checked"):
+        load_pool(directory, job, data.preprocessing)
+
+
+@needs_torch
+def test_an_own_image_of_a_segmentation_gets_its_predicted_mask(tmp_path):
+    import torch
+
+    from brickdnn.training.datasets import builtin_info
+    from brickdnn.training.engine import build_model
+
+    from .segmentation_helpers import tiny_unet
+
+    info = builtin_info("shapes")
+    graph = tiny_unet(classes=4, size=16, width=8)
+    directory = run_dir(tmp_path, graph, info)
+    torch.manual_seed(0)
+    torch.save(build_model(graph).state_dict(), directory / "weights.pt")
+    plan = check_compatibility(graph, info).plan.to_dict()
+    preprocessing = {
+        "kind": "image",
+        "channels": 3,
+        "height": 16,
+        "width": 16,
+        "layout": "chw",
+        "mean": [0.5] * 3,
+        "std": [0.25] * 3,
+        "class_names": list(info.class_names),
+        "task": "segmentation",
+    }
+    tensor = {"dtype": "float", "shape": [1, 3, 16, 16], "values": [0.1] * (3 * 16 * 16)}
+    answer = ask(directory, plan, preprocessing, method="activations", sample={"tensor": tensor})
+    view = answer["segmentation"]
+    assert answer["sample"] == {"source": "input", "index": None}
+    assert "truth" not in view and "iou" not in view
+    assert decode(view["prediction"]).shape == (16, 16, 3)
+    assert sum(c["share"] for c in view["predicted_classes"]) == pytest.approx(1, abs=0.01)
+
+
+@needs_torch
+def test_a_missing_download_is_named_and_other_failures_say_what_happened(tmp_path, monkeypatch):
+    from brickdnn.training import data
+    from brickdnn.training.datasets import builtin_info
+
+    info = builtin_info("mnist")
+    graph = EXAMPLES["cnn_mnist"]["graph"]
+    plan = check_compatibility(graph, info).plan.to_dict()
+    preprocessing = {
+        "kind": "image",
+        "channels": 1,
+        "height": 28,
+        "width": 28,
+        "layout": "chw",
+        "mean": [0.1307],
+        "std": [0.3081],
+        "class_names": list(info.class_names),
+    }
+    directory = run_dir(tmp_path, graph, info)
+
+    def fail_with(error):
+        def open_torchvision(dataset_id, root, train, download):
+            assert dataset_id == "mnist" and download is False
+            raise error
+
+        monkeypatch.setattr(data, "open_torchvision", open_torchvision)
+
+    fail_with(RuntimeError("Dataset not found. You can use download=True to download it"))
+    with pytest.raises(ExplainError) as caught:
+        ask(directory, plan, preprocessing, method="samples")
+    assert str(caught.value) == (
+        "The samples of this run's dataset are not available: MNIST is not downloaded on this "
+        "server. You can still explain a sample you enter, draw or upload."
+    )
+    fail_with(RuntimeError("shape '[60000, 28, 28]' is invalid for input of size 1000"))
+    with pytest.raises(ExplainError) as caught:
+        ask(directory, plan, preprocessing, method="samples")
+    assert "not downloaded" not in str(caught.value)
+    assert (
+        "MNIST cannot be read on this server (RuntimeError: shape '[60000, 28, 28]' is invalid "
+        "for input of size 1000)." in str(caught.value)
+    )
+
+
+def test_the_process_answers_with_the_message_of_an_explanation_error(tmp_path):
+    """``python -m brickdnn.training.predict`` used to report every message of an
+    explanation as a crash: "The prediction failed: PredictionError: …"."""
+    import subprocess
+    import sys
+
+    result = subprocess.run(
+        [sys.executable, "-m", "brickdnn.training.predict", str(tmp_path)],
+        input=json.dumps({"explain": {"method": "nonsense"}}),
+        capture_output=True,
+        text=True,
+        cwd=Path(__file__).resolve().parents[1],
+        timeout=120,
+    )
+    answer = json.loads(result.stdout.strip().splitlines()[-1])
+    assert answer["error"].startswith("Unknown method. Methods: samples, image")
+    assert "Traceback" not in result.stderr

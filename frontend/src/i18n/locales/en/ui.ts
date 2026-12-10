@@ -1949,6 +1949,15 @@ export const ui = {
       receptiveField: 'Receptive field',
       theWholeInput: ' (the whole input)',
     },
+    MaskView: {
+      image: 'Image',
+      iouPixelAccuracy: 'IoU {{iou}} · pixel accuracy {{pixel_accuracy}} · {{map}}',
+      masks: 'The masks of the image',
+      overlay: 'Overlay',
+      predicted: 'Predicted: {{classes}}',
+      prediction: 'Prediction',
+      trueMask: 'True mask',
+    },
     Pending: {
       computingOnTheServer: 'Computing {{what}} on the server …',
       tryAgain: 'Try again',
@@ -2015,9 +2024,12 @@ export const ui = {
       explainThisRow: 'Explain this row',
       explaining: 'Explaining {{label}}',
       imagesTheModelDidNot: '{{value}} images the model did not train on',
+      iou: 'IoU {{iou}}',
+      iouPixelAccuracy: 'IoU {{iou}} · pixel accuracy {{pixel_accuracy}}',
       model: 'model',
       pickARow: 'Pick a row',
       pickAnImage: 'Pick an image',
+      sampleIou: 'Sample {{index}}: IoU {{iou}}',
       samplePredicted: 'Sample {{index}}: {{label}}, predicted {{predicted}}',
       sourceRows: '{{source}} rows',
       target: 'target',
@@ -2031,6 +2043,8 @@ export const ui = {
       validation: 'Validation',
       withItsGuessRightWrong:
         '{{value}}, with its guess (✓ right, ✗ wrong). The last ones are mistakes: interesting to explain.',
+      withTheIouOfThe:
+        '{{value}}, with the IoU of the predicted mask (its overlap with the true mask). The last ones have the lowest IoU: interesting to look into.',
       yourDrawing: 'your drawing',
       yourOwnValues: 'Your own values',
       yourRow: 'your row',

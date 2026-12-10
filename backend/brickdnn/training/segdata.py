@@ -30,7 +30,7 @@ from .data import (
     predefined_split_indices,
     split_indices,
 )
-from .datasets import BUILTIN_DATASETS, DatasetInfo
+from .datasets import BUILTIN_DATASETS, BuiltinDataset, DatasetInfo
 from .generators import generator_for
 from .reporting import Reporter, StopTraining, TrainingError
 from .segmentation import IGNORE_INDEX, MaskDecoder, Pair, find_pairs
@@ -156,6 +156,25 @@ def segmentation_data(
     return folder_data(plan, info, Path(path), config, reporter, generator)
 
 
+def generated_split(
+    spec: BuiltinDataset, config: TrainingConfig, generator: torch.Generator
+) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
+    """The training, validation and test rows of a generated built-in dataset (rows of
+    ``make.arrays(0, train_size + test_size)``): validation rows come from its training
+    images, its test images (rows ``train_size`` …) are the test set. The explanations
+    repeat it to find the same images again (explain/data.py)."""
+    train_rows, val_rows, _ = split_indices(
+        spec.train_size, config.val_split, config.max_samples, generator
+    )
+    test_rows = torch.arange(spec.train_size, spec.train_size + spec.test_size)
+    if config.max_samples is not None:
+        n_test = val_size_for(config.max_samples, BUILTIN_TEST_SHARE)
+        if n_test < len(test_rows):
+            keep = torch.randperm(len(test_rows), generator=generator)[:n_test]
+            test_rows = test_rows[keep.sort().values]
+    return train_rows, val_rows, test_rows
+
+
 def generated_data(
     plan: TrainingPlan,
     info: DatasetInfo,
@@ -176,15 +195,7 @@ def generated_data(
     except ImportError as exc:
         raise TrainingError(f"{spec.name} needs NumPy. Install it with: pip install numpy") from exc
     images, masks = torch.from_numpy(pictures), torch.from_numpy(classes)
-    train_rows, val_rows, _ = split_indices(
-        spec.train_size, config.val_split, config.max_samples, generator
-    )
-    test_rows = torch.arange(spec.train_size, spec.train_size + spec.test_size)
-    if config.max_samples is not None:
-        n_test = val_size_for(config.max_samples, BUILTIN_TEST_SHARE)
-        if n_test < len(test_rows):
-            keep = torch.randperm(len(test_rows), generator=generator)[:n_test]
-            test_rows = test_rows[keep.sort().values]
+    train_rows, val_rows, test_rows = generated_split(spec, config, generator)
     mean, std = list(spec.mean), list(spec.std)
     if plan.image["channels"] != spec.shape[0]:
         mean, std = [0.5] * plan.image["channels"], [0.25] * plan.image["channels"]
@@ -196,6 +207,38 @@ def generated_data(
         Subset(source, val_rows),
         preprocessing,
         test=Subset(source, test_rows),
+    )
+
+
+CHANGED = "The dataset has changed since it was checked. Upload or select it again."
+
+
+def folder_pairs(info: DatasetInfo, path: Path) -> tuple[list[Pair], MaskDecoder]:
+    """The image/mask pairs of a segmentation folder (as many as when it was checked) and
+    the decoder of its masks. Raises TrainingError."""
+    try:
+        pairs = find_pairs(path).pairs
+        decoder = MaskDecoder(info.segmentation or {}, len(info.class_names or []), path)
+    except ValueError as exc:  # DatasetError
+        raise TrainingError(str(exc)) from exc
+    if len(pairs) != (info.num_samples or 0):
+        raise TrainingError(CHANGED)
+    return pairs, decoder
+
+
+def folder_split(
+    pairs: list[Pair], info: DatasetInfo, config: TrainingConfig, generator: torch.Generator
+) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor | None]:
+    """The training, validation and test rows (the test part None without test rows) of a
+    segmentation folder: the split of its folders, or a random one. The explanations repeat
+    it to find the same images again (explain/data.py). Raises TrainingError."""
+    if info.predefined_split is not None:
+        split = torch.tensor([-1 if p.split is None else p.split for p in pairs])
+        if [int((split == label).sum()) for label in range(3)] != list(info.predefined_split):
+            raise TrainingError(CHANGED)
+        return predefined_split_indices(split, config.max_samples, generator)
+    return split_indices(
+        len(pairs), config.val_split, config.max_samples, generator, config.test_split
     )
 
 
@@ -212,25 +255,8 @@ def folder_data(
     if not path.is_dir():
         raise TrainingError("The folder of this dataset was not found. Upload it again.")
     reporter.status("preparing", "Looking for images and masks …")
-    changed = TrainingError(
-        "The dataset has changed since it was checked. Upload or select it again."
-    )
-    try:
-        pairs = find_pairs(path).pairs
-        decoder = MaskDecoder(info.segmentation or {}, len(info.class_names or []), path)
-    except ValueError as exc:  # DatasetError
-        raise TrainingError(str(exc)) from exc
-    if len(pairs) != (info.num_samples or 0):
-        raise changed
-    if info.predefined_split is not None:
-        split = torch.tensor([-1 if p.split is None else p.split for p in pairs])
-        if [int((split == label).sum()) for label in range(3)] != list(info.predefined_split):
-            raise changed
-        train, val, test = predefined_split_indices(split, config.max_samples, generator)
-    else:
-        train, val, test = split_indices(
-            len(pairs), config.val_split, config.max_samples, generator, config.test_split
-        )
+    pairs, decoder = folder_pairs(info, path)
+    train, val, test = folder_split(pairs, info, config, generator)
     channels = image["channels"]
     mean, std = [0.5] * channels, [0.5] * channels
     transform = ImageTransform(image, mean, std)

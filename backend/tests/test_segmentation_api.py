@@ -621,6 +621,69 @@ def test_train_and_predict_on_cells(web, mcp, real_runner):
 
 
 @needs_torch
+def test_explain_a_cells_run_on_its_own_images(web, mcp, real_runner):
+    """Picking an image of a finished Cells run used to fail with "Cells is not downloaded
+    on this server": Cells is generated. The images are those the training validated on."""
+    import torch
+
+    from brickdnn.training.config import TrainingConfig
+    from brickdnn.training.datasets import BUILTIN_DATASETS
+    from brickdnn.training.segdata import generated_split
+
+    graph = tiny_unet(classes=3, size=32, width=16)
+    run = train(web, real_runner, graph=graph, dataset=CELLS, name="Cells net")
+    url = f"/api/training/runs/{run['id']}/explain/"
+    methods = {m["id"]: m for m in web.get(url).data["methods"]}
+    assert {k for k, m in methods.items() if m["available"]} == {
+        "samples",
+        "activations",
+        "weights",
+    }
+    assert "a segmentation network predicts a class for every pixel" in methods["image"]["reason"]
+
+    response = web.post(url, {"method": "samples"}, format="json")
+    assert response.status_code == 200, response.data
+    listed = response.data
+    assert listed["task"] == "segmentation" and listed["source"] == "validation"
+    assert listed["class_names"] == ["background", "cell", "nucleus"]
+    assert 0 <= listed["pool_iou"] <= 1 and listed["samples"][0]["index"] == 0
+    assert 0 <= listed["samples"][0]["iou"] <= 1
+
+    # The rows of the training's validation images, in its order.
+    _, val, _ = generated_split(
+        BUILTIN_DATASETS["cells"],
+        TrainingConfig.from_dict(QUICK),
+        torch.Generator().manual_seed(QUICK["seed"]),
+    )
+    pool = np.load(real_runner / "runs" / run["id"] / "explain" / "pool.npz")
+    assert listed["total"] == len(val) and pool["rows"].tolist() == val.tolist()
+
+    response = web.post(url, {"method": "activations", "sample": 0}, format="json")
+    assert response.status_code == 200, response.data
+    view = response.data["segmentation"]
+    assert response.data["sample"] == {"source": "validation", "index": 0}
+    assert view["class_names"] == ["background", "cell", "nucleus"]
+    # Sample 0 is the first image of the previews: the same true mask (in colours).
+    previews = web.get(f"/api/training/runs/{run['id']}/previews/").data
+    colours = np.array([[int(c[i : i + 2], 16) for i in (1, 3, 5)] for c in previews["colors"]])
+
+    def pixels(data_url: str) -> np.ndarray:
+        encoded = data_url.removeprefix("data:image/png;base64,")
+        return np.asarray(Image.open(io.BytesIO(base64.b64decode(encoded))))
+
+    truth = pixels(previews["samples"][0]["truth"]["url"])
+    assert (pixels(view["truth"]) == colours[truth]).all()
+    predicted = pixels(previews["samples"][0]["prediction"]["url"])
+    assert (pixels(view["prediction"]) == colours[predicted]).all(axis=-1).mean() > 0.97
+    assert view["iou"] == pytest.approx(previews["samples"][0]["iou"], abs=0.05)
+
+    # Over MCP: the IoU of the sample, without pictures.
+    result, size = answer(mcp, "get_layer_activations", run_id=run["id"], sample=0)
+    assert result["segmentation"]["iou"] == view["iou"] and size < 10_000
+    assert "truth" not in result["segmentation"]
+
+
+@needs_torch
 def test_image_files_also_work_for_classifiers(web, real_runner):
     files = {f"{label}/{i}.png": png(shapes_sample(i)[0]) for label in ("a", "b") for i in range(6)}
     dataset_id = upload(web, "classes.zip", zip_bytes(files)).data["id"]

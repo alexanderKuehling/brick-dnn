@@ -20,6 +20,11 @@ importance on validation rows), ``boundary`` (the predictions on a grid over two
 features, with training points), ``activations`` (the output of every brick for one
 sample) and ``weights`` (learned filters and weight histograms).
 
+A segmentation network (a class for every pixel) has no single class to explain: its
+``samples`` list the IoU of each image instead of a predicted class, and its ``activations``
+add the predicted mask, with the true mask, IoU and pixel accuracy for an image of the run's
+data (``segmentation``, see :meth:`_Context.mask_view`), like the run's previews.
+
 Answers are JSON with pictures as PNG data URLs and numbers rounded (see render.py).
 """
 
@@ -54,6 +59,8 @@ SOFT_SECONDS = 18.0
 LIST_FIRST = 16
 LIST_WRONG = 8
 LIST_THUMB = 48
+# Segmentation: images per forward pass when masks are predicted for the samples.
+MASK_BATCH = 16
 # Largest side of an image shown (bigger images are shrunk).
 SHOW_SIDE = 160
 # Decision boundary: grid points per side, training points shown.
@@ -115,6 +122,9 @@ class _Context:
         targets = self.plan.get("targets") or [{}]
         self.classification = targets[0].get("kind") == "class" and len(targets) == 1
         self.regression = targets[0].get("kind") == "value" and len(targets) == 1
+        # A class for every pixel; ``binary``: one output channel, the score of class 1.
+        self.segmentation = targets[0].get("kind") == "mask" and len(targets) == 1
+        self.binary = bool(targets[0].get("binary"))
         self.class_names = self._class_names()
         self.demo = self.kind == "demo"
         self._pool: dict[str, Any] | None = None
@@ -124,6 +134,7 @@ class _Context:
     # ------------------------------------------------------------------ helpers
 
     def _class_names(self) -> list[str] | None:
+        """The classes of a classification, None for other models."""
         targets = self.plan.get("targets") or []
         if len(targets) != 1 or targets[0].get("kind") != "class":
             return None
@@ -131,6 +142,12 @@ class _Context:
         names = self.preprocessing.get("class_names") or self.plan.get("class_names") or []
         names = [str(n) for n in names][:k]
         return names + [f"class {i}" for i in range(len(names), k)]
+
+    def mask_names(self) -> list[str]:
+        """The classes of the pixels of a segmentation."""
+        from ..inference import class_names
+
+        return class_names(self.plan, self.preprocessing) or []
 
     def pool(self) -> dict[str, Any]:
         if self._pool is None:
@@ -377,15 +394,24 @@ class _Context:
             "truth": int(truth) if self.classification else float(truth),
         }
 
+    def image_norm(self) -> tuple[Any, Any]:
+        """Mean and std of the image channels (torch tensors 1×C×1×1)."""
+        import torch
+
+        pre = self.preprocessing
+        mean = torch.tensor(pre["mean"], dtype=torch.float32).view(1, -1, 1, 1)
+        std = torch.tensor(pre["std"], dtype=torch.float32).view(1, -1, 1, 1)
+        return mean, std
+
     def image_sample(self) -> dict[str, Any]:
         """One image: ``image`` 1×C×H×W normalised (a torch tensor), ``unit`` C×H×W in
-        [0, 1] for showing it, and the true class if it comes from the validation data."""
+        [0, 1] for showing it, and if it comes from the validation data its true class
+        (``truth``) or, for a segmentation, its true mask (``mask``, H×W)."""
         import torch
 
         pre = self.preprocessing
         c, h, w = pre["channels"], pre["height"], pre["width"]
-        mean = torch.tensor(pre["mean"], dtype=torch.float32).view(1, -1, 1, 1)
-        std = torch.tensor(pre["std"], dtype=torch.float32).view(1, -1, 1, 1)
+        mean, std = self.image_norm()
         sample = self.request.get("sample")
         if isinstance(sample, dict) and "tensor" in sample:
             values = sample["tensor"].get("values") or []
@@ -403,13 +429,10 @@ class _Context:
             )
         unit_t = torch.as_tensor(pool["images"][index]).float().div(255.0)[None]
         image = (unit_t - mean) / std
-        return {
-            "image": image,
-            "unit": unit_t[0].numpy(),
-            "source": source,
-            "index": index,
-            "truth": int(pool["labels"][index]),
-        }
+        picked = {"image": image, "unit": unit_t[0].numpy(), "source": source, "index": index}
+        if "masks" in pool:
+            return {**picked, "truth": None, "mask": pool["masks"][index]}
+        return {**picked, "truth": int(pool["labels"][index])}
 
     def to_net(self) -> Any:
         from ..data import apply_layout
@@ -499,6 +522,8 @@ class _Context:
     def method_samples(self) -> dict[str, Any]:
         if self.kind == "image":
             self.require(family="network")
+            if self.segmentation:
+                return self._segmentation_samples()
             return self._image_samples()
         self.require(kinds=("tabular", "demo") if self.family == "classical" else ("tabular",))
         return self._tabular_samples()
@@ -509,10 +534,10 @@ class _Context:
         from .neural import forward
 
         pool = self.pool()
+        if "labels" not in pool:
+            raise ExplainError("The samples of this run have no classes.")
         model, _, _ = self.neural()
-        pre = self.preprocessing
-        mean = torch.tensor(pre["mean"], dtype=torch.float32).view(1, -1, 1, 1)
-        std = torch.tensor(pre["std"], dtype=torch.float32).view(1, -1, 1, 1)
+        mean, std = self.image_norm()
         units = torch.as_tensor(pool["images"]).float().div(255.0)
         with torch.no_grad():
             probs = torch.softmax(
@@ -546,6 +571,116 @@ class _Context:
             "pool_accuracy": render.sig(accuracy, 3),
             "samples": samples,
         }
+
+    def predict_masks(self, units: Any) -> Any:
+        """The class maps (uint8 N×H×W) a segmentation network predicts for images with
+        values in [0, 1] (N×C×H×W)."""
+        import torch
+
+        from ..segmetrics import predicted_classes
+        from .neural import forward
+
+        model, _, _ = self.neural()
+        mean, std = self.image_norm()
+        maps = []
+        with torch.no_grad():
+            for part in units.split(MASK_BATCH):
+                out = forward(model, self.to_net()((part - mean) / std))
+                if out.dim() != 4:
+                    raise ExplainError("The network does not output one score per pixel.")
+                maps.append(predicted_classes(out, self.binary).to(torch.uint8))
+        if not maps:
+            return torch.zeros((0, *units.shape[-2:]), dtype=torch.uint8)
+        return torch.cat(maps)
+
+    def _segmentation_samples(self) -> dict[str, Any]:
+        """The images of the pool with the IoU and pixel accuracy of the predicted masks:
+        the first ones, then those with the lowest IoU."""
+        import torch
+
+        from ..segmetrics import confusion, confusion_metrics
+
+        pool = self.pool()
+        if "masks" not in pool:
+            raise ExplainError("The samples of this run have no masks.")
+        names = self.mask_names()
+        units = torch.as_tensor(pool["images"]).float().div(255.0)
+        predicted = self.predict_masks(units)
+        truth = torch.as_tensor(pool["masks"])
+        total = torch.zeros((len(names), len(names)), dtype=torch.long)
+        scores = []
+        for i in range(len(truth)):
+            matrix = confusion(truth[i], predicted[i], len(names))
+            total += matrix
+            scores.append(confusion_metrics(matrix))
+        ious = np.array([np.nan if s["iou"] is None else s["iou"] for s in scores])
+        first = list(range(min(LIST_FIRST, len(ious))))
+        worst = [
+            int(i)
+            for i in np.argsort(np.nan_to_num(ious, nan=np.inf), kind="stable")
+            if int(i) not in first and not np.isnan(ious[i])
+        ][:LIST_WRONG]
+        samples = []
+        for i in first + worst:
+            pixels = render.shrink(render.unit_to_uint8(units[i].numpy()), LIST_THUMB)
+            samples.append({"index": i, "png": render.data_url(pixels), **_mask_scores(scores[i])})
+        overall = confusion_metrics(total)
+        return {
+            "kind": "image",
+            "task": "segmentation",
+            "source": _pool_source(pool),
+            "total": int(len(truth)),
+            "pool_iou": _sig3(overall["iou"]),
+            "pool_pixel_accuracy": _sig3(overall["pixel_accuracy"]),
+            "class_names": names,
+            "samples": samples,
+        }
+
+    def mask_view(self, picked: dict[str, Any], predicted: np.ndarray) -> dict[str, Any]:
+        """A segmentation of one image, like the run's previews: the predicted mask, the
+        prediction drawn over the image and the share of the pixels of each predicted class;
+        for an image of the run's data also its true mask, the IoU (mean over the classes in
+        either mask), the pixel accuracy and those classes. Pictures as PNG data URLs, at most
+        SHOW_SIDE pixels per side (the image itself is the answer's ``image``)."""
+        import torch
+
+        from ..previews import OVERLAY_ALPHA
+        from ..segmentation import IGNORE_COLOR, IGNORE_INDEX, class_colors
+        from ..segmetrics import confusion, confusion_metrics
+
+        names = self.mask_names()
+        colors = class_colors(len(names))
+        predicted = np.asarray(predicted, dtype=np.uint8)
+        pixels = render.unit_to_uint8(picked["unit"])
+
+        def picture(rgb: np.ndarray) -> str:
+            return render.data_url(render.shrink(rgb, SHOW_SIDE))
+
+        counts = np.bincount(predicted.ravel(), minlength=len(names))[: len(names)]
+        shares = counts / max(1, int(counts.sum()))
+        view: dict[str, Any] = {
+            "class_names": names,
+            "colors": colors,
+            "prediction": picture(render.class_map_rgb(predicted, colors)),
+            "overlay": picture(render.class_map_overlay(pixels, predicted, colors, OVERLAY_ALPHA)),
+            "predicted_classes": [
+                {"index": int(c), "class": names[c], "share": render.sig(shares[c], 3)}
+                for c in np.argsort(-counts, kind="stable")
+                if counts[c] > 0
+            ],
+        }
+        truth = picked.get("mask")
+        if truth is not None:
+            truth = np.asarray(truth, dtype=np.uint8)
+            ignored = bool((truth == IGNORE_INDEX).any())
+            view["truth"] = picture(
+                render.class_map_rgb(truth, colors, IGNORE_COLOR if ignored else None)
+            )
+            if ignored:
+                view["ignore_color"] = IGNORE_COLOR
+            matrix = confusion(torch.as_tensor(truth), torch.as_tensor(predicted), len(names))
+            view.update(_mask_scores(confusion_metrics(matrix)))
+        return view
 
     def _tabular_samples(self) -> dict[str, Any]:
         pool = self.pool()
@@ -900,6 +1035,14 @@ class _Context:
             answer["image"] = render.data_url(
                 render.shrink(render.unit_to_uint8(picked["unit"]), SHOW_SIDE)
             )
+            if self.segmentation and self.family == "neural":
+                from ..segmetrics import predicted_classes
+
+                with torch.no_grad():
+                    out = neural.forward(model, x)
+                if out.dim() == 4:
+                    predicted = predicted_classes(out, self.binary)[0].to(torch.uint8)
+                    answer["segmentation"] = self.mask_view(picked, predicted.numpy())
         if self.family == "hybrid":
             # The bricks up to the boundary; the classical model has no activations.
             self.notes.append(
@@ -931,6 +1074,19 @@ class _Context:
             "filters": neural.first_conv_filters(model, analysis, attrs),
             "layers": neural.weight_histograms(model, analysis, attrs),
         }
+
+
+def _sig3(value: float | None) -> float | None:
+    return None if value is None else render.sig(value, 3)
+
+
+def _mask_scores(metrics: dict[str, Any]) -> dict[str, Any]:
+    """IoU, pixel accuracy and the classes in either mask, of one predicted mask."""
+    return {
+        "iou": _sig3(metrics["iou"]),
+        "pixel_accuracy": _sig3(metrics["pixel_accuracy"]),
+        "classes": [c for c, v in enumerate(metrics["class_iou"]) if v is not None],
+    }
 
 
 def _pool_source(pool: dict[str, Any]) -> str:

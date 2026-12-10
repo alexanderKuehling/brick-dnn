@@ -1996,6 +1996,15 @@ export const ui: Messages<typeof en> = {
       receptiveField: 'Rezeptives Feld',
       theWholeInput: ' (die ganze Eingabe)',
     },
+    MaskView: {
+      image: 'Bild',
+      iouPixelAccuracy: 'IoU {{iou}} · Pixelgenauigkeit {{pixel_accuracy}} · {{map}}',
+      masks: 'Die Masken des Bildes',
+      overlay: 'Überlagerung',
+      predicted: 'Vorhergesagt: {{classes}}',
+      prediction: 'Vorhersage',
+      trueMask: 'Wahre Maske',
+    },
     Pending: {
       computingOnTheServer: '{{what}} wird auf dem Server berechnet …',
       tryAgain: 'Erneut versuchen',
@@ -2063,9 +2072,12 @@ export const ui: Messages<typeof en> = {
       explainThisRow: 'Diese Zeile erklären',
       explaining: '{{label}} wird erklärt',
       imagesTheModelDidNot: '{{value}} Bilder, auf denen das Modell nicht trainiert hat',
+      iou: 'IoU {{iou}}',
+      iouPixelAccuracy: 'IoU {{iou}} · Pixelgenauigkeit {{pixel_accuracy}}',
       model: 'Modell',
       pickARow: 'Eine Zeile wählen',
       pickAnImage: 'Ein Bild wählen',
+      sampleIou: 'Stichprobe {{index}}: IoU {{iou}}',
       samplePredicted: 'Stichprobe {{index}}: {{label}}, vorhergesagt {{predicted}}',
       sourceRows: 'Zeilen: {{source}}',
       target: 'Zielspalte',
@@ -2079,6 +2091,8 @@ export const ui: Messages<typeof en> = {
       validation: 'Validierung',
       withItsGuessRightWrong:
         '{{value}}, mit seiner Vorhersage (✓ richtig, ✗ falsch). Die letzten sind Fehler: interessant zum Erklären.',
+      withTheIouOfThe:
+        '{{value}}, mit der IoU der vorhergesagten Maske (ihrer Überlappung mit der wahren Maske). Die letzten haben die niedrigste IoU: interessant zum Hineinsehen.',
       yourDrawing: 'Ihre Zeichnung',
       yourOwnValues: 'Eigene Werte',
       yourRow: 'Ihre Zeile',
