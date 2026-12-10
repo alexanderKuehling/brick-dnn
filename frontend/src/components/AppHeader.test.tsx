@@ -1,6 +1,7 @@
 /**
  * The header's account menu shows the plan and this month's compute; the link to the
- * project's donation page is in the footer row, not next to "Pricing".
+ * project's donation page is in the footer row, not in the header. The step bar, the network
+ * switcher and the help menu are tested in flow/Flow.test.tsx.
  */
 import { render, screen, userEvent, waitFor } from '@test-utils';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
@@ -117,19 +118,22 @@ test('accounts without limits have no such line', async () => {
   expect(screen.queryByTestId('menu-plan-usage')).not.toBeInTheDocument();
 });
 
-test('visitors see "Sign up" on phones too, with "Log in" in the menu there', async () => {
+test('visitors see "Sign up" on phones too, with "Log in" in the help menu there', async () => {
   setTokens(null);
   renderHeader();
   const signUp = await screen.findByRole('link', { name: 'Sign up' });
   expect(signUp).toHaveAttribute('href', '/register');
-  expect(signUp).not.toHaveClass('mantine-visible-from-xs');
-  // Wider screens show both; phones only "Sign up" (Mantine hides it with this class).
-  expect(screen.getByRole('link', { name: 'Log in' })).toHaveClass('mantine-visible-from-xs');
-  // The menu of phones (hidden at jsdom's width of 1024 px).
-  await userEvent.click(screen.getByRole('button', { name: 'Pages', hidden: true }));
+  expect(signUp).not.toHaveClass('mantine-visible-from-sm');
+  // Wider screens show both; phones only "Sign up" (design concept, decision 15.6; Mantine
+  // hides it with this class).
+  expect(screen.getByRole('link', { name: 'Log in' })).toHaveClass('mantine-visible-from-sm');
+  await userEvent.click(screen.getByRole('button', { name: 'Help' }));
+  // (Hidden at jsdom's width of 1024 px.)
   const login = await screen.findByRole('menuitem', { name: 'Log in', hidden: true });
   expect(login).toHaveAttribute('href', '/login');
-  expect(login.parentElement).toHaveClass('mantine-hidden-from-xs');
+  expect(login.parentElement).toHaveClass('mantine-hidden-from-sm');
+  // No steps without an account.
+  expect(screen.queryByRole('navigation', { name: 'Steps' })).not.toBeInTheDocument();
 });
 
 test('the donation link is in the footer row, not in the header', async () => {
@@ -138,5 +142,6 @@ test('the donation link is in the footer row, not in the header', async () => {
   expect(support).toHaveAttribute('href', SUPPORT_URL);
   expect(support.closest('nav')).toHaveAccessibleName('Legal');
   expect(screen.queryByRole('link', { name: 'Buy me a coffee' })).not.toBeInTheDocument();
-  expect(screen.getByRole('link', { name: 'Pricing' })).toBeInTheDocument();
+  // Nor is "Pricing" a link of the header any more: the account menu leads to the plans.
+  expect(screen.queryByRole('link', { name: 'Pricing' })).not.toBeInTheDocument();
 });

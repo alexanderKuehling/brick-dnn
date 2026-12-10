@@ -33,7 +33,6 @@ import {
   CloseButton,
   Kbd,
   Menu,
-  Modal,
   Paper,
   SimpleGrid,
   Tabs,
@@ -46,12 +45,13 @@ import {
 import { useDebouncedValue } from '@mantine/hooks';
 import { modals } from '@mantine/modals';
 import { notifications } from '@mantine/notifications';
-import { api, type Example, type Project, type RunSummary } from '@/api';
+import { api, type Project, type RunSummary } from '@/api';
 import { useAuth } from '@/auth/AuthContext';
 import { projectDraft } from '@/builder/draft';
 import { useCatalog } from '@/builder/useCatalog';
 import { useOpenInBuilder } from '@/builder/useOpenInBuilder';
 import { relativeTime } from '@/collab/time';
+import { ExamplePicker } from '@/components/ExamplePicker';
 import {
   CardSkeletons,
   EmptyState,
@@ -63,7 +63,6 @@ import {
   type PageAction,
 } from '@/components/layout';
 import { layerCategories, NetworkPreview } from '@/components/NetworkPreview';
-import { EDITOR_PATH } from '@/components/RedirectToEditor';
 import { RegisterList } from '@/components/theme/RegisterList';
 import { bestRun, type Headline } from '@/experiments/headline';
 import { currentLocale, i18n, useTranslation } from '@/i18n';
@@ -823,52 +822,5 @@ function ExampleTile({
         <span className={classes.exampleText}>{t('projects.examples', { count })}</span>
       )}
     </UnstyledButton>
-  );
-}
-
-/** Start from an example: the examples with a picture each; one opens in the editor. */
-function ExamplePicker({
-  opened,
-  examples,
-  categories,
-  onClose,
-}: {
-  opened: boolean;
-  examples: Example[];
-  categories: Record<string, string>;
-  onClose: () => void;
-}) {
-  const { t } = useTranslation();
-  return (
-    <Modal opened={opened} onClose={onClose} title={t('projects.fromExample')} size="lg">
-      <Text size="sm" c="dimmed" mb="md">
-        {t('projects.examplesText')}
-      </Text>
-      <ul className={classes.examples}>
-        {[...examples]
-          .sort((a, b) => a.order - b.order)
-          .map((example) => (
-            <li key={example.id}>
-              <Link
-                className={classes.example}
-                to={`${EDITOR_PATH}?example=${encodeURIComponent(example.id)}`}
-                onClick={onClose}
-              >
-                <NetworkPreview
-                  graph={example.graph}
-                  categories={categories}
-                  className={classes.examplePreview}
-                />
-                <span className={classes.exampleBody}>
-                  <span className={classes.exampleName}>{example.name}</span>
-                  <Text component="span" lineClamp={3} className={classes.exampleDescription}>
-                    {example.description}
-                  </Text>
-                </span>
-              </Link>
-            </li>
-          ))}
-      </ul>
-    </Modal>
   );
 }

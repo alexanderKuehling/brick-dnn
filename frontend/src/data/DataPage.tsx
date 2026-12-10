@@ -46,7 +46,7 @@ import {
 } from '@/api';
 import { useAuth } from '@/auth/AuthContext';
 import { downloadBlob } from '@/builder/download';
-import { HEADER_HEIGHT } from '@/components/AppHeader';
+import { PAGE_HEIGHT } from '@/components/AppHeader';
 import { EDITOR_PATH } from '@/components/RedirectToEditor';
 import { StatusGlyph } from '@/components/status';
 import { RegisterList } from '@/components/theme/RegisterList';
@@ -70,7 +70,6 @@ import classes from './DataPage.module.css';
 
 type View = 'steps' | 'data' | 'analysis' | 'readiness';
 
-const PAGE_HEIGHT = `calc(100dvh - ${HEADER_HEIGHT}px)`;
 /** The layout is chosen before the first paint, so it does not jump. */
 const MEDIA_OPTIONS = { getInitialValueInEffect: false };
 const LAST_PREP_KEY = 'brickdnn:data-prep';

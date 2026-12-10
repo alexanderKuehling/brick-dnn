@@ -399,7 +399,7 @@ export const ui: Messages<typeof en> = {
   },
   builder: {
     BuilderContext: {
-      usebuilderMustBeUsedInside: 'useBuilder must be used inside the builder',
+      usebuilderMustBeUsedInside: 'useBuilder must be used inside the editor',
     },
     CodeModal: {
       py: '.py',

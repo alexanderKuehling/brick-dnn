@@ -1,5 +1,5 @@
 /** The builder with a saved project: roles (view only), versions and save conflicts. */
-import { render, screen, userEvent, waitFor, within } from '@test-utils';
+import { EditorHeader, render, screen, userEvent, waitFor, within } from '@test-utils';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, vi } from 'vitest';
 import { notifications } from '@mantine/notifications';
@@ -125,6 +125,7 @@ function openDraft(over: Partial<Draft> = {}) {
 function renderBuilder() {
   render(
     <MemoryRouter>
+      <EditorHeader />
       <BuilderPage />
     </MemoryRouter>
   );
@@ -191,7 +192,9 @@ describe('Builder for viewers', () => {
     expect(api.projects.duplicate).toHaveBeenCalledWith(5);
     await waitFor(() => expect(nameInput()).toHaveValue('Shared MLP (copy)'));
     expect(screen.queryByText('View only')).not.toBeInTheDocument();
-    expect(saveButton()).toBeInTheDocument();
+    // The copy is saved, and it can be changed.
+    expect(screen.getByText('Saved')).toBeInTheDocument();
+    expect(nameInput()).not.toHaveAttribute('readonly');
     expect(screen.getByRole('textbox', { name: 'Search layers' })).toBeInTheDocument();
   });
 });
@@ -345,8 +348,12 @@ describe('Opening a saved network', () => {
     await waitFor(() => expect(nameInput()).toHaveValue('Renamed by maria'));
 
     vi.mocked(api.projects.update).mockResolvedValue(project({ version: 7 }));
-    await userEvent.click(saveButton());
-    expect(api.projects.update).toHaveBeenCalledWith(5, expect.objectContaining({ version: 6 }));
+    // Saved already, so there is no button: the shortcut saves anyway.
+    expect(screen.getByText('Saved')).toBeInTheDocument();
+    await userEvent.keyboard('{Control>}s{/Control}');
+    await waitFor(() =>
+      expect(api.projects.update).toHaveBeenCalledWith(5, expect.objectContaining({ version: 6 }))
+    );
   });
 
   it('keeps local changes, based on the version they started from', async () => {

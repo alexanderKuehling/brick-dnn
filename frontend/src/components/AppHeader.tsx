@@ -1,29 +1,16 @@
 import { useState } from 'react';
 import {
-  IconAccessible,
   IconActivity,
-  IconBrandGithub,
-  IconChartLine,
   IconChevronDown,
-  IconFileText,
   IconFolder,
   IconGauge,
-  IconId,
-  IconInfoCircle,
   IconKey,
-  IconLogin2,
   IconLogout,
-  IconMenu2,
-  IconReceiptRefund,
-  IconShieldLock,
   IconTable,
-  IconTag,
-  IconTopologyStar3,
   IconUserCircle,
 } from '@tabler/icons-react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
-  ActionIcon,
   Avatar,
   Box,
   Button,
@@ -31,11 +18,10 @@ import {
   Indicator,
   Menu,
   Text,
-  Tooltip,
   UnstyledButton,
   VisuallyHidden,
 } from '@mantine/core';
-import { api, type LegalPageName } from '@/api';
+import { api } from '@/api';
 import { usePendingApprovals } from '@/approvals/pending';
 import { useAuth } from '@/auth/AuthContext';
 import { useBillingInfo } from '@/billing/useBillingInfo';
@@ -43,33 +29,49 @@ import { relativeTime } from '@/collab/time';
 import { useTranslation } from '@/i18n';
 import { LanguageSwitch } from '@/i18n/LanguageSwitch';
 import { legalPages, useLegalInfo } from '@/legal/useLegalInfo';
-import { REPOSITORY_URL } from '@/links';
 import { computeText } from '@/usage/UsageIndicator';
 import { useUsage } from '@/usage/useUsage';
 import { ColorSchemeToggle } from './ColorSchemeToggle';
+import {
+  BottomSteps,
+  HelpMenu,
+  NetworkSwitcher,
+  StepBar,
+  useEditorStatus,
+  useFlowStatus,
+} from './flow';
+import { usePhone } from './layout/usePhone';
 import { Logo } from './Logo';
 import { EDITOR_PATH } from './RedirectToEditor';
 
 export const HEADER_HEIGHT = 56;
 
-const LEGAL_ICONS: Record<LegalPageName, React.ReactNode> = {
-  imprint: <IconId size={16} />,
-  privacy: <IconShieldLock size={16} />,
-  terms: <IconFileText size={16} />,
-  refund: <IconReceiptRefund size={16} />,
-  accessibility: <IconAccessible size={16} />,
-};
+/**
+ * The height of a page that fills the screen below the header (the editor, the data page):
+ * on phones without the bottom navigation of the steps (global.css, `--app-bottom-nav-room`).
+ */
+export const PAGE_HEIGHT = `calc(100dvh - ${HEADER_HEIGHT}px - var(--app-bottom-nav-room, 0px))`;
 
+/**
+ * The header (docs/design/wireframe.md 1.1 and 1.2, design concept 5.1): the logo, the open
+ * network with its switcher and the step bar Data · Network · Training · Results, then help and
+ * the account. On phones the steps are the navigation at the bottom of the screen. Visitors see
+ * the logo, help, language and design, "Log in" and "Sign up" (phones: "Sign up" only, design
+ * concept 15.6); in the editor also the name of their network.
+ */
 export function AppHeader() {
   const { t } = useTranslation();
   const { user, ready, logout } = useAuth();
   const navigate = useNavigate();
-  const { pathname } = useLocation();
   const legal = legalPages(useLegalInfo());
   // Only a server that sells plans has a pricing page.
   const pricing = Boolean(useBillingInfo());
-  const navVariant = (path: string) =>
-    pathname === path || pathname.startsWith(`${path}/`) ? 'light' : 'subtle';
+  const flow = useFlowStatus();
+  const editor = useEditorStatus();
+  const phone = usePhone();
+  const { pathname } = useLocation();
+  // Visitors have a network only in the editor; accounts on every page with the steps.
+  const switcher = flow.visible || (!user && pathname === EDITOR_PATH && editor !== null);
   // Requests of agents that wait for the user's approval (a badge on the account menu).
   const pending = usePendingApprovals(Boolean(user));
   // When an agent last did something: asked for when the account menu opens.
@@ -95,128 +97,46 @@ export function AppHeader() {
 
   return (
     <Group h="100%" px={{ base: 'xs', xs: 'md' }} gap="xs" justify="space-between" wrap="nowrap">
-      <Group gap="lg" wrap="nowrap">
-        <UnstyledButton component={Link} to={EDITOR_PATH} aria-label={t('nav.home')}>
-          <Logo />
+      <Group gap={phone ? 4 : 'md'} wrap="nowrap" miw={0} style={{ flex: '1 1 auto' }}>
+        <UnstyledButton
+          component={Link}
+          to={EDITOR_PATH}
+          aria-label={t('nav.home')}
+          style={{ flex: 'none' }}
+        >
+          {/* Next to the steps the name gives way below 1200 px; next to the switcher on
+              phones. */}
+          <Logo nameVisibleFrom={flow.visible ? 'lg' : switcher ? 'sm' : undefined} />
         </UnstyledButton>
-        <Group gap={4} visibleFrom="sm" component="nav" aria-label={t('a11y.mainNav')}>
-          <Button
-            component={Link}
-            to={EDITOR_PATH}
-            aria-current={navVariant(EDITOR_PATH) === 'light' ? 'page' : undefined}
-            variant={navVariant(EDITOR_PATH)}
-            size="compact-md"
-            color="gray"
-          >
-            {t('nav.builder')}
-          </Button>
-          <Button
-            component={Link}
-            to="/data"
-            data-tour="nav-data"
-            variant={navVariant('/data')}
-            aria-current={navVariant('/data') === 'light' ? 'page' : undefined}
-            size="compact-md"
-            color="gray"
-          >
-            {t('nav.data')}
-          </Button>
-          {user && (
-            <Button
-              component={Link}
-              to="/networks"
-              variant={navVariant('/networks')}
-              aria-current={navVariant('/networks') === 'light' ? 'page' : undefined}
-              size="compact-md"
-              color="gray"
-            >
-              {t('nav.myNetworks')}
-            </Button>
-          )}
-          {user && (
-            <Button
-              component={Link}
-              to="/runs"
-              variant={navVariant('/runs')}
-              aria-current={navVariant('/runs') === 'light' ? 'page' : undefined}
-              size="compact-md"
-              color="gray"
-            >
-              {t('nav.runs')}
-            </Button>
-          )}
-          {pricing && (
-            <Button
-              component={Link}
-              to="/pricing"
-              variant={navVariant('/pricing')}
-              aria-current={navVariant('/pricing') === 'light' ? 'page' : undefined}
-              size="compact-md"
-              color="gray"
-            >
-              {t('nav.pricing')}
-            </Button>
-          )}
-        </Group>
+        {switcher && <NetworkSwitcher network={flow.network} />}
+        {flow.visible && !phone && <StepBar flow={flow} />}
       </Group>
 
-      <Group gap="xs" wrap="nowrap">
-        <PhoneMenu
-          loggedIn={Boolean(user)}
-          offerLogin={ready && !user}
+      <Group gap="xs" wrap="nowrap" style={{ flex: 'none' }}>
+        <HelpMenu
+          editor={editor}
+          visitor={ready && !user}
           pricing={pricing}
           legal={legal}
-          isActive={(path) => navVariant(path) === 'light'}
+          // Accounts find language and design here until the account menu has them
+          // (wireframe 1.3); visitors in the header, on phones here.
+          preferences={user ? true : 'phone'}
         />
-        <Tooltip label={t('nav.sourceCode')}>
-          <ActionIcon
-            component="a"
-            href={REPOSITORY_URL}
-            target="_blank"
-            rel="noreferrer"
-            variant="default"
-            size="lg"
-            aria-label={t('nav.githubRepository')}
-            visibleFrom="sm"
-          >
-            <IconBrandGithub size={18} />
-          </ActionIcon>
-        </Tooltip>
-        {legal.length > 0 && (
-          <Box visibleFrom="sm">
-            <Menu position="bottom-end" withinPortal>
-              <Menu.Target>
-                <Tooltip label={t('nav.legalTooltip')}>
-                  <ActionIcon variant="default" size="lg" aria-label={t('nav.legalInfo')}>
-                    <IconInfoCircle size={18} />
-                  </ActionIcon>
-                </Tooltip>
-              </Menu.Target>
-              <Menu.Dropdown>
-                {/* Real links (imprint, privacy, terms, refunds, accessibility), so that they
-                    can be opened in a new tab and are found as links. */}
-                {legal.map((page) => (
-                  <Menu.Item
-                    key={page}
-                    component={Link}
-                    to={`/${page}`}
-                    leftSection={LEGAL_ICONS[page]}
-                  >
-                    {t(`legal.labels.${page}`)}
-                  </Menu.Item>
-                ))}
-              </Menu.Dropdown>
-            </Menu>
-          </Box>
+        {!user && (
+          <>
+            <Box visibleFrom="sm">
+              <LanguageSwitch />
+            </Box>
+            <Box visibleFrom="sm">
+              <ColorSchemeToggle />
+            </Box>
+          </>
         )}
-        <Box visibleFrom="xs">
-          <LanguageSwitch />
-        </Box>
-        <ColorSchemeToggle />
-        {/* Phones show only "Sign up" (the way in for new visitors); "Log in" is in the menu. */}
+        {/* Phones show only "Sign up" (the way in for new visitors); "Log in" is in the help
+            menu there. */}
         {ready && !user && (
           <>
-            <Button component={Link} to="/login" variant="default" visibleFrom="xs">
+            <Button component={Link} to="/login" variant="subtle" color="gray" visibleFrom="sm">
               {t('nav.logIn')}
             </Button>
             <Button component={Link} to="/register">
@@ -319,6 +239,7 @@ export function AppHeader() {
           </Menu>
         )}
       </Group>
+      {flow.visible && phone && <BottomSteps flow={flow} />}
     </Group>
   );
 }
@@ -342,88 +263,5 @@ function RecentActivity({ at }: { at: string | null }) {
       )}
       {relativeTime(at)}
     </Group>
-  );
-}
-
-/** Below `sm` the page links and the GitHub and support links move into a menu. */
-function PhoneMenu({
-  loggedIn,
-  offerLogin,
-  pricing,
-  legal,
-  isActive,
-}: {
-  loggedIn: boolean;
-  /** Visitors: "Log in", which the header leaves out on phones. */
-  offerLogin: boolean;
-  pricing: boolean;
-  legal: LegalPageName[];
-  isActive: (path: string) => boolean;
-}) {
-  const { t } = useTranslation();
-  const navigate = useNavigate();
-  const item = (path: string, label: string, icon: React.ReactNode) => (
-    <Menu.Item
-      leftSection={icon}
-      onClick={() => navigate(path)}
-      fw={isActive(path) ? 600 : undefined}
-      aria-current={isActive(path) ? 'page' : undefined}
-    >
-      {label}
-    </Menu.Item>
-  );
-
-  return (
-    <Box hiddenFrom="sm">
-      <Menu position="bottom-end" withinPortal>
-        <Menu.Target>
-          <ActionIcon variant="default" size="lg" aria-label={t('nav.pages')} data-tour="nav-menu">
-            <IconMenu2 size={18} />
-          </ActionIcon>
-        </Menu.Target>
-        <Menu.Dropdown>
-          {offerLogin && (
-            <Box hiddenFrom="xs">
-              <Menu.Item component={Link} to="/login" leftSection={<IconLogin2 size={16} />}>
-                {t('nav.logIn')}
-              </Menu.Item>
-              <Menu.Divider />
-            </Box>
-          )}
-          {item(EDITOR_PATH, t('nav.builder'), <IconTopologyStar3 size={16} />)}
-          {item('/data', t('nav.data'), <IconTable size={16} />)}
-          {loggedIn && item('/networks', t('nav.myNetworks'), <IconFolder size={16} />)}
-          {loggedIn && item('/runs', t('nav.runs'), <IconChartLine size={16} />)}
-          {pricing && item('/pricing', t('nav.pricing'), <IconTag size={16} />)}
-          <Menu.Divider />
-          <Menu.Item
-            component="a"
-            href={REPOSITORY_URL}
-            target="_blank"
-            rel="noreferrer"
-            leftSection={<IconBrandGithub size={16} />}
-          >
-            {t('nav.sourceCode')}
-          </Menu.Item>
-          <Menu.Divider />
-          <Box px="sm" py={6} hiddenFrom="xs">
-            <LanguageSwitch />
-          </Box>
-          {legal.length > 0 && <Menu.Divider />}
-          {legal.map((page) => (
-            <Menu.Item
-              key={page}
-              component={Link}
-              to={`/${page}`}
-              leftSection={LEGAL_ICONS[page]}
-              fw={isActive(`/${page}`) ? 600 : undefined}
-              aria-current={isActive(`/${page}`) ? 'page' : undefined}
-            >
-              {t(`legal.labels.${page}`)}
-            </Menu.Item>
-          ))}
-        </Menu.Dropdown>
-      </Menu>
-    </Box>
   );
 }

@@ -94,14 +94,15 @@ test('without paid plans the account page and the header are as before', async (
   expect(document.querySelectorAll('script[src*="paddle"]')).toHaveLength(0);
 });
 
-test('with paid plans the account page has a plan section and the header a pricing link', async () => {
+test('with paid plans the account page has a plan section', async () => {
   vi.mocked(api.billing.info).mockResolvedValue(BILLING);
   vi.mocked(api.billing.state).mockResolvedValue(subscribed());
   renderAccount();
   const section = within(await screen.findByRole('region', { name: 'Plan & billing' }));
   expect(await section.findByText('Plus plan')).toBeInTheDocument();
   expect(section.getByText(/Renews on 9 December 2026/)).toBeInTheDocument();
-  expect(screen.getByRole('link', { name: 'Pricing' })).toHaveAttribute('href', '/pricing');
+  // Signed in, the plans are in the account menu, not a link of the header (decision 15.7).
+  expect(screen.queryByRole('link', { name: 'Pricing' })).not.toBeInTheDocument();
   // The page shows the plan without loading anything from Paddle.
   expect(document.querySelectorAll('script[src*="paddle"]')).toHaveLength(0);
 });

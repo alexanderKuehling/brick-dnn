@@ -38,7 +38,7 @@ export interface TutorialStep {
 
 export const STEPS: TutorialStep[] = [
   { id: 'welcome', section: 'data', targets: [] },
-  { id: 'data', section: 'data', targets: ['nav-data', 'nav-menu'] },
+  { id: 'data', section: 'data', targets: ['nav-data', 'nav-data-phone'] },
   { id: 'example', section: 'build', targets: ['canvas'] },
   { id: 'check', section: 'build', targets: ['status'] },
   { id: 'code', section: 'build', targets: ['code', 'export', 'export-icon'], also: ['export'] },

@@ -84,8 +84,10 @@ combinations), almost all of them contrast. Fixed:
 - **Focus** is visible everywhere with at least 3:1 in both themes (Mantine's ring had 1.6:1
   in the dark theme), including layers, connections and the zoom buttons of the canvas, which
   React Flow leaves without an outline.
-- **Skip link** "Skip to content" as the first Tab stop; the main region is focusable; the page
-  links in the header are a `nav` landmark with `aria-current`.
+- **Skip link** "Skip to content" as the first Tab stop; the main region is focusable; the steps
+  in the header (and at the bottom of phones) are a `nav` landmark „Steps“ whose links say
+  their state in their names („Training, running, epoch 4 of 30“), the current one with
+  `aria-current="step"`.
 - **Page titles**: every route names the window ("Data · Brick DNN"), and a navigation inside
   the app is announced politely.
 - **Label in name** (WCAG 2.5.3): the legal links, the account button, the budget buttons and

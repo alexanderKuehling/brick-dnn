@@ -633,6 +633,52 @@ Telefon); `src/builder/Toolbar.tsx` (Netzname wandert in den Umschalter; Speiche
 **Bilder:** Kopf in vier Zuständen (bereit, blockiert, läuft, fertig) 1280; 390 mit unterer
 Navigation; EN und DE; dunkel.
 
+✅ erledigt (dieser PR, nach Schritt 10 und parallel zu Schritt 8). Anders als oben oder
+zusätzlich:
+
+- **Dateien:** alles in `src/components/flow/`: `StepBar.tsx`, `BottomSteps.tsx`,
+  `StepGlyph.tsx`, `stepText.tsx` (Name, Zusatz und gesprochener Zustand je Schritt),
+  `NetworkSwitcher.tsx`, `HelpMenu.tsx`, `Flow.module.css`, `useFlowStatus.ts`,
+  `editorStatus.ts` (was der Editor dem Kopf meldet: Name, Prüfung, Speicherstand, gewählte
+  Daten, Panel offen, Trainings, und seine Aktionen: umbenennen, Netz öffnen, Panel öffnen,
+  Einführung), `runsFeed.ts` (eine Trainings-Liste für die übrigen Seiten, alle 5 s, solange
+  eines läuft; im Editor nimmt der Kopf die des Editors). Der Beispiel-Dialog von Meine Netze
+  ist `components/ExamplePicker.tsx` geworden, weil der Umschalter ihn auch öffnet.
+- **Zustände** wie in Wireframe 1.1 beschrieben; „Epoche“ zählt wie das Panel (die laufende,
+  nicht die fertigen). „1 neu“ merkt sich im Browser, wann die Ergebnisse eines Netzes zuletzt
+  angesehen wurden (`brickdnn:results-seen`); Trainings, die vor dem ersten Erscheinen der
+  Leiste endeten, sind nicht neu.
+- **Netzname:** im Editor bleibt er ein Feld, jetzt im Kopf (so bleibt Umbenennen ein Klick,
+  und die Tests des Editors finden ihn wie bisher, mit `EditorHeader` aus `test-utils`); der
+  Umschalter ist das ▾ daneben, außerhalb des Editors der Name selbst. Die Werkzeugleiste
+  verliert Name und „Datei“: ⋯ statt „Datei“; „Neues Netz“, „JSON-Datei öffnen“ und die
+  Beispiele im Umschalter, die Einführung („?“ der Leiste und des Menüs) im „?“ des Kopfs.
+- **Speichern als Status:** „Gespeichert“ bzw. „Ungespeichert“ mit „Speichern“ daneben, live
+  der Live-Status an derselben Stelle. Der Überlauf aus Schritt 2 ist neu eingestellt: „Speichern“
+  geht unter 52 rem Leiste ins ⋯ (das Wort bleibt), „Teilen“ und „.py exportieren“ erst unter
+  36 rem; dafür fällt unter 46 rem die Größe neben „Gültig“ weg. Bei 1280 px mit beiden Panels
+  stehen damit Status, Speicherstand, Teilen, ⋯, Code, Export und Trainieren in einer Zeile.
+  Auf dem Telefon ist „.py exportieren“ jetzt ein Symbol (die Leiste passt in eine Zeile).
+- **Gäste:** Logo, „?“ (mit „Preise“ und auf dem Telefon „Anmelden“, Sprache, Design),
+  auf breiten Bildschirmen Sprache und Design, „Anmelden“ (Ghost) und „Registrieren“; im Editor
+  der Name ihres Netzes. Keine Schritt-Leiste.
+- **Sprache und Design** stehen für Angemeldete vorerst im „?“, weil das Konto-Menü (Schritt
+  8) sie noch nicht hat; sobald es sie hat, `preferences={user ? true : 'phone'}` in
+  `AppHeader.tsx` auf `!user && 'phone'` stellen. Das Konto-Menü selbst ist unverändert.
+- **Reihenfolge der Stylesheets:** Mit den neuen Importen des Kopfs legte der Build `theme.ts`
+  und seine Module in einen gemeinsamen Chunk, dessen CSS vor dem des Einstiegs (mit Mantines
+  Grundstilen) geladen wurde; Mantine gewann dann bei gleicher Spezifität (z. B. der Abstand der
+  Register). `vite.config.mjs` legt Mantine, React Flows Stylesheet und `global.css` jetzt in
+  einen Chunk `base`, den alle anderen importieren: sein CSS kommt immer zuerst.
+- **Bewegung:** die Marke gleitet mit `transform` (Position) und ihrer Breite (Ausnahme, in
+  Wireframe 5.7 notiert), 320 ms `--bd-ease-inout`; mit „Bewegung reduzieren“ springt sie. Der
+  Seitenwechsel mit View Transitions bleibt Schritt 14.
+- **Geprüft:** `npm test`, `npm run build`, `axe-smoke` (angemeldet und Gast, EN und DE, hell
+  und dunkel; neu: offenes „?“-Menü, offener Umschalter, Telefon mit unterer Navigation),
+  Tastatur (Tab durch Kopf und Leiste, Pfeile in den Menüs, Escape im Namensfeld).
+- **Noch nicht:** Tastenkürzel und Kontakt im „?“, „Zuletzt geöffnet“ (der Server kennt nur
+  „zuletzt geändert“), der Zustand „blockiert“ für Daten (eine Aufbereitung ohne Zielspalte).
+
 ---
 
 ## 10 · Ergebnisseite (Wireframe-Schritt 8) — **vor Launch**

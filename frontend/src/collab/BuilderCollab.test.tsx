@@ -1,6 +1,7 @@
 /** History and comments in the builder, with the live connection (fake WebSocket as server). */
 import {
   act,
+  EditorHeader,
   FakeWebSocket,
   fireEvent,
   render,
@@ -169,6 +170,7 @@ function renderBuilder({ saved = true } = {}) {
   }
   render(
     <MemoryRouter>
+      <EditorHeader />
       <BuilderPage />
     </MemoryRouter>
   );

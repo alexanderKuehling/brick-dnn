@@ -82,6 +82,14 @@ describe('translations', () => {
       .filter((hit) => !allowed.test(hit.split(': ')[1]));
     expect(found).toEqual([]);
   });
+
+  it('calls the page where networks are built the editor, in both languages', () => {
+    // docs/design/wireframe.md, 6.1: "Editor", not "Builder".
+    const found = [...english, ...german]
+      .filter(([, text]) => /\bbuilder\b/i.test(text))
+      .map(([key]) => key);
+    expect(found).toEqual([]);
+  });
 });
 
 describe('the language of the browser', () => {

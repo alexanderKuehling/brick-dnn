@@ -1,0 +1,349 @@
+/*
+ * The way in the header (docs/design/design-concept.md 5.1, image 19): the step bar, its signs
+ * and the bottom navigation of phones.
+ */
+
+/* ---- the step bar: a sunk track, the steps as pills, the light marker under the current one */
+
+.bar {
+  display: flex;
+  min-width: 0;
+}
+
+.track {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--bd-sunk);
+}
+
+/*
+ * The marker is one element under the steps that glides to the current one (concept 7.2): it
+ * moves with a translation; its width follows the step's (the one exception to "transform and
+ * opacity only" here, on an element out of the flow, as small as a button). It appears and
+ * leaves with its opacity. With less motion it jumps (global.css).
+ */
+.marker {
+  position: absolute;
+  top: 3px;
+  left: 0;
+  height: 32px;
+  border-radius: 999px;
+  background: var(--bd-raised);
+  box-shadow: var(--bd-e1);
+  opacity: 0;
+  pointer-events: none;
+
+  @mixin dark {
+    box-shadow: 0 0 0 1px var(--bd-line-strong);
+  }
+
+  &[data-shown] {
+    opacity: 1;
+  }
+
+  &[data-ready] {
+    transition:
+      transform var(--bd-t3) var(--bd-ease-inout),
+      width var(--bd-t3) var(--bd-ease-inout),
+      opacity var(--bd-t2) var(--bd-ease);
+  }
+}
+
+/* The joint between two steps; after a finished step in the colour of success. */
+.joint {
+  flex: none;
+  width: 12px;
+  height: 1.5px;
+  margin: 0 1px;
+  border-radius: 2px;
+  background: var(--bd-line-strong);
+
+  &[data-done] {
+    background: var(--mantine-color-green-text);
+    opacity: 0.55;
+  }
+}
+
+.step {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  gap: 7px;
+  align-items: center;
+  height: 32px;
+  padding: 0 13px 0 7px;
+  border-radius: 999px;
+  color: var(--bd-text-2);
+  font-size: 13.5px;
+  font-weight: 550;
+  line-height: 1;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: color var(--bd-t1) var(--bd-ease);
+
+  @media (hover: hover) {
+    &:hover {
+      color: var(--mantine-color-text);
+    }
+  }
+
+  &[data-here],
+  &[data-state='blocked'] {
+    color: var(--mantine-color-text);
+  }
+
+  &:focus-visible {
+    outline-offset: 0;
+  }
+}
+
+.name {
+  letter-spacing: -0.005em;
+}
+
+.detail {
+  color: var(--mantine-color-dimmed);
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+
+  &[data-tone='error'] {
+    color: var(--mantine-color-red-text);
+    font-weight: 550;
+  }
+
+  &[data-tone='accent'] {
+    color: var(--mantine-color-anchor);
+    font-weight: 600;
+  }
+}
+
+/* Below 1100 px the other steps give way to their signs; the current one keeps its name. */
+@media (max-width: 68.74em) {
+  .step:not([data-here]) {
+    padding-right: 7px;
+
+    & .name {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+
+    & .detail {
+      display: none;
+    }
+  }
+}
+
+/* The number of a step in a ring (open), or in a filled accent dot (the current step). */
+.numeral {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1.25px var(--bd-line-field);
+  color: var(--bd-text-2);
+  font-size: 10.5px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 650;
+  line-height: 1;
+
+  &[data-here] {
+    background: var(--mantine-primary-color-filled);
+    box-shadow: none;
+    color: var(--mantine-color-white);
+  }
+}
+
+/* ---- the network switcher: the name (14/600) and ▾, at most 220 px, cut off with … ---- */
+
+.switcher {
+  display: inline-flex;
+  flex: 0 1 auto;
+  gap: 2px;
+  align-items: center;
+  min-width: 0;
+  max-width: 250px;
+
+  @media (max-width: 47.99em) {
+    max-width: none;
+  }
+}
+
+.switcherButton,
+.nameField input {
+  height: 34px;
+  border-radius: var(--mantine-radius-md);
+  color: var(--mantine-color-text);
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 600;
+  transition: background-color var(--bd-t1) var(--bd-ease);
+
+  @media (hover: hover) {
+    &:hover {
+      background-color: var(--bd-hover);
+    }
+  }
+}
+
+.switcherButton {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  min-width: 0;
+  max-width: 100%;
+  padding: 0 10px;
+
+  & svg {
+    flex: none;
+    color: var(--mantine-color-dimmed);
+  }
+}
+
+.switcherName {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/*
+ * The name as a field as wide as the name: the input and a hidden copy of its text share one
+ * grid cell, and the copy gives the width.
+ */
+.nameField {
+  display: inline-grid;
+  min-width: 0;
+  max-width: 220px;
+
+  &::after,
+  & input {
+    grid-area: 1 / 1;
+    min-width: 0;
+    padding: 0 8px;
+    font: inherit;
+    font-size: var(--mantine-font-size-sm);
+    font-weight: 600;
+    letter-spacing: normal;
+  }
+
+  &::after {
+    content: attr(data-value) ' ';
+    overflow: hidden;
+    visibility: hidden;
+    white-space: pre;
+  }
+
+  & input {
+    width: 100%;
+    overflow: hidden;
+    border: 0;
+    background: transparent;
+    text-overflow: ellipsis;
+    outline: none;
+
+    &:focus-visible,
+    &:focus {
+      background-color: var(--mantine-color-body);
+      box-shadow:
+        inset 0 0 0 1px var(--bd-line-field),
+        0 0 0 3px var(--bd-focus-halo);
+      text-overflow: clip;
+    }
+
+    &:read-only {
+      cursor: default;
+    }
+  }
+}
+
+/* ---- phones: the steps at the bottom of the screen ---- */
+
+.bottom {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 150;
+  display: flex;
+  gap: 2px;
+  height: calc(var(--app-bottom-nav-h, 56px) + env(safe-area-inset-bottom));
+  padding: 5px calc(8px + env(safe-area-inset-right)) calc(5px + env(safe-area-inset-bottom))
+    calc(8px + env(safe-area-inset-left));
+  border-top: 1px solid var(--bd-line);
+  background: var(--mantine-color-body);
+}
+
+.bottomStep {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  border-radius: var(--mantine-radius-md);
+  color: var(--bd-text-2);
+  font-size: 11px;
+  font-weight: 550;
+  line-height: 1.2;
+  text-decoration: none;
+  transition:
+    background-color var(--bd-t1) var(--bd-ease),
+    color var(--bd-t1) var(--bd-ease);
+
+  &[data-here] {
+    background: var(--bd-accent-soft);
+    color: var(--mantine-color-anchor);
+  }
+
+  &:focus-visible {
+    outline-offset: -2px;
+  }
+}
+
+.bottomIcon {
+  position: relative;
+  display: inline-flex;
+}
+
+.bottomName {
+  overflow: hidden;
+  max-width: 100%;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The state at the top right of the symbol: a dot (done, new results) or a small sign. */
+.bottomDot {
+  position: absolute;
+  top: -1px;
+  right: -4px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--mantine-color-green-text);
+  box-shadow: 0 0 0 2px var(--mantine-color-body);
+
+  &[data-fresh] {
+    background: var(--mantine-color-anchor);
+  }
+}
+
+.bottomMark {
+  position: absolute;
+  top: -3px;
+  right: -6px;
+  display: inline-flex;
+  border-radius: 50%;
+  background: var(--mantine-color-body);
+  box-shadow: 0 0 0 1.5px var(--mantine-color-body);
+}

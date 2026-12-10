@@ -1,18 +1,14 @@
 import {
   IconAdjustmentsHorizontal,
-  IconChevronDown,
   IconCode,
   IconCopyPlus,
   IconDeviceFloppy,
+  IconDots,
   IconDownload,
   IconEye,
   IconFileExport,
-  IconFileImport,
-  IconFilePlus,
-  IconHelp,
   IconLayoutGrid,
   IconLayoutSidebar,
-  IconSchool,
   IconUsersPlus,
 } from '@tabler/icons-react';
 import {
@@ -24,11 +20,10 @@ import {
   Group,
   Menu,
   Text,
-  TextInput,
   Tooltip,
   UnstyledButton,
 } from '@mantine/core';
-import type { Analysis, Example } from '@/api/types';
+import type { Analysis } from '@/api/types';
 import { StatusGlyph, StatusLabel } from '@/components/status';
 import { i18n, useTranslation } from '@/i18n';
 import { LiveBadge } from '@/live/LiveBadge';
@@ -40,14 +35,16 @@ import { networkFamily } from './kinds';
 import { TrainButton, type TrainState } from './TrainButton';
 import classes from './Toolbar.module.css';
 
+/**
+ * The editor's toolbar (design concept 6.4): the state of the network and whether it is saved
+ * on the left; Share, ⋯, Code, Export and, apart from them, Train on the right. The network's
+ * name, a new network, examples and opening a file are in the header (the network switcher).
+ */
 interface ToolbarProps {
-  name: string;
-  onNameChange: (name: string) => void;
   analysis: Analysis | null;
   analyzing: boolean;
   analysisError: string | null;
   empty: boolean;
-  examples: Example[];
   saving: boolean;
   isSaved: boolean;
   /** View only (shared with the user as a viewer): no saving, editing or training. */
@@ -60,9 +57,6 @@ interface ToolbarProps {
   here?: string[] | null;
   /** Live editing: the network is saved as it changes, so a status replaces the save button. */
   live?: LiveIndicator | null;
-  onLoadExample: (example: Example) => void;
-  onNew: () => void;
-  onImport: () => void;
   onExportJson: () => void;
   onTidy: () => void;
   onSave: () => void;
@@ -78,8 +72,6 @@ interface ToolbarProps {
   onShowSummary: () => void;
   onOpenPalette: () => void;
   onOpenInspector: () => void;
-  /** Opens the guide to the builder again (Onboarding.tsx). */
-  onShowGuide?: () => void;
 }
 
 function Status({
@@ -120,14 +112,10 @@ function Status({
         aria-busy={analyzing || undefined}
         data-tour="status"
       >
-        {/* Phones keep the space for the network name: sign and word, without the size. */}
+        {/* Narrow bars keep the room for the actions: sign and word, without the size. */}
         <StatusLabel
           kind={analyzing ? 'running' : 'done'}
-          detail={
-            <Box component="span" visibleFrom="xs">
-              · {count}
-            </Box>
-          }
+          detail={<span className={classes.size}>· {count}</span>}
         >
           {t('builder.toolbar.valid')}
         </StatusLabel>
@@ -150,6 +138,47 @@ function Status({
 }
 
 /**
+ * Saving is a state, not a button (wireframe 2.3): "Saved", or "Unsaved" with "Save" next to
+ * it. Where the toolbar is narrow, "Save" is in the ⋯ menu and the word stays; on phones the
+ * menu has it alone.
+ */
+function SaveState({
+  isSaved,
+  saving,
+  onSave,
+}: Pick<ToolbarProps, 'isSaved' | 'saving' | 'onSave'>) {
+  const { t } = useTranslation();
+  if (isSaved && !saving) {
+    return (
+      <Text span className={classes.saveState} data-saved>
+        {t('builder.toolbar.saved')}
+      </Text>
+    );
+  }
+  return (
+    <Group gap={4} wrap="nowrap" className={classes.saveState}>
+      <Text span className={classes.saveWord}>
+        {t('builder.toolbar.unsaved')}
+      </Text>
+      <Tooltip label={t('builder.toolbar.saveTooltip')}>
+        <Button
+          variant="subtle"
+          color="gray"
+          size="compact-sm"
+          leftSection={<IconDeviceFloppy size={15} />}
+          loading={saving}
+          onClick={onSave}
+          className={classes.saveOverflows}
+          aria-label={t('builder.toolbar.saveToAccount')}
+        >
+          {t('builder.toolbar.save')}
+        </Button>
+      </Tooltip>
+    </Group>
+  );
+}
+
+/**
  * Share and Code as icons below wide screens (1408 px), so that "Train" keeps its place next
  * to them; their names stay in the tooltip and for screen readers.
  */
@@ -167,7 +196,7 @@ const EXPORT_COMPACT = {
 
 export function Toolbar(props: ToolbarProps) {
   const { t } = useTranslation();
-  const { name, onNameChange, examples, saving, isSaved, readOnly = false, owner, people } = props;
+  const { saving, isSaved, readOnly = false, owner, people } = props;
   const family = networkFamily(props.analysis);
   const library =
     family === 'classical'
@@ -197,20 +226,13 @@ export function Toolbar(props: ToolbarProps) {
             </ActionIcon>
           </Tooltip>
         )}
-        <TextInput
-          aria-label={t('builder.toolbar.networkName')}
-          value={name}
-          onChange={(event) => onNameChange(event.currentTarget.value)}
-          readOnly={readOnly}
-          variant={readOnly ? 'filled' : 'default'}
-          w={160}
-          // On phones the name takes the free width of its row.
-          flex={{ base: '1 1 150px', sm: 'none' }}
-          miw={80}
-          maw={{ base: 320, sm: 'none' }}
-          styles={{ input: { fontWeight: 600 } }}
-        />
         <Status {...props} />
+        {/* Live, every change is saved as it happens: the live state takes the place of saving. */}
+        {live ? (
+          <LiveBadge indicator={live} />
+        ) : (
+          canSave && <SaveState isSaved={isSaved} saving={saving} onSave={props.onSave} />
+        )}
         {readOnly && (
           <Tooltip
             label={owner ? t('builder.toolbar.sharedBy', { owner }) : t('builder.toolbar.viewOnly')}
@@ -257,26 +279,18 @@ export function Toolbar(props: ToolbarProps) {
         )}
         {/* In the toolbar, not in a portal: the same container queries decide which actions
             are in the bar and which in this menu (Toolbar.module.css). */}
-        <Menu position="bottom-end" withinPortal={false}>
+        <Menu position="bottom-end" withinPortal={false} withInitialFocusPlaceholder={false}>
           <Menu.Target>
-            {/* Without a frame it needs less padding to read as a button. */}
-            <Button
+            <ActionIcon
               variant="subtle"
               color="gray"
-              px="sm"
-              rightSection={<IconChevronDown size={14} />}
+              size="lg"
+              aria-label={t('builder.toolbar.more')}
             >
-              {t('builder.toolbar.file')}
-            </Button>
+              <IconDots size={18} />
+            </ActionIcon>
           </Menu.Target>
-          {/* At most the height of the screen: the list of examples is longer than a phone. */}
           <Menu.Dropdown maw={360} mah="calc(100dvh - 5rem)" style={{ overflowY: 'auto' }}>
-            <Menu.Item leftSection={<IconFilePlus size={16} />} onClick={props.onNew}>
-              {t('builder.toolbar.newNetwork')}
-            </Menu.Item>
-            <Menu.Item leftSection={<IconFileImport size={16} />} onClick={props.onImport}>
-              {t('builder.toolbar.openJson')}
-            </Menu.Item>
             <Menu.Item leftSection={<IconFileExport size={16} />} onClick={props.onExportJson}>
               {t('builder.toolbar.saveJson')}
             </Menu.Item>
@@ -287,7 +301,7 @@ export function Toolbar(props: ToolbarProps) {
             )}
             {canSave && (
               <Menu.Item
-                className={classes.overflowItem}
+                className={classes.saveItem}
                 leftSection={<IconDeviceFloppy size={16} />}
                 onClick={props.onSave}
               >
@@ -326,47 +340,9 @@ export function Toolbar(props: ToolbarProps) {
             >
               {t('builder.toolbar.export')}
             </Menu.Item>
-            {props.onShowGuide && (
-              <Menu.Item leftSection={<IconHelp size={16} />} onClick={props.onShowGuide}>
-                {t('builder.toolbar.guide')}
-              </Menu.Item>
-            )}
-            <Menu.Divider />
-            <Menu.Label>{t('builder.toolbar.examples')}</Menu.Label>
-            {examples.map((example) => (
-              <Menu.Item
-                key={example.id}
-                leftSection={<IconSchool size={16} />}
-                onClick={() => props.onLoadExample(example)}
-              >
-                <Text size="sm">{example.name}</Text>
-                <Text size="xs" c="dimmed" visibleFrom="sm">
-                  {example.description}
-                </Text>
-              </Menu.Item>
-            ))}
           </Menu.Dropdown>
         </Menu>
 
-        {live && <LiveBadge indicator={live} />}
-        {canSave && (
-          <Tooltip
-            label={isSaved ? t('builder.toolbar.savedTooltip') : t('builder.toolbar.saveTooltip')}
-          >
-            <ActionIcon
-              variant="subtle"
-              color="gray"
-              size="lg"
-              loading={saving}
-              onClick={props.onSave}
-              visibleFrom="sm"
-              className={classes.overflows}
-              aria-label={t('builder.toolbar.saveToAccount')}
-            >
-              <IconDeviceFloppy size={18} />
-            </ActionIcon>
-          </Tooltip>
-        )}
         {readOnly && onDuplicate && (
           <>
             <Tooltip label={t('builder.toolbar.copyTooltip')}>
@@ -435,21 +411,6 @@ export function Toolbar(props: ToolbarProps) {
             <IconDownload size={18} />
           </ActionIcon>
         </Tooltip>
-        {props.onShowGuide && (
-          <Tooltip label={t('builder.toolbar.guide')}>
-            <ActionIcon
-              variant="subtle"
-              color="gray"
-              size="lg"
-              onClick={props.onShowGuide}
-              visibleFrom="sm"
-              className={classes.guideButton}
-              aria-label={t('builder.toolbar.showGuide')}
-            >
-              <IconHelp size={18} />
-            </ActionIcon>
-          </Tooltip>
-        )}
         {/* The main action, apart from the others (phones: TrainBar under the canvas). */}
         {!readOnly && (
           <>

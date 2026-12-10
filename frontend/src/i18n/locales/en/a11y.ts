@@ -5,7 +5,6 @@
  */
 export const a11y = {
   skipToContent: 'Skip to content',
-  mainNav: 'Main',
   canvas: {
     label: 'Network canvas',
     nodeDescription:

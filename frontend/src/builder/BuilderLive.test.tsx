@@ -1,6 +1,7 @@
 /** The builder with a live connection to the open project (fake WebSocket as the server). */
 import {
   act,
+  EditorHeader,
   FakeWebSocket,
   fireEvent,
   render,
@@ -161,6 +162,7 @@ function hello(
 function renderBuilder() {
   render(
     <MemoryRouter>
+      <EditorHeader />
       <BuilderPage />
     </MemoryRouter>
   );
@@ -513,7 +515,7 @@ describe('Live editing in the builder', () => {
     renderBuilder();
     const socket = await connect();
     await screen.findByRole('status');
-    await userEvent.click(screen.getByRole('button', { name: 'File' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Switch network' }));
     // Everything is saved already, so it does not ask.
     await userEvent.click(await screen.findByRole('menuitem', { name: 'New network' }));
     await waitFor(() => expect(socket.closedByClient).toBe(1000));
