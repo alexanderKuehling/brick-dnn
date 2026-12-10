@@ -223,12 +223,9 @@ export function ImageSamplePicker({
                 value:
                   samples.source === 'training'
                     ? i18n.t('ui.explain.SamplePicker.trainingImagesTheModelLearned')
-                    : i18n.t('ui.explain.SamplePicker.imagesTheModelDidNot', {
-                        value:
-                          samples.source === 'test'
-                            ? i18n.t('ui.explain.SamplePicker.test')
-                            : i18n.t('ui.explain.SamplePicker.validation'),
-                      }),
+                    : samples.source === 'test'
+                      ? i18n.t('ui.explain.SamplePicker.testImagesTheModelDidNot')
+                      : i18n.t('ui.explain.SamplePicker.validationImagesTheModelDidNot'),
               }
             )}
           </Text>

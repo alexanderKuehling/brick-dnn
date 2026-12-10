@@ -2071,7 +2071,9 @@ export const ui: Messages<typeof en> = {
       explainIt: 'Erklären',
       explainThisRow: 'Diese Zeile erklären',
       explaining: '{{label}} wird erklärt',
-      imagesTheModelDidNot: '{{value}} Bilder, auf denen das Modell nicht trainiert hat',
+      testImagesTheModelDidNot: 'Testbilder, auf denen das Modell nicht trainiert hat',
+      validationImagesTheModelDidNot:
+        'Validierungsbilder, auf denen das Modell nicht trainiert hat',
       iou: 'IoU {{iou}}',
       iouPixelAccuracy: 'IoU {{iou}} · Pixelgenauigkeit {{pixel_accuracy}}',
       model: 'Modell',
