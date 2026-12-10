@@ -56,7 +56,7 @@ function renderPage(path = '/pricing') {
           <Route path="/pricing" element={<PricingPage />} />
           <Route path="/login" element={<p>Login page</p>} />
           <Route path="/register" element={<p>Sign-up page</p>} />
-          <Route path="/account" element={<p>Account page</p>} />
+          <Route path="/settings/:section?" element={<p>Settings page</p>} />
           <Route path="*" element={<p>Another page</p>} />
         </Routes>
       </MemoryRouter>
@@ -120,8 +120,10 @@ test('a server that sells no plans says so, without prices, a link to it or a 40
   expect(screen.queryByRole('link', { name: 'Pricing' })).not.toBeInTheDocument();
   expect(screen.queryByText(/per month|€/)).not.toBeInTheDocument();
   expect(screen.getByRole('link', { name: 'Open the editor' })).toHaveAttribute('href', '/app');
-  // Logged out: nothing about an account page either.
-  expect(screen.queryByRole('link', { name: /account page/ })).not.toBeInTheDocument();
+  // Logged out: nothing about the settings either.
+  expect(
+    screen.queryByRole('link', { name: /Manage your plan|See your usage/ })
+  ).not.toBeInTheDocument();
   expect(api.billing.state).not.toHaveBeenCalled();
   expect(paddleScripts()).toHaveLength(0);
 });
@@ -167,7 +169,7 @@ test('shows the plans with prices, what they include and the overage price', asy
   expect(screen.getByText(/Prices are per month and include VAT/)).toBeInTheDocument();
   // Overage in one sentence; the price per CPU hour of each plan is in the comparison.
   expect(
-    screen.getByText(/trainings stop unless you allow more yourself on your account page/)
+    screen.getByText(/trainings stop unless you allow more yourself in Settings › Plan & usage/)
   ).toBeInTheDocument();
   await openComparison();
   expect(comparisonRow('Extra compute, if you switch it on')).toEqual([
@@ -320,12 +322,12 @@ test('subscribers switch plans after seeing the price', async () => {
   renderPage();
   expect(await screen.findByText('Your plan')).toBeInTheDocument();
   expect(card('Plus').getByText('Your plan')).toBeInTheDocument();
-  expect(card('Plus').getByRole('link', { name: 'Manage on your account page' })).toHaveAttribute(
+  expect(card('Plus').getByRole('link', { name: 'Manage your plan' })).toHaveAttribute(
     'href',
-    '/account'
+    '/settings/plan'
   );
   expect(
-    card('Free').getByText(/Cancel your subscription on your account page/)
+    card('Free').getByText(/Cancel your subscription in Settings › Plan & usage/)
   ).toBeInTheDocument();
   expect(screen.queryByRole('button', { name: /Choose/ })).not.toBeInTheDocument();
 
@@ -379,7 +381,7 @@ test('a subscription that ends or has an open payment cannot change its plan her
     screen.queryByRole('button', { name: /^Switch to (Starter|Plus|Pro)/ })
   ).not.toBeInTheDocument();
   expect(
-    card('Pro').getByText(/Continue your subscription on your account page/)
+    card('Pro').getByText(/Continue your subscription in Settings › Plan & usage/)
   ).toBeInTheDocument();
 });
 
@@ -544,7 +546,7 @@ test('the page is German in the German app', async () => {
   ).toBeInTheDocument();
   expect(
     screen.getByText(
-      /stoppen Trainings, sofern Sie auf Ihrer Kontoseite nicht selbst mehr erlauben/
+      /stoppen Trainings, sofern Sie in den Einstellungen unter „Tarif & Verbrauch“ nicht selbst mehr erlauben/
     )
   ).toBeInTheDocument();
   // No English plan lines are left.

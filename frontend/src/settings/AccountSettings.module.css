@@ -1,0 +1,43 @@
+/* Settings in rows: the name and a sentence on the left, the control on the right; on narrow
+   cards the control moves below. */
+.rows {
+  display: flex;
+  flex-direction: column;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--mantine-spacing-xs) var(--mantine-spacing-lg);
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--mantine-spacing-sm) 0;
+
+  & + & {
+    border-top: 1px solid var(--bd-line);
+  }
+
+  &:first-child {
+    padding-top: 0;
+  }
+
+  &:last-child {
+    padding-bottom: 0;
+  }
+}
+
+.rowText {
+  flex: 1 1 14rem;
+  min-width: 0;
+}
+
+.rowControl {
+  flex: none;
+}
+
+/* Phones: the danger zone's button below its text, on the right. */
+.phoneAction {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: var(--mantine-spacing-xs);
+}

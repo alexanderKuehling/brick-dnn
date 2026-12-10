@@ -72,7 +72,7 @@ export const agentsEn: AgentsPageContent = {
       },
       {
         title: 'Other MCP clients, with an API token',
-        html: 'In Brick DNN, open the account menu → <strong>API tokens</strong> and create a token with full access or read only and an expiry. It is shown once. Clients that take remote servers with headers use:',
+        html: 'In Brick DNN, open the account menu → <strong>API & agents</strong> and create a token with full access or read only and an expiry. It is shown once. Clients that take remote servers with headers use:',
         snippet: {
           label: 'MCP client configuration',
           code: JSON.stringify(
@@ -89,7 +89,7 @@ export const agentsEn: AgentsPageContent = {
             2
           ),
         },
-        after: `Connected apps and tokens are listed on the API tokens page. Disconnecting or revoking ends their access at once. The <a href="${REPOSITORY_URL}/blob/main/docs/mcp.md">MCP documentation</a> lists every tool.`,
+        after: `Connected apps and tokens are listed in the settings under API & agents. Disconnecting or revoking ends their access at once. The <a href="${REPOSITORY_URL}/blob/main/docs/mcp.md">MCP documentation</a> lists every tool.`,
       },
     ],
   },

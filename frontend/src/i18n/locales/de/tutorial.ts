@@ -63,7 +63,7 @@ export const tutorial: Messages<typeof en> = {
     },
     agents: {
       title: 'Zusammen mit KI-Agenten arbeiten',
-      body: 'Claude und andere KI-Agenten können über MCP Netze für Sie bauen und trainieren: Legen Sie dazu im Kontomenü unter „API-Token“ einen Token an.',
+      body: 'Claude und andere KI-Agenten können über MCP Netze für Sie bauen und trainieren: Legen Sie dazu im Kontomenü unter „API & Agenten“ ein Token an.',
     },
     done: {
       title: 'Alles bereit',

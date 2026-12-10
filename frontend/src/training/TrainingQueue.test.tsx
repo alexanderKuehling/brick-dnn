@@ -307,7 +307,7 @@ describe('a queued run', () => {
     const alert = screen.getByRole('alert');
     expect(alert).toHaveTextContent('Not started: no compute budget left');
     expect(alert).toHaveTextContent('allowance of this account is used up');
-    expect(within(alert).getByRole('link', { name: 'Usage & budget' })).toBeInTheDocument();
+    expect(within(alert).getByRole('link', { name: 'Plan & usage' })).toBeInTheDocument();
   });
 
   it('is listed with its place in the queue', async () => {

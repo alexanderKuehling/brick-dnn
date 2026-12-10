@@ -108,7 +108,7 @@ export function BudgetEditor({ budget, label, onSave, description }: BudgetEdito
 
 /** "2.5 of 10 CPU min" or "2.5 CPU min" (without a budget). */
 export function usedOfBudget(used: number | undefined, budget: number | null | undefined): string {
-  const spent = formatCpu(used ?? 0, budget == null ? 'CPU min' : '');
+  const spent = formatCpu(used ?? 0, budget == null ? undefined : '');
   return budget == null
     ? spent
     : i18n.t('ui.usage.BudgetEditor.of', { spent, budget: formatCpu(budget) });

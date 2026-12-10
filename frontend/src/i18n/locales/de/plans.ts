@@ -41,9 +41,9 @@ export const plans: Messages<typeof en> = {
     reserved:
       'Der Rest der Rechenzeit dieses Monats ist für Ihre noch laufenden Trainings reserviert. Warten Sie, bis sie fertig sind, oder stoppen Sie eines.',
     overageCap:
-      'Die Rechenzeit Ihres Tarifs und die zusätzlich erlaubte Rechenzeit sind aufgebraucht ({{used}} von {{limit}}). Ihre Grenze können Sie auf der Kontoseite erhöhen.',
+      'Die Rechenzeit Ihres Tarifs und die zusätzlich erlaubte Rechenzeit sind aufgebraucht ({{used}} von {{limit}}). Ihre Grenze können Sie in den Einstellungen unter „Tarif & Verbrauch“ erhöhen.',
     ownBudget:
-      'Das Monatsbudget, das Sie für Ihr Konto gesetzt haben, ist aufgebraucht ({{used}} von {{limit}}). Sie können es auf der Kontoseite erhöhen.',
+      'Das Monatsbudget, das Sie für Ihr Konto gesetzt haben, ist aufgebraucht ({{used}} von {{limit}}). Sie können es in den Einstellungen unter „Tarif & Verbrauch“ erhöhen.',
     runTime:
       'Dieses Training braucht voraussichtlich {{estimate}}; erlaubt sind höchstens {{limit}} pro Training.',
     runTimePlan:
@@ -73,7 +73,7 @@ export const plans: Messages<typeof en> = {
     queued_other:
       '{{count}} Trainings eines Kontos können in der Warteschlange warten. Warten Sie, bis eines gestartet ist, oder brechen Sie eines ab.',
     confirmEmail:
-      'Bis die E-Mail-Adresse Ihres Kontos bestätigt ist, stehen {{limit}} Rechenzeit pro Monat bereit ({{used}} sind verbraucht). Bestätigen Sie sie auf der Kontoseite für die vollen {{full}}',
+      'Bis die E-Mail-Adresse Ihres Kontos bestätigt ist, stehen {{limit}} Rechenzeit pro Monat bereit ({{used}} sind verbraucht). Bestätigen Sie sie in den Einstellungen unter „Profil“ für die vollen {{full}}',
     search_trials:
       'Der {{plan}}-Tarif sucht mit bis zu {{limit}} Versuchen; diese Suche hat {{wanted}}. Verringern Sie die Zahl der Versuche oder der Werte.',
     predict_file_rows:
@@ -109,7 +109,7 @@ export const plans: Messages<typeof en> = {
     overageButton: 'Zusätzliche Rechenzeit erlauben',
     overageTitle: 'Rechenzeit über Ihren Tarif hinaus',
     seePlans: 'Tarife ansehen',
-    usageAndBudget: 'Nutzung & Budget',
+    usageAndBudget: 'Tarif & Verbrauch',
   },
   usage: {
     label: 'Nutzung in diesem Monat',
@@ -162,13 +162,13 @@ export const plans: Messages<typeof en> = {
     yearlySaving: '{{percent}} % weniger als bei monatlicher Zahlung',
     yearlyOnlyMonthly: 'Nur monatlich',
     overage:
-      'Ist die Rechenzeit eines bezahlten Tarifs aufgebraucht, stoppen Trainings, sofern Sie auf Ihrer Kontoseite nicht selbst mehr erlauben: abgerechnet pro CPU-Stunde zum Preis Ihres Tarifs, bis zu einer Grenze, die Sie setzen.',
+      'Ist die Rechenzeit eines bezahlten Tarifs aufgebraucht, stoppen Trainings, sofern Sie in den Einstellungen unter „Tarif & Verbrauch“ nicht selbst mehr erlauben: abgerechnet pro CPU-Stunde zum Preis Ihres Tarifs, bis zu einer Grenze, die Sie setzen.',
     education:
       'Für Lehre und Forschung gibt es auf Anfrage einen Rabatt: <contact>schreiben Sie uns</contact>.',
     notSold: 'Hier werden keine Tarife verkauft',
     notSoldText:
-      'Dieser Server verkauft keine Tarife. Netze bauen und Code erzeugen ist kostenlos; was Ihr Konto trainieren und speichern darf, steht auf Ihrer Kontoseite.',
-    toAccount: 'Nutzung & Budget auf Ihrer Kontoseite',
+      'Dieser Server verkauft keine Tarife. Netze bauen und Code erzeugen ist kostenlos; was Ihr Konto trainieren und speichern darf, steht in den Einstellungen unter „Tarif & Verbrauch“.',
+    toAccount: 'Verbrauch ansehen',
     toEditor: 'Editor öffnen',
     failed: 'Die Tarife konnten nicht geladen werden',
     failedText: 'Der Server hat nicht geantwortet. Ihr Konto und Ihre Daten sind nicht betroffen.',

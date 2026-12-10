@@ -9,11 +9,11 @@ before, except what needs e-mail (it says so).
 
 | E-mail | To | When |
 | --- | --- | --- |
-| **Confirm your e-mail address** | the new address | sign-up, a changed address, "Send me a new link" on the account page (at most 5 an hour) |
+| **Confirm your e-mail address** | the new address | sign-up, a changed address, "Send me a new link" in the settings (Profile; at most 5 an hour) |
 | **Reset your password** | the account's address, if it may get one (below) | "Forgot password?" on the login page; at most 3 an hour per account |
-| **Your password was changed** | the account's address | the password was changed on the account page |
-| **Your e-mail address was changed** | the **old** address | the address was changed on the account page |
-| **Two-factor authentication turned on / off** | the account's address | on the account page, or `manage.py reset_two_factor` |
+| **Your password was changed** | the account's address | the password was changed in the settings (Security) |
+| **Your e-mail address was changed** | the **old** address | the address was changed in the settings (Profile) |
+| **Two-factor authentication turned on / off** | the account's address | in the settings (Security), or `manage.py reset_two_factor` |
 | **A new API token was created / An app was connected** | the account's address | a token was created, an app (e.g. Claude) was connected with OAuth |
 | **Your account will be deleted** | the account's address | `BRICKDNN_INACTIVE_ACCOUNT_WARNING_DAYS` (14 and 3) days before an inactive account is deleted (`BRICKDNN_DELETE_INACTIVE_ACCOUNTS_DAYS`) |
 | **Server errors** | `BRICKDNN_ADMIN_EMAIL` (you) | an unhandled error (HTTP 500), at most one e-mail per kind of error an hour |
@@ -29,7 +29,7 @@ that was **confirmed** (its owner opened the link we sent to it while logged in)
 unchanged address of an account that existed before this feature (those could never confirm
 theirs). A reset link to an address someone typed and never confirmed would hand the account
 to whoever owns that address (a typo is enough), so new accounts must confirm theirs first;
-the account page and the "Forgot password?" page say so. Opening a reset link counts as
+the settings and the "Forgot password?" page say so. Opening a reset link counts as
 confirming the address. Security notices follow the same rule; deletion warnings go to any
 address of the account (they say nothing secret and keep accounts from being lost).
 Everything else (logging in, invitations by e-mail, the checkout of paid plans) works with

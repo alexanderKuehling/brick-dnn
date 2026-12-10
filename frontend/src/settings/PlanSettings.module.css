@@ -1,0 +1,138 @@
+/*
+ * Plan & usage (design concept 5.7): compute and storage side by side, each a figure in Inter
+ * 600 with tabular figures (the figures of the app are not set in the display face, decision
+ * 15.8) with the rest of its line smaller, a meter of 8 px below and the details in "meta".
+ */
+.overview {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-lg);
+}
+
+.figures {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: var(--mantine-spacing-lg) var(--mantine-spacing-xl);
+}
+
+.figure {
+  min-width: 0;
+}
+
+.figureLabel {
+  color: var(--mantine-color-dimmed);
+  font-size: var(--mantine-font-size-xs);
+  font-weight: 550;
+  line-height: 1.4;
+}
+
+.figureLine {
+  margin: 4px 0 0;
+  line-height: 1;
+}
+
+.figureValue {
+  font-size: 32px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.025em;
+
+  @media (max-width: 47.99em) {
+    font-size: 28px;
+  }
+}
+
+.figureRest {
+  color: var(--mantine-color-dimmed);
+  font-size: var(--mantine-font-size-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.meter {
+  --progress-radius: 999px;
+
+  margin-top: var(--mantine-spacing-sm);
+}
+
+.figureDetail {
+  margin-top: 6px;
+  line-height: 1.45;
+}
+
+/* The runs that still fit: a note without the hairline below (the card ends nearby). */
+.fits {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+.footText {
+  flex: 1 1 16rem;
+  min-width: 0;
+}
+
+/* This month's runs (design concept 4.8): hairlines only, the head in "meta". */
+.table {
+  --table-border-color: var(--bd-line);
+
+  th {
+    color: var(--mantine-color-dimmed);
+    font-size: var(--mantine-font-size-xs);
+    font-weight: 550;
+  }
+
+  th + th,
+  td + td {
+    padding-inline-start: var(--mantine-spacing-md);
+  }
+}
+
+.runName {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.date {
+  color: var(--mantine-color-dimmed);
+  font-size: var(--mantine-font-size-xs);
+  white-space: nowrap;
+}
+
+.number {
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+  white-space: nowrap;
+}
+
+/* Phones: one run per row, its name above its state, the compute on the right. */
+.stacked {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.stackedRow {
+  display: flex;
+  gap: var(--mantine-spacing-sm);
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--mantine-spacing-sm) 0;
+
+  & + & {
+    border-top: 1px solid var(--bd-line);
+  }
+
+  &:first-child {
+    padding-top: 0;
+  }
+
+  &:last-child {
+    padding-bottom: 0;
+  }
+}
+
+.stackedText {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}

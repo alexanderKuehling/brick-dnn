@@ -347,9 +347,9 @@ describe('TrainingDrawer', () => {
       await screen.findByText('Not enough compute budget', {}, { timeout: 3000 })
     ).toBeInTheDocument();
     expect(screen.getByText(/allowance of this account is used up/)).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Usage & budget' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Plan & usage' })).toHaveAttribute(
       'href',
-      '/account'
+      '/settings/plan'
     );
     expect(startButton()).toBeDisabled();
   });

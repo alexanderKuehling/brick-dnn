@@ -11,7 +11,7 @@ import {
   type AgentActivityPage as Page,
   type Project,
 } from '@/api';
-import { AgentActivityPage } from './AgentActivityPage';
+import { ActivitySettings } from './ActivitySettings';
 
 vi.mock('@/api', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/api')>();
@@ -129,12 +129,15 @@ function Where() {
   );
 }
 
-function renderPage(url = '/activity', pollInterval = 30) {
+function renderPage(url = '/settings/activity', pollInterval = 30) {
   return render(
     <MemoryRouter initialEntries={[url]}>
       <ModalsProvider>
         <Routes>
-          <Route path="/activity" element={<AgentActivityPage pollInterval={pollInterval} />} />
+          <Route
+            path="/settings/activity"
+            element={<ActivitySettings pollInterval={pollInterval} />}
+          />
           <Route path="*" element={<Where />} />
         </Routes>
       </ModalsProvider>
@@ -186,7 +189,8 @@ test('lists what the agents did, newest first, by day', async () => {
     FAILED.summary,
     UPLOAD.summary,
   ]);
-  expect(screen.getByRole('heading', { level: 1, name: 'Agent activity' })).toBeInTheDocument();
+  // The section's lead card under the page's title "Settings".
+  expect(screen.getByRole('heading', { level: 2, name: 'Agent activity' })).toBeInTheDocument();
   expect(screen.getByRole('heading', { level: 2, name: 'Today' })).toBeInTheDocument();
   expect(screen.getByText(/Entries are kept for 90 days/)).toBeInTheDocument();
   expect(screen.getByRole('status')).toHaveTextContent('Live');
@@ -195,7 +199,7 @@ test('lists what the agents did, newest first, by day', async () => {
   const primary = document.querySelectorAll('.bd-button-primary');
   expect(primary).toHaveLength(1);
   expect(primary[0]).toHaveTextContent('Connect an assistant');
-  expect(primary[0]).toHaveAttribute('href', '/tokens');
+  expect(primary[0]).toHaveAttribute('href', '/settings/agents');
   // Plain signs, no tinted discs.
   expect(document.querySelector('.mantine-ThemeIcon-root')).toBeNull();
 });
@@ -256,7 +260,7 @@ test('filters by token or app and by errors', async () => {
 
 test('takes the filters from the address', async () => {
   answer(page([]));
-  renderPage('/activity?agent=token:5&errors=1&project=12');
+  renderPage('/settings/activity?agent=token:5&errors=1&project=12');
   expect(await screen.findByText('Nothing matches these filters yet.')).toBeInTheDocument();
   expect(api.agentActivity.list).toHaveBeenCalledWith(
     { agent: 'token:5', outcome: 'error', project: 12, limit: 50 },
@@ -348,7 +352,7 @@ test('explains how to connect an agent when there is nothing yet', async () => {
   expect(document.querySelectorAll('.bd-button-primary')).toHaveLength(1);
   expect(screen.getByRole('link', { name: 'Connect an assistant' })).toHaveAttribute(
     'href',
-    '/tokens'
+    '/settings/agents'
   );
   expect(screen.getByRole('link', { name: 'How it works (MCP)' })).toHaveAttribute(
     'href',

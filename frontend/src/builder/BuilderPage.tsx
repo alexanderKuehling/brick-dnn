@@ -57,6 +57,7 @@ import {
 import { DataFlowTour } from '@/explain/DataFlowTour';
 import { i18n, Trans, useTranslation } from '@/i18n';
 import { useLiveBuilder } from '@/live/useLiveBuilder';
+import { settingsPath } from '@/settings/sections';
 import { ShareDialog } from '@/sharing/ShareDialog';
 import {
   loadNetworkSource,
@@ -1342,7 +1343,7 @@ function Builder() {
     }
     setReplaying(false);
     if (exit === 'connect_agent') {
-      navigate('/tokens');
+      navigate(settingsPath('agents'));
     }
   };
 

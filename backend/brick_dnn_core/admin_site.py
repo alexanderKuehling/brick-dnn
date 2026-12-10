@@ -57,8 +57,9 @@ class AdminLoginForm(AdminAuthenticationForm):
                 )
         elif settings.REQUIRE_2FA_FOR_STAFF:
             raise ValidationError(
-                "The admin needs two-factor authentication. Turn it on on your account page "
-                f"({mail.link('/account', self.request)}) first, then log in here again.",
+                "The admin needs two-factor authentication. Turn it on in the security settings "
+                f"of your account ({mail.link('/settings/security', self.request)}) first, then "
+                "log in here again.",
                 code="two_factor_missing",
             )
 

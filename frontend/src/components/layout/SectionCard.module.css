@@ -50,6 +50,11 @@
 
 .body {
   padding: var(--mantine-spacing-md) var(--mantine-spacing-lg) var(--mantine-spacing-lg);
+
+  /* Without a head the body starts at the card's edge. */
+  .root[data-headless] > & {
+    padding-top: var(--mantine-spacing-lg);
+  }
 }
 
 /* Without a body the head keeps its space below. */

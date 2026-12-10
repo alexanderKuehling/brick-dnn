@@ -85,7 +85,7 @@ Put Markdown files into `BRICKDNN_LEGAL_DIR`:
 
 The files are read on every request: changes are online at once. A missing or empty file
 (or one over 512 KB) means the page is not offered: the app links only the pages that exist
-(header menu, phone menu, login, sign-up and account pages). The public API is
+(header menu, phone menu, login, sign-up and settings pages). The public API is
 `GET /api/legal/` and `GET /api/legal/<page>/` ([api.md](api.md#legal-pages-public)).
 
 ### Legal pages in several languages
@@ -134,12 +134,12 @@ stays as simple as before).
 
 ## What users can do themselves
 
-The account page (`/account`, in the account menu) offers, after a website login (API tokens
+The settings (`/settings`, in the account menu; the old address `/account` leads there) offer, after a website login (API tokens
 cannot), rate limited with `BRICKDNN_ACCOUNT_RATE` (30/hour):
 
 - **Change the e-mail address**, e.g. for accounts from before e-mail addresses were
   required. It must be unused, like at sign-up. With e-mail set up, the new address gets a
-  link to confirm it and the old one a notice; the account page shows whether the address is
+  link to confirm it and the old one a notice; the settings show whether the address is
   confirmed and sends the link again.
 - **Turn two-factor authentication on or off** (authenticator app, recovery codes; see
   [email.md](email.md#two-factor-authentication)).
@@ -185,7 +185,7 @@ used), or one
 of its API tokens or connected apps is used. Staff accounts are never deleted automatically,
 and nothing an active training uses is. Times are tracked from the update that added them:
 existing data and accounts count as used at the time of the migration. Name the periods in
-your privacy policy and terms of use; the upload dialogs and the account page mention them,
+your privacy policy and terms of use; the upload dialogs and the settings mention them,
 too.
 
 **Warnings before an account is deleted.** With [e-mail set up](email.md), owners of inactive
@@ -249,7 +249,7 @@ operator.
   purchase (e-mail address, country, amounts, status) in the Paddle dashboard.
 - **Third-party content:** Paddle.js (`cdn.paddle.com`) and the checkout frame are loaded
   only when a user opens the checkout, or follows a payment link from Paddle to `/pricing`.
-  Looking at the pricing page or the account page loads nothing from Paddle. Paddle then
+  Looking at the pricing page or the settings loads nothing from Paddle. Paddle then
   sees the IP address and browser and may set cookies of its own. The customer portal
   ("Payment method and invoices") is a page at Paddle, opened in a new tab.
 - **What the server stores:** see the table above. `billing.json` in the data export holds
@@ -280,5 +280,5 @@ part on paid plans; see the checklist in [billing.md](billing.md#privacy-and-leg
 - Have a plan for data breaches: report to the supervisory authority within 72 hours
   (Art. 33), inform the people affected if the risk is high (Art. 34).
 - Answer requests of data subjects within a month; access, portability, correction of the
-  e-mail address and erasure are self-service on `/account`. Usernames cannot be changed by
+  e-mail address and erasure are self-service in the settings (`/settings`). Usernames cannot be changed by
   users: rename an account in the Django admin if someone asks.

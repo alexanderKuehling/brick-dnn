@@ -128,7 +128,7 @@ export function SharedNetworkPage() {
         <ThemeIcon variant="light" color="gray" size={56} radius="xl" aria-hidden>
           <IconLinkOff size={30} />
         </ThemeIcon>
-        <Title order={2} mt="md">
+        <Title order={1} mt="md">
           {error.notFound
             ? i18n.t('ui.sharing.SharedNetworkPage.thisLinkDoesNotExist')
             : i18n.t('ui.sharing.SharedNetworkPage.cannotOpenTheNetwork')}

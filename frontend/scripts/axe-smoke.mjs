@@ -10,9 +10,10 @@
  *   BASE_URL=http://127.0.0.1:5917 A11Y_USER=alice A11Y_PASSWORD=… node scripts/axe-smoke.mjs
  *
  * With A11Y_USER and A11Y_PASSWORD it also checks the pages behind the login (my networks,
- * account, the training panel and a finished run in it and on its results page, if there is
- * one, the header's menus and the steps of phones); logged in, the app speaks the language
- * saved on the account. A11Y_PAGES limits the check to some pages. Screenshots and a JSON
+ * the sections of the settings and the account menu, the training panel and a finished run in
+ * it and on its results page, if there is one, the header's menus and the steps of phones);
+ * logged in, the app speaks the language saved on the account. A11Y_PAGES limits the check to
+ * some pages. Screenshots and a JSON
  * report go to A11Y_OUT (default: a new folder in the system's temp folder). The exit code is
  * 1 if a page has a violation with the impact "serious" or "critical".
  *
@@ -111,7 +112,24 @@ const PRIVATE_PAGES = [
   { name: 'data', path: '/data' },
   { name: 'networks', path: '/networks' },
   { name: 'runs', path: '/runs' },
-  { name: 'account', path: '/account' },
+  // The settings: every section (on phones /settings is the list of them).
+  { name: 'settings', path: '/settings' },
+  { name: 'settings-profile', path: '/settings/profile' },
+  { name: 'settings-security', path: '/settings/security' },
+  { name: 'settings-plan', path: '/settings/plan' },
+  { name: 'settings-agents', path: '/settings/agents' },
+  { name: 'settings-activity', path: '/settings/activity' },
+  { name: 'settings-data', path: '/settings/data' },
+  { name: 'settings-delete', path: '/settings/delete' },
+  {
+    name: 'account-menu',
+    path: '/networks',
+    prepare: async (page) => {
+      await page.locator('[data-tour="account-menu"]').click();
+      await page.getByRole('menu').waitFor({ timeout: 5000 });
+      await page.waitForTimeout(600);
+    },
+  },
   // The header: the help menu, the network switcher, the steps at the bottom of phones.
   { name: 'help-menu', path: '/networks', prepare: (page) => openMenu(page, /^(Help|Hilfe)$/) },
   {
@@ -121,8 +139,6 @@ const PRIVATE_PAGES = [
     prepare: (page) => openMenu(page, /(Switch network|Netz wechseln)$/),
   },
   { name: 'steps-phone', path: '/runs', viewport: { width: 390, height: 844 } },
-  { name: 'tokens', path: '/tokens' },
-  { name: 'activity', path: '/activity' },
 ];
 
 /** Opens a menu of the header by the name of its button. */

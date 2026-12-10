@@ -3,6 +3,7 @@ import { Anchor, Text } from '@mantine/core';
 import type { ActivityAgent, AgentKey } from '@/api';
 import { relativeTime } from '@/collab/time';
 import { currentLocale, i18n, useTranslation } from '@/i18n';
+import { settingsPath } from '@/settings/sections';
 
 /** "12 actions · 5 min ago" linking to the token's or app's entries of the activity log. */
 export function ActivityLink({
@@ -25,7 +26,7 @@ export function ActivityLink({
     n: activity.actions.toLocaleString(currentLocale()),
   });
   return (
-    <Anchor component={Link} to={`/activity?agent=${agentKey}`} size="sm">
+    <Anchor component={Link} to={`${settingsPath('activity')}?agent=${agentKey}`} size="sm">
       {actions} · {relativeTime(activity.last_at)}
       {activity.errors > 0 && (
         <Text span c="red" size="sm">

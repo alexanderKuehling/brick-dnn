@@ -4,6 +4,7 @@ import { Anchor, Group, Stack, Text, VisuallyHidden } from '@mantine/core';
 import type { PlanOffer, Usage } from '@/api';
 import { offerText, pricingPath } from '@/billing/LimitNotice';
 import { currentLocale, i18n, useTranslation } from '@/i18n';
+import { settingsPath } from '@/settings/sections';
 import { formatBytes } from '@/training/format';
 import { formatCpu, formatResetDate, usagePercent } from './format';
 
@@ -72,7 +73,7 @@ function warningOf(usage: Usage): Warning | null {
 /**
  * The usage where trainings are started: the compute and the storage of the month in one
  * quiet line. From 80 % of a limit it says so in a sentence, names the next plan where plans
- * are sold and links to them (else to the account page); at 100 % likewise. Nothing for an
+ * are sold and links to them (else to Settings › Plan & usage); at 100 % likewise. Nothing for an
  * account without limits. `newTab`: inside the training panel, links open in a new tab.
  */
 export function UsageIndicator({
@@ -107,7 +108,7 @@ export function UsageIndicator({
   }
   const warning = quiet ? null : warningOf(usage);
   const selling = Boolean(usage.upgrade_url);
-  const target = selling ? pricingPath(warning?.offer?.key) : '/account';
+  const target = selling ? pricingPath(warning?.offer?.key) : settingsPath('plan');
   const label = selling ? i18n.t('plans.upgrade.seePlans') : i18n.t('plans.upgrade.usageAndBudget');
   return (
     <Stack gap={2} data-testid="usage-indicator" data-level={warning?.level ?? 'ok'}>

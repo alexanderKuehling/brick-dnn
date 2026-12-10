@@ -7,7 +7,6 @@ export const ui: Messages<typeof en> = {
       aZipFileWithYour:
         'Eine ZIP-Datei mit Ihrem Konto, Ihren Netzen, Kommentaren, Datenaufbereitungen, Trainings und hochgeladenen Dateien.',
       acceptedTheTermsOfUse: ' · Nutzungsbedingungen akzeptiert am {{terms_accepted_at}}',
-      account: 'Konto',
       accountsNobodyHasLoggedIn:
         'Konten, bei denen sich {{accountDays}} Tage lang niemand angemeldet hat, werden mit allem gelöscht, was darin ist.',
       andYouCanResetA: ' und Sie können ein vergessenes Passwort zurücksetzen',
@@ -20,7 +19,6 @@ export const ui: Messages<typeof en> = {
       couldNotExportYourData: 'Ihre Daten konnten nicht exportiert werden',
       couldNotSendTheLink: 'Der Link konnte nicht gesendet werden',
       currentPassword: 'Aktuelles Passwort',
-      deleteAccount: 'Konto löschen',
       deleteAccount2: 'Konto löschen …',
       deleteMyAccount: 'Mein Konto löschen',
       deleteYourAccount: 'Ihr Konto löschen?',
@@ -40,8 +38,6 @@ export const ui: Messages<typeof en> = {
       openTheLinkWeSent2:
         'Öffnen Sie den Link, den wir an diese Adresse geschickt haben, um sie zu bestätigen. Bis dahin lässt sich ein vergessenes Passwort nicht per E-Mail zurücksetzen.',
       password: 'Passwort',
-      planBilling: 'Tarif & Abrechnung',
-      profile: 'Profil',
       saveEMailAddress: 'E-Mail-Adresse speichern',
       sendMeANewLink: 'Neuen Link senden',
       sendTheLinkAgain: 'Den Link erneut senden',
@@ -74,7 +70,6 @@ export const ui: Messages<typeof en> = {
       typeYourUsernameToConfirm: 'Geben Sie zur Bestätigung Ihren Benutzernamen „{{username}}“ ein',
       uploadsAndFinishedTrainingsNobody:
         'Uploads und abgeschlossene Trainings, die {{uploadDays}} Tage lang niemand verwendet hat, werden automatisch gelöscht. ',
-      usageBudget: 'Nutzung & Budget',
       username: 'Benutzername',
       usernamesCannotBeChanged: 'Benutzernamen können nicht geändert werden.',
       youStayLoggedInHere: 'Sie bleiben hier angemeldet; andere Geräte werden abgemeldet.',
@@ -83,7 +78,6 @@ export const ui: Messages<typeof en> = {
       yourAccountWasDeleted: 'Ihr Konto wurde gelöscht',
       yourCommentsApiTokensConnected:
         'Ihre Kommentare, API-Token, verbundenen Apps, das Protokoll ihrer Aktivität und die Nutzungsdaten',
-      yourData: 'Ihre Daten',
       yourEMailAddressWas:
         'Ihre E-Mail-Adresse wurde geändert. Wir haben einen Link an {{email}} geschickt, um sie zu bestätigen.',
       yourEMailAddressWas2: 'Ihre E-Mail-Adresse wurde geändert.',
@@ -173,7 +167,6 @@ export const ui: Messages<typeof en> = {
       yourMessage: 'Ihre Nachricht: {{error}}',
     },
     AgentActivityPage: {
-      agentActivity: 'Agenten-Aktivität',
       allTokensAndApps: 'Alle Token und Apps',
       connectAnAssistant: 'Einen Assistenten verbinden',
       couldNotLoad: 'Die Aktivität konnte nicht geladen werden',
@@ -312,7 +305,6 @@ export const ui: Messages<typeof en> = {
       cancelled: 'Gekündigt',
       cancelledYouKeepUntilAfter:
         'Gekündigt: Sie behalten {{name}} bis {{ends_at}}. Danach gelten die Grenzen des kostenlosen Tarifs; nichts wird gelöscht.',
-      changePlan: 'Tarif ändern',
       continueSubscription: 'Abonnement fortsetzen',
       ended: 'Beendet',
       for: ' für {{price}}',
@@ -330,7 +322,6 @@ export const ui: Messages<typeof en> = {
         ' „Zahlungsmethode und Rechnungen“ öffnet das Kundenportal von Paddle in einem neuen Tab.',
       plan: '{{name}}-Tarif',
       renewsOn: 'Verlängert sich am {{renews_at}}{{value}}.',
-      seePlans: 'Tarife ansehen',
       testMode: 'Testmodus',
       theLastPaymentDidNot:
         'Die letzte Zahlung ist nicht durchgegangen. Paddle versucht es erneut; Sie behalten {{name}} mindestens bis {{grace_until}}. Bitte prüfen Sie Ihre Zahlungsmethode.',
@@ -355,15 +346,15 @@ export const ui: Messages<typeof en> = {
       buildingNetworksAndGeneratingCode:
         'Netze bauen und Code erzeugen ist kostenlos. Die Tarife unterscheiden sich darin, wie viel der Server jeden Monat für Sie trainiert und wie viel er speichert.',
       cancelYourSubscriptionOnYour:
-        'Kündigen Sie Ihr Abonnement auf Ihrer Kontoseite, um zu diesem Tarif zurückzukehren.',
+        'Kündigen Sie Ihr Abonnement in den Einstellungen unter „Tarif & Verbrauch“, um zu diesem Tarif zurückzukehren.',
       choose: '{{name}} wählen',
       computeBeyondWhatAPlan:
-        ' Rechenzeit über das Kontingent eines Tarifs hinaus wird nur verwendet und berechnet, wenn Sie sie selbst auf Ihrer Kontoseite einschalten, bis zu einer von Ihnen gesetzten Grenze.',
+        ' Rechenzeit über das Kontingent eines Tarifs hinaus wird nur verwendet und berechnet, wenn Sie sie selbst in den Einstellungen unter „Tarif & Verbrauch“ einschalten, bis zu einer von Ihnen gesetzten Grenze.',
       continueYourSubscriptionOnYour:
-        'Setzen Sie Ihr Abonnement auf Ihrer Kontoseite fort, um den Tarif zu ändern.',
+        'Setzen Sie Ihr Abonnement in den Einstellungen unter „Tarif & Verbrauch“ fort, um den Tarif zu ändern.',
       free: 'Kostenlos',
       logInToChoose: 'Anmelden, um {{name}} zu wählen',
-      manageOnYourAccountPage: 'Auf Ihrer Kontoseite verwalten',
+      manageOnYourAccountPage: 'Tarif verwalten',
       noLimitsApplyToYour: 'Für Ihr Konto gelten keine Grenzen: Sie brauchen keinen Tarif.',
       paddleChargesThemACpu:
         '; Paddle berechnet sie. Eine CPU-Stunde ist eine Stunde eines Prozessorkerns, der an Ihren Trainings oder Vorhersagen arbeitet, ein Training auf 4 Kernen verbraucht also 4 CPU-Minuten pro Minute; ungenutzte Stunden verfallen. Sie können jederzeit zum Ende des bezahlten Zeitraums kündigen. Wenn ein Tarif endet, wird nichts gelöscht: Es gelten die Grenzen des kostenlosen Tarifs.',
@@ -380,7 +371,7 @@ export const ui: Messages<typeof en> = {
       testMode: 'Testmodus',
       thePlanOfEveryAccount: 'Der Tarif jedes Kontos ohne Abonnement.',
       updateYourPaymentOnYour:
-        'Aktualisieren Sie Ihre Zahlung auf Ihrer Kontoseite, um den Tarif zu ändern.',
+        'Aktualisieren Sie Ihre Zahlung in den Einstellungen unter „Tarif & Verbrauch“, um den Tarif zu ändern.',
       yourPlan: 'Ihr Tarif',
     },
     paddle: {
@@ -2321,7 +2312,8 @@ export const ui: Messages<typeof en> = {
       tryAgain: 'Erneut versuchen',
       turnThisOffForRead: 'Ausschalten für reinen Lesezugriff.',
       willBeAbleTo: 'wird Folgendes können:',
-      youCanDisconnectItAt: 'Sie können die Verbindung jederzeit auf der Seite API-Token trennen.',
+      youCanDisconnectItAt:
+        'Sie können die Verbindung jederzeit in den Einstellungen unter „API & Agenten“ trennen.',
     },
   },
   sharing: {
@@ -2450,16 +2442,12 @@ export const ui: Messages<typeof en> = {
       agentActivity: 'Agenten-Aktivität',
       agentsCanAskYouBefore:
         'Agenten können Sie vor teuren Trainings fragen, vor dem Veröffentlichen von etwas (einem Download-Link, der ohne Anmeldung funktioniert, dem Teilen von Daten in einem Projekt) und vor dem Löschen. Ihre Anfrage wartet dann auf <0>der Aktivitätsseite</0>, bis Sie sie freigeben oder ablehnen (höchstens {{expiry_hours}} Stunden). Stellen Sie das unten für jedes Token und jede App ein.',
-      aiAssistantsThroughMcpAnd:
-        'KI-Assistenten (über MCP) und Ihre eigenen Skripte können Brick DNN in Ihrem Namen nutzen: Apps wie Claude, indem sie sich anmelden, andere mit einem API-Token. Behandeln Sie Token wie Passwörter: Wer eines hat, kann Ihr Konto im Rahmen des Tokens nutzen, bis es abläuft oder Sie es widerrufen. Alles, was sie tun, steht unter <0>Agenten-Aktivität</0>.',
-      apiTokens: 'API-Token',
       approval: 'Freigabe',
       approvals: 'Freigaben',
       appsAssistantsAndScriptsUsing:
         'Apps, Assistenten und Skripte, die dieses Token verwenden, funktionieren sofort nicht mehr. Das lässt sich nicht rückgängig machen.',
       cancel: 'Abbrechen',
       computeThisMonth: 'Rechenzeit diesen Monat',
-      connectAnAiAssistantMcp: 'Einen KI-Assistenten verbinden (MCP)',
       couldNotRevokeTheToken: 'Das Token konnte nicht widerrufen werden',
       cpuMinutesPerMonthFor:
         'CPU-Minuten pro Monat für alles, was dieses Token startet. Leer: Es gelten nur die Grenzen Ihres Kontos.',
@@ -3705,43 +3693,30 @@ export const ui: Messages<typeof en> = {
       notEnoughComputeBudget: 'Nicht genug Rechenbudget',
       theStorageOfYourAccount: 'Der Speicher Ihres Kontos ist voll',
       tooMuchComputeForYour: 'Zu viel Rechenzeit für Ihr Budget',
-      usageBudget: 'Nutzung & Budget',
+      usageBudget: 'Tarif & Verbrauch',
     },
     UsageSection: {
       allowComputeBeyondTheMonthly: 'Rechenzeit über das Monatskontingent hinaus erlauben',
-      andPerTraining: ' und {{run_limit}} pro Training.',
-      apiTokensAndAppsCan:
-        '{{value}}{{value2}}{{value3}} API-Token und Apps können eigene Budgets haben (Seite API-Token).',
       beyondTheAllowanceThisMonth: 'Über das Kontingent hinaus in diesem Monat:',
       billedAtPerCpuHour:
         'Abgerechnet mit {{price}} pro CPU-Stunde am Monatsende. Aus: Trainings stoppen, wenn das Kontingent aufgebraucht ist.',
-      computeThisMonth: 'Rechenzeit diesen Monat',
       cpuHoursPerMonthEmpty: 'CPU-Stunden pro Monat. Leer: keine Obergrenze.',
       cpuMinutesPerMonthFor:
         'CPU-Minuten pro Monat für Ihr ganzes Konto. Leer: kein eigenes Budget.',
-      cpuTimeOfTrainingsAnd:
-        'CPU-Zeit von Trainings und Vorhersagen; {{breakdown}}. Wird am {{resets}} (UTC) zurückgesetzt.',
       importedTablesDatasetsTrainedWeights:
         'Importierte Tabellen {{data_sources}} · Datensätze {{datasets}} · trainierte Gewichte {{training_runs}}',
       mostBeyondTheAllowance: 'Höchstens über das Kontingent hinaus',
-      needMoreComparePlansAnd: 'Mehr nötig? <0>Tarife und Preise vergleichen</0>',
       noCap: 'Keine Obergrenze',
       noLimitsApplyToYour:
         'Für Ihr Konto gelten keine Grenzen; seine Nutzung wird hier trotzdem angezeigt. Selbst gesetzte Budgets gelten weiterhin.',
-      noMonthlyLimitApplies: 'Es gilt keine Monatsgrenze',
       otherPlans: 'Andere Tarife: {{map}}.',
       perMonth: '{{price}} pro Monat',
       plan: '{{name}}-Tarif',
       save: 'Speichern',
-      setAMonthlyBudgetTo:
-        'Legen Sie ein Monatsbudget fest, um zu begrenzen, was Ihr Konto verbrauchen darf. ',
-      storage: 'Speicher',
       text: '{{name}}{{value}}: {{limits}}',
       unlimited: 'Unbegrenzt',
       used: '{{label}}: {{round}} % verbraucht',
       yourAccount: 'Ihr Konto',
-      yourMonthlyBudget: 'Ihr Monatsbudget: {{own_budget}}. ',
-      yourPlanAllowsPerMonth: 'Ihr Tarif erlaubt {{allowance}} pro Monat',
     },
     format: {
       cpuMin: 'CPU-Min.',

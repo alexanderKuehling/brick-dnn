@@ -1,12 +1,12 @@
-/** The account page and the header with and without paid plans on the server. */
+/** Plan & usage in the settings and the header with and without paid plans on the server. */
 import { render, screen, within } from '@test-utils';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { beforeEach, expect, test, vi } from 'vitest';
-import { AccountPage } from '@/account/AccountPage';
 import { api, setTokens, type Account, type Usage } from '@/api';
 import { AuthProvider } from '@/auth/AuthContext';
 import { AppHeader } from '@/components/AppHeader';
 import { resetLegalInfo } from '@/legal/useLegalInfo';
+import { SettingsPage } from '@/settings/SettingsPage';
 import { BILLING, FREE, STARTER, subscribed } from './testData';
 import { resetBillingInfo } from './useBillingInfo';
 
@@ -54,13 +54,13 @@ const ACCOUNT: Account = {
   },
 };
 
-function renderAccount() {
+function renderSettings(path = '/settings/plan') {
   return render(
     <AuthProvider>
-      <MemoryRouter initialEntries={['/account']}>
+      <MemoryRouter initialEntries={[path]}>
         <AppHeader />
         <Routes>
-          <Route path="/account" element={<AccountPage />} />
+          <Route path="/settings/:section?" element={<SettingsPage />} />
         </Routes>
       </MemoryRouter>
     </AuthProvider>
@@ -84,24 +84,36 @@ beforeEach(() => {
   vi.mocked(api.account.usage).mockReturnValue(new Promise(() => {}));
 });
 
-test('without paid plans the account page and the header are as before', async () => {
+test('without paid plans the settings and the header are as before', async () => {
   vi.mocked(api.billing.info).mockResolvedValue({ enabled: false });
-  renderAccount();
+  renderSettings('/settings');
   expect(await screen.findByRole('region', { name: 'Profile' })).toBeInTheDocument();
-  expect(screen.queryByRole('region', { name: 'Plan & billing' })).not.toBeInTheDocument();
   expect(screen.queryByRole('link', { name: 'Pricing' })).not.toBeInTheDocument();
   expect(api.billing.state).not.toHaveBeenCalled();
   expect(document.querySelectorAll('script[src*="paddle"]')).toHaveLength(0);
 });
 
-test('with paid plans the account page has a plan section', async () => {
+test('without paid plans "Plan & usage" has no billing and nothing to compare', async () => {
+  vi.mocked(api.billing.info).mockResolvedValue({ enabled: false });
+  renderSettings();
+  expect(await screen.findByRole('region', { name: 'Plan & usage' })).toBeInTheDocument();
+  expect(screen.queryByRole('region', { name: 'Billing' })).not.toBeInTheDocument();
+  expect(screen.queryByRole('link', { name: 'Compare plans' })).not.toBeInTheDocument();
+  expect(api.billing.state).not.toHaveBeenCalled();
+});
+
+test('with paid plans "Plan & usage" has billing, and the plans to compare', async () => {
   vi.mocked(api.billing.info).mockResolvedValue(BILLING);
   vi.mocked(api.billing.state).mockResolvedValue(subscribed());
-  renderAccount();
-  const section = within(await screen.findByRole('region', { name: 'Plan & billing' }));
+  renderSettings();
+  const section = within(await screen.findByRole('region', { name: 'Billing' }));
   expect(await section.findByText('Plus plan')).toBeInTheDocument();
   expect(section.getByText(/Renews on 9 December 2026/)).toBeInTheDocument();
-  // Signed in, the plans are in the account menu, not a link of the header (decision 15.7).
+  // The section's one primary action.
+  const compare = await screen.findByRole('link', { name: 'Compare plans' });
+  expect(compare).toHaveAttribute('href', '/pricing');
+  expect(compare.closest('section')).toHaveAccessibleName('Plan & usage');
+  // Signed in, the header has no "Pricing" link: the plans are in the account menu (15.7).
   expect(screen.queryByRole('link', { name: 'Pricing' })).not.toBeInTheDocument();
   // The page shows the plan without loading anything from Paddle.
   expect(document.querySelectorAll('script[src*="paddle"]')).toHaveLength(0);
@@ -142,24 +154,25 @@ const USAGE: Usage = {
   caller: null,
 };
 
-test('with paid plans the usage section points to the pricing page instead of listing plans', async () => {
+test('with paid plans the plans are compared on the pricing page, not listed', async () => {
   vi.mocked(api.billing.info).mockResolvedValue(BILLING);
   vi.mocked(api.billing.state).mockResolvedValue(subscribed());
   vi.mocked(api.account.usage).mockResolvedValue({ ...USAGE, upgrade_url: '/pricing' });
-  renderAccount();
-  const section = within(await screen.findByRole('region', { name: 'Usage & budget' }));
-  expect(await section.findByRole('link', { name: 'Compare plans and prices' })).toHaveAttribute(
+  renderSettings();
+  const section = within(await screen.findByRole('region', { name: 'Plan & usage' }));
+  expect(await section.findByRole('link', { name: 'Compare plans' })).toHaveAttribute(
     'href',
     '/pricing'
   );
+  expect(await section.findByText(/Free plan \(no charge\)/)).toBeInTheDocument();
   expect(section.queryByText(/Other plans/)).not.toBeInTheDocument();
 });
 
-test('without paid plans the usage section lists the other plans as before', async () => {
+test('without paid plans the other plans are listed as before', async () => {
   vi.mocked(api.billing.info).mockResolvedValue({ enabled: false });
   vi.mocked(api.account.usage).mockResolvedValue({ ...USAGE, upgrade_url: null });
-  renderAccount();
-  const section = within(await screen.findByRole('region', { name: 'Usage & budget' }));
+  renderSettings();
+  const section = within(await screen.findByRole('region', { name: 'Plan & usage' }));
   expect(await section.findByText(/Other plans: Starter/)).toBeInTheDocument();
   expect(section.queryByRole('link', { name: /Compare plans/ })).not.toBeInTheDocument();
 });

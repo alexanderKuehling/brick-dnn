@@ -37,6 +37,7 @@ import { StatusGlyph } from '@/components/status';
 import { currentLanguage, currentLocale, i18n, Trans, useTranslation } from '@/i18n';
 import { LegalLinks } from '@/legal/LegalLinks';
 import { legalPages, useLegalInfo } from '@/legal/useLegalInfo';
+import { settingsPath } from '@/settings/sections';
 import { ChangePlanDialog } from './ChangePlanDialog';
 import { formatDay, formatPrice, listText, planAmount, planLines } from './format';
 import { offersPath, pricingPath } from './limits';
@@ -491,7 +492,7 @@ function Plans({ info }: { info: BillingEnabled }) {
     }
     if (plan.key === currentKey) {
       return (
-        <Button component={Link} to="/account" variant="default" styles={WRAP}>
+        <Button component={Link} to={settingsPath('plan')} variant="default" styles={WRAP}>
           {i18n.t('ui.billing.PricingPage.manageOnYourAccountPage')}
         </Button>
       );
@@ -650,13 +651,13 @@ function NotSold() {
   const { user } = useAuth();
   return (
     <Container size="sm" py="xl">
-      <Title order={2}>{i18n.t('plans.pricing.notSold')}</Title>
+      <Title order={1}>{i18n.t('plans.pricing.notSold')}</Title>
       <Text size="sm" mt="sm" maw={560}>
         {i18n.t('plans.pricing.notSoldText')}
       </Text>
       <Group mt="md" gap="sm">
         {user && (
-          <Button component={Link} to="/account" variant="light">
+          <Button component={Link} to={settingsPath('plan')} variant="light">
             {i18n.t('plans.pricing.toAccount')}
           </Button>
         )}
@@ -715,7 +716,7 @@ export function PricingPage() {
   return (
     <Container size="lg" py={{ base: 'lg', sm: 'xl' }}>
       <Stack gap="xs" align="center" ta="center" mb="xl">
-        <Title order={2}>{i18n.t('ui.billing.PricingPage.plansAndPrices')}</Title>
+        <Title order={1}>{i18n.t('ui.billing.PricingPage.plansAndPrices')}</Title>
         <Text c="dimmed" maw={600}>
           {i18n.t('ui.billing.PricingPage.buildingNetworksAndGeneratingCode')}
         </Text>

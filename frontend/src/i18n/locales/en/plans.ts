@@ -4,7 +4,7 @@
  * lead to an account.
  */
 export const plans = {
-  /** What a plan includes, one line each (pricing cards, the account page). */
+  /** What a plan includes, one line each (pricing cards, the settings). */
   features: {
     compute_one: '{{value}} CPU hour per month for trainings and predictions',
     compute_other: '{{value}} CPU hours per month for trainings and predictions',
@@ -45,9 +45,9 @@ export const plans = {
     reserved:
       'What is left of this month’s compute is reserved by your trainings that are still running. Wait until they finish, or stop one.',
     overageCap:
-      'Your plan’s compute and the extra compute you allowed are used up: {{used}} of {{limit}}. You can raise your limit on the account page.',
+      'Your plan’s compute and the extra compute you allowed are used up: {{used}} of {{limit}}. You can raise your limit in Settings › Plan & usage.',
     ownBudget:
-      'The monthly budget you set for your account is used up: {{used}} of {{limit}}. You can raise it on the account page.',
+      'The monthly budget you set for your account is used up: {{used}} of {{limit}}. You can raise it in Settings › Plan & usage.',
     runTime: 'One training may use up to {{limit}}; this one needs about {{estimate}}.',
     runTimePlan:
       'With the {{plan}} plan one training may use up to {{limit}}; this one needs about {{estimate}}.',
@@ -75,7 +75,7 @@ export const plans = {
     queued_other:
       '{{count}} trainings of an account can wait in the queue. Wait until one of yours has started, or cancel one.',
     confirmEmail:
-      'Until the e-mail address of your account is confirmed, {{limit}} of compute per month can be used ({{used}} are). Confirm it on the account page for the whole {{full}}.',
+      'Until the e-mail address of your account is confirmed, {{limit}} of compute per month can be used ({{used}} are). Confirm it in Settings › Profile for the whole {{full}}.',
     search_trials:
       'The {{plan}} plan searches with up to {{limit}} trials; this search has {{wanted}}. Lower the number of trials or the values to try.',
     predict_file_rows:
@@ -111,7 +111,7 @@ export const plans = {
     overageButton: 'Allow extra compute',
     overageTitle: 'Compute beyond your plan',
     seePlans: 'See plans',
-    usageAndBudget: 'Usage & budget',
+    usageAndBudget: 'Plan & usage',
   },
   /** The usage line where trainings are started, and in the account menu. */
   usage: {
@@ -167,13 +167,13 @@ export const plans = {
     yearlySaving: '{{percent}} % less than paying monthly',
     yearlyOnlyMonthly: 'Only monthly',
     overage:
-      'When the compute of a paid plan is used up, trainings stop unless you allow more yourself on your account page: billed per CPU hour at the price of your plan, up to a limit you set.',
+      'When the compute of a paid plan is used up, trainings stop unless you allow more yourself in Settings › Plan & usage: billed per CPU hour at the price of your plan, up to a limit you set.',
     education:
       'Discounts for teaching and research are available on request: <contact>write to us</contact>.',
     notSold: 'No plans are sold here',
     notSoldText:
-      'This server sells no plans. Building networks and generating code is free; what your account may train and store is shown on your account page.',
-    toAccount: 'Usage & budget on your account page',
+      'This server sells no plans. Building networks and generating code is free; what your account may train and store is shown in Settings › Plan & usage.',
+    toAccount: 'See your usage',
     toEditor: 'Open the editor',
     failed: 'The plans could not be loaded',
     failedText: 'The server did not answer. Your account and your data are not affected.',

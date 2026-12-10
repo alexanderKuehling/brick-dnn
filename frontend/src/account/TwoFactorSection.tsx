@@ -445,7 +445,12 @@ export function TwoFactorSection({
         <>
           <Text size="sm">{i18n.t('ui.account.TwoFactorSection.protectYourAccountWithA')}</Text>
           <Group justify="flex-end">
-            <Button leftSection={<IconShieldCheck size={16} />} onClick={() => setDialog('setup')}>
+            {/* A secondary action: changing the password is the section's filled one. */}
+            <Button
+              variant="default"
+              leftSection={<IconShieldCheck size={16} />}
+              onClick={() => setDialog('setup')}
+            >
               {i18n.t('ui.account.TwoFactorSection.turnOn2')}
             </Button>
           </Group>

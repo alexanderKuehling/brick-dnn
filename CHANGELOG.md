@@ -127,6 +127,29 @@
   says „Editor“ instead of „Builder“ throughout. Mantine's and the app's base stylesheets now
   load before those of the components in every build, so a component's style never loses to
   Mantine's by the order of the files.
+- **One settings page instead of Account, API tokens and Agent activity.** `/settings` has a
+  section for each part, each with an address of its own: *Profile* (e-mail address, language
+  and theme), *Security* (password, two-factor authentication), *Plan & usage*, *API & agents*,
+  *Activity*, *Your data* and *Delete account*. On wider screens a navigation on the left leads
+  between them; on phones `/settings` lists them, and each opens as a page of its own with the
+  way back. *Plan & usage* brings the plan and the usage together: this month's compute and
+  storage as figures with a meter, how many more runs like the last one fit into the month, the
+  own monthly budget, *Compare plans* where the server sells plans, billing with Paddle's
+  customer portal, compute beyond the allowance and this month's runs with the compute each
+  used. *API & agents* is the former API tokens page (connected apps and tokens first, *Create
+  token* as its main action), *Activity* the former agent activity log. `/account`, `/tokens`
+  and `/activity` lead to the new addresses with their query and fragment, so bookmarks, links
+  in e-mails and the return from the payment provider keep working; new security e-mails link
+  to *Security* directly. Texts that spoke of the "account page" or the "API tokens page" name
+  the section now.
+- **A slimmer account menu.** Name and plan, this month's compute with a thin meter (to *Plan
+  & usage*), *Compare plans* where plans are sold, *Settings*, *API & agents*, *Agent
+  activity* (with the requests waiting for approval), the language and the theme (light, dark
+  or as the system) and *Log out*; every page in it is a real link. *My networks* and *Data
+  preparation* are no longer repeated there.
+- Page titles that were second-level headings (pricing, a shared network or comparison,
+  logging in and signing up, the page for a missing address) are first-level headings now, and
+  second-level headings elsewhere (e.g. sections of the legal pages) are 22 px instead of 30 px.
 - **A new look: warm paper, ink and self-hosted fonts.** The first step of the design concept
   „Atelier“ (`docs/design/`): pages are warm paper (`#faf8f4`) with white cards on it, text is
   ink (`#1c1b2e`), and the dark theme is blue-black (`#111119` / `#191923`) instead of neutral

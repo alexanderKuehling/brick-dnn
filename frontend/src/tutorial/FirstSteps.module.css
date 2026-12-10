@@ -89,6 +89,13 @@
   }
 }
 
+/* The step's title in the display face, like the title of a dialog (design concept 4.10). */
+.title {
+  font-family: var(--bd-font-display);
+  font-weight: 500;
+  letter-spacing: -0.018em;
+}
+
 .title:focus {
   /* Focused for screen readers when a step opens, not something to act on. */
   outline: none;

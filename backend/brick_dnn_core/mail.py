@@ -53,7 +53,7 @@ def site_domain(base: str) -> str:
 
 
 def link(path: str, request=None) -> str:
-    """An absolute link to a page of the web app, e.g. ``link("/account")``."""
+    """An absolute link to a page of the web app, e.g. ``link("/settings/security")``."""
     return f"{site_url(request)}{path}"
 
 
