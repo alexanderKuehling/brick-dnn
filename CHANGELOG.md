@@ -3,6 +3,10 @@
 ## Unreleased
 
 ### Added
+- **Design target for the app** in `docs/design/`: a unified wireframe (app shell, page
+  templates, one primary action per view, component rules, tokens, EN/DE glossary and a
+  migration plan), an HTML view of it and the UX audit it answers. `CLAUDE.md` points UI work
+  to it.
 - **First steps after signing up.** A new account gets a short tour after its first login
   (about two minutes, ten steps in three sections: *Data*, *Build model*, *Train*). It points
   at the real editor: where datasets come from, loading a small CNN and the green shape check,
@@ -22,6 +26,9 @@
   `cpu_minutes_unconfirmed` on servers that send e-mail.
 
 ### Fixed
+- **A click on the highlighted canvas no longer closes the tutorial opened with "?".** In a
+  replay, any click beside the card closed it, also on the part a step points at; now only the
+  close button and Escape close it.
 - **Claude's protocol probe no longer shows up as a failed agent action.** Clients of MCP
   2026-07-28 send their first request in that version and fall back to `initialize` when the
   server answers 400 without a modern error, which is how they learn that Brick DNN speaks

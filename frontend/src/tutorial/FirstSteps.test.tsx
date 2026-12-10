@@ -242,8 +242,10 @@ test('a replay starts at the beginning, can be closed and keeps nothing', async 
   expect(onClose).toHaveBeenCalledTimes(1);
   await userEvent.keyboard('{Escape}');
   expect(onClose).toHaveBeenCalledTimes(2);
+  // A click beside the card (on the highlighted canvas, say) does not close it.
   fireEvent.click(screen.getByTestId('first-steps').querySelector('[role="presentation"]')!);
-  expect(onClose).toHaveBeenCalledTimes(3);
+  expect(onClose).toHaveBeenCalledTimes(2);
+  expect(screen.getByTestId('first-steps')).toBeInTheDocument();
 
   // Skipping still works section by section; the end only tells the caller.
   await skip();
