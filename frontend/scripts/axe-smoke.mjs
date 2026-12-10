@@ -62,6 +62,8 @@ const PUBLIC_PAGES = [
   { name: 'refund', path: '/refund' },
   { name: 'accessibility', path: '/accessibility' },
   { name: 'not-found', path: '/no-such-page' },
+  // The layout building blocks on one page: only with `npm run dev` (a build shows the 404).
+  { name: 'layout-blocks', path: '/__layout' },
 ];
 
 const PRIVATE_PAGES = [

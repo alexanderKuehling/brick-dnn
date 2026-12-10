@@ -41,6 +41,7 @@ export const common: Messages<typeof en> = {
   unknown: 'Unbekannt',
   learnMore: 'Mehr erfahren',
   moreOptions: 'Weitere Optionen',
+  moreActions: 'Weitere Aktionen',
   you: 'Sie',
   language: {
     label: 'Sprache',
