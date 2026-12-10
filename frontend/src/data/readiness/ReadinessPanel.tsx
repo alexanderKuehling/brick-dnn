@@ -1,12 +1,8 @@
 import { useState } from 'react';
 import {
-  IconAlertCircle,
-  IconAlertTriangle,
-  IconBulb,
   IconCheck,
   IconChevronDown,
   IconChevronUp,
-  IconCircleCheck,
   IconDatabase,
   IconDatabaseExport,
   IconPlayerPlay,
@@ -21,7 +17,6 @@ import {
   SimpleGrid,
   Stack,
   Text,
-  ThemeIcon,
   Title,
   VisuallyHidden,
 } from '@mantine/core';
@@ -33,6 +28,7 @@ import type {
   ReadinessIssue,
   SplitSettings,
 } from '@/api/types';
+import { StatusGlyph, type StatusKind } from '@/components/status';
 import { i18n, useTranslation } from '@/i18n';
 import { formatDate } from '@/training/format';
 import { usePrepAccess } from '../prepAccess';
@@ -109,27 +105,24 @@ const SECTIONS: { severity: Severity; title: string; shown: number }[] = [
 
 const SEVERITY = {
   error: {
-    color: 'red',
-    Icon: IconAlertCircle,
+    kind: 'failed',
     get prefix() {
       return i18n.t('ui.data.ReadinessPanel.prefixError');
     },
   },
   warning: {
-    color: 'yellow',
-    Icon: IconAlertTriangle,
+    kind: 'warning',
     get prefix() {
       return i18n.t('ui.data.ReadinessPanel.prefixWarning');
     },
   },
   info: {
-    color: 'blue',
-    Icon: IconBulb,
+    kind: 'info',
     get prefix() {
       return i18n.t('ui.data.ReadinessPanel.prefixSuggestion');
     },
   },
-} as const;
+} as const satisfies Record<string, { kind: StatusKind; prefix: string }>;
 
 /** Short names of the checks (`ReadinessIssue.code`), shown as a badge. */
 const CHECK_LABELS: Record<string, string> = {
@@ -331,7 +324,7 @@ export function ReadinessPanel({
         <Alert
           color="green"
           variant="light"
-          icon={<IconCircleCheck size={20} />}
+          icon={<StatusGlyph kind="done" />}
           title={i18n.t('ui.data.ReadinessPanel.readyForTraining')}
         >
           {/* The way on: data, then a model, then training. */}
@@ -343,7 +336,7 @@ export function ReadinessPanel({
         <Alert
           color="red"
           variant="light"
-          icon={<IconAlertCircle size={20} />}
+          icon={<StatusGlyph kind="failed" />}
           title={i18n.t('ui.data.ReadinessPanel.notReadyForTrainingYet')}
         >
           {errors.length === 0
@@ -382,7 +375,7 @@ export function ReadinessPanel({
           </Text>
           <Group gap={4}>
             {classNames.slice(0, CLASSES_SHOWN).map((name, index) => (
-              <Badge key={`${index}-${name}`} variant="light" color="gray" tt="none">
+              <Badge key={`${index}-${name}`}>
                 {index}: {name}
               </Badge>
             ))}
@@ -584,22 +577,13 @@ interface IssueItemProps {
 
 function IssueItem({ issue, done, disabled, onFix }: IssueItemProps) {
   useTranslation();
-  const { color, Icon, prefix } = SEVERITY[issue.severity];
+  const { kind, prefix } = SEVERITY[issue.severity];
   const label = CHECK_LABELS[issue.code];
   const { columns } = issue;
   const more = columns.length - COLUMNS_SHOWN;
   return (
-    <Paper
-      component="li"
-      withBorder
-      radius="lg"
-      className={classes.issue}
-      data-severity={issue.severity}
-      data-code={issue.code}
-    >
-      <ThemeIcon variant="light" color={color} size="md" radius="xl" aria-hidden>
-        <Icon size={16} />
-      </ThemeIcon>
+    <li className={classes.issue} data-severity={issue.severity} data-code={issue.code}>
+      <StatusGlyph kind={kind} className={classes.sign} />
       <div className={classes.message}>
         <Text size="sm">
           <VisuallyHidden>{prefix}</VisuallyHidden>
@@ -608,7 +592,7 @@ function IssueItem({ issue, done, disabled, onFix }: IssueItemProps) {
         {(label || columns.length > 0) && (
           <Group gap={6} mt={4} className={classes.meta}>
             {label && (
-              <Badge size="xs" variant="light" color={color} tt="none" className={classes.kind}>
+              <Badge size="xs" className={classes.kind}>
                 {label}
               </Badge>
             )}
@@ -629,7 +613,7 @@ function IssueItem({ issue, done, disabled, onFix }: IssueItemProps) {
       {issue.fix && onFix && (
         <Button
           size="compact-sm"
-          variant={done ? 'subtle' : 'light'}
+          variant={done ? 'subtle' : 'default'}
           color={done ? 'green' : undefined}
           leftSection={done ? <IconCheck size={14} /> : <IconWand size={14} />}
           disabled={done || disabled}
@@ -639,6 +623,6 @@ function IssueItem({ issue, done, disabled, onFix }: IssueItemProps) {
           {done ? i18n.t('ui.data.ReadinessPanel.stepAdded') : issue.fix.label}
         </Button>
       )}
-    </Paper>
+    </li>
   );
 }

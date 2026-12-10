@@ -1,16 +1,6 @@
 import { useState } from 'react';
-import {
-  Alert,
-  Badge,
-  Group,
-  Paper,
-  Select,
-  SimpleGrid,
-  Slider,
-  Stack,
-  Text,
-  Title,
-} from '@mantine/core';
+import { Alert, Group, Paper, Select, SimpleGrid, Slider, Stack, Text, Title } from '@mantine/core';
+import { StatusGlyph, StatusLabel } from '@/components/status';
 import { i18n, Trans, useTranslation } from '@/i18n';
 import { formatShape, percent } from './format';
 import { METHOD_TEXT } from './texts';
@@ -107,9 +97,9 @@ export function ImageExplanation({ answer, classNames, onTarget, onLayer }: Imag
           />
         </Text>
         {truth !== undefined && (
-          <Badge color={truth === prediction.class ? 'teal' : 'red'} variant="light">
+          <StatusLabel kind={truth === prediction.class ? 'done' : 'failed'}>
             {i18n.t('ui.explain.ImageExplanation.trueClass', { truth })}
-          </Badge>
+          </StatusLabel>
         )}
         {prediction.top && prediction.top.length > 1 && (
           <Text size="xs" c="dimmed">
@@ -231,7 +221,7 @@ export function ImageExplanation({ answer, classNames, onTarget, onLayer }: Imag
         </MapCard>
       </SimpleGrid>
       {answer.target.index !== prediction.index && (
-        <Alert variant="light" color="blue">
+        <Alert icon={<StatusGlyph kind="info" />} variant="light" color="blue">
           {i18n.t('ui.explain.ImageExplanation.theMapsShowWhatSpeaks', {
             class: answer.target.class,
           })}

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { IconAlertTriangle, IconDownload } from '@tabler/icons-react';
+import { IconDownload } from '@tabler/icons-react';
 import {
   Alert,
   Box,
@@ -16,6 +16,7 @@ import {
 } from '@mantine/core';
 import { useDebouncedValue, useMediaQuery } from '@mantine/hooks';
 import { api, type GenerateOptions, type GraphDocument, type NetworkFamily } from '@/api';
+import { StatusGlyph } from '@/components/status';
 import { useReturnFocus } from '@/components/useReturnFocus';
 import { i18n, useTranslation } from '@/i18n';
 import { CodeView } from './CodeView';
@@ -149,7 +150,7 @@ export default function CodeModal({
       </Text>
 
       {error && (
-        <Alert color="red" icon={<IconAlertTriangle size={18} />} mb="md">
+        <Alert color="red" icon={<StatusGlyph kind="failed" />} mb="md">
           {error}
         </Alert>
       )}

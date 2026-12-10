@@ -5,10 +5,10 @@
  * a button that sets the suggested bounds on the brick in the builder (and can undo it).
  */
 import { useContext, useState } from 'react';
-import { IconAlertTriangle } from '@tabler/icons-react';
 import { Alert, Button, Group, Stack, Text } from '@mantine/core';
 import type { KernelBound, Params } from '@/api/types';
 import { BuilderContext } from '@/builder/BuilderContext';
+import { StatusGlyph } from '@/components/status';
 import { i18n, useTranslation } from '@/i18n';
 
 /** 1e-05, 0.001, 50, 1e+05: short, like the server's messages. */
@@ -78,7 +78,7 @@ export function KernelBoundsHint({ bounds }: { bounds: KernelBound[] }) {
     <Alert
       color="yellow"
       variant="light"
-      icon={<IconAlertTriangle size={18} />}
+      icon={<StatusGlyph kind="warning" />}
       title={
         bounds.length === 1
           ? i18n.t('ui.training.KernelBounds.aKernelHyperparameterEndedAt')

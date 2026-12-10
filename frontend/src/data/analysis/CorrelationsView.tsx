@@ -205,7 +205,7 @@ export const CorrelationsView = memo(
                         {a} × {b}
                       </Text>
                       {size > 0.95 && (
-                        <Badge size="xs" variant="light" color="gray">
+                        <Badge size="xs">
                           {i18n.t('ui.data.CorrelationsView.nearlyRedundant')}
                         </Badge>
                       )}

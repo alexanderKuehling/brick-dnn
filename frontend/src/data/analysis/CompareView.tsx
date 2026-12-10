@@ -182,10 +182,10 @@ export function CompareView({
       {(added.length > 0 || removed.length > 0) && (
         <Stack gap={4}>
           {added.length > 0 && (
-            <NameList label={i18n.t('ui.data.CompareView.added')} names={added} color="blue" />
+            <NameList label={i18n.t('ui.data.CompareView.added')} names={added} />
           )}
           {removed.length > 0 && (
-            <NameList label={i18n.t('ui.data.CompareView.removed')} names={removed} color="gray" />
+            <NameList label={i18n.t('ui.data.CompareView.removed')} names={removed} />
           )}
         </Stack>
       )}
@@ -239,7 +239,7 @@ export function CompareView({
   );
 }
 
-function NameList({ label, names, color }: { label: string; names: string[]; color: string }) {
+function NameList({ label, names }: { label: string; names: string[] }) {
   useTranslation();
   const shown = names.slice(0, 30);
   return (
@@ -248,7 +248,7 @@ function NameList({ label, names, color }: { label: string; names: string[]; col
         {label} ({formatCount(names.length)}):
       </Text>
       {shown.map((n) => (
-        <Badge key={n} size="xs" variant="light" color={color} tt="none">
+        <Badge key={n} size="xs">
           {n}
         </Badge>
       ))}

@@ -32,6 +32,7 @@ import {
 import { useDisclosure } from '@mantine/hooks';
 import type { BuiltinDataset, Dataset, TrainingStatus } from '@/api';
 import { LimitNotice, type Limit } from '@/billing/LimitNotice';
+import { StatusGlyph } from '@/components/status';
 import { UploadNotice } from '@/components/UploadNotice';
 import { UploadProgress } from '@/components/UploadProgress';
 import type { UploadBytes } from '@/components/useUploadProgress';
@@ -310,6 +311,7 @@ function Uploads({
       )}
       {uploadError && (
         <Alert
+          icon={<StatusGlyph kind="failed" />}
           color="red"
           title={i18n.t('ui.training.DataSourcePicker.uploadFailed')}
           withCloseButton
@@ -323,7 +325,7 @@ function Uploads({
         </Alert>
       )}
       {datasetsError && (
-        <Alert color="red">
+        <Alert icon={<StatusGlyph kind="failed" />} color="red">
           {datasetsError}{' '}
           <Button size="compact-xs" variant="light" color="red" onClick={onReloadDatasets}>
             {i18n.t('ui.training.DataSourcePicker.tryAgain')}
@@ -457,7 +459,7 @@ function DatasetCard({
                       : i18n.t('ui.training.DataSourcePicker.madeInTheDataTab2')
                   }
                 >
-                  <Badge size="xs" variant="light" color="teal" style={{ flexShrink: 0 }}>
+                  <Badge size="xs" style={{ flexShrink: 0 }}>
                     {i18n.t('ui.training.DataSourcePicker.prepared')}
                   </Badge>
                 </Tooltip>

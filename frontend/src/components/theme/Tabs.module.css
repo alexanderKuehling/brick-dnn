@@ -1,0 +1,65 @@
+/*
+ * Register (Mantine's Tabs through the theme, docs/design/design-concept.md, 4.3): the sections
+ * of a page as quiet text hanging from a line above them. The active one is in the text colour
+ * with a 2 px stroke of ink on the line, as wide as its word; the weight stays the same, so
+ * nothing jumps. No icons; a count is a small superscript after the word. Views inside a panel
+ * are a SegmentedControl instead.
+ */
+.root {
+  --tabs-list-border-width: 0px;
+}
+
+.list {
+  gap: 2px 26px;
+  border-top: 1px solid var(--bd-line-strong);
+
+  &::before {
+    display: none;
+  }
+}
+
+.list .tab {
+  padding: 11px 0 10px;
+  border: 0;
+  border-radius: 0;
+  background-color: transparent;
+  color: var(--mantine-color-dimmed);
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 500;
+  letter-spacing: -0.003em;
+  line-height: 1.25;
+
+  &:hover,
+  &[data-active] {
+    background-color: transparent;
+    color: var(--mantine-color-text);
+  }
+
+  &[data-active]::after {
+    content: '';
+    position: absolute;
+    top: -1px;
+    inset-inline: 0;
+    height: 2px;
+    border-radius: 1px;
+    background-color: var(--mantine-color-text);
+  }
+}
+
+.tabSection {
+  &[data-position='left'] {
+    display: none;
+  }
+
+  /* The count: 11 px, dimmed, raised like an exponent. */
+  &[data-position='right'] {
+    align-self: flex-start;
+    margin-top: -3px;
+    margin-inline-start: 3px;
+    color: var(--mantine-color-dimmed);
+    font-size: 0.6875rem;
+    font-variant-numeric: tabular-nums;
+    font-weight: 500;
+    line-height: 1;
+  }
+}

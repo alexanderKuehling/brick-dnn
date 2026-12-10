@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Alert, Loader, Paper, Stack, Text } from '@mantine/core';
 import { api, type PredictionForm } from '@/api';
 import { slugify } from '@/builder/graph';
+import { StatusGlyph } from '@/components/status';
 import { i18n, useTranslation } from '@/i18n';
 import { formatThreshold } from '../threshold';
 import { ImagePredict } from './ImagePredict';
@@ -95,9 +96,10 @@ export function PredictionPanel({
       <Stack gap="sm">
         {form?.budget_note && (
           <Alert
+            icon={<StatusGlyph kind="warning" />}
             color="yellow"
             variant="light"
-            p="xs"
+
             title={i18n.t('ui.training.PredictionPanel.noComputeLeft')}
           >
             <Text size="sm">{form.budget_note}</Text>

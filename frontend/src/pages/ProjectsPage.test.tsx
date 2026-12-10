@@ -101,9 +101,9 @@ describe('ProjectsPage', () => {
   it('lists own networks, with a mark on shared ones', async () => {
     renderPage();
     const mine = await screen.findByRole('article', { name: 'Small CNN' });
-    expect(within(mine).getByText('Shared')).toBeInTheDocument();
+    expect(within(mine).getByText('3 layers · shared')).toBeInTheDocument();
     const other = screen.getByRole('article', { name: 'Tabular regression' });
-    expect(within(other).queryByText('Shared')).not.toBeInTheDocument();
+    expect(within(other).getByText('3 layers')).toBeInTheDocument();
     expect(screen.queryByRole('article', { name: 'Residual CNN' })).not.toBeInTheDocument();
     expect(screen.getByRole('tab', { name: /Mine/ })).toHaveAttribute('aria-selected', 'true');
   });

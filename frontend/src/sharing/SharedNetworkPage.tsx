@@ -173,13 +173,7 @@ export function SharedNetworkPage() {
             <Title order={1} size="h4" lineClamp={1} className={classes.sharedName}>
               {network.name}
             </Title>
-            <Badge
-              color="gray"
-              variant="outline"
-              tt="none"
-              leftSection={<IconEye size={12} />}
-              style={{ flexShrink: 0 }}
-            >
+            <Badge leftSection={<IconEye size={12} />} style={{ flexShrink: 0 }}>
               {i18n.t('ui.sharing.SharedNetworkPage.viewOnly')}
             </Badge>
           </Group>

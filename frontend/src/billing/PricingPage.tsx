@@ -1,11 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import {
-  IconAlertCircle,
-  IconCheck,
-  IconChevronDown,
-  IconFlask,
-  IconGift,
-} from '@tabler/icons-react';
+import { IconCheck, IconChevronDown, IconGift } from '@tabler/icons-react';
 import { Link, useLocation } from 'react-router-dom';
 import {
   Alert,
@@ -39,6 +33,7 @@ import {
 } from '@/api';
 import { useAuth } from '@/auth/AuthContext';
 import { EDITOR_PATH } from '@/components/RedirectToEditor';
+import { StatusGlyph } from '@/components/status';
 import { currentLanguage, currentLocale, i18n, Trans, useTranslation } from '@/i18n';
 import { LegalLinks } from '@/legal/LegalLinks';
 import { legalPages, useLegalInfo } from '@/legal/useLegalInfo';
@@ -134,7 +129,7 @@ function PlanCard({
             {plan.name}
           </Title>
           {current ? (
-            <Badge variant="light">{i18n.t('ui.billing.PricingPage.yourPlan')}</Badge>
+            <Badge>{i18n.t('ui.billing.PricingPage.yourPlan')}</Badge>
           ) : (
             recommended && <Badge>{i18n.t('plans.pricing.recommended')}</Badge>
           )}
@@ -555,12 +550,12 @@ function Plans({ info }: { info: BillingEnabled }) {
   return (
     <>
       {error && (
-        <Alert color="red" mb="md">
+        <Alert icon={<StatusGlyph kind="failed" />} color="red" mb="md">
           {error}
         </Alert>
       )}
       {state?.unlimited && (
-        <Alert color="green" mb="md">
+        <Alert icon={<StatusGlyph kind="done" />} color="green" mb="md">
           {i18n.t('ui.billing.PricingPage.noLimitsApplyToYour')}
         </Alert>
       )}
@@ -573,7 +568,7 @@ function Plans({ info }: { info: BillingEnabled }) {
         </Text>
       )}
       {activating && (
-        <Alert color="blue" mb="md" icon={<Loader size={16} />}>
+        <Alert color="blue" mb="md" icon={<StatusGlyph kind="running" />}>
           {i18n.t('ui.billing.PricingPage.paymentReceivedActivatingYourPlan')}
         </Alert>
       )}
@@ -590,9 +585,7 @@ function Plans({ info }: { info: BillingEnabled }) {
             ]}
           />
           {mostSaved !== null && (
-            <Badge variant="light" color="teal" size="lg" tt="none" fw={600}>
-              {i18n.t('plans.pricing.yearlyUpTo', { percent: mostSaved })}
-            </Badge>
+            <Badge size="lg">{i18n.t('plans.pricing.yearlyUpTo', { percent: mostSaved })}</Badge>
           )}
         </Group>
       )}
@@ -639,7 +632,7 @@ function Failed({ retry }: { retry: () => void }) {
     <Container size="sm" py="xl">
       <Alert
         color="red"
-        icon={<IconAlertCircle size={18} />}
+        icon={<StatusGlyph kind="failed" />}
         title={i18n.t('plans.pricing.failed')}
       >
         <Text size="sm">{i18n.t('plans.pricing.failedText')}</Text>
@@ -731,7 +724,7 @@ export function PricingPage() {
         <Alert
           color="yellow"
           mb="xl"
-          icon={<IconFlask size={18} />}
+          icon={<StatusGlyph kind="warning" />}
           title={i18n.t('ui.billing.PricingPage.testMode')}
         >
           {i18n.t('ui.billing.PricingPage.paymentsAreSimulatedWithPaddle')}

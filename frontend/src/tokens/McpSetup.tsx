@@ -1,4 +1,5 @@
-import { Code, Stack, Tabs, Text } from '@mantine/core';
+import { useState } from 'react';
+import { Box, Code, SegmentedControl, Stack, Text } from '@mantine/core';
 import { apiBaseUrl } from '@/api';
 import { i18n, Trans, useTranslation } from '@/i18n';
 import {
@@ -25,6 +26,7 @@ export function McpSetup({ token }: McpSetupProps) {
   const apiUrl = apiBaseUrl();
   const url = mcpUrl(apiUrl);
   const secret = token || TOKEN_PLACEHOLDER;
+  const [client, setClient] = useState(token ? 'claude-code' : 'claude-app');
 
   return (
     <Stack gap="md">
@@ -35,16 +37,21 @@ export function McpSetup({ token }: McpSetupProps) {
         <Snippet value={url} copyLabel={i18n.t('ui.tokens.McpSetup.copyMcpServerUrl')} />
       </div>
 
-      <Tabs defaultValue={token ? 'claude-code' : 'claude-app'}>
-        <Tabs.List>
-          {!token && (
-            <Tabs.Tab value="claude-app">{i18n.t('ui.tokens.McpSetup.claudeApp')}</Tabs.Tab>
-          )}
-          <Tabs.Tab value="claude-code">{i18n.t('ui.tokens.McpSetup.claudeCode')}</Tabs.Tab>
-          <Tabs.Tab value="json">{i18n.t('ui.tokens.McpSetup.otherClients')}</Tabs.Tab>
-        </Tabs.List>
-        {!token && (
-          <Tabs.Panel value="claude-app" pt="sm">
+      {/* The same instructions for three kinds of client: a segment, not a register. */}
+      <div>
+        <SegmentedControl
+          value={client}
+          onChange={setClient}
+          data={[
+            ...(token
+              ? []
+              : [{ value: 'claude-app', label: i18n.t('ui.tokens.McpSetup.claudeApp') }]),
+            { value: 'claude-code', label: i18n.t('ui.tokens.McpSetup.claudeCode') },
+            { value: 'json', label: i18n.t('ui.tokens.McpSetup.otherClients') },
+          ]}
+        />
+        {!token && client === 'claude-app' && (
+          <Box pt="sm">
             <Text size="sm">
               <Trans
                 i18nKey="ui.tokens.McpSetup.inClaudeSettingsConnectorsAdd"
@@ -56,53 +63,60 @@ export function McpSetup({ token }: McpSetupProps) {
                 {i18n.t('ui.tokens.McpSetup.claudeConnectsToTheServer')}
               </Text>
             )}
-          </Tabs.Panel>
+          </Box>
         )}
-        <Tabs.Panel value="claude-code" pt="sm">
-          {token ? (
-            <>
-              <Text size="sm" mb={6}>
-                {i18n.t('ui.tokens.McpSetup.runThisInATerminal')}
-              </Text>
-              <Snippet
-                value={claudeCodeCommand(url, secret)}
-                copyLabel={i18n.t('ui.tokens.McpSetup.copyCommand')}
-              />
-            </>
-          ) : (
-            <Stack gap="sm">
-              <div>
+        {client === 'claude-code' && (
+          <Box pt="sm">
+            {token ? (
+              <>
                 <Text size="sm" mb={6}>
-                  <Trans i18nKey="ui.tokens.McpSetup.runThisInATerminal2" components={[<Code />]} />
-                </Text>
-                <Snippet
-                  value={claudeCodeCommand(url)}
-                  copyLabel={i18n.t('ui.tokens.McpSetup.copyCommand')}
-                />
-              </div>
-              <div>
-                <Text size="sm" mb={6}>
-                  {i18n.t('ui.tokens.McpSetup.orUseAnApiToken')}
+                  {i18n.t('ui.tokens.McpSetup.runThisInATerminal')}
                 </Text>
                 <Snippet
                   value={claudeCodeCommand(url, secret)}
-                  copyLabel={i18n.t('ui.tokens.McpSetup.copyCommandWithToken')}
+                  copyLabel={i18n.t('ui.tokens.McpSetup.copyCommand')}
                 />
-              </div>
-            </Stack>
-          )}
-        </Tabs.Panel>
-        <Tabs.Panel value="json" pt="sm">
-          <Text size="sm" mb={6}>
-            {!token && i18n.t('ui.tokens.McpSetup.clientsThatCanSignIn')}
-            {i18n.t('ui.tokens.McpSetup.forClientsThatSupportRemote')}
-          </Text>
-          <Snippet
-            value={mcpJsonConfig(url, secret)}
-            copyLabel={i18n.t('ui.tokens.McpSetup.copyConfiguration')}
-          />
-        </Tabs.Panel>
-      </Tabs>
+              </>
+            ) : (
+              <Stack gap="sm">
+                <div>
+                  <Text size="sm" mb={6}>
+                    <Trans
+                      i18nKey="ui.tokens.McpSetup.runThisInATerminal2"
+                      components={[<Code />]}
+                    />
+                  </Text>
+                  <Snippet
+                    value={claudeCodeCommand(url)}
+                    copyLabel={i18n.t('ui.tokens.McpSetup.copyCommand')}
+                  />
+                </div>
+                <div>
+                  <Text size="sm" mb={6}>
+                    {i18n.t('ui.tokens.McpSetup.orUseAnApiToken')}
+                  </Text>
+                  <Snippet
+                    value={claudeCodeCommand(url, secret)}
+                    copyLabel={i18n.t('ui.tokens.McpSetup.copyCommandWithToken')}
+                  />
+                </div>
+              </Stack>
+            )}
+          </Box>
+        )}
+        {client === 'json' && (
+          <Box pt="sm">
+            <Text size="sm" mb={6}>
+              {!token && i18n.t('ui.tokens.McpSetup.clientsThatCanSignIn')}
+              {i18n.t('ui.tokens.McpSetup.forClientsThatSupportRemote')}
+            </Text>
+            <Snippet
+              value={mcpJsonConfig(url, secret)}
+              copyLabel={i18n.t('ui.tokens.McpSetup.copyConfiguration')}
+            />
+          </Box>
+        )}
+      </div>
 
       <div>
         <Text size="sm" mb={6}>

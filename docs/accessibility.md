@@ -143,6 +143,13 @@ placeholders use the dimmed colour (4.5:1 or more) instead of Mantine's gray-5 (
 dark chart surface is the app's surface (`#191923` instead of `#242424`); the chart colours keep
 their contrast on it (`src/components/charts/colors.test.ts`).
 
+States are a sign and a word (`StatusLabel`, `src/components/status/`): waiting, running,
+done, failed and stopped each have a sign of their own shape (a dotted clock, an arc, a check,
+an exclamation mark, a square), so they are told apart without colour (WCAG 1.4.1;
+`Status.test.tsx` checks that the shapes differ). The sign is hidden from screen readers; the
+word is the text, in the text colour (red only for errors). Notes (the theme's `Alert`) keep
+`role="alert"`; their lead word and sentence are text on the page, without a tinted box.
+
 ## The editor without a mouse
 
 React Flow (`@xyflow/react`) already makes layers and connections focusable (`nodesFocusable`,

@@ -4,6 +4,7 @@ import type { RowAnalysis } from '@/api/types';
 import { seriesColor } from '@/components/charts/colors';
 import { formatCount, formatNumber, formatPercent } from '@/components/charts/format';
 import { Histogram } from '@/components/charts/Histogram';
+import { StatusGlyph } from '@/components/status';
 import { i18n, Trans, useTranslation } from '@/i18n';
 import { closePairs, histogramCounts, median, pairTargets, randomPairs } from './rowsData';
 import classes from './RowsView.module.css';
@@ -117,7 +118,7 @@ export function PairsView({ analysis, threshold }: PairsViewProps) {
             ]}
           />
           {closeMedian !== null && randomMedian !== null && closeMedian < randomMedian * 0.5 && (
-            <Alert color="yellow" p="xs">
+            <Alert icon={<StatusGlyph kind="warning" />} color="yellow">
               <Text size="sm">{i18n.t('ui.data.PairsView.nearTwinsHaveVerySimilar')}</Text>
             </Alert>
           )}

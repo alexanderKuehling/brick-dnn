@@ -196,7 +196,7 @@ export function ColumnHeader({
       </div>
       <div className={classes.headMeta}>
         {isTarget && (
-          <Badge size="xs" variant="light" color="green" className={classes.targetBadge}>
+          <Badge size="xs" className={classes.targetBadge}>
             {i18n.t('ui.data.ColumnHeader.target')}
           </Badge>
         )}

@@ -278,7 +278,7 @@ describe('History and comments in the builder', () => {
     // d3-drag cannot handle its mouse events (a click only).
     fireEvent.click(markerOf('layer-Linear')!);
 
-    const panel = await screen.findByRole('tabpanel', { name: /Comments/ });
+    const panel = await screen.findByRole('region', { name: /Comments/ });
     expect(within(panel).getByText('On Linear')).toBeInTheDocument();
     expect(within(panel).getByText('Is 2 enough?')).toBeInTheDocument();
 
@@ -325,11 +325,11 @@ describe('History and comments in the builder', () => {
     receive(socket, { type: 'history' });
     await waitFor(() => expect(api.projects.versions.list).toHaveBeenCalledTimes(2));
 
-    // Both panels are tabs of one side panel.
-    await userEvent.click(screen.getByRole('tab', { name: /Comments/ }));
+    // Both panels are views of one side panel, switched with a segment.
+    await userEvent.click(screen.getByRole('radio', { name: /Comments/ }));
     expect(await screen.findByText('Is 2 enough?')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Close the panel' }));
-    await waitFor(() => expect(screen.queryByRole('tab')).not.toBeInTheDocument());
+    await waitFor(() => expect(screen.queryByRole('radio')).not.toBeInTheDocument());
   });
 
   async function restoreBaseline() {

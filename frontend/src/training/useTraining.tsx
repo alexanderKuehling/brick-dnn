@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Button, Text } from '@mantine/core';
+import { Anchor, Text } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
 import { api, ApiError, type RunDetail, type RunSummary, type TrainingStatus } from '@/api';
 import { i18n, useLanguage } from '@/i18n';
@@ -171,7 +171,7 @@ export function useTraining(
       const status = run.status as keyof typeof titles;
       notifications.show({
         id,
-        color: status === 'failed' ? 'red' : status === 'completed' ? 'green' : 'orange',
+        color: status === 'failed' ? 'red' : status === 'completed' ? 'green' : 'gray',
         title: titles[status] ?? i18n.t('ui.training.useTraining.trainingEnded'),
         autoClose: status === 'failed' ? false : 15000,
         message: (
@@ -184,10 +184,12 @@ export function useTraining(
                   ? `: ${result}`
                   : '.'}
             </Text>
-            <Button
-              size="compact-xs"
-              variant="light"
-              mt={6}
+            <Anchor
+              component="button"
+              type="button"
+              size="sm"
+              fw={550}
+              mt={4}
               onClick={() => {
                 notifications.hide(id);
                 openRun(run.id);
@@ -196,7 +198,7 @@ export function useTraining(
               {status === 'failed'
                 ? i18n.t('ui.training.useTraining.showDetails')
                 : i18n.t('ui.training.useTraining.showResults')}
-            </Button>
+            </Anchor>
           </>
         ),
       });

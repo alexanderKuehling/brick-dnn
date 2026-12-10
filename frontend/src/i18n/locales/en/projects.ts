@@ -24,7 +24,7 @@ export const projects = {
   roles: { owner: 'Owner', editor: 'Can edit', viewer: 'Can view' },
   layers_one: '{{count}} layer',
   layers_other: '{{count}} layers',
-  shared: 'Shared',
+  shared: 'shared',
   updated: 'Updated {{date}}',
   updatedBy: 'Updated {{date}} by {{user}}',
   openInBuilder: 'Open in builder',

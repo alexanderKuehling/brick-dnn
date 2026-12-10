@@ -1,6 +1,7 @@
-import { IconAlertTriangle, IconGauge, IconInfoCircle } from '@tabler/icons-react';
+import { IconGauge, IconInfoCircle } from '@tabler/icons-react';
 import { Alert, Anchor, Group, Paper, Stack, Text, Tooltip } from '@mantine/core';
 import { LimitNotice, limitOf, limitText, limitTitle, UpgradeHint } from '@/billing/LimitNotice';
+import { StatusGlyph } from '@/components/status';
 import { i18n, useTranslation } from '@/i18n';
 import { CoresHint } from './CoresHint';
 import { formatCpu, formatMoney, formatResetDate } from './format';
@@ -154,7 +155,7 @@ export function CostEstimate({
       {budget && !budget.allowed && budget.reason && (
         <Alert
           color="red"
-          icon={<IconAlertTriangle size={18} />}
+          icon={<StatusGlyph kind="failed" />}
           title={
             (limit && limitTitle(limit)) ??
             (budget.code === 'storage_quota_exceeded'
@@ -188,7 +189,7 @@ export function CostEstimate({
         </Alert>
       )}
       {budget?.allowed && budget.warning && (
-        <Alert color="yellow" icon={<IconInfoCircle size={18} />}>
+        <Alert color="yellow" icon={<StatusGlyph kind="info" />}>
           {limit ? (
             <>
               <Text size="sm">

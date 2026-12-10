@@ -30,6 +30,7 @@ import { ApprovalsPanel } from '@/approvals/ApprovalsPanel';
 import { projectDraft } from '@/builder/draft';
 import { useOpenInBuilder } from '@/builder/useOpenInBuilder';
 import { groupByDay } from '@/collab/time';
+import { StatusGlyph, StatusLabel } from '@/components/status';
 import { i18n, Trans, useTranslation } from '@/i18n';
 import { REPOSITORY_URL } from '@/links';
 import { ActivityItem, type OpenTarget } from './ActivityItem';
@@ -96,11 +97,12 @@ function LiveIndicator({ state }: { state: LiveState }) {
     paused: i18n.t('ui.activity.AgentActivityPage.pausedWhileThePageIs'),
     offline: i18n.t('ui.activity.AgentActivityPage.theServerCannotBeReached'),
   }[state];
+  // Live: a check; paused: stopped; reconnecting: the turning ring.
+  const kind = ({ live: 'done', paused: 'stopped', offline: 'running' } as const)[state];
   return (
-    <span className={classes.live} title={title} role="status">
-      <span className={classes.liveDot} data-state={state} aria-hidden />
+    <StatusLabel kind={kind} title={title} role="status" className={classes.live}>
       {label}
-    </span>
+    </StatusLabel>
   );
 }
 
@@ -248,7 +250,7 @@ export function AgentActivityPage({ pollInterval = POLL_INTERVAL }: { pollInterv
       />
 
       {retention === 0 && (
-        <Alert color="gray" mt="lg">
+        <Alert icon={<StatusGlyph kind="info" />} color="gray" mt="lg">
           {i18n.t('ui.activity.AgentActivityPage.thisServerKeepsNoLog')}
         </Alert>
       )}
@@ -285,7 +287,7 @@ export function AgentActivityPage({ pollInterval = POLL_INTERVAL }: { pollInterv
       )}
 
       {activity.error && (
-        <Alert color="red" mt="lg">
+        <Alert icon={<StatusGlyph kind="failed" />} color="red" mt="lg">
           {activity.error}
         </Alert>
       )}

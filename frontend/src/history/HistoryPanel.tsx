@@ -28,6 +28,7 @@ import { api, ApiError, type Project, type ProjectRole, type ProjectVersion } fr
 import { useAuth } from '@/auth/AuthContext';
 import type { SubscribeToEvents } from '@/collab/events';
 import { fullDateTime, groupByDay, timeInDay } from '@/collab/time';
+import { StatusGlyph } from '@/components/status';
 import { i18n, useTranslation } from '@/i18n';
 import { KIND_LABELS, layerCount, versionAuthor, versionTitle } from './labels';
 import { useVersions } from './useVersions';
@@ -229,6 +230,7 @@ export function HistoryPanel({
 
       {error && (
         <Alert
+          icon={<StatusGlyph kind="failed" />}
           color="red"
           variant="light"
           title={i18n.t('ui.history.HistoryPanel.couldNotLoadTheHistory')}
@@ -300,9 +302,7 @@ export function HistoryPanel({
                                 <VisuallyHidden>{KIND_LABELS[entry.kind]}:</VisuallyHidden> {title}
                               </Text>
                               {latest && (
-                                <Badge size="xs" variant="light" tt="none">
-                                  {i18n.t('ui.history.HistoryPanel.current')}
-                                </Badge>
+                                <Badge size="xs">{i18n.t('ui.history.HistoryPanel.current')}</Badge>
                               )}
                             </Group>
                             <Text size="xs" c="dimmed" title={fullDateTime(entry.updated_at)}>

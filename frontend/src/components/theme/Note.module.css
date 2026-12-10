@@ -1,0 +1,78 @@
+/*
+ * Note (Mantine's Alert through the theme, docs/design/design-concept.md, 4.6): an aside between
+ * two hairlines instead of a coloured box. The sign (StatusGlyph) on the left, the lead (the
+ * Alert's title) in the display face, then the sentence in secondary text; the lead runs into
+ * the sentence when that is plain text, and stands on its own line above blocks. Red only for
+ * real errors: their upper line and lead.
+ */
+.root {
+  overflow: visible;
+  padding: 11px 0 12px;
+  border: 0;
+  border-top: 1px solid var(--bd-line-strong);
+  border-bottom: 1px solid var(--bd-line);
+  border-radius: 0;
+  background-color: transparent;
+  color: var(--mantine-color-text);
+}
+
+.danger {
+  border-top-color: var(--mantine-color-red-text);
+}
+
+.wrapper {
+  align-items: flex-start;
+}
+
+.icon {
+  width: 16px;
+  height: 16px;
+  margin-top: 3px;
+  margin-inline-end: 10px;
+  color: var(--bd-text-2);
+}
+
+.body {
+  display: block;
+  min-width: 0;
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+
+.title {
+  display: inline;
+  margin-inline-end: 6px;
+  color: var(--mantine-color-text);
+  font-family: var(--bd-font-display);
+  font-size: 15.5px;
+  font-weight: 500;
+  letter-spacing: -0.005em;
+  line-height: 1.4;
+
+  .danger & {
+    color: var(--mantine-color-red-text);
+  }
+}
+
+.label {
+  display: inline;
+  overflow: visible;
+}
+
+.message {
+  display: inline;
+  overflow: visible;
+  color: var(--bd-text-2);
+  font-size: 13.5px;
+  line-height: 1.5;
+
+  /* A block after the lead starts a little below it. */
+  .title + & > :where(p, div, ul, ol, table, pre):first-child {
+    margin-top: 4px;
+  }
+}
+
+/* Its sign sits on the first line, whether that is the lead or the sentence. */
+.wrapper:not(:has(.title)) > .icon {
+  margin-top: 2px;
+}

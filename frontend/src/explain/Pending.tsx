@@ -1,5 +1,6 @@
-import { IconAlertTriangle, IconRefresh } from '@tabler/icons-react';
+import { IconRefresh } from '@tabler/icons-react';
 import { Alert, Button, Group, Loader, Stack, Text } from '@mantine/core';
+import { StatusGlyph } from '@/components/status';
 import { i18n, useTranslation } from '@/i18n';
 import type { Explanation } from './useExplanation';
 
@@ -16,7 +17,7 @@ export function Pending<T>({
   useTranslation();
   if (result.error) {
     return (
-      <Alert color="red" variant="light" icon={<IconAlertTriangle size={18} />}>
+      <Alert color="red" variant="light" icon={<StatusGlyph kind="failed" />}>
         <Stack gap={6} align="flex-start">
           <Text size="sm">{result.error}</Text>
           <Button

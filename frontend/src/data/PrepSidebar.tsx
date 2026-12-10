@@ -23,6 +23,7 @@ import {
   Tooltip,
 } from '@mantine/core';
 import type { DataPrep, DataSource } from '@/api';
+import { StatusGlyph } from '@/components/status';
 import { i18n, lowerCase, useTranslation } from '@/i18n';
 import { ROLE_LABELS } from '@/sharing/roles';
 import { prepRole } from './prepAccess';
@@ -86,7 +87,7 @@ export function PrepSidebar(props: PrepSidebarProps) {
             <NewPrepMenu sources={sources} onNewPrep={props.onNewPrep} onImport={props.onImport} />
           </Group>
           {error && (
-            <Alert color="red" mx="sm" p="xs">
+            <Alert icon={<StatusGlyph kind="failed" />} color="red" mx="sm">
               <Text size="xs">{error}</Text>
               <Button size="compact-xs" variant="light" color="red" mt={6} onClick={props.onRetry}>
                 {i18n.t('ui.data.PrepSidebar.tryAgain')}

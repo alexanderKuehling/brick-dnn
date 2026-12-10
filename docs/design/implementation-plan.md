@@ -281,6 +281,24 @@ dunkel, 390 hell; geteiltes Netz (`/share/…`); vorher/nachher.
 Bereitschaft), Editor-Leiste, Konto; 1280 hell/dunkel, 390 hell, EN und DE; dazu das
 Vergleichsbild `11b` als Maßstab.
 
+✅ erledigt (dieser PR). `StatusGlyph`/`StatusLabel` in `src/components/status/`, die Module der
+Theme-Komponenten (`Tag`, `Tabs`, `Note`, `Notification`) in `src/components/theme/`. Alle
+getönten und gefüllten `Badge`s sind ersetzt: Zustände durch `StatusLabel` (auch „Bestätigt“,
+Zwei-Faktor, Abo-Status, abgelaufene Token, richtige/falsche Klasse in den Erklärungen, Live,
+Freigaben), Kennwerte durch Text, Zähler durch Zahlen in Akzent-Text, der Rest ist die Marke.
+Die Notiz bekommt ihren Fehler-Stil über `classNames` aus `color="red"`, der Toast sein Zeichen
+aus der Farbe (CSS-Maske je Ton, keine Änderung an den 95 Aufrufen). Jede `Alert` trägt ein
+`StatusGlyph` statt eines Tabler-Symbols; Leitwörter neu nur an vier Stellen (Netz bereit / noch
+nicht bereit im Editor, Training fertig / gestoppt), die übrigen hatten schon einen `title`.
+Segment statt Tabs: Versionen · Kommentare, die Diagramme im Vergleich, die MCP-Clients.
+Register bleiben: Trainings-Panel, Datenseite, Meine Netze, Erklären, Teilen, Datei importieren
+(Abschnitte eines Dialogs, nicht Ansichten eines Panels). Die Bereitschaft der Aufbereitung
+zeigt ihre Probleme, Warnungen und Vorschläge als Notiz-Zeilen. Noch nicht: die Aktionen in den
+übrigen Notizen (viele noch `light`-Buttons, mit den Buttons insgesamt), die getönten Symbol-
+Scheiben der Agenten-Aktivität (Schritt 7; Fehler zeigen schon das Zeichen), Abschnitts-Titel in
+Versalien (Aufbereitungen, Tage der Versionen, Abschnitte im Trainings-Panel; sie spielen die
+Rolle „overline“), der Leerzustand (Schritt 6).
+
 ---
 
 ## 4 · Landing im neuen Stil — **vor Launch**

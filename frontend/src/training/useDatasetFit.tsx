@@ -15,8 +15,7 @@
  * Viewers of a network get none of this.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { IconArrowBackUp } from '@tabler/icons-react';
-import { Button, Group, Text } from '@mantine/core';
+import { Anchor, Group, Text } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
 import type { Analysis, CompatibilityFix, GraphDocument, LayerSpec, Params } from '@/api/types';
 import type { InputFit } from '@/builder/BuilderContext';
@@ -88,10 +87,11 @@ function showUndo(message: string, undo: () => void) {
     message: (
       <Group gap="xs" wrap="nowrap" justify="space-between" align="center">
         <Text size="sm">{message}</Text>
-        <Button
-          size="compact-xs"
-          variant="light"
-          leftSection={<IconArrowBackUp size={14} />}
+        <Anchor
+          component="button"
+          type="button"
+          size="sm"
+          fw={550}
           style={{ flexShrink: 0 }}
           onClick={() => {
             notifications.hide(id);
@@ -99,7 +99,7 @@ function showUndo(message: string, undo: () => void) {
           }}
         >
           {i18n.t('ui.training.useDatasetFit.undo')}
-        </Button>
+        </Anchor>
       </Group>
     ),
   });

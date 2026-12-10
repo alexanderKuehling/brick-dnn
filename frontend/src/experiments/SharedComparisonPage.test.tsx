@@ -95,7 +95,7 @@ describe.each(['en', 'de'] as const)('in %s', (language) => {
     await screen.findByRole('heading', { name: 'Learning rates' });
     if (language === 'de') {
       expect(screen.getByText(/2 Trainings, geteilt am/)).toBeInTheDocument();
-      expect(screen.getByRole('tab', { name: 'Kurven' })).toBeInTheDocument();
+      expect(screen.getByRole('radio', { name: 'Kurven' })).toBeInTheDocument();
     }
     expect(await axeViolations()).toEqual([]);
   });

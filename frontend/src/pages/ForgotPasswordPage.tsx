@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
-import { IconAlertCircle, IconMailCheck } from '@tabler/icons-react';
 import { Link } from 'react-router-dom';
 import { Alert, Anchor, Button, Center, Loader, Stack, Text, TextInput } from '@mantine/core';
 import { api } from '@/api';
+import { StatusGlyph } from '@/components/status';
 import { useTranslation } from '@/i18n';
 import { AuthLayout } from './AuthLayout';
 
@@ -49,14 +49,14 @@ export function ForgotPasswordPage() {
           <Loader size="sm" />
         </Center>
       ) : !available ? (
-        <Alert color="yellow" icon={<IconAlertCircle size={18} />}>
+        <Alert color="yellow" icon={<StatusGlyph kind="warning" />}>
           {t('auth.forgot.unavailable')}
         </Alert>
       ) : sent ? (
         <Stack>
           <Alert
             color="green"
-            icon={<IconMailCheck size={18} />}
+            icon={<StatusGlyph kind="done" />}
             title={t('auth.forgot.checkMail')}
           >
             {sent}
@@ -70,7 +70,7 @@ export function ForgotPasswordPage() {
           <Stack>
             <Text size="sm">{t('auth.forgot.intro')}</Text>
             {error && (
-              <Alert color="red" icon={<IconAlertCircle size={18} />}>
+              <Alert color="red" icon={<StatusGlyph kind="failed" />}>
                 {error}
               </Alert>
             )}

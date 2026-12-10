@@ -168,10 +168,8 @@ function NodeDetails({ node, description }: { node: NodeActivation; description?
     <Stack gap="xs">
       <Group gap="xs">
         <Title order={5}>{node.name}</Title>
-        {node.name !== node.type && <Badge variant="light">{node.type}</Badge>}
-        <Badge variant="outline" color="gray">
-          {formatShape(node.shape)}
-        </Badge>
+        {node.name !== node.type && <Badge>{node.type}</Badge>}
+        <Badge ff="monospace">{formatShape(node.shape)}</Badge>
       </Group>
       {description && (
         <Text size="sm" c="dimmed">

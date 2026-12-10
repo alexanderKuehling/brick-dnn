@@ -1,11 +1,7 @@
-import {
-  IconAlertTriangle,
-  IconChevronDown,
-  IconChevronRight,
-  IconHourglassHigh,
-} from '@tabler/icons-react';
+import { IconChevronDown, IconChevronRight, IconHourglassHigh } from '@tabler/icons-react';
 import { Alert, Button, Group, Paper, Stack, Text } from '@mantine/core';
 import type { RunDetail } from '@/api';
+import { StatusGlyph } from '@/components/status';
 import { i18n, useTranslation } from '@/i18n';
 import { CoresHint } from '@/usage/CoresHint';
 import { formatCpu } from '@/usage/format';
@@ -151,7 +147,7 @@ export function QueueNotice({ run }: { run: RunDetail }) {
       {queue && !queue.worker_online && (
         <Alert
           color="yellow"
-          icon={<IconAlertTriangle size={18} />}
+          icon={<StatusGlyph kind="warning" />}
           title={i18n.t('ui.training.runParts.noTrainingWorkerIsRunning')}
         >
           {i18n.t('ui.training.runParts.thisServerCannotTrainRight')}

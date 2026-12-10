@@ -211,13 +211,7 @@ export function PrepToolbar(props: PrepToolbarProps) {
             </Text>
           </Tooltip>
           {readOnly ? (
-            <Badge
-              variant="light"
-              color="gray"
-              tt="none"
-              leftSection={<IconEye size={12} />}
-              style={{ flexShrink: 0 }}
-            >
+            <Badge leftSection={<IconEye size={12} />} style={{ flexShrink: 0 }}>
               <span className={classes.viewOnlyLabel}>
                 {i18n.t('ui.data.PrepToolbar.viewOnly')}
               </span>

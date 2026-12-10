@@ -28,6 +28,7 @@ import {
   type RunTableQuery,
 } from '@/api';
 import { EDITOR_PATH } from '@/components/RedirectToEditor';
+import { StatusGlyph } from '@/components/status';
 import { useTranslation } from '@/i18n';
 import { isActive, STATUS_LABELS } from '@/training/format';
 import { AnnotateDialog } from './AnnotateDialog';
@@ -393,7 +394,7 @@ export function RunsPage() {
         </div>
 
         {error && (
-          <Alert color="red">
+          <Alert icon={<StatusGlyph kind="failed" />} color="red">
             {error}{' '}
             <Button
               size="compact-xs"

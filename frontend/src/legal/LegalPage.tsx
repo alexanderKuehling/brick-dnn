@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
-import { IconAlertCircle } from '@tabler/icons-react';
 import { Alert, Anchor, Center, Container, Loader, Paper, Text, Title } from '@mantine/core';
 import { api, ApiError, type LegalPageName, type LegalPage as Page } from '@/api';
+import { StatusGlyph } from '@/components/status';
 import { useLanguage, useTranslation } from '@/i18n';
 import { formatDateTime } from '@/i18n/format';
 import { languageSection } from './languages';
@@ -71,7 +71,7 @@ export function LegalPage({ page }: { page: LegalPageName }) {
       )}
       {state.status === 'missing' && <Text c="dimmed">{t('legal.missing')}</Text>}
       {state.status === 'error' && (
-        <Alert color="red" icon={<IconAlertCircle size={18} />}>
+        <Alert color="red" icon={<StatusGlyph kind="failed" />}>
           {state.message}
         </Alert>
       )}

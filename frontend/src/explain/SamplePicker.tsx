@@ -24,6 +24,7 @@ import {
   Tooltip,
   UnstyledButton,
 } from '@mantine/core';
+import { StatusGlyph } from '@/components/status';
 import { i18n, useTranslation } from '@/i18n';
 import { formatValue } from './format';
 import { canvasPixels, loadImage, type ImageFormat } from './pixels';
@@ -176,7 +177,7 @@ export function ImageSamplePicker({
         )}
       </Group>
       {uploadError && (
-        <Alert color="red" variant="light">
+        <Alert icon={<StatusGlyph kind="failed" />} color="red" variant="light">
           {uploadError}
         </Alert>
       )}
@@ -482,9 +483,7 @@ export function TabularSamplePicker({ samples, loading, error, picked, onPick }:
         </ScrollArea.Autosize>
       )}
       {picked?.kind === 'input' && (
-        <Badge variant="light" color="grape">
-          {i18n.t('ui.explain.SamplePicker.explaining', { label: picked.label })}
-        </Badge>
+        <Badge>{i18n.t('ui.explain.SamplePicker.explaining', { label: picked.label })}</Badge>
       )}
     </Stack>
   );

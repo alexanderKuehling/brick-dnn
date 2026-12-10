@@ -17,6 +17,7 @@ import {
 import { notifications } from '@mantine/notifications';
 import { api, type ComparisonOptions, type RunComparison, type RunRow } from '@/api';
 import { LimitNotice, limitOf, type Limit } from '@/billing/LimitNotice';
+import { StatusGlyph } from '@/components/status';
 import { useTranslation } from '@/i18n';
 import { formatDate } from '@/training/format';
 
@@ -113,7 +114,7 @@ export function ShareComparisonDialog({
           <List.Item>{t('experiments.share.hides')}</List.Item>
         </List>
         {foreign.length > 0 && (
-          <Alert color="yellow">
+          <Alert icon={<StatusGlyph kind="warning" />} color="yellow">
             {t('experiments.share.others', { names: foreign.map((row) => row.name).join(', ') })}
           </Alert>
         )}
@@ -130,7 +131,9 @@ export function ShareComparisonDialog({
           onChange={(event) => setIncludeNotes(event.currentTarget.checked)}
         />
         {error && (
-          <Alert color="red">{limit ? <LimitNotice info={limit} fallback={error} /> : error}</Alert>
+          <Alert icon={<StatusGlyph kind="failed" />} color="red">
+            {limit ? <LimitNotice info={limit} fallback={error} /> : error}
+          </Alert>
         )}
         {created ? (
           <Group gap="xs" wrap="nowrap">

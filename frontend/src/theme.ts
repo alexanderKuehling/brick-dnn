@@ -1,6 +1,8 @@
 import {
   ActionIcon,
+  Alert,
   Anchor,
+  Badge,
   Button,
   Card,
   createTheme,
@@ -12,11 +14,16 @@ import {
   Popover,
   rem,
   SegmentedControl,
+  Tabs,
   Title,
   Tooltip,
   type CSSVariablesResolver,
   type MantineColorsTuple,
 } from '@mantine/core';
+import noteClasses from './components/theme/Note.module.css';
+import toastClasses from './components/theme/Notification.module.css';
+import tabsClasses from './components/theme/Tabs.module.css';
+import tagClasses from './components/theme/Tag.module.css';
 
 /** Navy/indigo of the Brick DNN logo. */
 const brick: MantineColorsTuple = [
@@ -221,6 +228,42 @@ export const cssVariablesResolver: CSSVariablesResolver = () => ({
   },
 });
 
+/**
+ * The state a coloured toast stands for, and so the sign it shows (Notification.module.css):
+ * green done, red failed, yellow or orange a warning, gray stopped, anything else a hint.
+ */
+const TOAST_TONES: Record<string, string | undefined> = {
+  green: toastClasses.done,
+  teal: toastClasses.done,
+  red: toastClasses.failed,
+  yellow: toastClasses.warning,
+  orange: toastClasses.warning,
+  gray: toastClasses.stopped,
+};
+
+/** The parts of Tabs, Alert and Notification that the theme's modules style. */
+const REGISTER = {
+  root: tabsClasses.root,
+  list: tabsClasses.list,
+  tab: tabsClasses.tab,
+  tabSection: tabsClasses.tabSection,
+};
+const NOTE = {
+  wrapper: noteClasses.wrapper,
+  icon: noteClasses.icon,
+  body: noteClasses.body,
+  title: noteClasses.title,
+  label: noteClasses.label,
+  message: noteClasses.message,
+};
+const TOAST = {
+  icon: toastClasses.icon,
+  loader: toastClasses.loader,
+  body: toastClasses.body,
+  title: toastClasses.title,
+  description: toastClasses.description,
+};
+
 /** The inner edge of a drawer is rounded; one that fills the screen keeps square corners. */
 const DRAWER_INNER_EDGE = {
   left: {
@@ -306,12 +349,41 @@ export const theme = createTheme({
     Popover: Popover.extend({ defaultProps: { radius: 'lg', shadow: 'md' } }),
     Tooltip: Tooltip.extend({ defaultProps: { radius: 'sm' } }),
     SegmentedControl: SegmentedControl.extend({ defaultProps: { radius: 'md' } }),
+    // A badge is a tag: a fine outline without fill, in sentence case (design concept 4.5).
+    // States are StatusLabels and facts a line of text, so few badges are left.
+    Badge: Badge.extend({
+      defaultProps: { tt: 'none', variant: 'outline', color: 'gray', radius: 'xs' },
+      classNames: (_theme, { variant }) =>
+        variant === 'outline' || variant === 'default'
+          ? { root: tagClasses.tag, section: tagClasses.section }
+          : {},
+    }),
+    // Tabs are a register: the sections of a page hanging from a line, the active one marked
+    // with a stroke of ink (design concept 4.3). Views inside a panel are a SegmentedControl.
+    Tabs: Tabs.extend({
+      classNames: (_theme, { variant, orientation }) =>
+        (variant ?? 'default') === 'default' && orientation !== 'vertical' ? REGISTER : {},
+    }),
+    // An alert is a note: an aside between two hairlines with a lead in the display face; red
+    // only for errors (design concept 4.6). Its icon is a StatusGlyph.
+    Alert: Alert.extend({
+      classNames: (_theme, { color }) => ({
+        ...NOTE,
+        root: color === 'red' ? `${noteClasses.root} ${noteClasses.danger}` : noteClasses.root,
+      }),
+    }),
     // Links in text are underlined, not only coloured (WCAG 1.4.1, axe: link-in-text-block).
     Anchor: Anchor.extend({ defaultProps: { underline: 'always' } }),
     // Notifications are status messages: read out when the screen reader is idle, without
-    // interrupting (WCAG 4.1.3). Mantine's default is role="alert". A hairline sets them off
-    // the page like a sheet of paper.
-    Notification: Notification.extend({ defaultProps: { role: 'status', withBorder: true } }),
+    // interrupting (WCAG 4.1.3). Mantine's default is role="alert". They are a small sheet of
+    // paper with the sign of their state instead of a coloured bar.
+    Notification: Notification.extend({
+      defaultProps: { role: 'status', withBorder: true },
+      classNames: (_theme, { color }) => {
+        const tone = color ? TOAST_TONES[color] : undefined;
+        return { ...TOAST, root: tone ? `${toastClasses.root} ${tone}` : toastClasses.root };
+      },
+    }),
     // index.html uses viewport-fit=cover, so a screen edge can be under the iPhone notch or home
     // indicator. Drawers and full-screen modals keep their content clear of them.
     Drawer: Drawer.extend({

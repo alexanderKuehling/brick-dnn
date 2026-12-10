@@ -199,14 +199,11 @@ describe('ApiTokensPage', () => {
     const url = `${window.location.origin}/api/mcp/`;
     expect(screen.getByText(url)).toBeInTheDocument();
     // First, how to add it to the Claude apps, which sign in instead of using a token.
-    expect(screen.getByRole('tab', { name: 'Claude app' })).toHaveAttribute(
-      'aria-selected',
-      'true'
-    );
+    expect(screen.getByRole('radio', { name: 'Claude app' })).toBeChecked();
     expect(screen.getByText(/Settings → Connectors → Add custom connector/)).toBeVisible();
     expect(screen.getByText(/no token needed/)).toBeVisible();
 
-    await userEvent.click(screen.getByRole('tab', { name: 'Claude Code' }));
+    await userEvent.click(screen.getByRole('radio', { name: 'Claude Code' }));
     expect(screen.getByText(claudeCodeCommand(url))).toBeVisible();
     expect(screen.getByText(claudeCodeCommand(url, '<YOUR_TOKEN>'))).toBeVisible();
     expect(
@@ -258,7 +255,7 @@ describe('ApiTokensPage', () => {
     // The snippets in the dialog use the new token.
     const url = `${window.location.origin}/api/mcp/`;
     expect(within(done).getByText(claudeCodeCommand(url, SECRET))).toBeInTheDocument();
-    expect(within(done).queryByRole('tab', { name: 'Claude app' })).not.toBeInTheDocument();
+    expect(within(done).queryByRole('radio', { name: 'Claude app' })).not.toBeInTheDocument();
     expect(within(done).queryByText(claudeCodeCommand(url))).not.toBeInTheDocument();
 
     await user.click(within(done).getByRole('button', { name: 'Copy token' }));

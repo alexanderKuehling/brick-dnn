@@ -1,13 +1,11 @@
 import { useState } from 'react';
 import {
-  IconAlertTriangle,
   IconArrowsMaximize,
   IconArrowsMinimize,
   IconEye,
   IconHistory,
   IconLock,
   IconPlayerPlay,
-  IconPlugConnectedX,
 } from '@tabler/icons-react';
 import {
   ActionIcon,
@@ -28,6 +26,7 @@ import {
 } from '@mantine/core';
 import { useMediaQuery } from '@mantine/hooks';
 import type { Analysis, GraphDocument } from '@/api';
+import { StatusGlyph } from '@/components/status';
 import { useReturnFocusOnClose } from '@/components/useReturnFocus';
 import { i18n, Trans, useTranslation } from '@/i18n';
 import { canTrain, otherStarter, trainingProject, type RunFilter } from './access';
@@ -177,7 +176,7 @@ function DrawerContent({
     return statusError ? (
       <Alert
         color="red"
-        icon={<IconPlugConnectedX size={18} />}
+        icon={<StatusGlyph kind="failed" />}
         title={t('training.drawer.unavailable')}
       >
         <Text size="sm">{statusError}</Text>
@@ -240,15 +239,11 @@ function DrawerContent({
       keepMounted={false}
     >
       <Tabs.List mb="md">
-        {trainable && (
-          <Tabs.Tab value="setup" leftSection={<IconPlayerPlay size={14} />}>
-            {t('training.drawer.newTraining')}
-          </Tabs.Tab>
-        )}
+        {trainable && <Tabs.Tab value="setup">{t('training.drawer.newTraining')}</Tabs.Tab>}
         <Tabs.Tab
           value="runs"
-          leftSection={<IconHistory size={14} />}
-          rightSection={training.activeRun ? <Loader size={10} /> : undefined}
+          // A training runs: the turning ring after the name, like a count.
+          rightSection={training.activeRun ? <StatusGlyph kind="running" size={11} /> : undefined}
         >
           {t('training.drawer.runs')}
         </Tabs.Tab>
@@ -335,7 +330,7 @@ function SelectedRun({
     return detailError ? (
       <Alert
         color="red"
-        icon={<IconAlertTriangle size={18} />}
+        icon={<StatusGlyph kind="failed" />}
         title={t('training.drawer.cannotLoad')}
       >
         <Text size="sm">{detailError}</Text>
@@ -357,7 +352,7 @@ function SelectedRun({
   return (
     <Stack gap="xs">
       {detailError && (
-        <Alert color="yellow" icon={<IconPlugConnectedX size={18} />}>
+        <Alert color="yellow" icon={<StatusGlyph kind="warning" />}>
           {t('training.drawer.lostConnection', { error: detailError })}
         </Alert>
       )}
@@ -402,7 +397,7 @@ function Unavailable({
       <Stack gap="md">
         <Alert
           color="yellow"
-          icon={<IconAlertTriangle size={18} />}
+          icon={<StatusGlyph kind="warning" />}
           title={t('training.drawer.unavailable')}
         >
           {reason ?? t('training.drawer.noSklearn')}
@@ -432,7 +427,7 @@ function Unavailable({
     <Stack gap="md">
       <Alert
         color={disabled ? 'gray' : 'yellow'}
-        icon={<IconAlertTriangle size={18} />}
+        icon={<StatusGlyph kind={disabled ? 'info' : 'warning'} />}
         title={t('training.drawer.unavailable')}
       >
         {reason ?? (disabled ? t('training.drawer.disabled') : t('training.drawer.noTorch'))}

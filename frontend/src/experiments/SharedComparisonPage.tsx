@@ -4,6 +4,7 @@ import { Alert, Button, Center, Container, Loader, Stack, Text, Title } from '@m
 import { api, ApiError, type ComparisonOptions, type RunRow, type SharedComparison } from '@/api';
 import { MadeWith } from '@/components/MadeWith';
 import { EDITOR_PATH } from '@/components/RedirectToEditor';
+import { StatusGlyph } from '@/components/status';
 import { useTranslation } from '@/i18n';
 import { formatDate } from '@/training/format';
 import { columnById, shownColumns, type Column } from './columns';
@@ -71,7 +72,11 @@ export function SharedComparisonPage() {
   if (error) {
     return (
       <Container size="sm" py="xl">
-        <Alert color="red" title={t('experiments.shared.title')}>
+        <Alert
+          icon={<StatusGlyph kind="failed" />}
+          color="red"
+          title={t('experiments.shared.title')}
+        >
           {error}
         </Alert>
       </Container>

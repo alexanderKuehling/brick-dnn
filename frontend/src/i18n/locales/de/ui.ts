@@ -2964,6 +2964,8 @@ export const ui: Messages<typeof en> = {
       modelsOfTheEnsemble: 'Modelle des Ensembles',
       newInputsNeedTheSame:
         '. Neue Eingaben brauchen dieselbe Vorverarbeitung wie die Trainingsdaten; ihre Werte stehen auch im Vorverarbeitungs-Download (.json).',
+      leadDone: 'Fertig.',
+      leadStopped: 'Gestoppt.',
       newTraining: 'Neues Training',
       noValidationData: 'keine Validierungsdaten',
       notMeasuredTheTrainingDid: 'Nicht gemessen: Das Training wurde nicht abgeschlossen.',

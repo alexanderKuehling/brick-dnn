@@ -55,7 +55,6 @@
   z-index: 2;
   padding: 6px 8px;
   border-bottom: 1px solid var(--table-border);
-  border-right: 1px solid var(--table-border);
   background: var(--table-head-bg);
   text-align: left;
   vertical-align: top;
@@ -168,7 +167,6 @@
   height: 30px;
   padding: 0 8px;
   border-bottom: 1px solid var(--table-border);
-  border-right: 1px solid var(--table-border);
   background: var(--table-bg);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -221,33 +219,47 @@
   z-index: 3;
 }
 
+/* The last of the sticky columns (split, or the row number without one) ends in a line. */
+.corner,
+.indexCell,
+.splitHead,
+.splitCell {
+  border-right: 1px solid var(--table-border);
+}
+
+.corner:has(+ .splitHead),
+.indexCell:has(+ .splitCell) {
+  border-right: 0;
+}
+
 .splitCell {
   text-align: center;
 }
 
+/*
+ * Train, val and test as type without a fill (the "overline" role): the common case recedes,
+ * the two rare ones carry a colour.
+ */
 .split {
   display: inline-block;
   min-width: 36px;
-  padding: 0 6px;
-  border-radius: var(--mantine-radius-xl);
   font-size: 10px;
   font-weight: 600;
+  letter-spacing: 0.08em;
   line-height: 16px;
   text-transform: uppercase;
 
   &[data-split='train'] {
-    background: var(--mantine-color-brick-light);
-    color: var(--mantine-color-brick-light-color);
+    color: var(--mantine-color-dimmed);
+    font-weight: 500;
   }
 
   &[data-split='val'] {
-    background: var(--mantine-color-orange-light);
-    color: var(--mantine-color-orange-light-color);
+    color: var(--mantine-color-orange-text);
   }
 
   &[data-split='test'] {
-    background: var(--mantine-color-grape-light);
-    color: var(--mantine-color-grape-light-color);
+    color: var(--mantine-color-grape-text);
   }
 }
 

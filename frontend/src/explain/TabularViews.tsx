@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Badge, Group, Paper, SegmentedControl, Select, Stack, Table, Text } from '@mantine/core';
+import { StatusLabel } from '@/components/status';
 import { i18n, Trans, useTranslation } from '@/i18n';
 import { formatSigned, formatValue, heatColor, percent } from './format';
 import { METHOD_TEXT } from './texts';
@@ -72,12 +73,12 @@ export function TabularExplanation({ answer, classNames, onTarget }: TabularExpl
           )}
         </Text>
         {answer.sample.label !== undefined && (
-          <Badge color={answer.sample.label === prediction.class ? 'teal' : 'red'} variant="light">
+          <StatusLabel kind={answer.sample.label === prediction.class ? 'done' : 'failed'}>
             {i18n.t('ui.explain.TabularViews.trueClass', { label: answer.sample.label })}
-          </Badge>
+          </StatusLabel>
         )}
         {answer.sample.value !== undefined && (
-          <Badge variant="light">
+          <Badge>
             {i18n.t('ui.explain.TabularViews.trueValue', {
               value: formatValue(answer.sample.value, 4),
             })}

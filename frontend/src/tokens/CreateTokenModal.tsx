@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { IconAlertTriangle, IconCheck, IconCopy } from '@tabler/icons-react';
+import { IconCheck, IconCopy } from '@tabler/icons-react';
 import {
   Alert,
   Button,
@@ -16,6 +16,7 @@ import {
 } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
 import { api, ApiError, type ApiToken, type ApiTokenExpiry, type NewApiToken } from '@/api';
+import { StatusGlyph } from '@/components/status';
 import { currentLocale, i18n, useTranslation } from '@/i18n';
 import { LoggingSetup } from './LoggingSetup';
 import { McpSetup } from './McpSetup';
@@ -153,7 +154,7 @@ export function CreateTokenModal({ opened, onClose, onCreated }: CreateTokenModa
         <Stack gap="md">
           <Alert
             color="yellow"
-            icon={<IconAlertTriangle size={18} />}
+            icon={<StatusGlyph kind="warning" />}
             title={i18n.t('ui.tokens.CreateTokenModal.copyYourTokenNowIt')}
           >
             {i18n.t('ui.tokens.CreateTokenModal.storeItSomewhereSafeLike')}

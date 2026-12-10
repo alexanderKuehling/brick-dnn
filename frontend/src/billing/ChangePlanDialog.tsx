@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import { IconAlertCircle } from '@tabler/icons-react';
 import { Alert, Button, Group, Loader, Modal, Stack, Text } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
 import {
@@ -9,6 +8,7 @@ import {
   type BillingState,
   type PlanChangePreview,
 } from '@/api';
+import { StatusGlyph } from '@/components/status';
 import { i18n, Trans, useTranslation } from '@/i18n';
 import { formatDay, formatPrice, priceFor } from './format';
 
@@ -111,7 +111,7 @@ export function ChangePlanDialog({
           )
         )}
         {error && (
-          <Alert color="red" icon={<IconAlertCircle size={18} />}>
+          <Alert color="red" icon={<StatusGlyph kind="failed" />}>
             {error}
           </Alert>
         )}
