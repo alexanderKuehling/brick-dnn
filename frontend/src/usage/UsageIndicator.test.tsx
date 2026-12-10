@@ -110,12 +110,12 @@ describe('the usage where trainings are started', () => {
     expect(screen.getByText(/Your storage is full\./)).toBeInTheDocument();
   });
 
-  it('leads to the account page, without a plan or price, where no plans are sold', () => {
+  it('leads to the settings, without a plan or price, where no plans are sold', () => {
     show(usage(30, 100 * MB, { upgrade_url: null, next_plans: { compute: null, storage: null } }));
     expect(indicator()).toHaveAttribute('data-level', 'full');
-    expect(screen.getByRole('link', { name: 'Usage & budget' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Plan & usage' })).toHaveAttribute(
       'href',
-      '/account'
+      '/settings/plan'
     );
     expect(screen.queryByText(/€|Starter|See plans/)).not.toBeInTheDocument();
   });

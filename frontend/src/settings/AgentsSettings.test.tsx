@@ -4,8 +4,8 @@ import { beforeEach, vi } from 'vitest';
 import { ModalsProvider } from '@mantine/modals';
 import { notifications } from '@mantine/notifications';
 import { api, ApiError, type ApiToken, type NewApiToken, type OAuthConnection } from '@/api';
-import { ApiTokensPage } from './ApiTokensPage';
-import { claudeCodeCommand, curlCommand, isLocalUrl, mcpJsonConfig, mcpUrl } from './setup';
+import { claudeCodeCommand, curlCommand, isLocalUrl, mcpJsonConfig, mcpUrl } from '@/tokens/setup';
+import { AgentsSettings } from './AgentsSettings';
 
 vi.mock('@/api', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/api')>();
@@ -86,7 +86,7 @@ function renderPage() {
   return render(
     <MemoryRouter>
       <ModalsProvider>
-        <ApiTokensPage />
+        <AgentsSettings />
       </ModalsProvider>
     </MemoryRouter>
   );
@@ -142,7 +142,7 @@ describe('setup snippets', () => {
   });
 });
 
-describe('ApiTokensPage', () => {
+describe('API & agents in the settings', () => {
   it('lists the tokens', async () => {
     renderPage();
     const laptop = await screen.findByRole('listitem', { name: 'Claude on my laptop' });
@@ -183,13 +183,13 @@ describe('ApiTokensPage', () => {
     renderPage();
     const laptop = await screen.findByRole('listitem', { name: 'Claude on my laptop' });
     const link = await within(laptop).findByRole('link', { name: /42 actions · 5 min ago/ });
-    expect(link).toHaveAttribute('href', `/activity?agent=token:${LAPTOP.id}`);
+    expect(link).toHaveAttribute('href', `/settings/activity?agent=token:${LAPTOP.id}`);
     expect(link).toHaveTextContent('2 failed');
     const claude = await screen.findByRole('listitem', { name: 'Claude' });
     expect(within(claude).getByText('None yet')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Agent activity' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Activity' })).toHaveAttribute(
       'href',
-      '/activity'
+      '/settings/activity'
     );
   });
 

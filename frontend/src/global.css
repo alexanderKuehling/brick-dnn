@@ -81,11 +81,10 @@ body {
 
 /*
  * Page titles in the display face. PageHeader sets its h1 so itself; the pages that are not
- * built on it yet (steps 7 and 8 of docs/design/implementation-plan.md) have an h2 as their
- * title, so both levels get it here for now; 26 px on phones.
+ * built on it (pricing, a shared network or comparison, logging in, 404) have a Title of
+ * order 1 as their title; 26 px on phones.
  */
-.mantine-Title-root[data-order='1'],
-.mantine-Title-root[data-order='2'] {
+.mantine-Title-root[data-order='1'] {
   font-family: var(--bd-font-display);
   font-weight: 500;
   letter-spacing: -0.018em;

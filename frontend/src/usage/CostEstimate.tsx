@@ -3,18 +3,19 @@ import { Alert, Anchor, Group, Paper, Stack, Text, Tooltip } from '@mantine/core
 import { LimitNotice, limitOf, limitText, limitTitle, UpgradeHint } from '@/billing/LimitNotice';
 import { StatusGlyph } from '@/components/status';
 import { i18n, useTranslation } from '@/i18n';
+import { settingsPath } from '@/settings/sections';
 import { CoresHint } from './CoresHint';
 import { formatCpu, formatMoney, formatResetDate } from './format';
 import type { CostEstimateState } from './useCostEstimate';
 
 /**
- * The account page with the usage and budgets, in a new tab: the training panel keeps its
- * network and settings (it is also shown outside of the router in tests).
+ * Settings › Plan & usage with the usage and budgets, in a new tab: the training panel keeps
+ * its network and settings (it is also shown outside of the router in tests).
  */
 export function AccountLink() {
   useTranslation();
   return (
-    <Anchor href="/account" target="_blank" rel="noopener" size="sm">
+    <Anchor href={settingsPath('plan')} target="_blank" rel="noopener" size="sm">
       {i18n.t('ui.usage.CostEstimate.usageBudget')}
     </Anchor>
   );

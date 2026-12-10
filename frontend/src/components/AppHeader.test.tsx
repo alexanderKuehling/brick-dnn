@@ -1,14 +1,15 @@
 /**
- * The header's account menu shows the plan and this month's compute; the link to the
- * project's donation page is in the footer row, not next to "Pricing".
+ * The header's account menu shows the plan and this month's compute and leads to the settings;
+ * the link to the project's donation page is in the footer row, not next to "Pricing".
  */
-import { render, screen, userEvent, waitFor } from '@test-utils';
+import { render, screen, userEvent, waitFor, within } from '@test-utils';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { beforeEach, expect, test, vi } from 'vitest';
 import { api, setTokens, type Usage } from '@/api';
 import { AuthProvider } from '@/auth/AuthContext';
 import { BILLING, FREE } from '@/billing/testData';
 import { resetBillingInfo } from '@/billing/useBillingInfo';
+import { i18n } from '@/i18n';
 import { LegalLinks } from '@/legal/LegalLinks';
 import { resetLegalInfo } from '@/legal/useLegalInfo';
 import { SUPPORT_URL } from '@/links';
@@ -45,7 +46,7 @@ function renderHeader() {
         <AppHeader />
         <Routes>
           <Route path="/pricing" element={<p>Pricing page</p>} />
-          <Route path="/account" element={<p>Account page</p>} />
+          <Route path="/settings/:section?" element={<p>Settings page</p>} />
           <Route path="*" element={<LegalLinks />} />
         </Routes>
       </MemoryRouter>
@@ -76,15 +77,80 @@ beforeEach(() => {
   vi.mocked(api.account.usage).mockResolvedValue(USAGE);
 });
 
-test('the account menu shows the plan and usage and leads to the plans', async () => {
+test('the account menu shows the plan and usage and leads to Plan & usage', async () => {
   renderHeader();
   await userEvent.click(await screen.findByRole('button', { name: /ada/ }));
   const item = await screen.findByRole('menuitem', {
     name: 'Your plan and usage: Free plan · 12 of 30 CPU min',
   });
-  expect(item).toHaveTextContent('Free plan · 12 of 30 CPU min');
+  expect(item).toHaveTextContent('12 of 30 CPU min');
+  expect(item).toHaveAttribute('href', '/settings/plan');
+  expect(screen.getByRole('menu')).toHaveTextContent(/^ada · Free plan/);
   await userEvent.click(item);
-  expect(await screen.findByText('Pricing page')).toBeInTheDocument();
+  expect(await screen.findByText('Settings page')).toBeInTheDocument();
+});
+
+test('the account menu: real links to the settings, plans to compare, no pages twice', async () => {
+  renderHeader();
+  await userEvent.click(await screen.findByRole('button', { name: /ada/ }));
+  const menu = within(await screen.findByRole('menu'));
+  expect(menu.getByRole('menuitem', { name: 'Compare plans' })).toHaveAttribute('href', '/pricing');
+  expect(menu.getByRole('menuitem', { name: 'Settings' })).toHaveAttribute('href', '/settings');
+  expect(menu.getByRole('menuitem', { name: 'API & agents' })).toHaveAttribute(
+    'href',
+    '/settings/agents'
+  );
+  expect(menu.getByRole('menuitem', { name: /Agent activity/ })).toHaveAttribute(
+    'href',
+    '/settings/activity'
+  );
+  // The pages of the header are not repeated here.
+  expect(menu.queryByRole('menuitem', { name: 'My networks' })).not.toBeInTheDocument();
+  expect(menu.queryByRole('menuitem', { name: 'Data preparation' })).not.toBeInTheDocument();
+  expect(menu.getByRole('menuitem', { name: 'Log out' })).toBeInTheDocument();
+});
+
+test('the account menu switches the language and the theme and stays open', async () => {
+  renderHeader();
+  await userEvent.click(await screen.findByRole('button', { name: /ada/ }));
+  const menu = within(await screen.findByRole('menu'));
+  const language = within(menu.getByRole('group', { name: 'Language' }));
+  expect(language.getByRole('menuitemradio', { name: 'EN' })).toHaveAttribute(
+    'aria-checked',
+    'true'
+  );
+  const theme = within(menu.getByRole('group', { name: 'Theme' }));
+  await userEvent.click(theme.getByRole('menuitemradio', { name: 'Dark' }));
+  expect(theme.getByRole('menuitemradio', { name: 'Dark' })).toHaveAttribute(
+    'aria-checked',
+    'true'
+  );
+  await userEvent.click(theme.getByRole('menuitemradio', { name: 'Auto' }));
+  try {
+    await userEvent.click(language.getByRole('menuitemradio', { name: 'DE' }));
+    await waitFor(() => expect(i18n.language).toBe('de'));
+    expect(screen.getByRole('menu')).toBeInTheDocument();
+    expect(
+      within(screen.getByRole('group', { name: 'Sprache' })).getByRole('menuitemradio', {
+        name: 'DE',
+      })
+    ).toHaveAttribute('aria-checked', 'true');
+  } finally {
+    await i18n.changeLanguage('en');
+  }
+});
+
+test('the arrow keys move between the items and the choices of the menu', async () => {
+  renderHeader();
+  await userEvent.click(await screen.findByRole('button', { name: /ada/ }));
+  const menu = within(await screen.findByRole('menu'));
+  menu.getByRole('menuitem', { name: /Agent activity/ }).focus();
+  await userEvent.keyboard('{ArrowDown}');
+  expect(menu.getByRole('menuitemradio', { name: 'EN' })).toHaveFocus();
+  await userEvent.keyboard('{ArrowDown}{ArrowDown}');
+  expect(menu.getByRole('menuitemradio', { name: 'Light' })).toHaveFocus();
+  await userEvent.keyboard('{ArrowUp}');
+  expect(menu.getByRole('menuitemradio', { name: 'DE' })).toHaveFocus();
 });
 
 test('the usage is only asked for when the menu is opened', async () => {
@@ -93,7 +159,7 @@ test('the usage is only asked for when the menu is opened', async () => {
   expect(api.account.usage).not.toHaveBeenCalled();
 });
 
-test('on a server that sells no plans the line leads to the account page', async () => {
+test('on a server that sells no plans the line leads to the settings too', async () => {
   vi.mocked(api.billing.info).mockResolvedValue({ enabled: false });
   vi.mocked(api.account.usage).mockResolvedValue({
     ...USAGE,
@@ -105,14 +171,15 @@ test('on a server that sells no plans the line leads to the account page', async
     name: 'Your plan and usage: Compute this month: 12 of 30 CPU min',
   });
   await userEvent.click(item);
-  expect(await screen.findByText('Account page')).toBeInTheDocument();
+  expect(await screen.findByText('Settings page')).toBeInTheDocument();
+  expect(screen.queryByRole('menuitem', { name: 'Compare plans' })).not.toBeInTheDocument();
 });
 
 test('accounts without limits have no such line', async () => {
   vi.mocked(api.account.usage).mockResolvedValue({ ...USAGE, unlimited: true });
   renderHeader();
   await userEvent.click(await screen.findByRole('button', { name: /ada/ }));
-  await screen.findByRole('menuitem', { name: 'Account' });
+  await screen.findByRole('menuitem', { name: 'Settings' });
   await waitFor(() => expect(api.account.usage).toHaveBeenCalled());
   expect(screen.queryByTestId('menu-plan-usage')).not.toBeInTheDocument();
 });

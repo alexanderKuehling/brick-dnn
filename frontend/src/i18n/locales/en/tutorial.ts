@@ -60,7 +60,7 @@ export const tutorial = {
     },
     agents: {
       title: 'Work together with AI agents',
-      body: 'Claude and other AI agents can build and train networks for you via MCP: create an API token in the account menu under “API tokens”.',
+      body: 'Claude and other AI agents can build and train networks for you via MCP: create an API token in the account menu under “API & agents”.',
     },
     done: {
       title: 'You are all set',

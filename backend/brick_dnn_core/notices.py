@@ -55,7 +55,7 @@ def _greeting(user) -> str:
 
 
 def _account_link(request=None) -> tuple[str, str]:
-    return (_("Open your account"), mail.link("/account", request))
+    return (_("Open your account"), mail.link("/settings/security", request))
 
 
 def _if_not_you() -> str:

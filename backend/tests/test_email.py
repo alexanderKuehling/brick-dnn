@@ -213,7 +213,7 @@ def test_password_change_notice(ada, email_on):  # noqa: F811
     assert response.status_code == 200
     assert [m.subject for m in email_on] == ["Your password was changed – Brick DNN"]
     assert email_on[0].to == ["ada@example.com"]
-    assert f"{SITE}/account" in email_on[0].body
+    assert f"{SITE}/settings/security" in email_on[0].body
 
 
 def test_notices_only_go_to_trusted_addresses(ada, email_on):  # noqa: F811

@@ -13,7 +13,7 @@ export function AuthLayout({
 }) {
   return (
     <Container size={440} py={60}>
-      <Title ta="center" order={2}>
+      <Title ta="center" order={1}>
         {title}
       </Title>
       {subtitle && (

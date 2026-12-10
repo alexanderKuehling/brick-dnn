@@ -34,8 +34,8 @@ needed, check which app asks and where you will be sent back, choose whether it 
 change things (save and delete networks, upload datasets, start, stop and delete trainings)
 or only look, and allow it.
 
-Connected apps are listed on the **API tokens** page (account menu), where you can
-disconnect them at any time; their access ends immediately.
+Connected apps are listed in the settings under **API & agents** (`/settings/agents`, in the
+account menu), where you can disconnect them at any time; their access ends immediately.
 
 How it works (OAuth 2.1 as in the MCP authorization spec):
 
@@ -58,7 +58,7 @@ How it works (OAuth 2.1 as in the MCP authorization spec):
 
 ## Connect with an API token
 
-Log in, open the account menu → **API tokens** and create a token:
+Log in, open the account menu → **API & agents** (`/settings/agents`) and create a token:
 
 - **Full access** can also save and delete networks, upload and delete datasets, import and
   prepare data and start, stop or delete trainings. **Read only** can look at everything
@@ -366,7 +366,7 @@ server that sells plans also the next plan that lifts the limit, with its price 
 the same as JSON in the error's `structuredContent`: `code`, `limit`, `plan`, `upgrade`); a
 training that runs out stops by itself and keeps its weights (`get_training_run`:
 `usage.stop_reason` `budget` or `run_limit`). Only the user can change budgets, in the web app
-(account page, API tokens page): a token cannot raise its own. Checks, analyses and listings
+(settings: Plan & usage, API & agents): a token cannot raise its own. Checks, analyses and listings
 never count.
 
 ### Deleting
@@ -622,7 +622,8 @@ validation sample, the IoU, pixel accuracy and classes against its true mask.
 ## Activity log
 
 Everything an assistant or script does with your tokens and connected apps is listed on the
-page **Agent activity** (account menu; on the API tokens page next to each token and app), as
+page **Agent activity** (account menu, `/settings/activity`; under API & agents next to each
+token and app), as
 it happens: the page asks for new entries every few seconds while it is open.
 
 - **What is logged:** every MCP tool call, and every other API request made with an API token
@@ -652,7 +653,7 @@ it happens: the page asks for new entries every few seconds while it is open.
 ## Approvals
 
 You can let an agent do some things only after you said yes. Per API token and per connected
-app (API tokens page, next to its budget):
+app (API & agents, next to its budget):
 
 - **Trainings:** it starts trainings freely up to N estimated CPU minutes; above that it asks.
   `0` asks before every training, empty never asks. The estimate is the one `check_training`
@@ -678,7 +679,7 @@ app (API tokens page, next to its budget):
 - **Deleting** (optional): `delete_project`, `delete_training_run`, `delete_dataset`,
   `delete_data_source` and `delete_data_prep` ask first.
 
-New tokens and apps get a copy of your account's default (on the API tokens page: *Approvals
+New tokens and apps get a copy of your account's default (under API & agents: *Approvals
 for new tokens and apps*). Without one of your own it is: trainings above 15 estimated CPU
 minutes and publishing ask, deleting does not. Tokens and apps that existed before approvals
 were added ask for nothing until you set their rule.
@@ -708,8 +709,8 @@ meantime), `denied` (`message`: your reason) or `expired` (requests expire after
 requests and cannot decide them: there is no tool for it, and the approval endpoints need a
 website login.
 
-**Deciding.** Waiting requests appear at the top of the page **Agent activity** (and as a
-count in the header's account menu) with the agent, the network and dataset with links, the
+**Deciding.** Waiting requests appear at the top of **Agent activity** (`/settings/activity`;
+as a count in the header's account menu and next to Activity in the settings) with the agent, the network and dataset with links, the
 estimate in CPU minutes (and money, if the server has prices), and what publishing would make
 visible. *Approve* does it right away on the server as that agent: with its token or app (its
 budgets, its rate limits, its name on the run), with the same checks as the tool and the

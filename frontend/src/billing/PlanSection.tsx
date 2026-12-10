@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import { IconExternalLink } from '@tabler/icons-react';
-import { Link } from 'react-router-dom';
 import { Alert, Badge, Button, Group, Loader, Modal, Stack, Text } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
 import { api, type BillingEnabled, type BillingState, type BillingSubscription } from '@/api';
@@ -166,7 +165,11 @@ function CancelDialog({
   );
 }
 
-/** The account page's "Plan & billing". Only rendered on a server that sells plans. */
+/**
+ * "Billing" in the settings (Plan & usage): the plan and the state of its subscription, the
+ * customer portal for the payment method and invoices, cancelling and continuing. Only
+ * rendered on a server that sells plans.
+ */
 export function PlanSection({ info }: { info: BillingEnabled }) {
   useTranslation();
   const [state, setState] = useState<BillingState | null>(null);
@@ -266,41 +269,33 @@ export function PlanSection({ info }: { info: BillingEnabled }) {
         </Text>
       )}
 
-      {!unlimited && (
-        <Group gap="sm" wrap="wrap">
-          {state.can_subscribe ? (
-            <Button component={Link} to="/pricing">
-              {i18n.t('ui.billing.PlanSection.seePlans')}
-            </Button>
-          ) : (
-            subscription?.can_change_plan && (
-              <Button component={Link} to="/pricing" variant="light">
-                {i18n.t('ui.billing.PlanSection.changePlan')}
+      {/* Choosing or changing the plan is the section's primary action ("Compare plans",
+          the pricing page), in its head; what is left here manages the subscription. */}
+      {!unlimited &&
+        (subscription?.can_reactivate || state.has_billing_profile || subscription?.can_cancel) && (
+          <Group gap="sm" wrap="wrap">
+            {subscription?.can_reactivate && (
+              <Button variant="default" onClick={reactivate} loading={busy === 'reactivate'}>
+                {i18n.t('ui.billing.PlanSection.continueSubscription')}
               </Button>
-            )
-          )}
-          {subscription?.can_reactivate && (
-            <Button onClick={reactivate} loading={busy === 'reactivate'}>
-              {i18n.t('ui.billing.PlanSection.continueSubscription')}
-            </Button>
-          )}
-          {state.has_billing_profile && (
-            <Button
-              variant="default"
-              rightSection={<IconExternalLink size={14} />}
-              loading={busy === 'portal'}
-              onClick={() => run('portal', openPortal)}
-            >
-              {i18n.t('ui.billing.PlanSection.paymentMethodAndInvoices')}
-            </Button>
-          )}
-          {subscription?.can_cancel && (
-            <Button variant="subtle" color="red" onClick={() => setCancelling(true)}>
-              {i18n.t('ui.billing.PlanSection.cancelSubscription')}
-            </Button>
-          )}
-        </Group>
-      )}
+            )}
+            {state.has_billing_profile && (
+              <Button
+                variant="default"
+                rightSection={<IconExternalLink size={14} />}
+                loading={busy === 'portal'}
+                onClick={() => run('portal', openPortal)}
+              >
+                {i18n.t('ui.billing.PlanSection.paymentMethodAndInvoices')}
+              </Button>
+            )}
+            {subscription?.can_cancel && (
+              <Button variant="subtle" color="red" onClick={() => setCancelling(true)}>
+                {i18n.t('ui.billing.PlanSection.cancelSubscription')}
+              </Button>
+            )}
+          </Group>
+        )}
       <Text size="xs" c="dimmed">
         {i18n.t('ui.billing.PlanSection.paidPlansAreSoldBy')}
         {state.has_billing_profile &&

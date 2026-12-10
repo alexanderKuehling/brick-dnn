@@ -85,7 +85,7 @@ describe('AuthorizePage', () => {
     );
     expect(screen.getByText(/Signed in as/)).toHaveTextContent('Signed in as alex');
     expect(screen.getByText(/Look at your networks, layer types and training runs/)).toBeVisible();
-    expect(screen.getByText(/disconnect it at any time on the API tokens page/)).toBeVisible();
+    expect(screen.getByText(/disconnect it at any time in Settings › API & agents/)).toBeVisible();
     expect(screen.getByRole('switch', { name: /Also allow changes/ })).toBeChecked();
   });
 

@@ -1,4 +1,4 @@
-"""The own account (the page /account): e-mail address, password, data export, deletion.
+"""The own account (the settings, /settings): e-mail address, password, data export, deletion.
 
 Only a website login (JWT) can use these endpoints, not an API token, and changes are rate
 limited (``account`` scope). Deleting an account deletes everything it owns:

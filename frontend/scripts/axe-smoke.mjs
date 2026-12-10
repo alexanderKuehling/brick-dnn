@@ -10,7 +10,7 @@
  *   BASE_URL=http://127.0.0.1:5917 A11Y_USER=alice A11Y_PASSWORD=… node scripts/axe-smoke.mjs
  *
  * With A11Y_USER and A11Y_PASSWORD it also checks the pages behind the login (my networks,
- * account, the training panel and a finished run in it and on its results page, if there is
+ * the sections of the settings and the account menu, the training panel and a finished run in it and on its results page, if there is
  * one). Screenshots and a JSON
  * report go to A11Y_OUT (default: a new folder in the system's temp folder). The exit code is
  * 1 if a page has a violation with the impact "serious" or "critical".
@@ -106,9 +106,24 @@ const PRIVATE_PAGES = [
   { name: 'data', path: '/data' },
   { name: 'networks', path: '/networks' },
   { name: 'runs', path: '/runs' },
-  { name: 'account', path: '/account' },
-  { name: 'tokens', path: '/tokens' },
-  { name: 'activity', path: '/activity' },
+  // The settings: every section (on phones /settings is the list of them).
+  { name: 'settings', path: '/settings' },
+  { name: 'settings-profile', path: '/settings/profile' },
+  { name: 'settings-security', path: '/settings/security' },
+  { name: 'settings-plan', path: '/settings/plan' },
+  { name: 'settings-agents', path: '/settings/agents' },
+  { name: 'settings-activity', path: '/settings/activity' },
+  { name: 'settings-data', path: '/settings/data' },
+  { name: 'settings-delete', path: '/settings/delete' },
+  {
+    name: 'account-menu',
+    path: '/networks',
+    prepare: async (page) => {
+      await page.locator('[data-tour="account-menu"]').click();
+      await page.getByRole('menu').waitFor({ timeout: 5000 });
+      await page.waitForTimeout(600);
+    },
+  },
 ];
 
 /** Opens the results page of the user's newest finished run (any run without one). */

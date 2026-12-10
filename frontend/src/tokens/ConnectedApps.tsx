@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { IconPlugConnectedX } from '@tabler/icons-react';
-import { Alert, Badge, Button, Center, Group, Loader, Text, Title } from '@mantine/core';
+import { Alert, Badge, Button, Group, Text } from '@mantine/core';
 import { modals } from '@mantine/modals';
 import { notifications } from '@mantine/notifications';
 import {
@@ -11,6 +11,7 @@ import {
   type OAuthConnection,
 } from '@/api';
 import { ApprovalRuleEditor } from '@/approvals/ApprovalRuleEditor';
+import { RowSkeletons } from '@/components/layout';
 import { StatusGlyph } from '@/components/status';
 import { i18n, useTranslation } from '@/i18n';
 import { urlHost } from '@/oauth/url';
@@ -57,9 +58,9 @@ function ConnectionItem({
           )}
         </div>
         <Button
-          variant="light"
+          variant="subtle"
           color="red"
-          size="xs"
+          size="compact-sm"
           leftSection={<IconPlugConnectedX size={14} />}
           className={classes.itemAction}
           onClick={onDisconnect}
@@ -128,7 +129,10 @@ export function ConnectedApps({
   activity = new Map(),
   rules,
   onRule,
+  headingOrder = 3,
 }: {
+  /** The level of the list's heading: 3 inside a section card, 2 right below a page title. */
+  headingOrder?: 2 | 3;
   /** What each app did lately, by "app:<id>". */
   activity?: Map<AgentKey, ActivityAgent>;
   /** What each app may do without asking, by "app:<id>". */
@@ -175,21 +179,18 @@ export function ConnectedApps({
       },
     });
 
+  const Heading = headingOrder === 2 ? 'h2' : 'h3';
   return (
-    <section className={classes.section} aria-labelledby="apps-title">
-      <Title order={3} id="apps-title" mb="md">
+    <section className={classes.subsection} aria-labelledby="apps-title">
+      <Heading id="apps-title" className={classes.subtitle}>
         {i18n.t('ui.tokens.ConnectedApps.connectedApps')}
-      </Title>
+      </Heading>
       {error && (
         <Alert icon={<StatusGlyph kind="failed" />} color="red">
           {error}
         </Alert>
       )}
-      {!connections && !error && (
-        <Center h={80}>
-          <Loader size="sm" />
-        </Center>
-      )}
+      {!connections && !error && <RowSkeletons label={i18n.t('common.loading')} rows={1} bare />}
       {connections?.length === 0 && (
         <Text c="dimmed" size="sm">
           {i18n.t('ui.tokens.ConnectedApps.noAppsConnectedYetApps')}

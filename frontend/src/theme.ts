@@ -338,13 +338,13 @@ export const theme = createTheme({
     'Inter, "Inter Fallback", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif',
   fontFamilyMonospace:
     '"JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace',
-  // Page titles (h1, until PageHeader also the h2 of today's pages) are set in the display
-  // face by global.css; the other levels stay Inter.
+  // Page titles (h1) are set in the display face by global.css (and PageHeader); the other
+  // levels stay Inter.
   headings: {
     fontWeight: '650',
     sizes: {
       h1: { fontSize: rem(30), lineHeight: '1.15' },
-      h2: { fontSize: rem(30), lineHeight: '1.15' },
+      h2: { fontSize: rem(22), lineHeight: '1.25' },
       h3: { fontSize: rem(18), lineHeight: '1.3' },
       h4: { fontSize: rem(18), lineHeight: '1.3' },
       h5: { fontSize: rem(15), lineHeight: '1.35', fontWeight: '600' },

@@ -1592,7 +1592,7 @@ object of plans by key; `BRICKDNN_DEFAULT_PLAN` is the plan of accounts without 
 
 | Key | Meaning (missing or 0: unlimited) |
 | --- | --- |
-| `name`, `price` | Shown on the account page; `price` per month in `BRICKDNN_PRICE_CURRENCY` (for display; with [paid plans](billing.md) the customer pays the price set in Paddle) |
+| `name`, `price` | Shown in the settings (Plan & usage); `price` per month in `BRICKDNN_PRICE_CURRENCY` (for display; with [paid plans](billing.md) the customer pays the price set in Paddle) |
 | `cpu_hours_per_month` | Compute allowance per calendar month (UTC) |
 | `storage_gb` | Storage quota |
 | `cpu_minutes_per_run` | The most compute one training may use |
@@ -1601,7 +1601,7 @@ object of plans by key; `BRICKDNN_DEFAULT_PLAN` is the plan of accounts without 
 | `priority` | The place in the [queue](#the-training-queue): runs of plans with a higher priority start first (default 0) |
 | `overage_price_per_cpu_hour` | Offer compute beyond the allowance at this price (see below) |
 | `price_per_year`, `pass_price` and `pass_months` | With [paid plans](billing.md#paying-per-year): the price per year, and the plan for some months, paid once |
-| `cpu_minutes_unconfirmed` | The monthly compute until the account's e-mail address is confirmed (only on a server that sends e-mail; the limit message leads to the account page) |
+| `cpu_minutes_unconfirmed` | The monthly compute until the account's e-mail address is confirmed (only on a server that sends e-mail; the limit message leads to the settings) |
 | `features`, `limits`, `support` | What only some plans include, how much of something a plan allows, and the help that comes with it: [what plans gate](billing.md#what-plans-gate). Enforced only where plans are sold |
 
 Without `BRICKDNN_PLANS` there is one plan whose limits are `BRICKDNN_BUDGET_CPU_MINUTES_PER_MONTH`,
@@ -1622,7 +1622,7 @@ from scripts, people per network, sharing comparisons) is in
 every plan of brickdnn.com, Free included, within the same limits as the web app.
 
 The paid plans offer compute beyond the allowance at their price per CPU hour (*overage*). It is
-off for every account until its user switches it on on the account page (optionally with a cap
+off for every account until its user switches it on in the settings (Plan & usage; optionally with a cap
 in CPU hours); the ledger marks the part of the usage beyond the allowance (`overage`). With
 [paid plans](billing.md#overage-compute-beyond-the-allowance) it is billed to the account's
 subscription after the month, and it can only be switched on while there is a subscription to
@@ -1649,8 +1649,8 @@ users set themselves (for the account or a token) still apply. With
 key)`) and budget messages name the pricing page; `budgets.limits_for(user)` gives the limits
 that apply.
 
-**Budgets of users and agents.** On the account page users can set a monthly budget for their
-whole account, and on the API tokens page one for each API token and each connected app (an
+**Budgets of users and agents.** In the settings users can set a monthly budget for their
+whole account (Plan & usage), and under API & agents one for each API token and each connected app (an
 agent cannot raise its own budget: only a website login can change budgets). With
 `BRICKDNN_PRICE_PER_CPU_HOUR` (and `BRICKDNN_PRICE_PER_GB_MONTH`), usage is also shown in
 money.

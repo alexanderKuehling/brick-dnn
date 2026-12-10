@@ -13,9 +13,10 @@ import { Anchor, Button, Group, Loader, Modal, Stack, Text, VisuallyHidden } fro
 import { api, type PlanOffer, type Usage } from '@/api';
 import { currentLocale, i18n, useTranslation } from '@/i18n';
 import { useOpenedAfterMount } from '@/motion';
+import { sectionLabel, settingsPath } from '@/settings/sections';
 import { formatBytes } from '@/training/format';
 import { formatCpu, formatResetDate } from '@/usage/format';
-import { OverageForm } from '@/usage/UsageSection';
+import { OverageForm } from '@/usage/OverageForm';
 import { formatPrice, planIncludes } from './format';
 import { limitOf, pricingPath, type Limit } from './limits';
 
@@ -189,28 +190,30 @@ export function UpgradeButton({
 }
 
 /**
- * "Usage & budget" on the account page, where own budgets and the overage limit are set. In
- * the colour of the text around it (the link is underlined): the link colour is too faint on
- * the orange of a stopped run in the dark scheme (WCAG 1.4.3).
+ * Settings › Plan & usage, where own budgets and the overage limit are set, or Settings ›
+ * Profile, where an e-mail address is confirmed. In the colour of the text around it (the link
+ * is underlined): the link colour is too faint on the orange of a stopped run in the dark scheme
+ * (WCAG 1.4.3).
  */
-function AccountAnchor({ newTab }: { newTab: boolean }) {
+function AccountAnchor({ newTab, confirm }: { newTab: boolean; confirm: boolean }) {
   useTranslation();
-  const label = i18n.t('plans.upgrade.usageAndBudget');
+  const to = settingsPath(confirm ? 'profile' : 'plan');
+  const label = confirm ? sectionLabel('profile') : i18n.t('plans.upgrade.usageAndBudget');
   return newTab ? (
-    <Anchor href="/account" target="_blank" rel="noopener" size="sm" c="inherit">
+    <Anchor href={to} target="_blank" rel="noopener" size="sm" c="inherit">
       {label}
       <VisuallyHidden> {i18n.t('plans.upgrade.newTab')}</VisuallyHidden>
     </Anchor>
   ) : (
-    <Anchor component={Link} to="/account" size="sm" c="inherit">
+    <Anchor component={Link} to={to} size="sm" c="inherit">
       {label}
     </Anchor>
   );
 }
 
 /**
- * Switching on compute beyond the plan where the limit was hit: the same form as on the
- * account page (off until the user decides, with a limit of their own).
+ * Switching on compute beyond the plan where the limit was hit: the same form as in the
+ * settings (off until the user decides, with a limit of their own).
  */
 function OverageDialog({ onClose, onSaved }: { onClose: () => void; onSaved?: () => void }) {
   // Mounted when it opens: it comes in all the same (motion.ts).
@@ -271,7 +274,7 @@ export function UpgradeHint({
   const [overageOpen, setOverageOpen] = useState(false);
   const offer = info.reserved ? null : (info.upgrade ?? null);
   const overage = info.reserved ? null : (info.overage ?? null);
-  // Budgets the user set, and an e-mail address to confirm, are on the account page.
+  // Budgets the user set, and an e-mail address to confirm, are in the settings.
   const own =
     ['own_budget', 'overage_cap'].includes(info.limit.kind) || Boolean(info.confirm_email);
   if (!offer && !overage && !own) {
@@ -298,7 +301,7 @@ export function UpgradeHint({
             {i18n.t('plans.upgrade.overageButton')}
           </Button>
         )}
-        {own && <AccountAnchor newTab={newTab} />}
+        {own && <AccountAnchor newTab={newTab} confirm={Boolean(info.confirm_email)} />}
       </Group>
       {overageOpen && <OverageDialog onClose={() => setOverageOpen(false)} onSaved={onChanged} />}
     </Stack>

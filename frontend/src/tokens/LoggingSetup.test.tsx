@@ -4,7 +4,7 @@ import { beforeEach, vi } from 'vitest';
 import { ModalsProvider } from '@mantine/modals';
 import { api, type NewApiToken } from '@/api';
 import { i18n } from '@/i18n';
-import { ApiTokensPage } from './ApiTokensPage';
+import { AgentsSettings } from '@/settings/AgentsSettings';
 import { loggingCommands } from './LoggingSetup';
 
 /** The snippet with exactly this text (line breaks included). */
@@ -44,7 +44,7 @@ function renderPage() {
   return render(
     <MemoryRouter>
       <ModalsProvider>
-        <ApiTokensPage />
+        <AgentsSettings />
       </ModalsProvider>
     </MemoryRouter>
   );

@@ -101,7 +101,7 @@ export function SharedComparisonPage() {
           <Text size="xs" c="dimmed" tt="uppercase" fw={700}>
             {t('experiments.shared.title')}
           </Text>
-          <Title order={2}>{data.name}</Title>
+          <Title order={1}>{data.name}</Title>
           <Text size="sm" c="dimmed">
             {t('experiments.shared.intro', {
               count: data.runs.length,

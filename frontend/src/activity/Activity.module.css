@@ -8,12 +8,18 @@
   vertical-align: middle;
 }
 
+/* The head card's body: "Live", and the filters below it. */
+.lead {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-md);
+}
+
 .filters {
   display: flex;
   flex-wrap: wrap;
   gap: var(--mantine-spacing-sm) var(--mantine-spacing-md);
   align-items: flex-end;
-  margin-top: var(--mantine-spacing-lg);
 }
 
 .agentSelect {
@@ -28,10 +34,6 @@
   min-height: 36px;
 }
 
-.loading {
-  margin-top: var(--mantine-spacing-lg);
-}
-
 .noMatch {
   display: flex;
   flex-direction: column;
@@ -42,7 +44,7 @@
 }
 
 .daySection {
-  margin-top: var(--mantine-spacing-lg);
+  min-width: 0;
 }
 
 /* The day above its card: a quiet heading in "meta". */

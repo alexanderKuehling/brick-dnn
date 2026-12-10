@@ -577,8 +577,8 @@ Maßstab: `16`, `17`.
   bleiben in Fraunces.
 - **Noch nicht:** die vorläufige Regel für `[data-order='2']` und `h2` mit 30 px bleiben:
   Konto und API-Token (Schritt 8), Preise, geteilter Vergleich, geteiltes Netz und 404 haben
-  noch `Title order={2}` als Seitentitel (Wireframe 5.2). Der geteilte Vergleich scrollt seine
-  Tabelle auf dem Telefon noch seitlich.
+  noch `Title order={2}` als Seitentitel (Wireframe 5.2); mit Schritt 8 erledigt. Der geteilte
+  Vergleich scrollt seine Tabelle auf dem Telefon noch seitlich.
 
 ---
 
@@ -601,6 +601,55 @@ abgehakt.
 
 **Bilder:** jeder Abschnitt 1280, „Tarif & Verbrauch“ zusätzlich 390 und dunkel, EN und DE.
 Maßstab: `16`, `17`, `18`.
+
+✅ erledigt (dieser PR). Anders als oben oder zusätzlich:
+
+- **Sieben Abschnitte mit eigener Adresse** (`src/settings/sections.ts`): `/settings/profile`,
+  `security`, `plan`, `agents`, `activity`, `data`, `delete`. `/settings` zeigt auf breiten
+  Bildschirmen das Profil, auf dem Telefon die Liste; eine unbekannte Adresse führt zu
+  `/settings`. Das Fenster heißt wie der Abschnitt. `/account`, `/tokens` und `/activity` leiten
+  mit Query und Fragment weiter (Lesezeichen, E-Mails, die Rückkehr von Paddle, das Ende der
+  Tour „Ich will nur Claude verbinden“ geht direkt nach `/settings/agents`).
+- **`LeadCard`** (`src/settings/SettingsSection.tsx`): Die erste Karte eines Abschnitts trägt
+  Namen, Satz und Hauptaktion im Kopf; auf dem Telefon stehen sie in `PageHeader` (mit
+  „‹ Einstellungen“) und schwebender `ActionBar`, die Karte hat keinen Kopf. Dafür kann
+  `SectionCard` ohne `title` stehen (dann kein Kopf und keine eigene Region).
+- **Profil**: E-Mail-Adresse und „Sprache und Design“ (Sprache EN | DE, gespeichert am Konto;
+  Design Hell | Dunkel | Auto auf diesem Gerät, `components/ColorSchemeSwitch.tsx`).
+  **Sicherheit**: Passwort und Zwei-Faktor; „Einschalten“ ist dort Sekundär, damit nur das
+  Formular eine gefüllte Aktion hat.
+- **Tarif & Verbrauch**: Kopf „Free-Tarif · setzt sich am … zurück“ und „Tarife vergleichen“
+  (nur, wo der Server Tarife verkauft); Rechenzeit und Speicher als Zahl in **Inter 600** mit
+  Tabellenziffern (32 px, Telefon 28; Entscheidung 15.8 statt Display 34 px), Meter 8 px, darunter
+  wofür (Trainings, Vorhersagen, Agenten; Kerne). „Noch etwa N Trainings wie „…“ (x CPU-Min. je
+  Training)“: nicht die Schätzung aus dem Panel (die braucht ein Netz und Daten), sondern das
+  letzte eigene abgeschlossene Training aus `GET /api/training/runs/` und der Rest des Monats.
+  Fuß: eigenes Monatsbudget, Hinweis auf Budgets je Token. Darunter „Abrechnung“ (`PlanSection`
+  ohne eigene Tarif-Buttons; „Abo fortsetzen“ Sekundär), „Über das Kontingent hinaus“ (wo
+  verfügbar) und „Trainings in diesem Monat“ (die letzten fünf eigenen, Tabelle bzw. gestapelt).
+- **API & Agenten** (vorher `/tokens`): erste Karte mit verbundenen Apps und Token (Zeilen
+  zwischen Haarlinien, „Widerrufen“/„Trennen“ als Tertiär in Fehlerfarbe), „Token erstellen“
+  als Hauptaktion; dann MCP verbinden, Freigaben, Trainings vom eigenen Rechner protokollieren.
+- **Aktivität**: die Seite aus Schritt 7 als Abschnitt (`activity/ActivitySettings.tsx`), „Live“
+  und die Filter in der ersten Karte, Hauptaktion „Einen Assistenten verbinden“.
+- **Ihre Daten** mit „Meine Daten herunterladen“ als Hauptaktion; **Konto löschen** als
+  Gefahrenzone (roter Umriss-Button, die Liste dessen, was gelöscht wird).
+- **Konto-Menü** (`components/AccountMenu.tsx`, Wireframe 1.3): Name · Tarif, Verbrauch mit
+  4-px-Meter (→ Tarif & Verbrauch), „Tarife vergleichen“, Einstellungen, API & Agenten,
+  Agenten-Aktivität („2 warten“ bzw. „vor 5 Min.“), Sprache und Design als Segmente aus
+  `menuitemradio`, Abmelden; alles echte Links. „Meine Netze“ und „Datenaufbereitung“ sind
+  draußen. `AppHeader.tsx` rendert nur noch `<AccountMenu />`. **Für Schritt 9:** Sprache und
+  Design stehen jetzt im Konto-Menü; die Umschalter im Kopf können für Angemeldete weg
+  (Konzept 5.1), und „Tarife vergleichen“ ersetzt dort „Preise“ für Angemeldete.
+- **Die vorläufige `h2`-Regel ist weg**: Preise, geteilter Vergleich, geteiltes Netz,
+  Anmelden/Registrieren und 404 haben eine `h1` (`Title order={1}`) statt `h2`, `theme.ts` setzt
+  `h2` auf 22 px; der Titel eines Tour-Schritts behält die Display-Schrift über seine Klasse.
+  Nebenbei: Abschnitte in den Rechtstexten (Markdown-`h2`) sind damit 22 px Inter statt 30 px.
+- Texte, die „Kontoseite“ bzw. „Seite API-Token“ sagten, nennen jetzt den Abschnitt der
+  Einstellungen; die Hinweise an Limits führen nach Tarif & Verbrauch bzw. (E-Mail bestätigen)
+  ins Profil. E-Mails des Servers (Sicherheits-Hinweise) und die Admin-Anmeldung verlinken
+  `/settings/security`. `robots.txt` sperrt `/settings`; `axe-smoke` prüft jeden Abschnitt und
+  das offene Konto-Menü.
 
 ---
 
