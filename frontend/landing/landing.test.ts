@@ -403,6 +403,11 @@ test('nginx.conf allows exactly the inline script on both landing pages', () => 
   const nginx = readFileSync(join(FRONTEND, 'nginx.conf'), 'utf8');
   const hashes = nginx.match(/'sha256-[^']+'/g);
   expect(hashes).toEqual([inlineScriptHash(), inlineScriptHash()]);
+  // Both pages may load the self-hosted fonts (default-src 'none' would block them).
+  for (const location of ['location = / {', 'location = /de/ {']) {
+    const block = nginx.split(location)[1].split('\n    }')[0];
+    expect(block).toContain(`style-src 'self'; font-src 'self'; img-src 'self';`);
+  }
   // Only links with the editor's parameter go on to /app; other queries show the page.
   expect(EDITOR_PARAM).toBe('example');
   expect(nginx).toMatch(/location = \/ \{\s*if \(\$arg_example\) \{\s*return 302 \/app\?\$args;/);
@@ -1134,7 +1139,7 @@ test('nginx.conf serves the content pages with the strict CSP and redirects to t
   );
   const block = nginx.split(`location ~ ^/(${folders})/([a-z0-9-]+/)?$ {`)[1].split('\n    }')[0];
   expect(block).toContain(
-    `Content-Security-Policy "default-src 'none'; style-src 'self'; img-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"`
+    `Content-Security-Policy "default-src 'none'; style-src 'self'; font-src 'self'; img-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"`
   );
   expect(block).toContain(`try_files \${uri}index.html /app.html;`);
   // Every page's address is one that location serves.
