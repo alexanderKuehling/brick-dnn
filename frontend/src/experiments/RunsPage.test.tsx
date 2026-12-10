@@ -1,5 +1,5 @@
 import { axeViolations, render, screen, userEvent, waitFor, within } from '@test-utils';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, Route, Routes, useParams } from 'react-router-dom';
 import { beforeEach, vi } from 'vitest';
 import { api } from '@/api';
 import { i18n } from '@/i18n';
@@ -517,4 +517,23 @@ describe.each(['en', 'de'] as const)('in %s', (language) => {
     expect(all).not.toBeChecked();
     expect(screen.getByText(de ? '12 Trainings' : '12 runs')).toBeInTheDocument();
   });
+});
+
+it('opens the results page of a run', async () => {
+  function Result() {
+    return <p>Results of {useParams().id}</p>;
+  }
+  render(
+    <MemoryRouter initialEntries={['/runs']}>
+      <Routes>
+        <Route path="/runs" element={<RunsPage />} />
+        <Route path="/runs/:id" element={<Result />} />
+      </Routes>
+    </MemoryRouter>
+  );
+  await tableRows();
+  await userEvent.click(
+    screen.getByRole('button', { name: `Open the results of “${ROWS[0].name}”` })
+  );
+  expect(await screen.findByText(`Results of ${ROWS[0].id}`)).toBeInTheDocument();
 });

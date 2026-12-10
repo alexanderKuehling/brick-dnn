@@ -55,8 +55,7 @@ export function ExplainButton({
   return (
     <>
       <Button
-        variant="light"
-        color="grape"
+        variant="default"
         size={size}
         leftSection={<IconBulb size={16} />}
         onClick={() => setOpened(true)}

@@ -1,0 +1,248 @@
+/*
+ * The results page of a training (design concept 5.5, image 15): the main figure on the paper
+ * in the display face (72 px, `theme.other.kpiSizeHero`; 56 px on phones), its name in 18/550,
+ * a sentence below in text 2; quieter figures on the right (label "meta", value 16/600); the
+ * action bar; the register and its content, the curves taking two thirds next to the card of
+ * figures.
+ */
+.progress {
+  max-width: 44rem;
+  margin-bottom: var(--mantine-spacing-lg);
+}
+
+.hero {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--mantine-spacing-md) 40px;
+  align-items: flex-end;
+  margin: 2px 0 var(--mantine-spacing-lg);
+}
+
+.kpi {
+  min-width: 0;
+}
+
+.kpiLine {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+  align-items: baseline;
+  margin: 0;
+}
+
+.kpiValue {
+  color: var(--mantine-color-text);
+  font-family: var(--bd-font-display);
+  font-size: var(--kpi-hero, 72px);
+  font-variant-numeric: lining-nums;
+  font-weight: 500;
+  letter-spacing: -0.03em;
+  line-height: 1;
+}
+
+.kpiLabel {
+  color: var(--mantine-color-text);
+  font-size: 18px;
+  font-weight: 550;
+  letter-spacing: -0.01em;
+  line-height: 1.3;
+}
+
+.kpiSentence {
+  max-width: 60ch;
+  margin: 10px 0 0;
+  color: var(--bd-text-2);
+  font-size: 15px;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
+/* The quieter figures: a row of names and numbers, no tiles. */
+.figures {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--mantine-spacing-sm) 28px;
+  margin: 0 0 6px auto;
+}
+
+.figure {
+  min-width: 0;
+
+  dt {
+    color: var(--mantine-color-dimmed);
+    font-size: var(--mantine-font-size-xs);
+    font-weight: 500;
+    line-height: 1.4;
+  }
+
+  dd {
+    margin: 2px 0 0;
+    color: var(--mantine-color-text);
+    font-size: 16px;
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+    line-height: 1.35;
+  }
+}
+
+.actions {
+  margin-bottom: var(--mantine-spacing-xl);
+}
+
+/* The register: its line sits right under the action bar. */
+.panel {
+  padding-top: var(--mantine-spacing-lg);
+}
+
+/* Curves (two thirds) next to the figures (one third); one below the other on narrow screens. */
+.columns {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: var(--mantine-spacing-lg);
+  align-items: start;
+
+  @media (max-width: 61.99em) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* The card "Figures": names and numbers between hairlines. */
+.list {
+  margin: 0;
+}
+
+.row {
+  display: flex;
+  gap: var(--mantine-spacing-sm);
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 9px 0;
+  border-top: 1px solid var(--bd-line);
+
+  &:first-child {
+    border-top: 0;
+    padding-top: 0;
+  }
+
+  dt {
+    min-width: 0;
+    color: var(--bd-text-2);
+    font-size: var(--mantine-font-size-sm);
+    line-height: 1.4;
+  }
+
+  dd {
+    flex: none;
+    margin: 0;
+    color: var(--mantine-color-text);
+    font-size: var(--mantine-font-size-sm);
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+    line-height: 1.4;
+    text-align: right;
+  }
+}
+
+.hint {
+  display: block;
+  color: var(--mantine-color-dimmed);
+  font-size: var(--mantine-font-size-xs);
+}
+
+.note {
+  color: var(--bd-text-2);
+  line-height: 1.45;
+}
+
+/* The section "Files": one file per row, its name in the code face, the button on the right. */
+.files {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.file {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--mantine-spacing-xs) var(--mantine-spacing-md);
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--mantine-spacing-sm) 0;
+  border-top: 1px solid var(--bd-line);
+
+  &:first-child {
+    border-top: 0;
+    padding-top: 0;
+  }
+}
+
+.fileText {
+  min-width: 0;
+}
+
+.fileName {
+  font-family: var(--mantine-font-family-monospace);
+  font-size: 13px;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.ensemble {
+  margin-top: var(--mantine-spacing-md);
+}
+
+/* The panel "Predict": its title in the display face, like a dialog's. */
+.panelTitle {
+  font-family: var(--bd-font-display);
+  font-size: 22px;
+  font-weight: 500;
+  letter-spacing: -0.012em;
+  line-height: 1.2;
+}
+
+@media (max-width: 47.99em) {
+  .hero {
+    gap: var(--mantine-spacing-md);
+    margin-bottom: var(--mantine-spacing-md);
+  }
+
+  .kpiValue {
+    font-size: 56px;
+  }
+
+  .kpiSentence {
+    font-size: var(--mantine-font-size-sm);
+  }
+
+  /* Two figures per row under the main one. */
+  .figures {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+    margin: 0;
+    padding-top: var(--mantine-spacing-sm);
+    border-top: 1px solid var(--bd-line);
+  }
+
+  /*
+   * The register scrolls sideways instead of wrapping. Its line moves inside the box (a
+   * scrolling box would cut off a line on its edge), and the stroke of the active section with
+   * it.
+   */
+  .registerList.registerList {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    border-top: 0;
+    box-shadow: inset 0 1px 0 var(--bd-line-strong);
+    scrollbar-width: none;
+
+    & > [role='tab'] {
+      flex: none;
+    }
+
+    & > [role='tab'][data-active]::after,
+    & > [aria-hidden='true'] {
+      top: 0;
+    }
+  }
+}

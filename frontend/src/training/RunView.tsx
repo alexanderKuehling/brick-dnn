@@ -1,6 +1,7 @@
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   IconArrowLeft,
+  IconArrowRight,
   IconDots,
   IconDownload,
   IconFileCode,
@@ -102,7 +103,7 @@ import {
 import { KernelBoundsHint } from './KernelBounds';
 import { PredictionPanel } from './predict/PredictionPanel';
 import { confirmDeleteRun, confirmStopRun, RunStatusLabel } from './runActions';
-import { CpuTime, QueueNotice, ToggleButton } from './runParts';
+import { CpuTime, followLink, QueueNotice, ToggleButton } from './runParts';
 import { formatMetricValue, metricDirection, metricInfo, metricInSentence } from './search';
 import { ClassTable, PreviewGallery } from './SegmentationResults';
 import classes from './Training.module.css';
@@ -119,6 +120,11 @@ interface RunViewProps {
   onLoadNetwork: (graph: GraphDocument, name: string) => void;
   /** Opens another run (the members of an ensemble). */
   onOpenRun?: (id: string) => void;
+  /**
+   * Opens the run's own results page (`/runs/:id`); without it there is no link to the page.
+   * The link is a real one (`href`), so it also opens in a new tab.
+   */
+  onOpenResults?: (id: string) => void;
   /** Publishing to the Hugging Face Hub, if the server offers it. */
   hub?: HubCapabilities;
   /**
@@ -196,7 +202,7 @@ export function RunSectionTitle({ children, id }: { children: ReactNode; id?: st
 }
 
 /** Binary classification: the class its decision threshold decides for (the second one). */
-function positiveClass(run: RunDetail): string | undefined {
+export function positiveClass(run: RunDetail): string | undefined {
   const evaluation = run.state?.evaluation;
   const names =
     evaluation?.task === 'classification' ? evaluation.class_names : run.state?.class_names;
@@ -214,19 +220,24 @@ export function RunView(props: RunViewProps) {
   return isEnsemble(props.run) ? <EnsembleRunView {...props} /> : <NetworkRunView {...props} />;
 }
 
-function NetworkRunView({
-  run,
-  doc,
-  scope = NO_SCOPE,
-  onBack,
-  onNewTraining,
-  onUpdate,
-  onDeleted,
-  onLoadNetwork,
-  hub,
-  demo = false,
-}: RunViewProps) {
-  useTranslation();
+// --------------------------------------------------------------------------
+// What a view of a run derives from it, and the parts it shows. The training panel shows them
+// one below the other (NetworkRunView), the results page (src/experiments/RunPage.tsx) in its
+// header, its action bar and its register.
+// --------------------------------------------------------------------------
+
+/**
+ * Everything a view of a run (not an ensemble) derives from it: its task and family, its
+ * progress, the values of its tiles and charts, its files and how to download them.
+ */
+export function useRunModel(
+  run: RunDetail,
+  {
+    scope = NO_SCOPE,
+    demo = false,
+    onUpdate,
+  }: { scope?: TrainingScope; demo?: boolean; onUpdate: (run: RunDetail) => void }
+) {
   const state = run.state;
   const active = isActive(run.status);
   // Waiting for a training worker: nothing was trained yet.
@@ -237,14 +248,7 @@ function NetworkRunView({
   const segmentation = isSegmentation(run, history);
   const r2 = reportsR2(run, history);
   const now = useNow(active);
-  const [logOpened, log] = useDisclosure(false);
-  const [tableOpened, table] = useDisclosure(false);
-  const [usageOpened, usage] = useDisclosure(false);
-  const [predictOpened, predict] = useDisclosure(false);
   const [downloading, setDownloading] = useState<'weights' | 'script' | null>(null);
-  const logViewport = useRef<HTMLDivElement>(null);
-  const curvesHeading = useId();
-  const predictId = useId();
 
   const base = scriptBase(run.name);
   // A classical model (scikit-learn) is fitted once and saved as a joblib file; a hybrid
@@ -252,6 +256,11 @@ function NetworkRunView({
   const classicalRun = isClassicalRun(run);
   const hybridRun = isHybridRun(run);
   const modelFile = `${base}.${classicalRun ? 'joblib' : hybridRun ? 'zip' : 'pt'}`;
+  const modelLabel = classicalRun
+    ? i18n.t('ui.training.RunView.modelJoblib')
+    : hybridRun
+      ? i18n.t('ui.training.RunView.modelZip')
+      : i18n.t('ui.training.RunView.weightsPt');
   const hybridFit = hybridRun ? (state?.classical ?? null) : null;
   const frozenFeatures = hybridRun && run.config.feature_training === 'frozen';
   const hybridModel =
@@ -259,7 +268,6 @@ function NetworkRunView({
     run.plan?.classical?.estimator ??
     i18n.t('ui.training.RunView.theModel');
   const learnedFeatures = run.plan?.hybrid?.features ?? hybridFit?.hybrid?.features ?? null;
-  const by = otherStarter(run, scope);
   // Binary classification: the threshold its predictions use; only who started it saves another.
   const threshold: ThresholdProps = {
     decisionThreshold: run.decision_threshold,
@@ -271,21 +279,6 @@ function NetworkRunView({
           }
         : undefined,
   };
-  const sameNetwork = useMemo(() => semanticKey(run.graph) === semanticKey(doc), [run.graph, doc]);
-  // The run trained another network than the one on the canvas (e.g. opened from the runs
-  // page): say so, and offer to load it. Of the same saved network it is an older version.
-  const otherNetwork = !demo && !sameNetwork && run.graph.nodes.length > 0;
-  const olderVersion = run.project !== null && run.project === scope.project?.id;
-  const loadNetwork = () => onLoadNetwork(run.graph, run.name);
-  const canDelete = !demo && canDeleteRun(run, scope);
-
-  const logLines = state?.log ?? [];
-  useEffect(() => {
-    const viewport = logViewport.current;
-    if (logOpened && viewport) {
-      viewport.scrollTop = viewport.scrollHeight;
-    }
-  }, [logOpened, logLines.length]);
 
   // ---------------------------------------------------------------- derived values
   const startedAt = state?.started_at ? state.started_at * 1000 : Date.parse(run.created_at);
@@ -346,6 +339,7 @@ function NetworkRunView({
   const keptNote = run.has_weights ? weightsNote(run) : null;
   const loss = lossText(run);
   const preprocessing = run.has_weights ? preprocessingJson(run) : null;
+  const logLines = state?.log ?? [];
 
   // ---------------------------------------------------------------- actions
   const downloadWeights = async () => {
@@ -386,10 +380,698 @@ function NetworkRunView({
     }
   };
 
+  const downloadPreprocessing = () => {
+    if (preprocessing) {
+      downloadText(`${base}.preprocessing.json`, preprocessing, 'application/json');
+    }
+  };
+
+  return {
+    run,
+    state,
+    active,
+    queued,
+    history,
+    classification,
+    segmentation,
+    r2,
+    base,
+    classicalRun,
+    hybridRun,
+    modelFile,
+    modelLabel,
+    frozenFeatures,
+    hybridModel,
+    learnedFeatures,
+    threshold,
+    startedAt,
+    elapsed,
+    progress,
+    epochs,
+    tuning,
+    trials,
+    trialsTotal,
+    runningTrial,
+    headline,
+    overall,
+    stepShare,
+    bestTrial,
+    bestTrialNumber,
+    metrics,
+    best,
+    meanEpoch,
+    charts,
+    keptEpoch,
+    noValidation,
+    trainAccuracy,
+    keptNote,
+    loss,
+    preprocessing,
+    logLines,
+    downloading,
+    downloadWeights,
+    downloadScript,
+    downloadPreprocessing,
+  };
+}
+
+export type RunModel = ReturnType<typeof useRunModel>;
+
+/**
+ * The facts of a run in one line: who started it (if someone else), the data, the search, the
+ * device, the app that started it, when, and its cores, time and CPU time. `epochs`: also how
+ * many epochs it trained (the results page).
+ */
+export function RunFacts({
+  model,
+  scope = NO_SCOPE,
+  epochs = false,
+}: {
+  model: RunModel;
+  scope?: TrainingScope;
+  epochs?: boolean;
+}) {
+  useTranslation();
+  const { run, state, tuning, queued, startedAt, elapsed, history, classicalRun, active } = model;
+  const by = otherStarter(run, scope);
+  return (
+    <>
+      {[
+        by && i18n.t('training.run.by', { user: by }),
+        runDatasetName(run.dataset),
+        tuning && searchLabel(tuning),
+        epochs &&
+          !active &&
+          !classicalRun &&
+          history.length > 0 &&
+          i18n.t('training.page.epochs', { count: history.length }),
+        state?.device_label,
+        run.started_via?.name && i18n.t('training.run.via', { name: run.started_via.name }),
+        i18n.t(queued ? 'training.run.queued' : 'training.run.started', {
+          date: formatDate(new Date(startedAt).toISOString()),
+        }),
+      ]
+        .filter(Boolean)
+        .join(' · ')}
+      {' · '}
+      <span data-tour="run-cores">
+        <CpuTime run={run} elapsed={elapsed} />
+      </span>
+    </>
+  );
+}
+
+/** A value of a run's results, as a tile (training panel) or a row (results page). */
+export interface MetricItem {
+  /** Which value it is, e.g. "valAccuracy", "bestEpoch". */
+  key: string;
+  label: string;
+  value: string;
+  hint?: string;
+  /** A second value next to it (the R² next to the RMSE). */
+  next?: MetricItem;
+  /** Of how many, e.g. the epochs for the best epoch ("4 of 6"). */
+  total?: number;
+}
+
+/** The values a run of a neural network shows next to its curves (not hybrid networks). */
+export function metricItems(model: RunModel): MetricItem[] {
+  const {
+    run,
+    state,
+    metrics,
+    noValidation,
+    classification,
+    segmentation,
+    r2,
+    tuning,
+    active,
+    best,
+    bestTrial,
+    keptEpoch,
+    trainAccuracy,
+    meanEpoch,
+    progress,
+    history,
+    trialsTotal,
+  } = model;
+  const items: MetricItem[] = [
+    {
+      key: 'trainLoss',
+      label: i18n.t('ui.training.RunView.trainingLoss'),
+      value: formatMetric(metrics?.train_loss),
+    },
+    noValidation
+      ? {
+          key: 'validation',
+          label: i18n.t('ui.training.RunView.validation'),
+          value: i18n.t('training.run.none'),
+          hint: i18n.t('ui.training.RunView.noValidationData'),
+        }
+      : {
+          key: 'valLoss',
+          label: i18n.t('ui.training.RunView.validationLoss'),
+          value: formatMetric(metrics?.val_loss),
+        },
+  ];
+  if (noValidation) {
+    if (classification) {
+      items.push({
+        key: 'trainAccuracy',
+        label: i18n.t('ui.training.RunView.trainingAccuracy'),
+        value: formatPercent(trainAccuracy),
+        hint: i18n.t('ui.training.RunView.onTheTrainingDataOptimistic'),
+      });
+    }
+  } else if (segmentation) {
+    items.push(
+      {
+        key: 'valIou',
+        label: i18n.t('ui.training.RunView.validationIou'),
+        value: formatPercent(metrics?.val_iou),
+        hint: i18n.t('ui.training.RunView.meanOverTheClasses'),
+      },
+      {
+        key: 'valDice',
+        label: i18n.t('ui.training.RunView.validationDice'),
+        value: formatPercent(metrics?.val_dice),
+        hint: i18n.t('ui.training.RunView.meanOverTheClasses'),
+      },
+      {
+        key: 'pixelAccuracy',
+        label: i18n.t('ui.training.RunView.pixelAccuracy'),
+        value: formatPercent(metrics?.val_pixel_accuracy),
+        hint: i18n.t('training.run.onValidation'),
+      }
+    );
+  } else if (classification) {
+    items.push({
+      key: 'valAccuracy',
+      label: i18n.t('ui.training.RunView.validationAccuracy'),
+      value: formatPercent(metrics?.val_accuracy),
+    });
+  } else {
+    items.push({
+      key: 'valRmse',
+      label: i18n.t('ui.training.RunView.validationRmse'),
+      value: formatMetric(metrics?.val_rmse),
+      next: r2 ? { key: 'valR2', label: 'R²', value: formatR2(metrics?.val_r2) } : undefined,
+    });
+  }
+  if (tuning) {
+    items.push({
+      key: 'bestTrial',
+      label: active
+        ? i18n.t('ui.training.RunView.bestTrialSoFar')
+        : i18n.t('ui.training.RunView.bestTrial'),
+      value: bestTrial ? String(bestTrial.trial) : '–',
+      total: trialsTotal || undefined,
+      hint: bestTrial
+        ? tuning.metric && tuning.metric !== 'loss'
+          ? `${metricInfo(tuning.metric).label} ${formatMetricValue(tuning.metric, bestTrial.score)}`
+          : typeof bestTrial.val_iou === 'number'
+            ? `IoU ${formatPercent(bestTrial.val_iou)}`
+            : typeof bestTrial.val_accuracy === 'number'
+              ? i18n.t('ui.training.RunView.accuracyValue', {
+                  value: formatPercent(bestTrial.val_accuracy),
+                })
+              : i18n.t('ui.training.RunView.lossOnly', { value: formatMetric(bestTrial.val_loss) })
+        : undefined,
+    });
+  } else if (noValidation) {
+    items.push({
+      key: 'keptEpoch',
+      label: i18n.t('ui.training.RunView.keptEpoch'),
+      value: keptEpoch !== null ? String(keptEpoch) : '–',
+      hint: i18n.t('ui.training.RunView.theLastOneNoValidation'),
+    });
+  } else {
+    items.push({
+      key: 'bestEpoch',
+      label: i18n.t('ui.training.RunView.bestEpoch'),
+      value: best ? String(best.epoch) : '–',
+      total: best && history.length > 0 ? history.length : undefined,
+      hint: best
+        ? typeof best.val_iou === 'number'
+          ? `IoU ${formatPercent(best.val_iou)}`
+          : typeof best.val_accuracy === 'number'
+            ? i18n.t('ui.training.RunView.accuracyValue', {
+                value: formatPercent(best.val_accuracy),
+              })
+            : i18n.t('ui.training.RunView.lossOnly', { value: formatMetric(best.val_loss) })
+        : undefined,
+    });
+  }
+  items.push(
+    active && progress?.samples_per_second
+      ? {
+          key: 'speed',
+          label: i18n.t('ui.training.RunView.speed'),
+          value: `${formatCompact(progress.samples_per_second)}/s`,
+          hint: i18n.t('training.run.samples'),
+        }
+      : {
+          key: 'timePerEpoch',
+          label: i18n.t('ui.training.RunView.timePerEpoch'),
+          value: formatDuration(meanEpoch),
+        },
+    {
+      key: 'params',
+      label: i18n.t('ui.training.RunView.parameters'),
+      value: formatCount(run.total_params ?? state?.total_params),
+    }
+  );
+  return items;
+}
+
+/** The values of a run as tiles (the training panel). */
+export function RunMetricTiles({ model }: { model: RunModel }) {
+  useTranslation();
+  return (
+    <SimpleGrid cols={{ base: 2, xs: 3 }} spacing="xs" verticalSpacing="xs" data-tour="run-metrics">
+      {metricItems(model).map((item) => (
+        <Tile
+          key={item.key}
+          label={item.label}
+          value={item.value}
+          hint={item.hint}
+          next={item.next}
+        />
+      ))}
+    </SimpleGrid>
+  );
+}
+
+/** Which loss the curves show: it matters when runs are compared, so it is there on demand. */
+export function CurvesHint({ model }: { model: RunModel }) {
+  useTranslation();
+  if (!model.loss) {
+    return null;
+  }
+  return (
+    <InfoHint topic={i18n.t('ui.training.RunView.trainingCurves')}>
+      {i18n.t('ui.training.RunView.lossTheCurvesEarlyStopping', { loss: model.loss })}
+    </InfoHint>
+  );
+}
+
+/**
+ * The curves of a run per epoch (loss, accuracy, IoU, RMSE, R²) and its values per epoch as a
+ * table; while none are there, a sentence that they come. `heading`: with its own title (the
+ * training panel); on the results page the card around it has the title.
+ */
+export function RunCurves({ model, heading = true }: { model: RunModel; heading?: boolean }) {
+  useTranslation();
+  const [tableOpened, table] = useDisclosure(false);
+  const curvesHeading = useId();
+  const {
+    history,
+    charts,
+    tuning,
+    runningTrial,
+    bestTrialNumber,
+    classification,
+    segmentation,
+    r2,
+    keptEpoch,
+    noValidation,
+    active,
+    frozenFeatures,
+  } = model;
+  if (history.length === 0) {
+    return active && !frozenFeatures ? (
+      <Text size="sm" c="dimmed">
+        {i18n.t('ui.training.RunView.theChartsAppearWhenThe')}
+      </Text>
+    ) : null;
+  }
+  return (
+    <Stack
+      gap="lg"
+      component={heading ? 'section' : 'div'}
+      aria-labelledby={heading ? curvesHeading : undefined}
+      data-tour="run-curves"
+    >
+      {heading && (
+        <Group gap={4} wrap="nowrap">
+          <RunSectionTitle id={curvesHeading}>
+            {i18n.t('ui.training.RunView.trainingCurves')}
+          </RunSectionTitle>
+          <CurvesHint model={model} />
+        </Group>
+      )}
+      {tuning && (
+        <Text size="xs" c="dimmed" mb={heading ? -8 : 0}>
+          {runningTrial !== null
+            ? i18n.t('ui.training.RunView.curvesOfTrialRunning', { runningTrial })
+            : bestTrialNumber !== null
+              ? i18n.t('ui.training.RunView.curvesOfTheBestTrial', { bestTrialNumber })
+              : null}
+        </Text>
+      )}
+
+      <LineChart
+        title={i18n.t('ui.training.RunView.loss')}
+        x={charts.x}
+        series={charts.loss}
+        yBounds={[0, Infinity]}
+      />
+      {charts.iou.length > 0 && (
+        <LineChart
+          title={i18n.t('ui.training.RunView.validationIou')}
+          x={charts.x}
+          series={charts.iou}
+          yBounds={[0, 1]}
+          formatYTick={formatPercentTick}
+          formatValue={(value) => formatPercent(value)}
+        />
+      )}
+      {segmentation ? null : classification ? (
+        <LineChart
+          title={i18n.t('ui.training.RunView.accuracy')}
+          x={charts.x}
+          series={charts.accuracy}
+          yBounds={[0, 1]}
+          formatYTick={formatPercentTick}
+          formatValue={(value) => formatPercent(value)}
+        />
+      ) : (
+        charts.rmse.length > 0 && (
+          <LineChart
+            title={i18n.t('ui.training.RunView.validationRmse')}
+            x={charts.x}
+            series={charts.rmse}
+            yBounds={[0, Infinity]}
+          />
+        )
+      )}
+      {charts.r2.length > 0 && (
+        <LineChart
+          title={i18n.t('ui.training.RunView.validationR')}
+          x={charts.x}
+          series={charts.r2}
+          yBounds={[-Infinity, 1]}
+          formatValue={formatR2}
+        />
+      )}
+      <div>
+        <ToggleButton opened={tableOpened} onClick={table.toggle}>
+          {i18n.t('ui.training.RunView.valuesPerEpoch')}
+        </ToggleButton>
+        <Collapse expanded={tableOpened}>
+          <HistoryTable
+            history={history}
+            classification={classification}
+            segmentation={segmentation}
+            r2={r2}
+            kept={keptEpoch}
+            validation={!noValidation}
+          />
+        </Collapse>
+      </div>
+    </Stack>
+  );
+}
+
+/** A hybrid network's two phases: its neural layers learn features, its model is fitted. */
+export function HybridPhase({ model, phase }: { model: RunModel; phase: 1 | 2 }) {
+  useTranslation();
+  const { frozenFeatures, learnedFeatures, hybridModel, tuning } = model;
+  return phase === 1 ? (
+    <div>
+      <Title order={5}>{i18n.t('ui.training.RunView.phase1TheNeuralLayers')}</Title>
+      <Text size="xs" c="dimmed">
+        {frozenFeatures
+          ? i18n.t('ui.training.RunView.frozenRandomFeaturesTheNeural', {
+              value: learnedFeatures ?? i18n.t('ui.training.RunView.the'),
+            })
+          : i18n.t('ui.training.RunView.theyLearnFeaturesWithA', {
+              value: learnedFeatures ?? i18n.t('ui.training.RunView.the'),
+            })}
+      </Text>
+    </div>
+  ) : (
+    <div>
+      <Title order={5}>{i18n.t('ui.training.RunView.phase2OnTheLearned', { hybridModel })}</Title>
+      <Text size="xs" c="dimmed">
+        {tuning?.neural_space
+          ? i18n.t('ui.training.RunView.everyTrialOfTheSearch')
+          : i18n.t('ui.training.RunView.fittedOnTheFeaturesOf')}
+      </Text>
+    </div>
+  );
+}
+
+/**
+ * The log of a run: behind a toggle (training panel) or open, scrolled to its end. The text is
+ * a scrollable region of its own, which the keyboard can reach.
+ */
+export function RunLog({ lines, collapsible = true }: { lines: string[]; collapsible?: boolean }) {
+  useTranslation();
+  const [opened, log] = useDisclosure(false);
+  const viewport = useRef<HTMLDivElement>(null);
+  const shown = opened || !collapsible;
+  useEffect(() => {
+    if (shown && viewport.current) {
+      viewport.current.scrollTop = viewport.current.scrollHeight;
+    }
+  }, [shown, lines.length]);
+  if (lines.length === 0) {
+    return null;
+  }
+  const label = i18n.t('ui.training.RunView.log', {
+    length: lines.length,
+    value:
+      lines.length === 1 ? i18n.t('ui.training.RunView.line') : i18n.t('ui.training.RunView.lines'),
+  });
+  const text = (
+    <ScrollArea.Autosize
+      mah={collapsible ? 240 : 520}
+      type="auto"
+      viewportRef={viewport}
+      viewportProps={scrollRegion(label)}
+    >
+      <pre className={classes.log}>{lines.join('\n')}</pre>
+    </ScrollArea.Autosize>
+  );
+  if (!collapsible) {
+    return text;
+  }
+  return (
+    <div>
+      <ToggleButton opened={opened} onClick={log.toggle}>
+        {label}
+      </ToggleButton>
+      <Collapse expanded={opened}>{text}</Collapse>
+    </div>
+  );
+}
+
+/**
+ * The files of a finished run as buttons (the training panel): explanations, the preprocessing,
+ * the script and publishing to Hugging Face, with a note on which weights were kept.
+ */
+function RunFileButtons({
+  model,
+  scope,
+  hub,
+  demo,
+}: {
+  model: RunModel;
+  scope: TrainingScope;
+  hub?: HubCapabilities;
+  demo: boolean;
+}) {
+  useTranslation();
+  const { run, active, preprocessing, downloading, downloadScript, downloadPreprocessing } = model;
+  return (
+    <>
+      {!active && (run.has_weights || run.graph.nodes.length > 0) && (
+        <RunSectionTitle>{i18n.t('ui.training.RunView.modelAndFiles')}</RunSectionTitle>
+      )}
+      <Group gap="xs" data-tour="run-files">
+        {/* Explanations of the trained model (src/explain). */}
+        {run.has_weights && !active && !demo && <ExplainButton run={run} />}
+        {preprocessing && (
+          <Button
+            variant="default"
+            leftSection={<IconDownload size={16} />}
+            onClick={downloadPreprocessing}
+          >
+            {i18n.t('ui.training.RunView.preprocessingJson')}
+          </Button>
+        )}
+        {run.graph.nodes.length > 0 && (
+          <Button
+            variant="default"
+            leftSection={<IconFileCode size={16} />}
+            loading={downloading === 'script'}
+            onClick={() => void downloadScript()}
+          >
+            {i18n.t('ui.training.RunView.scriptPy')}
+          </Button>
+        )}
+        {/* Who may stop a run may publish it (src/huggingface). */}
+        {canPublish(model, scope, hub, demo) && hub && <PublishButton run={run} hub={hub} />}
+      </Group>
+      {model.keptNote && (
+        <Text size="xs" c="dimmed" mt={-8}>
+          {model.keptNote}
+        </Text>
+      )}
+    </>
+  );
+}
+
+/** Who may stop a finished run with weights may publish it, if the server offers it. */
+export function canPublish(
+  model: RunModel,
+  scope: TrainingScope,
+  hub: HubCapabilities | undefined,
+  demo = false
+): boolean {
+  const { run } = model;
+  return Boolean(
+    hub?.publish &&
+    !demo &&
+    run.has_weights &&
+    (run.status === 'completed' || run.status === 'stopped') &&
+    canStopRun(run, scope)
+  );
+}
+
+/** "How to use the weights" (or the model). */
+export function usageTitle(model: RunModel): string {
+  return model.classicalRun
+    ? i18n.t('ui.training.RunView.howToUseTheModel')
+    : i18n.t('ui.training.RunView.howToUseTheWeights');
+}
+
+/** How to use the downloaded weights or model in Python: behind a toggle, or open. */
+export function RunUsage({
+  model,
+  collapsible = true,
+}: {
+  model: RunModel;
+  collapsible?: boolean;
+}) {
+  useTranslation();
+  const [opened, usage] = useDisclosure(false);
+  const { run, classicalRun, hybridRun, base, modelFile, preprocessing } = model;
+  if (!run.has_weights) {
+    return null;
+  }
+  const body = (
+    <>
+      {hybridRun ? (
+        <Text size="sm" c="dimmed" mb="xs">
+          {i18n.t('ui.training.RunView.theZipFileHoldsThe', { base, base2: base })}
+          <Code>
+            {i18n.t('ui.training.RunView.pythonPyPredictNewCsv', {
+              base,
+              base2: base,
+              base3: base,
+            })}
+          </Code>
+        </Text>
+      ) : classicalRun ? (
+        <Text size="sm" c="dimmed" mb="xs">
+          <Trans
+            i18nKey="ui.training.RunView.downloadTheModelAndLoad"
+            values={{ base, modelFile }}
+            components={[<Code />]}
+          />
+        </Text>
+      ) : (
+        <Text size="sm" c="dimmed" mb="xs">
+          {i18n.t('ui.training.RunView.downloadTheWeightsAndThe', {
+            value: preprocessing ? i18n.t('ui.training.RunView.newInputsNeedTheSame') : ':',
+          })}
+        </Text>
+      )}
+      <ScrollArea type="auto">
+        <CodeView code={weightsSnippet(run, `${base}.py`, modelFile)} />
+      </ScrollArea>
+    </>
+  );
+  if (!collapsible) {
+    return body;
+  }
+  return (
+    <div>
+      <ToggleButton opened={opened} onClick={usage.toggle}>
+        {usageTitle(model)}
+      </ToggleButton>
+      <Collapse expanded={opened}>{body}</Collapse>
+    </div>
+  );
+}
+
+function NetworkRunView({
+  run,
+  doc,
+  scope = NO_SCOPE,
+  onBack,
+  onNewTraining,
+  onUpdate,
+  onDeleted,
+  onLoadNetwork,
+  onOpenResults,
+  hub,
+  demo = false,
+}: RunViewProps) {
+  useTranslation();
+  const model = useRunModel(run, { scope, demo, onUpdate });
+  const {
+    active,
+    queued,
+    classification,
+    segmentation,
+    r2,
+    classicalRun,
+    hybridRun,
+    threshold,
+    headline,
+    overall,
+    stepShare,
+    tuning,
+    trials,
+    trialsTotal,
+    epochs,
+    bestTrialNumber,
+    downloading,
+    downloadWeights,
+    state,
+  } = model;
+  const [predictOpened, predict] = useDisclosure(false);
+  const predictId = useId();
+
+  const sameNetwork = useMemo(() => semanticKey(run.graph) === semanticKey(doc), [run.graph, doc]);
+  // The run trained another network than the one on the canvas (e.g. opened from the runs
+  // page): say so, and offer to load it. Of the same saved network it is an older version.
+  const otherNetwork = !demo && !sameNetwork && run.graph.nodes.length > 0;
+  const olderVersion = run.project !== null && run.project === scope.project?.id;
+  const loadNetwork = () => onLoadNetwork(run.graph, run.name);
+  const canDelete = !demo && canDeleteRun(run, scope);
+  // Its results page: the main action while it trains (wireframe 3); once it is done, Predict
+  // is, and the page is a way on next to the way back.
+  const resultsLink = onOpenResults && !demo && (
+    <Button
+      component="a"
+      href={`/runs/${run.id}`}
+      onClick={followLink(() => onOpenResults(run.id))}
+      variant={active ? 'filled' : 'subtle'}
+      size={active ? undefined : 'compact-sm'}
+      rightSection={<IconArrowRight size={active ? 16 : 14} />}
+    >
+      {i18n.t('training.page.open')}
+    </Button>
+  );
+
   // ---------------------------------------------------------------- render
   return (
     <Stack gap="lg">
-      <Group justify="space-between" wrap="nowrap" gap="xs" display={demo ? 'none' : undefined}>
+      <Group justify="space-between" gap={4} display={demo ? 'none' : undefined}>
         <Button
           variant="subtle"
           color="gray"
@@ -399,16 +1081,19 @@ function NetworkRunView({
         >
           {i18n.t('ui.training.RunView.allRuns')}
         </Button>
-        {canTrain(scope) && (
-          <Button
-            variant="subtle"
-            size="compact-sm"
-            leftSection={<IconPlayerPlay size={14} />}
-            onClick={onNewTraining}
-          >
-            {i18n.t('ui.training.RunView.newTraining')}
-          </Button>
-        )}
+        <Group gap={4} ml="auto">
+          {!active && resultsLink}
+          {canTrain(scope) && (
+            <Button
+              variant="subtle"
+              size="compact-sm"
+              leftSection={<IconPlayerPlay size={14} />}
+              onClick={onNewTraining}
+            >
+              {i18n.t('ui.training.RunView.newTraining')}
+            </Button>
+          )}
+        </Group>
       </Group>
 
       <div>
@@ -427,22 +1112,7 @@ function NetworkRunView({
           </Text>
         )}
         <Text size="xs" c="dimmed" mt={4}>
-          {[
-            by && i18n.t('training.run.by', { user: by }),
-            runDatasetName(run.dataset),
-            tuning && searchLabel(tuning),
-            state?.device_label,
-            run.started_via?.name && i18n.t('training.run.via', { name: run.started_via.name }),
-            i18n.t(queued ? 'training.run.queued' : 'training.run.started', {
-              date: formatDate(new Date(startedAt).toISOString()),
-            }),
-          ]
-            .filter(Boolean)
-            .join(' · ')}
-          {' · '}
-          <span data-tour="run-cores">
-            <CpuTime run={run} elapsed={elapsed} />
-          </span>
+          <RunFacts model={model} scope={scope} />
         </Text>
       </div>
 
@@ -481,6 +1151,7 @@ function NetworkRunView({
 
       {/* What a run is for, right under its summary: try it, download it; the rest in ⋯. */}
       <Group gap="xs" data-tour="run-actions">
+        {active && resultsLink}
         {active && !demo && canStopRun(run, scope) && (
           <Button
             color="red"
@@ -513,11 +1184,7 @@ function NetworkRunView({
             loading={downloading === 'weights'}
             onClick={() => void downloadWeights()}
           >
-            {classicalRun
-              ? i18n.t('ui.training.RunView.modelJoblib')
-              : hybridRun
-                ? i18n.t('ui.training.RunView.modelZip')
-                : i18n.t('ui.training.RunView.weightsPt')}
+            {model.modelLabel}
           </Button>
         )}
         {(otherNetwork || canDelete) && (
@@ -577,148 +1244,8 @@ function NetworkRunView({
         />
       ) : (
         <>
-          {hybridRun && (
-            <div>
-              <Title order={5}>{i18n.t('ui.training.RunView.phase1TheNeuralLayers')}</Title>
-              <Text size="xs" c="dimmed">
-                {frozenFeatures
-                  ? i18n.t('ui.training.RunView.frozenRandomFeaturesTheNeural', {
-                      value: learnedFeatures ?? i18n.t('ui.training.RunView.the'),
-                    })
-                  : i18n.t('ui.training.RunView.theyLearnFeaturesWithA', {
-                      value: learnedFeatures ?? i18n.t('ui.training.RunView.the'),
-                    })}
-              </Text>
-            </div>
-          )}
-          {!hybridRun && (
-            <SimpleGrid
-              cols={{ base: 2, xs: 3 }}
-              spacing="xs"
-              verticalSpacing="xs"
-              data-tour="run-metrics"
-            >
-              <Tile
-                label={i18n.t('ui.training.RunView.trainingLoss')}
-                value={formatMetric(metrics?.train_loss)}
-              />
-              {noValidation ? (
-                <Tile
-                  label={i18n.t('ui.training.RunView.validation')}
-                  value="None"
-                  hint={i18n.t('ui.training.RunView.noValidationData')}
-                />
-              ) : (
-                <Tile
-                  label={i18n.t('ui.training.RunView.validationLoss')}
-                  value={formatMetric(metrics?.val_loss)}
-                />
-              )}
-              {noValidation ? (
-                classification ? (
-                  <Tile
-                    label={i18n.t('ui.training.RunView.trainingAccuracy')}
-                    value={formatPercent(trainAccuracy)}
-                    hint={i18n.t('ui.training.RunView.onTheTrainingDataOptimistic')}
-                  />
-                ) : null
-              ) : segmentation ? (
-                <>
-                  <Tile
-                    label={i18n.t('ui.training.RunView.validationIou')}
-                    value={formatPercent(metrics?.val_iou)}
-                    hint={i18n.t('ui.training.RunView.meanOverTheClasses')}
-                  />
-                  <Tile
-                    label={i18n.t('ui.training.RunView.validationDice')}
-                    value={formatPercent(metrics?.val_dice)}
-                    hint={i18n.t('ui.training.RunView.meanOverTheClasses')}
-                  />
-                  <Tile
-                    label={i18n.t('ui.training.RunView.pixelAccuracy')}
-                    value={formatPercent(metrics?.val_pixel_accuracy)}
-                    hint="validation"
-                  />
-                </>
-              ) : classification ? (
-                <Tile
-                  label={i18n.t('ui.training.RunView.validationAccuracy')}
-                  value={formatPercent(metrics?.val_accuracy)}
-                />
-              ) : (
-                <Tile
-                  label={i18n.t('ui.training.RunView.validationRmse')}
-                  value={formatMetric(metrics?.val_rmse)}
-                  next={r2 ? { label: 'R²', value: formatR2(metrics?.val_r2) } : undefined}
-                />
-              )}
-              {tuning ? (
-                <Tile
-                  label={
-                    active
-                      ? i18n.t('ui.training.RunView.bestTrialSoFar')
-                      : i18n.t('ui.training.RunView.bestTrial')
-                  }
-                  value={bestTrial ? String(bestTrial.trial) : '–'}
-                  hint={
-                    bestTrial
-                      ? tuning.metric && tuning.metric !== 'loss'
-                        ? `${metricInfo(tuning.metric).label} ${formatMetricValue(tuning.metric, bestTrial.score)}`
-                        : typeof bestTrial.val_iou === 'number'
-                          ? `IoU ${formatPercent(bestTrial.val_iou)}`
-                          : typeof bestTrial.val_accuracy === 'number'
-                            ? i18n.t('ui.training.RunView.accuracyValue', {
-                                value: formatPercent(bestTrial.val_accuracy),
-                              })
-                            : i18n.t('ui.training.RunView.lossOnly', {
-                                value: formatMetric(bestTrial.val_loss),
-                              })
-                      : undefined
-                  }
-                />
-              ) : noValidation ? (
-                <Tile
-                  label={i18n.t('ui.training.RunView.keptEpoch')}
-                  value={keptEpoch !== null ? String(keptEpoch) : '–'}
-                  hint={i18n.t('ui.training.RunView.theLastOneNoValidation')}
-                />
-              ) : (
-                <Tile
-                  label={i18n.t('ui.training.RunView.bestEpoch')}
-                  value={best ? String(best.epoch) : '–'}
-                  hint={
-                    best
-                      ? typeof best.val_iou === 'number'
-                        ? `IoU ${formatPercent(best.val_iou)}`
-                        : typeof best.val_accuracy === 'number'
-                          ? i18n.t('ui.training.RunView.accuracyValue', {
-                              value: formatPercent(best.val_accuracy),
-                            })
-                          : i18n.t('ui.training.RunView.lossOnly', {
-                              value: formatMetric(best.val_loss),
-                            })
-                      : undefined
-                  }
-                />
-              )}
-              {active && progress?.samples_per_second ? (
-                <Tile
-                  label={i18n.t('ui.training.RunView.speed')}
-                  value={`${formatCompact(progress.samples_per_second)}/s`}
-                  hint="samples"
-                />
-              ) : (
-                <Tile
-                  label={i18n.t('ui.training.RunView.timePerEpoch')}
-                  value={formatDuration(meanEpoch)}
-                />
-              )}
-              <Tile
-                label={i18n.t('ui.training.RunView.parameters')}
-                value={formatCount(run.total_params ?? state?.total_params)}
-              />
-            </SimpleGrid>
-          )}
+          {hybridRun && <HybridPhase model={model} phase={1} />}
+          {!hybridRun && <RunMetricTiles model={model} />}
 
           {!hybridRun && (
             <TestResultCard
@@ -743,115 +1270,11 @@ function NetworkRunView({
             />
           )}
 
-          {history.length > 0 ? (
-            <Stack
-              gap="lg"
-              component="section"
-              aria-labelledby={curvesHeading}
-              data-tour="run-curves"
-            >
-              <Group gap={4} wrap="nowrap">
-                <RunSectionTitle id={curvesHeading}>
-                  {i18n.t('ui.training.RunView.trainingCurves')}
-                </RunSectionTitle>
-                {/* Which loss the curves show matters when runs are compared: on demand. */}
-                {loss && (
-                  <InfoHint topic={i18n.t('ui.training.RunView.trainingCurves')}>
-                    {i18n.t('ui.training.RunView.lossTheCurvesEarlyStopping', { loss })}
-                  </InfoHint>
-                )}
-              </Group>
-              {tuning && (
-                <Text size="xs" c="dimmed" mb={-8}>
-                  {runningTrial !== null
-                    ? i18n.t('ui.training.RunView.curvesOfTrialRunning', { runningTrial })
-                    : bestTrialNumber !== null
-                      ? i18n.t('ui.training.RunView.curvesOfTheBestTrial', { bestTrialNumber })
-                      : null}
-                </Text>
-              )}
-
-              <LineChart
-                title={i18n.t('ui.training.RunView.loss')}
-                x={charts.x}
-                series={charts.loss}
-                yBounds={[0, Infinity]}
-              />
-              {charts.iou.length > 0 && (
-                <LineChart
-                  title={i18n.t('ui.training.RunView.validationIou')}
-                  x={charts.x}
-                  series={charts.iou}
-                  yBounds={[0, 1]}
-                  formatYTick={formatPercentTick}
-                  formatValue={(value) => formatPercent(value)}
-                />
-              )}
-              {segmentation ? null : classification ? (
-                <LineChart
-                  title={i18n.t('ui.training.RunView.accuracy')}
-                  x={charts.x}
-                  series={charts.accuracy}
-                  yBounds={[0, 1]}
-                  formatYTick={formatPercentTick}
-                  formatValue={(value) => formatPercent(value)}
-                />
-              ) : (
-                charts.rmse.length > 0 && (
-                  <LineChart
-                    title={i18n.t('ui.training.RunView.validationRmse')}
-                    x={charts.x}
-                    series={charts.rmse}
-                    yBounds={[0, Infinity]}
-                  />
-                )
-              )}
-              {charts.r2.length > 0 && (
-                <LineChart
-                  title={i18n.t('ui.training.RunView.validationR')}
-                  x={charts.x}
-                  series={charts.r2}
-                  yBounds={[-Infinity, 1]}
-                  formatValue={formatR2}
-                />
-              )}
-              <div>
-                <ToggleButton opened={tableOpened} onClick={table.toggle}>
-                  {i18n.t('ui.training.RunView.valuesPerEpoch')}
-                </ToggleButton>
-                <Collapse expanded={tableOpened}>
-                  <HistoryTable
-                    history={history}
-                    classification={classification}
-                    segmentation={segmentation}
-                    r2={r2}
-                    kept={keptEpoch}
-                    validation={!noValidation}
-                  />
-                </Collapse>
-              </div>
-            </Stack>
-          ) : (
-            active &&
-            !frozenFeatures && (
-              <Text size="sm" c="dimmed">
-                {i18n.t('ui.training.RunView.theChartsAppearWhenThe')}
-              </Text>
-            )
-          )}
+          <RunCurves model={model} />
 
           {hybridRun && (
             <>
-              <div>
-                <Title order={5}>
-                  {i18n.t('ui.training.RunView.phase2OnTheLearned', { hybridModel })}
-                </Title>
-                <Text size="xs" c="dimmed">
-                  {tuning?.neural_space
-                    ? i18n.t('ui.training.RunView.everyTrialOfTheSearch')
-                    : i18n.t('ui.training.RunView.fittedOnTheFeaturesOf')}
-                </Text>
-              </div>
+              <HybridPhase model={model} phase={2} />
               <ClassicalResults
                 run={run}
                 classification={classification}
@@ -873,105 +1296,11 @@ function NetworkRunView({
       {/* Previews of the explanations; beside the results when the panel is wide. */}
       {run.has_weights && !active && !demo && <RunExplanations run={run} />}
 
-      {logLines.length > 0 && (
-        <div>
-          <ToggleButton opened={logOpened} onClick={log.toggle}>
-            {i18n.t('ui.training.RunView.log', {
-              length: logLines.length,
-              value:
-                logLines.length === 1
-                  ? i18n.t('ui.training.RunView.line')
-                  : i18n.t('ui.training.RunView.lines'),
-            })}
-          </ToggleButton>
-          <Collapse expanded={logOpened}>
-            <ScrollArea.Autosize mah={240} type="auto" viewportRef={logViewport}>
-              <pre className={classes.log}>{logLines.join('\n')}</pre>
-            </ScrollArea.Autosize>
-          </Collapse>
-        </div>
-      )}
+      <RunLog lines={model.logLines} />
 
-      {!active && (run.has_weights || run.graph.nodes.length > 0) && (
-        <RunSectionTitle>{i18n.t('ui.training.RunView.modelAndFiles')}</RunSectionTitle>
-      )}
-      <Group gap="xs" data-tour="run-files">
-        {/* Explanations of the trained model (src/explain). */}
-        {run.has_weights && !active && !demo && <ExplainButton run={run} />}
-        {preprocessing && (
-          <Button
-            variant="default"
-            leftSection={<IconDownload size={16} />}
-            onClick={() =>
-              downloadText(`${base}.preprocessing.json`, preprocessing, 'application/json')
-            }
-          >
-            {i18n.t('ui.training.RunView.preprocessingJson')}
-          </Button>
-        )}
-        {run.graph.nodes.length > 0 && (
-          <Button
-            variant="default"
-            leftSection={<IconFileCode size={16} />}
-            loading={downloading === 'script'}
-            onClick={() => void downloadScript()}
-          >
-            {i18n.t('ui.training.RunView.scriptPy')}
-          </Button>
-        )}
-        {/* Who may stop a run may publish it (src/huggingface). */}
-        {hub?.publish &&
-          !demo &&
-          run.has_weights &&
-          (run.status === 'completed' || run.status === 'stopped') &&
-          canStopRun(run, scope) && <PublishButton run={run} hub={hub} />}
-      </Group>
-      {keptNote && (
-        <Text size="xs" c="dimmed" mt={-8}>
-          {keptNote}
-        </Text>
-      )}
+      <RunFileButtons model={model} scope={scope} hub={hub} demo={demo} />
 
-      {run.has_weights && (
-        <div>
-          <ToggleButton opened={usageOpened} onClick={usage.toggle}>
-            {classicalRun
-              ? i18n.t('ui.training.RunView.howToUseTheModel')
-              : i18n.t('ui.training.RunView.howToUseTheWeights')}
-          </ToggleButton>
-          <Collapse expanded={usageOpened}>
-            {hybridRun ? (
-              <Text size="sm" c="dimmed" mb="xs">
-                {i18n.t('ui.training.RunView.theZipFileHoldsThe', { base, base2: base })}
-                <Code>
-                  {i18n.t('ui.training.RunView.pythonPyPredictNewCsv', {
-                    base,
-                    base2: base,
-                    base3: base,
-                  })}
-                </Code>
-              </Text>
-            ) : classicalRun ? (
-              <Text size="sm" c="dimmed" mb="xs">
-                <Trans
-                  i18nKey="ui.training.RunView.downloadTheModelAndLoad"
-                  values={{ base, modelFile }}
-                  components={[<Code />]}
-                />
-              </Text>
-            ) : (
-              <Text size="sm" c="dimmed" mb="xs">
-                {i18n.t('ui.training.RunView.downloadTheWeightsAndThe', {
-                  value: preprocessing ? i18n.t('ui.training.RunView.newInputsNeedTheSame') : ':',
-                })}
-              </Text>
-            )}
-            <ScrollArea type="auto">
-              <CodeView code={weightsSnippet(run, `${base}.py`, modelFile)} />
-            </ScrollArea>
-          </Collapse>
-        </div>
-      )}
+      <RunUsage model={model} />
     </Stack>
   );
 }
@@ -985,7 +1314,11 @@ const STOP_TITLES = {
   },
 };
 
-function RunProgress({
+/**
+ * Where a run stands: its place in the queue, its progress while it trains, or how it ended
+ * (a note: done, stopped, failed).
+ */
+export function RunProgress({
   run,
   headline,
   overall,
@@ -1216,12 +1549,13 @@ function EnsembleMembers({
  * support vectors of an SVM, the boosting iterations of gradient boosting, the models of an
  * ensemble) and its scores on the training, validation and test rows.
  */
-function ClassicalResults({
+export function ClassicalResults({
   run,
   classification,
   active,
   threshold,
   hybrid = false,
+  withEvaluation = true,
 }: {
   run: RunDetail;
   classification: boolean;
@@ -1229,6 +1563,8 @@ function ClassicalResults({
   threshold: ThresholdProps;
   /** The classical model of a hybrid network: the history is that of its features. */
   hybrid?: boolean;
+  /** With its evaluation (false: the results page shows it on a tab of its own). */
+  withEvaluation?: boolean;
 }) {
   useTranslation();
   const state = run.state;
@@ -1457,7 +1793,7 @@ function ClassicalResults({
         />
       )}
 
-      {!active && (
+      {!active && withEvaluation && (
         <EvaluationResults evaluation={state?.evaluation} classical threshold={threshold} />
       )}
 
@@ -1587,6 +1923,14 @@ function chartSeries(history: HistoryEntry[], classification: boolean) {
   return { x, loss, accuracy, rmse, r2, iou };
 }
 
+/**
+ * A table that scrolls in a box of its own: the keyboard can reach the box (WCAG 2.1.1), and it
+ * is named after the table.
+ */
+function scrollRegion(label: string) {
+  return { tabIndex: 0, role: 'region', 'aria-label': label };
+}
+
 function HistoryTable({
   history,
   classification,
@@ -1607,9 +1951,10 @@ function HistoryTable({
   validation?: boolean;
 }) {
   useTranslation();
+  const valuesLabel = i18n.t('ui.training.RunView.valuesPerEpoch');
   if (!validation) {
     return (
-      <ScrollArea.Autosize mah={260} type="auto">
+      <ScrollArea.Autosize mah={260} type="auto" viewportProps={scrollRegion(valuesLabel)}>
         <Table striped stickyHeader fz="xs" ff="monospace" style={{ whiteSpace: 'nowrap' }}>
           <Table.Thead>
             <Table.Tr>
@@ -1634,7 +1979,7 @@ function HistoryTable({
     );
   }
   return (
-    <ScrollArea.Autosize mah={260} type="auto">
+    <ScrollArea.Autosize mah={260} type="auto" viewportProps={scrollRegion(valuesLabel)}>
       <Table striped stickyHeader fz="xs" ff="monospace" style={{ whiteSpace: 'nowrap' }}>
         <Table.Thead>
           <Table.Tr>
@@ -1693,6 +2038,28 @@ function HistoryTable({
 // Test set and hyperparameter search
 // --------------------------------------------------------------------------
 
+/**
+ * A run's result on its test set (null before the end and without one) and how many samples
+ * the test set has (null if not known).
+ */
+export function testSetOf(run: RunDetail): { result: TestResult | null; size: number | null } {
+  const metrics = run.metrics;
+  const fromMetrics: TestResult | null =
+    metrics &&
+    [metrics.test_loss, metrics.test_accuracy, metrics.test_rmse].some((v) => typeof v === 'number')
+      ? {
+          loss: metrics.test_loss ?? null,
+          accuracy: metrics.test_accuracy ?? null,
+          rmse: metrics.test_rmse ?? null,
+          r2: metrics.test_r2 ?? null,
+          iou: metrics.test_iou ?? null,
+          dice: metrics.test_dice ?? null,
+          pixel_accuracy: metrics.test_pixel_accuracy ?? null,
+        }
+      : null;
+  return { result: run.state?.test ?? fromMetrics, size: run.state?.test_size ?? null };
+}
+
 /** The final model on the test set; before the end, how many samples are held out. */
 function TestResultCard({
   run,
@@ -1710,23 +2077,7 @@ function TestResultCard({
   active: boolean;
 }) {
   useTranslation();
-  const state = run.state;
-  const metrics = run.metrics;
-  const fromMetrics: TestResult | null =
-    metrics &&
-    [metrics.test_loss, metrics.test_accuracy, metrics.test_rmse].some((v) => typeof v === 'number')
-      ? {
-          loss: metrics.test_loss ?? null,
-          accuracy: metrics.test_accuracy ?? null,
-          rmse: metrics.test_rmse ?? null,
-          r2: metrics.test_r2 ?? null,
-          iou: metrics.test_iou ?? null,
-          dice: metrics.test_dice ?? null,
-          pixel_accuracy: metrics.test_pixel_accuracy ?? null,
-        }
-      : null;
-  const result = state?.test ?? fromMetrics;
-  const size = state?.test_size ?? null;
+  const { result, size } = testSetOf(run);
   if (!result && size === null && !((run.config.test_split ?? 0) > 0)) {
     return null;
   }
@@ -1896,7 +2247,11 @@ export function TrialsTable({
           {i18n.t('ui.training.RunView.theFirstTrialStartsWhen')}
         </Text>
       ) : (
-        <ScrollArea.Autosize mah={260} type="auto">
+        <ScrollArea.Autosize
+          mah={260}
+          type="auto"
+          viewportProps={scrollRegion(i18n.t('ui.training.RunView.trials'))}
+        >
           <Table
             stickyHeader
             fz="xs"

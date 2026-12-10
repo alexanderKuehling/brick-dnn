@@ -1,3 +1,4 @@
+import type { MouseEvent } from 'react';
 import { IconChevronDown, IconChevronRight, IconHourglassHigh } from '@tabler/icons-react';
 import { Alert, Button, Group, Paper, Stack, Text } from '@mantine/core';
 import type { RunDetail } from '@/api';
@@ -6,6 +7,20 @@ import { i18n, useTranslation } from '@/i18n';
 import { CoresHint } from '@/usage/CoresHint';
 import { formatCpu } from '@/usage/format';
 import { formatDuration, isActive, queueText } from './format';
+
+/**
+ * A plain click on a link follows it inside the app (`go`); a click with a modifier key or the
+ * middle button is left to the browser, e.g. to open the page in a new tab.
+ */
+export function followLink(go: () => void) {
+  return (event: MouseEvent<HTMLAnchorElement>) => {
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+      return;
+    }
+    event.preventDefault();
+    go();
+  };
+}
 
 /** A button that opens or closes a section below it. */
 export function ToggleButton({

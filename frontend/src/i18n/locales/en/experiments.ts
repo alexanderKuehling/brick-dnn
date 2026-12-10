@@ -128,7 +128,7 @@ export const experiments = {
     loadingTrials: 'Loading the trials',
     note: 'Note: {{note}}',
     annotate: 'Tags and note of “{{name}}”',
-    open: 'Open “{{name}}” in the editor',
+    open: 'Open the results of “{{name}}”',
     search_one: 'Search · {{count}} trial',
     search_other: 'Search · {{count}} trials',
   },
