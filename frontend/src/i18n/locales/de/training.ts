@@ -13,11 +13,11 @@ export const training: Messages<typeof en> = {
     loginText:
       'Das Training läuft auf dem Brick-DNN-Server und braucht wie das Speichern ein kostenloses Konto. Ihr Netz bleibt auf der Arbeitsfläche, während Sie sich anmelden.',
     newTraining: 'Neues Training',
-    runs: 'Läufe',
+    runs: 'Trainings',
     viewerNote:
       'Sie können dieses Netz ansehen: Sie sehen, wie es trainiert wurde, können darin aber keine Trainings starten. Um es selbst zu trainieren, kopieren Sie es.',
     cannotLoad: 'Das Training kann nicht geladen werden',
-    allRuns: 'Alle Läufe',
+    allRuns: 'Alle Trainings',
     lostConnection: 'Verbindung zum Server verloren ({{error}}). Neuer Versuch …',
     noSklearn: 'scikit-learn ist auf dem Server nicht installiert.',
     hybridNoSklearn:

@@ -431,7 +431,7 @@ def test_run_messages_in_german():
             "Validierungsgenauigkeit 91,0 %"
         ),
         "Combined 2 runs (weighted average): validation accuracy 92.0%; test accuracy 94.0%.": (
-            "2 Läufe kombiniert (gewichteter Mittelwert): Validierungsgenauigkeit 92,0 %; "
+            "2 Trainings kombiniert (gewichteter Mittelwert): Validierungsgenauigkeit 92,0 %; "
             "Testgenauigkeit 94,0 %."
         ),
         "Waiting for a free training slot.": "Wartet auf einen freien Trainingsplatz.",
@@ -444,17 +444,17 @@ def test_run_messages_in_german():
         "Stopped: the compute budget ran out (the monthly compute allowance of this account "
         "(Free plan); 12 CPU minutes were left when the run started).": (
             "Angehalten: Das Rechenbudget ist aufgebraucht (das monatliche Rechenkontingent "
-            "dieses Kontos (Tarif Free); beim Start des Laufs waren noch 12 CPU-Minuten übrig)."
+            "dieses Kontos (Free-Tarif); beim Start des Trainings waren noch 12 CPU-Minuten übrig)."
         ),
         "Stopped: the compute budget ran out (the monthly budget of the API token “agent”; "
         "1 CPU minute were left when the run started).": (
             "Angehalten: Das Rechenbudget ist aufgebraucht (das Monatsbudget des API-Tokens "
-            "„agent“; beim Start des Laufs waren noch 1 CPU-Minute übrig)."
+            "„agent“; beim Start des Trainings waren noch 1 CPU-Minute übrig)."
         ),
         "Stopped: this run used 15 CPU minutes, the most one training may use with the Free "
         "plan.": (
-            "Angehalten: Dieser Lauf hat 15 CPU-Minuten verbraucht, das Höchste, was ein "
-            "Training im Tarif Free verbrauchen darf."
+            "Angehalten: Dieses Training hat 15 CPU-Minuten verbraucht, das Höchste, was ein "
+            "Training im Free-Tarif verbrauchen darf."
         ),
     }
     with translation.override("de"):

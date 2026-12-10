@@ -69,6 +69,19 @@ describe('translations', () => {
       }
     }
   });
+
+  it('keeps to the German glossary (docs/translations.md)', () => {
+    // A run is „das Training“ (plural „Trainings“), random data „zufällige Testdaten“.
+    const forbidden =
+      /\b(\w*-?Lauf|\w*-?Läufe|\w*-?Läufen|\w*-?Laufs|\w*lauf|\w*läufe|Demodaten)\b/;
+    const allowed = /^(Verlauf|Ablauf|Durchlauf|Vorlauf)/i;
+    const found = [...german]
+      .flatMap(([key, text]) =>
+        [...text.matchAll(new RegExp(forbidden, 'g'))].map((match) => `${key}: ${match[0]}`)
+      )
+      .filter((hit) => !allowed.test(hit.split(': ')[1]));
+    expect(found).toEqual([]);
+  });
 });
 
 describe('the language of the browser', () => {

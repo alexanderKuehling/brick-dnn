@@ -157,7 +157,7 @@ export const builder: Messages<typeof en> = {
   },
   flow: {
     title: 'Wie die Daten fließen',
-    tooltip: 'Eine Stichprobe Baustein für Baustein durch das Netz verfolgen',
+    tooltip: 'Eine Stichprobe Schicht für Schicht durch das Netz verfolgen',
     step: 'Schritt {{step}} von {{count}} · eine Stichprobe, ohne die Batch-Dimension',
     pause: 'Pause',
     play: 'Abspielen',
@@ -201,7 +201,7 @@ export const builder: Messages<typeof en> = {
     outputShape: 'Ausgabeform',
     kernel: 'Kernel (scikit-learn)',
     defaultKernel:
-      'Standard-Kernel (scikit-learn). Verbinden Sie Kernel-Bausteine mit dem Kernel-Eingang, um einen eigenen zu wählen.',
+      'Standard-Kernel (scikit-learn). Verbinden Sie Kernel-Schichten mit dem Kernel-Eingang, um einen eigenen zu wählen.',
     kernelCode: 'Kernel als scikit-learn-Code',
     settings: 'Einstellungen',
     noSettings: 'Diese Schicht hat keine Einstellungen.',

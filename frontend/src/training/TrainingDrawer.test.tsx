@@ -257,7 +257,7 @@ describe('TrainingDrawer', () => {
     renderDrawer();
 
     expect(await screen.findByRole('tab', { name: 'Neues Training' })).toBeInTheDocument();
-    expect(screen.getByRole('tab', { name: 'Läufe' })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'Trainings' })).toBeInTheDocument();
     expect(await screen.findByText('Bereit zum Training')).toBeInTheDocument();
     expect(screen.getByLabelText('Epochen')).toHaveValue('10');
     expect(screen.getByLabelText('Batchgröße')).toBeInTheDocument();

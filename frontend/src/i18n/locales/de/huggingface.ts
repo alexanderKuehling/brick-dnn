@@ -33,7 +33,7 @@ export const huggingface: Messages<typeof en> = {
     tooLarge:
       'Diese Dateien sind größer als {{max}} MB, die Grenze für Veröffentlichungen von diesem Server.',
     notAllowed:
-      'Nur wer den Lauf gestartet hat und die Bearbeiter seines Netzes können ihn veröffentlichen.',
+      'Nur wer das Training gestartet hat und die Bearbeiter seines Netzes können es veröffentlichen.',
     previewFailed: 'Kann nicht zeigen, was veröffentlicht würde',
     loading: 'Dateien werden zusammengestellt …',
     cancel: 'Abbrechen',

@@ -3,31 +3,31 @@ import type { Messages } from '../types';
 
 export const experiments: Messages<typeof en> = {
   page: {
-    title: 'Läufe',
+    title: 'Trainings',
     intro:
-      'Alle Läufe Ihrer Netze und der Netze, die mit Ihnen geteilt sind. Wählen Sie Läufe aus, um ihre Kurven, Einstellungen und Ergebnisse zu vergleichen.',
+      'Alle Trainings Ihrer Netze und der Netze, die mit Ihnen geteilt sind. Wählen Sie Trainings aus, um ihre Kurven, Einstellungen und Ergebnisse zu vergleichen.',
     share: 'Vergleich teilen …',
     retry: 'Erneut versuchen',
-    loading: 'Die Läufe werden geladen',
-    noMatch: 'Kein Lauf passt zu diesen Filtern.',
-    empty: 'Noch keine Läufe. Trainieren Sie ein Netz im Editor, dann erscheint es hier.',
-    count_one: '{{count}} Lauf',
-    count_other: '{{count}} Läufe',
+    loading: 'Die Trainings werden geladen',
+    noMatch: 'Kein Training passt zu diesen Filtern.',
+    empty: 'Noch keine Trainings. Starten Sie im Editor ein Training, dann erscheint es hier.',
+    count_one: '{{count}} Training',
+    count_other: '{{count}} Trainings',
     selected_one: '{{count}} ausgewählt',
     selected_other: '{{count}} ausgewählt',
     clear: 'Aufheben',
     clearSelection: 'Auswahl aufheben',
-    tableLabel: 'Läufe',
+    tableLabel: 'Trainings',
     page: 'Seite {{page}}',
     first: 'Erste Seite',
     previous: 'Vorige Seite',
     next: 'Nächste Seite',
     last: 'Letzte Seite',
     truncated:
-      'Nur die neuesten 5.000 Läufe werden aufgelistet. Filtern Sie nach Netz, um ältere zu sehen.',
+      'Nur die neuesten 5.000 Trainings werden aufgelistet. Filtern Sie nach Netz, um ältere zu sehen.',
   },
   filters: {
-    label: 'Läufe filtern',
+    label: 'Trainings filtern',
     search: 'Suche',
     network: 'Netz',
     allNetworks: 'Alle Netze',
@@ -40,13 +40,13 @@ export const experiments: Messages<typeof en> = {
     tag: 'Tag',
     allTags: 'Alle Tags',
     starred: 'Nur markierte',
-    mine: 'Nur meine Läufe',
+    mine: 'Nur meine Trainings',
   },
   columns: {
     choose: 'Spalten',
     reset: 'Zurück zu den Standardspalten',
     saveFailed: 'Die Spalten konnten nicht gespeichert werden',
-    run: 'Lauf',
+    run: 'Training',
     settings: 'Einstellungen',
     metrics: 'Ergebnisse',
   },
@@ -124,7 +124,7 @@ export const experiments: Messages<typeof en> = {
     star: 'Markierung',
     sortBy: 'Nach {{label}} sortieren',
     select: '„{{name}}“ vergleichen',
-    selectAll: 'Alle Läufe dieser Seite auswählen',
+    selectAll: 'Alle Trainings dieser Seite auswählen',
     starRun: '„{{name}}“ markieren',
     starred: 'Markiert',
     showTrials: 'Versuche von „{{name}}“',
@@ -138,14 +138,14 @@ export const experiments: Messages<typeof en> = {
   compare: {
     title: 'Vergleichen',
     selectRuns:
-      'Wählen Sie Läufe in der Tabelle aus (die Kästchen links), um sie hier zu vergleichen.',
+      'Wählen Sie Trainings in der Tabelle aus (die Kästchen links), um sie hier zu vergleichen.',
     curves: 'Kurven',
     scatter: 'Einstellung und Ergebnis',
     parallel: 'Parallele Koordinaten',
   },
   curves: {
     loss: 'Verlust',
-    lossSubtitle: 'Je Lauf, im Verlust, mit dem er trainiert hat.',
+    lossSubtitle: 'Je Training, im Verlust, den es verwendet hat.',
     whichLoss: 'Welcher Verlust',
     validation: 'Validierung',
     training: 'Training',
@@ -160,37 +160,39 @@ export const experiments: Messages<typeof en> = {
       'Mit einem gleitenden Mittelwert geglättet; die Tabelle zeigt die geglätteten Werte.',
     lossesDifferTitle: 'Die Verluste sind von verschiedener Art',
     lossesDiffer:
-      'Diese Läufe haben mit verschiedenen Verlusten trainiert ({{losses}}). Ihre Verlustkurven sind nicht vergleichbar: Vergleichen Sie sie nach einer Metrik wie Genauigkeit oder RMSE.',
-    firstOnly: 'Die Diagramme zeigen die ersten {{shown}} von {{total}} ausgewählten Läufen.',
+      'Diese Trainings verwenden verschiedene Verluste ({{losses}}). Ihre Verlustkurven sind nicht vergleichbar: Vergleichen Sie sie nach einer Metrik wie Genauigkeit oder RMSE.',
+    firstOnly: 'Die Diagramme zeigen die ersten {{shown}} von {{total}} ausgewählten Trainings.',
     tasksDifferTitle: 'Verschiedene Aufgaben',
     tasksDiffer:
-      'Diese Läufe lösen verschiedene Aufgaben (z. B. eine Klassifikation und eine Regression): Ihre Kurven messen Verschiedenes.',
+      'Diese Trainings lösen verschiedene Aufgaben (z. B. eine Klassifikation und eine Regression): Ihre Kurven messen Verschiedenes.',
   },
   scatter: {
     x: 'Waagerecht: Einstellung oder Ergebnis',
     y: 'Senkrecht: Ergebnis',
-    which: 'Welche Läufe',
-    selected: 'Ausgewählte Läufe',
-    all: 'Alle Läufe der Seite',
+    which: 'Welche Trainings',
+    selected: 'Ausgewählte Trainings',
+    all: 'Alle Trainings der Seite',
     title: '{{y}} über {{x}}',
-    subtitle_one: '{{count}} Lauf mit beiden Werten.',
-    subtitle_other: '{{count}} Läufe mit beiden Werten.',
-    logSubtitle_one: '{{count}} Lauf mit beiden Werten; die waagerechte Achse ist logarithmisch.',
+    subtitle_one: '{{count}} Training mit beiden Werten.',
+    subtitle_other: '{{count}} Trainings mit beiden Werten.',
+    logSubtitle_one:
+      '{{count}} Training mit beiden Werten; die waagerechte Achse ist logarithmisch.',
     logSubtitle_other:
-      '{{count}} Läufe mit beiden Werten; die waagerechte Achse ist logarithmisch.',
+      '{{count}} Trainings mit beiden Werten; die waagerechte Achse ist logarithmisch.',
     logOf: '{{label}} (logarithmisch)',
-    nothing: 'Kein Lauf hat beide Werte. Wählen Sie andere.',
+    nothing: 'Kein Training hat beide Werte. Wählen Sie andere.',
   },
   parallel: {
     axes: 'Achsen',
     title: 'Einstellungen und Ergebnisse',
-    subtitle: 'Eine Linie je Lauf; jede Achse reicht vom kleinsten bis zum größten Wert der Läufe.',
+    subtitle:
+      'Eine Linie je Training; jede Achse reicht vom kleinsten bis zum größten Wert der Trainings.',
   },
   annotate: {
     title: 'Tags und Notiz von „{{name}}“',
     tags: 'Tags',
     tagsHelp:
-      'Wörter, nach denen Sie den Lauf finden und filtern, z. B. Baseline. Eingabe oder ein Komma fügt eines hinzu.',
+      'Wörter, nach denen Sie das Training finden und filtern, z. B. Baseline. Eingabe oder ein Komma fügt eines hinzu.',
     note: 'Notiz',
     noteHelp: '{{count}} von {{max}} Zeichen',
     star: 'Markiert',
@@ -201,16 +203,16 @@ export const experiments: Messages<typeof en> = {
   share: {
     title: 'Einen Vergleich teilen',
     intro_one:
-      'Ein Link nur zum Ansehen für {{count}} Lauf. Alle mit dem Link können ihn ansehen, ohne Konto.',
+      'Ein Link nur zum Ansehen für {{count}} Training. Alle mit dem Link können es ansehen, ohne Konto.',
     intro_other:
-      'Ein Link nur zum Ansehen für diese {{count}} Läufe. Alle mit dem Link können sie ansehen, ohne Konto.',
-    firstOnly: 'Es sind die ersten {{shown}} der {{total}} ausgewählten Läufe.',
+      'Ein Link nur zum Ansehen für diese {{count}} Trainings. Alle mit dem Link können sie ansehen, ohne Konto.',
+    firstOnly: 'Es sind die ersten {{shown}} der {{total}} ausgewählten Trainings.',
     shows:
-      'Er zeigt Namen, Datensätze, Einstellungen, Ergebnisse und Kurven der Läufe, mit den Spalten und Diagrammen, wie sie jetzt sind.',
+      'Er zeigt Namen, Datensätze, Einstellungen, Ergebnisse und Kurven der Trainings, mit den Spalten und Diagrammen, wie sie jetzt sind.',
     hides:
-      'Er zeigt nicht, wer die Läufe gestartet hat, ihre Netze, die trainierten Gewichte, und Tags und Notizen nur, wenn Sie sie einschließen.',
+      'Er zeigt nicht, wer die Trainings gestartet hat, ihre Netze, die trainierten Gewichte, und Tags und Notizen nur, wenn Sie sie einschließen.',
     others:
-      'Von anderen in Ihrem Netz gestartet: {{names}}. Sie sehen die Läufe selbst; fragen Sie sie am besten vorher.',
+      'Von anderen in Ihrem Netz gestartet: {{names}}. Sie sehen die Trainings selbst; fragen Sie sie am besten vorher.',
     name: 'Name',
     namePlaceholder: 'Geteilter Vergleich',
     includeNotes: 'Tags und Notizen einschließen',
@@ -220,18 +222,18 @@ export const experiments: Messages<typeof en> = {
     copied: 'Kopiert',
     copyNamed: 'Den Link zu „{{name}}“ kopieren',
     existing: 'Ihre geteilten Vergleiche',
-    existingLine_one: '{{count}} Lauf · {{date}}',
-    existingLine_other: '{{count}} Läufe · {{date}}',
+    existingLine_one: '{{count}} Training · {{date}}',
+    existingLine_other: '{{count}} Trainings · {{date}}',
     turnOff: 'Link abschalten',
     turnOffNamed: 'Den Link zu „{{name}}“ abschalten',
     turnedOff: 'Der Link zu „{{name}}“ funktioniert nicht mehr.',
   },
   shared: {
     title: 'Geteilter Vergleich',
-    intro_one: '{{count}} Lauf, geteilt am {{date}}. Nur zum Ansehen.',
-    intro_other: '{{count}} Läufe, geteilt am {{date}}. Nur zum Ansehen.',
-    tableLabel: 'Läufe von „{{name}}“',
-    noRuns: 'Die Läufe dieses Vergleichs wurden gelöscht.',
+    intro_one: '{{count}} Training, geteilt am {{date}}. Nur zum Ansehen.',
+    intro_other: '{{count}} Trainings, geteilt am {{date}}. Nur zum Ansehen.',
+    tableLabel: 'Trainings von „{{name}}“',
+    noRuns: 'Die Trainings dieses Vergleichs wurden gelöscht.',
     gone: 'Diesen Link gibt es nicht, oder er wurde abgeschaltet.',
   },
   elsewhere: {
@@ -249,27 +251,27 @@ export const experiments: Messages<typeof en> = {
   logging: {
     title: 'Trainings vom eigenen Rechner protokollieren',
     intro:
-      'Trainieren Sie das exportierte Skript auf Ihrem Laptop oder einem GPU-Server: Seine Kurven erscheinen auf der Seite „Läufe“ neben den hier trainierten Läufen, markiert mit „anderswo trainiert“.',
+      'Trainieren Sie das exportierte Skript auf Ihrem Laptop oder einem GPU-Server: Seine Kurven erscheinen auf der Seite „Trainings“ neben den Trainings von hier, markiert mit „anderswo trainiert“.',
     step1:
       'Exportieren Sie das Netz mit „.py exportieren“ (in der Code-Ansicht ist „An Brick DNN protokollieren“ standardmäßig an). Sein Training meldet die Einstellungen und die Ergebnisse: Verlust und Metriken jeder Epoche eines neuronalen Netzes (eine CSV-Datei oder ein eingebauter Textdatensatz) mit den Testergebnissen, die Validierungswerte eines klassischen Modells oder Ensembles und beides bei einem hybriden Netz.',
     step2:
-      'Erstellen Sie unten einen Token dafür; ein Token, der nur Läufe protokollieren darf, genügt. Der Token steht nie im Skript: Setzen Sie ihn in der Umgebung.',
+      'Erstellen Sie unten einen Token dafür; ein Token, der nur Trainings protokollieren darf, genügt. Der Token steht nie im Skript: Setzen Sie ihn in der Umgebung.',
     step3:
       'Trainieren Sie wie gewohnt. Ohne BRICKDNN_TOKEN sendet das Skript nichts und läuft offline mit denselben Ergebnissen; ein Netzwerkfehler hält das Training nie an.',
     copyCommands: 'Befehle kopieren',
     ownLoop: 'In einer eigenen Trainingsschleife tut der Client des Pakets brickdnn dasselbe:',
     copyPython: 'Python-Code kopieren',
     privacy:
-      'Brick DNN speichert, was das Skript sendet (Einstellungen, Metriken je Epoche, die Endwerte, den Namen der CSV-Datei oder des Datensatzes), beim Lauf; es wird mit dem Lauf oder Ihrem Konto gelöscht und ist Teil Ihres Datenexports.',
+      'Brick DNN speichert, was das Skript sendet (Einstellungen, Metriken je Epoche, die Endwerte, den Namen der CSV-Datei oder des Datensatzes), beim Training; es wird mit dem Training oder Ihrem Konto gelöscht und ist Teil Ihres Datenexports.',
     codeSwitch: 'An Brick DNN protokollieren',
     codeSwitchHelp: 'Nur mit der Umgebungsvariablen BRICKDNN_TOKEN',
-    scopeLabel: 'Nur Trainingsläufe protokollieren',
+    scopeLabel: 'Nur Trainings protokollieren',
     scopeHelp:
-      'Für Skripte auf Ihrem eigenen Rechner: Läufe anlegen und ihre Kurven melden, sonst nichts. Darf auch auf einem geteilten GPU-Server liegen.',
-    scopeBadge: 'Protokolliert Läufe',
+      'Für Skripte auf Ihrem eigenen Rechner: Trainings anlegen und ihre Kurven melden, sonst nichts. Darf auch auf einem geteilten GPU-Server liegen.',
+    scopeBadge: 'Protokolliert Trainings',
   },
   history: {
-    compare: 'Läufe vergleichen',
-    compareHint: 'Alle Läufe in einer Tabelle, mit Kurven nebeneinander.',
+    compare: 'Trainings vergleichen',
+    compareHint: 'Alle Trainings in einer Tabelle, mit Kurven nebeneinander.',
   },
 };

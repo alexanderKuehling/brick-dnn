@@ -445,7 +445,7 @@ it('expands the trials of a search', async () => {
 
 describe.each(['en', 'de'] as const)('in %s', (language) => {
   const de = language === 'de';
-  const selectAll = de ? 'Alle Läufe dieser Seite auswählen' : 'Select all runs on this page';
+  const selectAll = de ? 'Alle Trainings dieser Seite auswählen' : 'Select all runs on this page';
 
   beforeEach(async () => {
     await i18n.changeLanguage(language);
@@ -453,7 +453,7 @@ describe.each(['en', 'de'] as const)('in %s', (language) => {
 
   it('finds nothing serious with axe, with runs compared', async () => {
     renderPage();
-    await screen.findByRole('table', { name: de ? 'Läufe' : 'Runs' });
+    await screen.findByRole('table', { name: de ? 'Trainings' : 'Runs' });
     const name = de ? '„Adam 1e-3“ vergleichen' : 'Compare “Adam 1e-3”';
     await userEvent.click(screen.getByRole('checkbox', { name }));
     await screen.findAllByRole('slider');
@@ -464,10 +464,10 @@ describe.each(['en', 'de'] as const)('in %s', (language) => {
     );
     expect(await axeViolations()).toEqual([]);
     if (de) {
-      expect(screen.getByRole('heading', { name: 'Läufe' })).toBeInTheDocument();
+      expect(screen.getByRole('heading', { name: 'Trainings' })).toBeInTheDocument();
       expect(screen.getByRole('columnheader', { name: /Lernrate/ })).toBeInTheDocument();
       expect(screen.getAllByText(/^90,0\s%$/).length).toBeGreaterThan(0);
-      expect(screen.getByText('4 Läufe · 1 ausgewählt')).toBeInTheDocument();
+      expect(screen.getByText('4 Trainings · 1 ausgewählt')).toBeInTheDocument();
     }
   });
 
@@ -478,17 +478,17 @@ describe.each(['en', 'de'] as const)('in %s', (language) => {
       missing: [],
     }));
     renderPage();
-    await screen.findByRole('table', { name: de ? 'Läufe' : 'Runs' });
+    await screen.findByRole('table', { name: de ? 'Trainings' : 'Runs' });
     const all = screen.getByRole('checkbox', { name: selectAll });
     await userEvent.click(all);
     expect(all).toBeChecked();
     expect(
-      screen.getByText(de ? '12 Läufe · 12 ausgewählt' : '12 runs · 12 selected')
+      screen.getByText(de ? '12 Trainings · 12 ausgewählt' : '12 runs · 12 selected')
     ).toBeInTheDocument();
     expect(
       await screen.findByText(
         de
-          ? 'Die Diagramme zeigen die ersten 10 von 12 ausgewählten Läufen.'
+          ? 'Die Diagramme zeigen die ersten 10 von 12 ausgewählten Trainings.'
           : 'The charts show the first 10 of 12 selected runs.'
       )
     ).toBeInTheDocument();
@@ -502,7 +502,7 @@ describe.each(['en', 'de'] as const)('in %s', (language) => {
     expect(
       within(dialog).getByText(
         de
-          ? /Es sind die ersten 10 der 12 ausgewählten Läufe\.$/
+          ? /Es sind die ersten 10 der 12 ausgewählten Trainings\.$/
           : /They are the first 10 of the 12 selected runs\.$/
       )
     ).toBeInTheDocument();
@@ -515,6 +515,6 @@ describe.each(['en', 'de'] as const)('in %s', (language) => {
     expect(clear).toHaveTextContent(de ? 'Aufheben' : 'Clear');
     await userEvent.click(clear);
     expect(all).not.toBeChecked();
-    expect(screen.getByText(de ? '12 Läufe' : '12 runs')).toBeInTheDocument();
+    expect(screen.getByText(de ? '12 Trainings' : '12 runs')).toBeInTheDocument();
   });
 });

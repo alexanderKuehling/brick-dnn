@@ -116,6 +116,6 @@ it('finds nothing serious with axe, in German too', async () => {
   await i18n.changeLanguage('de');
   renderPage();
   await screen.findByRole('region', { name: 'Trainings vom eigenen Rechner protokollieren' });
-  expect(screen.getByText('Protokolliert Läufe')).toBeInTheDocument();
+  expect(screen.getByText('Protokolliert Trainings')).toBeInTheDocument();
   expect(await axeViolations()).toEqual([]);
 });

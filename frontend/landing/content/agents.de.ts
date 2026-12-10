@@ -35,15 +35,15 @@ export const agentsDe: AgentsPageContent = {
       },
       {
         title: 'check_training findet, was nicht zu den Daten passt',
-        html: 'Vor einem Lauf vergleicht es das Netz mit dem Datensatz. Unterscheiden sich nur der Input oder der letzte Layer, etwa 10 Ausgaben bei 3 Klassen, liefert es die Korrektur gleich mit. Außerdem schätzt es die Rechenzeit und sagt, ob die Budgets den Lauf erlauben.',
+        html: 'Vor einem Training vergleicht es das Netz mit dem Datensatz. Unterscheiden sich nur der Input oder der letzte Layer, etwa 10 Ausgaben bei 3 Klassen, liefert es die Korrektur gleich mit. Außerdem schätzt es die Rechenzeit und sagt, ob die Budgets das Training erlauben.',
       },
       {
         title: 'Training auf dem Server, im Rahmen eines Budgets',
-        html: '<code>start_training</code> trainiert auf dem Server von Brick DNN in der Schweiz. Der Agent verfolgt den Lauf mit <code>get_training_run</code>. Ist das Budget erreicht, hält der Lauf von selbst an und behält seine Gewichte.',
+        html: '<code>start_training</code> trainiert auf dem Server von Brick DNN in der Schweiz. Der Agent verfolgt das Training mit <code>get_training_run</code>. Ist das Budget erreicht, hält das Training von selbst an und behält seine Gewichte.',
       },
       {
         title: 'Vergleichen, exportieren, veröffentlichen',
-        html: '<code>list_training_runs</code> zeigt die Läufe mit ihren Metriken, sodass der Agent Ihnen sagen kann, welcher besser war. Sie bekommen lesbaren PyTorch- oder scikit-learn-Code (<code>generate_pytorch_code</code>), die trainierten Gewichte oder ein Modell-Repository auf dem Hugging Face Hub.',
+        html: '<code>list_training_runs</code> zeigt die Trainings mit ihren Metriken, sodass der Agent Ihnen sagen kann, welcher besser war. Sie bekommen lesbaren PyTorch- oder scikit-learn-Code (<code>generate_pytorch_code</code>), die trainierten Gewichte oder ein Modell-Repository auf dem Hugging Face Hub.',
       },
     ],
   },
@@ -101,7 +101,7 @@ export const agentsDe: AgentsPageContent = {
       {
         prompt:
           'Bau ein kleines CNN für Fashion-MNIST, sorg dafür, dass die Formen passen, und trainier es zehn Epochen lang.',
-        html: 'Er beginnt mit dem passendsten Beispiel, passt die Layer an und ruft <code>analyze_network</code> auf, bis alle Formen stimmen. <code>check_training</code> liefert die geschätzte Rechenzeit. Liegt sie unter Ihrer Freigabegrenze, startet der Lauf sofort, sonst wartet der Agent auf Ihre Freigabe. Nach dem Lauf berichtet er die Genauigkeit je Epoche.',
+        html: 'Er beginnt mit dem passendsten Beispiel, passt die Layer an und ruft <code>analyze_network</code> auf, bis alle Formen stimmen. <code>check_training</code> liefert die geschätzte Rechenzeit. Liegt sie unter Ihrer Freigabegrenze, startet das Training sofort, sonst wartet der Agent auf Ihre Freigabe. Nach dem Training berichtet er die Genauigkeit je Epoche.',
       },
       {
         prompt:
@@ -109,8 +109,8 @@ export const agentsDe: AgentsPageContent = {
         html: 'Er importiert die Datei (<code>import_data</code>, bei größeren Dateien über einen einmaligen Upload-Link), legt eine Datenaufbereitung an, übernimmt die Korrekturen, die ihre Bereitschaftsprüfung vorschlägt, etwa fehlende Werte füllen oder Textspalten kodieren, und exportiert einen Trainingsdatensatz. Dann trainiert er beide Modelle und vergleicht ihre Validierungsergebnisse.',
       },
       {
-        prompt: 'Veröffentliche den besten Lauf als privates Repository auf Hugging Face.',
-        html: '<code>publish_to_huggingface</code> fragt zuerst nach Ihrer Freigabe. Auf der Seite „Agenten-Aktivität“ sehen Sie den Lauf, das Repository, ob es öffentlich oder privat wird, und die Lizenz. Nach Ihrer Freigabe ruft der Agent das Werkzeug erneut auf, und der Upload findet statt. Ihr Hugging-Face-Token wird nur für diesen Aufruf verwendet; Brick DNN speichert es nicht.',
+        prompt: 'Veröffentliche das beste Training als privates Repository auf Hugging Face.',
+        html: '<code>publish_to_huggingface</code> fragt zuerst nach Ihrer Freigabe. Auf der Seite „Agenten-Aktivität“ sehen Sie das Training, das Repository, ob es öffentlich oder privat wird, und die Lizenz. Nach Ihrer Freigabe ruft der Agent das Werkzeug erneut auf, und der Upload findet statt. Ihr Hugging-Face-Token wird nur für diesen Aufruf verwendet; Brick DNN speichert es nicht.',
       },
     ],
   },

@@ -133,6 +133,23 @@ API: `GET /api/auth/me/` returns `language` (`""` while none was chosen),
 `tests/test_languages.py` fails when a string has no German translation or the `.po`/`.mo`
 files are out of date.
 
+## German terms
+
+One word per thing, the same in the app, the server's messages and the website:
+
+| Thing | German | Not |
+| ----- | ------ | --- |
+| A training with its results (*run*) | **das Training**, plural **die Trainings** | Lauf, Läufe, Trainingslauf |
+| Random inputs to check that a network learns | **zufällige Testdaten** | Demodaten |
+| The saved states of a network (*History*) | **Versionen** | Verlauf (that is the course of a training) |
+| A node of the network (*layer*) | **Schicht** | Baustein (only as a picture: „aus Bausteinen bauen“) |
+| The steps that prepare a table (*preparation*) | **Aufbereitung** | Pipeline (except scikit-learn's) |
+| A plan with its name | **der Free-Tarif**, **im Pro-Tarif** | Tarif Free |
+
+Avoid doubles such as „ein Training trainieren“: „Das Training lief auf …“, „Trainieren Sie
+das Netz …“. A test in `src/i18n/i18n.test.tsx` fails on „Lauf“, „Läufe“ and „Demodaten“ in
+the German texts.
+
 ## Changing or adding a text
 
 **Frontend:** add the key to the English file of the area (`locales/en/<area>.ts`) and the

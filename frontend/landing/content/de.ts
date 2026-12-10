@@ -211,7 +211,7 @@ export const de: LandingContent = {
         html: 'Zufalls- oder Gittersuche über Lernrate, Batchgröße und Optimierer oder über die Parameter eines klassischen Modells mit Kreuzvalidierung, bewertet nach dem Verlust oder nach Metriken wie Balanced Accuracy, ROC AUC, PR AUC, MAE oder R².',
         image: {
           id: 'search-results',
-          alt: 'Die Durchläufe einer Zufallssuche für ein Gradient-Boosting-Modell: Lernrate, Tiefe, Zeilen je Blatt und Klassengewichte jedes Durchlaufs mit kreuzvalidiertem Verlust, Accuracy und PR AUC; der beste Durchlauf ist hervorgehoben.',
+          alt: 'Die Versuche einer Zufallssuche für ein Gradient-Boosting-Modell: Lernrate, Tiefe, Zeilen je Blatt und Klassengewichte jedes Durchlaufs mit kreuzvalidiertem Verlust, Accuracy und PR AUC; der beste Durchlauf ist hervorgehoben.',
         },
       },
       {
@@ -318,7 +318,7 @@ export const de: LandingContent = {
     notes: [
       `Bei jährlicher Zahlung: ${yearlyPrices}. Der Semesterpass gibt ${passPlan.name} für ${SEMESTER_PASS.months} Monate für ${euro(SEMESTER_PASS.price)}, einmalig bezahlt und ohne Abo.`,
       `In den kostenpflichtigen Tarifen ist zusätzliche Rechenzeit über das Kontingent hinaus je CPU-Stunde möglich, nur wenn Sie sie selbst einschalten: ${overagePrices}.`,
-      'Die kostenpflichtigen Tarife enthalten außerdem längere Hyperparametersuchen, Datei-Vorhersagen mit bis zu einer Million Zeilen, mehr protokollierte Läufe aus eigenen Skripten, mehr Personen je geteiltem Netz und geteilte Vergleiche von Läufen. API-Token und KI-Assistenten dürfen in jedem Tarif, auch in Free, was Sie in der Web-App dürfen. Plus und Pro starten zuerst, wenn der Server ausgelastet ist.',
+      'Die kostenpflichtigen Tarife enthalten außerdem längere Hyperparametersuchen, Datei-Vorhersagen mit bis zu einer Million Zeilen, mehr protokollierte Trainings aus eigenen Skripten, mehr Personen je geteiltem Netz und geteilte Vergleiche von Trainings. API-Token und KI-Assistenten dürfen in jedem Tarif, auch in Free, was Sie in der Web-App dürfen. Plus und Pro starten zuerst, wenn der Server ausgelastet ist.',
       `Teams zu ${euro(TEAM_ON_REQUEST.price)} pro Monat für ${TEAM_ON_REQUEST.seats} Plätze, Rechnung direkt (Kleinunternehmer nach § 19 UStG, ohne Umsatzsteuer) und Kurslizenzen gibt es auf Anfrage.`,
       'Abos sind zum Ende des bezahlten Zeitraums kündbar. Zahlung und Rechnung übernimmt Paddle.',
     ],

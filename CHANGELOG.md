@@ -113,6 +113,15 @@
   name for screen readers, and *Train* always keeps its label. The toolbar takes at most two
   rows (it took three in German at some widths) and no label is cut off, in English and
   German, with or without the comments.
+- **German: „Training“ instead of „Lauf“.** The app, the server's messages and the German
+  website call a run „das Training“ (plural „die Trainings“): the page and the panel's tab
+  „Trainings“, „Alle Trainings“, „Trainings vergleichen“, „Dieses Training kann nicht
+  vorhersagen.“ Sentences that would have said „ein Training trainieren“ were reworded. With
+  it, a few more terms of the glossary (docs/translations.md, *German terms*): „Versionen“
+  for the history of a network (not „Verlauf“, which is the course of a training), „Schicht“
+  instead of „Baustein“ in the explanations, „Aufbereitung“ instead of „Pipeline“ for the
+  data preparation, and „Free-Tarif“ instead of „Tarif Free“. A test keeps „Lauf“, „Läufe“
+  and „Demodaten“ out of the German texts.
 - **10 CPU minutes before the e-mail address is confirmed** (brickdnn.com's free plan,
   `cpu_minutes_unconfirmed`), up from 5: enough for a first real training.
 - brickdnn.com's site settings switch on two-factor authentication for staff

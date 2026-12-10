@@ -60,7 +60,7 @@ const SUPPORT: Record<PlanFacts['support'], string> = {
 };
 
 /** Was die Tarife außer Rechenzeit und Speicher unterscheidet, als Tabelle. */
-const gates = `<div class="table" role="region" aria-labelledby="differences-caption" tabindex="0"><table><caption id="differences-caption">Was die Tarife sonst unterscheidet</caption><thead><tr><th scope="col">Tarif</th><th scope="col">Versuche je Hyperparametersuche</th><th scope="col">Zeilen je Datei-Vorhersage</th><th scope="col">Läufe aus eigenen Skripten im Monat</th><th scope="col">Personen je geteiltem Netz</th><th scope="col">Hilfe</th></tr></thead><tbody>${PLANS.map(
+const gates = `<div class="table" role="region" aria-labelledby="differences-caption" tabindex="0"><table><caption id="differences-caption">Was die Tarife sonst unterscheidet</caption><thead><tr><th scope="col">Tarif</th><th scope="col">Versuche je Hyperparametersuche</th><th scope="col">Zeilen je Datei-Vorhersage</th><th scope="col">Trainings aus eigenen Skripten im Monat</th><th scope="col">Personen je geteiltem Netz</th><th scope="col">Hilfe</th></tr></thead><tbody>${PLANS.map(
   (plan) =>
     `<tr><th scope="row">${plan.name}</th><td>${amount(plan.searchTrials)}</td><td>${amount(plan.predictFileRows)}</td><td>${amount(plan.externalRunsPerMonth)}</td><td>${amount(plan.collaborators)}</td><td>${SUPPORT[plan.support]}</td></tr>`
 ).join('')}</tbody></table></div>`;
@@ -94,9 +94,9 @@ const deliverables = paid
           ]
         : []),
       `Hyperparametersuchen mit ${plan.searchTrials === null ? 'beliebig vielen' : `bis zu ${amount(plan.searchTrials)}`} Versuchen; Datei-Vorhersagen mit bis zu ${amount(plan.predictFileRows)} Zeilen`,
-      `${plan.externalRunsPerMonth === null ? 'Beliebig viele' : amount(plan.externalRunsPerMonth)} Läufe im Monat aus eigenen Skripten`,
+      `${plan.externalRunsPerMonth === null ? 'Beliebig viele' : amount(plan.externalRunsPerMonth)} Trainings im Monat aus eigenen Skripten`,
       `Netze mit ${plan.collaborators === null ? 'beliebig vielen Personen' : `bis zu ${amount(plan.collaborators)} Personen`} teilen`,
-      ...(plan.shareComparisons ? ['Vergleiche von Läufen per Link teilen'] : []),
+      ...(plan.shareComparisons ? ['Vergleiche von Trainings per Link teilen'] : []),
       'API-Token und KI-Assistenten (MCP), die dürfen, was Sie in der Web-App dürfen',
       `Hilfe: ${SUPPORT[plan.support]}`,
     ];
@@ -197,7 +197,7 @@ export const pricingDe: PricingPageContent = {
     {
       id: 'unterschiede',
       title: 'Was die Tarife sonst unterscheidet',
-      html: `${gates}<ul class="checks"><li>Vergleiche von Läufen per Link teilen gehört zu ${names(withFeatures)}.</li><li>API-Token und KI-Assistenten (MCP) dürfen in jedem Tarif, auch in ${free.name}, was Sie in der Web-App dürfen: Netze speichern, Daten hochladen, Trainings starten und vorhersagen, mit denselben Grenzen, Freigaben und Budgets.</li><li>Ist der Server ausgelastet, starten Trainings von Plus vor denen von Starter und Free, die von Pro zuerst.</li><li>In jedem Tarif kostenlos: Netze bauen, Code exportieren, Beispiele und Anleitungen, Netze per Link teilen, KI-Agenten verbinden.</li><li>Was ein Konto oder ein Netz schon hat, bleibt bei einem Wechsel in einen kleineren Tarif erhalten; nur Neues ist dann begrenzt.</li></ul>`,
+      html: `${gates}<ul class="checks"><li>Vergleiche von Trainings per Link teilen gehört zu ${names(withFeatures)}.</li><li>API-Token und KI-Assistenten (MCP) dürfen in jedem Tarif, auch in ${free.name}, was Sie in der Web-App dürfen: Netze speichern, Daten hochladen, Trainings starten und vorhersagen, mit denselben Grenzen, Freigaben und Budgets.</li><li>Ist der Server ausgelastet, starten Trainings von Plus vor denen von Starter und Free, die von Pro zuerst.</li><li>In jedem Tarif kostenlos: Netze bauen, Code exportieren, Beispiele und Anleitungen, Netze per Link teilen, KI-Agenten verbinden.</li><li>Was ein Konto oder ein Netz schon hat, bleibt bei einem Wechsel in einen kleineren Tarif erhalten; nur Neues ist dann begrenzt.</li></ul>`,
     },
     {
       id: 'auf-anfrage',
