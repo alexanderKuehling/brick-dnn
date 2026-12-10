@@ -1268,6 +1268,15 @@ export interface Dataset {
   shared_in: ProjectRef[];
 }
 
+/** POST /api/data/preps/<id>/export/: the training dataset made from the preparation. */
+export interface ExportedDataset extends Dataset {
+  /**
+   * The one made before: nothing that decides its files (steps, settings, the data) changed
+   * since, so no new dataset was made. `force` exports again all the same.
+   */
+  reused: boolean;
+}
+
 export type DatasetRef =
   { kind: 'random' } | { kind: 'builtin'; id: string } | { kind: 'upload'; id: number };
 

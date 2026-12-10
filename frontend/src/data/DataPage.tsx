@@ -44,6 +44,7 @@ import {
   type Dataset,
   type DataSource,
   type DataStatus,
+  type ExportedDataset,
   type NewStep,
   type PrepDownloadFormat,
   type PreviewResult,
@@ -54,6 +55,7 @@ import { HEADER_HEIGHT } from '@/components/AppHeader';
 import { EDITOR_PATH } from '@/components/RedirectToEditor';
 import { currentLocale, i18n, Trans, useTranslation } from '@/i18n';
 import { ShareInNetworkDialog } from '@/sharing/ShareInNetworkDialog';
+import { formatDate } from '@/training/format';
 import { loadSource, saveSource } from '@/training/settings';
 import { AnalysisPanel } from './analysis/AnalysisPanel';
 import type { RowsSource } from './analysis/rows/RowsView';
@@ -154,6 +156,36 @@ function datasetSummary(dataset: Dataset): string {
     );
   }
   return parts.join(', ');
+}
+
+interface ReusedDatasetProps {
+  /** When the dataset was made. */
+  created: string;
+  /** What the notification says besides (where the dataset is listed, that it is selected). */
+  text: ReactNode;
+  /** "Train with it", if offered. */
+  train?: ReactNode;
+  onExportAgain: () => void;
+}
+
+/**
+ * The message of an export that returned the dataset made before, as nothing that decides
+ * its files changed since; "Export again" makes a new one all the same.
+ */
+function ReusedDataset({ created, text, train, onExportAgain }: ReusedDatasetProps) {
+  return (
+    <>
+      <Text size="sm">
+        {i18n.t('ui.data.DataPage.usingTheDatasetFrom', { date: formatDate(created) })} {text}
+      </Text>
+      <Group gap="xs" mt={6}>
+        {train}
+        <Button size="compact-xs" variant="subtle" onClick={onExportAgain}>
+          {i18n.t('ui.data.DataPage.exportAgain')}
+        </Button>
+      </Group>
+    </>
+  );
 }
 
 /**
@@ -627,24 +659,50 @@ function Workspace({ resources, status }: WorkspaceProps) {
     }
   };
 
-  /** Opens the training panel in the builder with the dataset selected. */
-  const trainWith = (dataset: Pick<Dataset, 'id' | 'name'> & Partial<Pick<Dataset, 'info'>>) => {
+  /**
+   * Opens the training panel in the builder with the dataset selected. `exportAgain`: the
+   * export returned the dataset made before (nothing changed); the notification says so and
+   * offers a new export all the same.
+   */
+  const trainWith = (
+    dataset: Pick<Dataset, 'id' | 'name' | 'created_at'> & Partial<Pick<Dataset, 'info'>>,
+    exportAgain?: () => void
+  ) => {
     // Remembered for a builder that is opened now; one that is open already (the
     // notification outlives this page) gets the dataset with the navigation state.
     saveSource({ ...loadSource(), tab: 'upload', upload: dataset.id });
     navigate('/', { state: { openTraining: true, dataset: dataset.id } });
     const summary = dataset.info ? datasetSummary(dataset as Dataset) : '';
+    const selected = i18n.t('ui.data.DataPage.isSelectedInTheTraining', {
+      name: dataset.name,
+      value: summary ? ` (${summary})` : '',
+    });
+    const id = `selected-${dataset.id}`;
+    notifications.hide(id); // a new one replaces it
     notifications.show({
+      id,
       color: 'green',
       title: i18n.t('ui.data.DataPage.trainingDataSelected'),
-      message: i18n.t('ui.data.DataPage.isSelectedInTheTraining', {
-        name: dataset.name,
-        value: summary ? ` (${summary})` : '',
-      }),
+      ...(exportAgain
+        ? {
+            autoClose: 10000,
+            message: (
+              <ReusedDataset
+                created={dataset.created_at}
+                text={selected}
+                onExportAgain={() => {
+                  notifications.hide(id);
+                  exportAgain();
+                }}
+              />
+            ),
+          }
+        : { message: selected }),
     });
   };
 
-  const exportDataset = (then: 'notify' | 'train') =>
+  /** `force`: a new dataset even if nothing changed since the last one ("Export again"). */
+  const exportDataset = (then: 'notify' | 'train', force = false) =>
     run(then === 'train' ? 'train' : 'export', async () => {
       if (freshReadiness && !freshReadiness.ready) {
         const errors = freshReadiness.issues.filter((issue) => issue.severity === 'error').length;
@@ -662,9 +720,9 @@ function Workspace({ resources, status }: WorkspaceProps) {
       if (!(await saveFirst())) {
         return;
       }
-      let dataset: Dataset;
+      let dataset: ExportedDataset;
       try {
-        dataset = await api.data.preps.export(prepId!);
+        dataset = await api.data.preps.export(prepId!, { force });
       } catch (error) {
         // The server checks the readiness again and lists the problems.
         const notReady =
@@ -683,47 +741,68 @@ function Workspace({ resources, status }: WorkspaceProps) {
         });
         return;
       }
-      prep.addDataset(dataset);
-      if (loaded) {
-        const listed = preps?.find((p) => p.id === loaded.id) ?? loaded;
-        putPrep({
-          ...listed,
-          datasets: [
-            { id: dataset.id, name: dataset.name, created_at: dataset.created_at },
-            ...listed.datasets,
-          ],
-        });
+      // A reused dataset is listed already (where it was, by its date).
+      if (!dataset.reused) {
+        prep.addDataset(dataset);
+        if (loaded) {
+          const listed = preps?.find((p) => p.id === loaded.id) ?? loaded;
+          putPrep({
+            ...listed,
+            datasets: [
+              { id: dataset.id, name: dataset.name, created_at: dataset.created_at },
+              ...listed.datasets.filter((d) => d.id !== dataset.id),
+            ],
+          });
+        }
       }
+      const exportAgain = dataset.reused ? () => void exportDataset(then, true) : undefined;
       if (then === 'train') {
-        trainWith(dataset);
+        trainWith(dataset, exportAgain);
         return;
       }
       const id = `dataset-${dataset.id}`;
+      const listed = (
+        <>
+          {i18n.t('ui.data.DataPage.isListedUnderYourData', { name: dataset.name })}
+          {dataset.mine === false &&
+            i18n.t('ui.data.DataPage.sharedWithYouItBelongs', { owner: dataset.owner })}
+          .
+        </>
+      );
+      const trainButton = (
+        <Button
+          size="compact-xs"
+          variant="light"
+          onClick={() => {
+            notifications.hide(id);
+            trainWith(dataset);
+          }}
+        >
+          {i18n.t('ui.data.DataPage.trainWithIt')}
+        </Button>
+      );
+      notifications.hide(id); // a new one replaces it
       notifications.show({
         id,
         color: 'green',
-        title: i18n.t('ui.data.DataPage.trainingDatasetCreated'),
+        title: dataset.reused
+          ? i18n.t('ui.data.DataPage.trainingDatasetUnchanged')
+          : i18n.t('ui.data.DataPage.trainingDatasetCreated'),
         autoClose: 10000,
-        message: (
+        message: exportAgain ? (
+          <ReusedDataset
+            created={dataset.created_at}
+            text={listed}
+            train={trainButton}
+            onExportAgain={() => {
+              notifications.hide(id);
+              exportAgain();
+            }}
+          />
+        ) : (
           <>
-            <Text size="sm">
-              “{dataset.name}
-              {i18n.t('ui.data.DataPage.isListedUnderYourData')}
-              {dataset.mine === false &&
-                i18n.t('ui.data.DataPage.sharedWithYouItBelongs', { owner: dataset.owner })}
-              .
-            </Text>
-            <Button
-              size="compact-xs"
-              variant="light"
-              mt={6}
-              onClick={() => {
-                notifications.hide(id);
-                trainWith(dataset);
-              }}
-            >
-              {i18n.t('ui.data.DataPage.trainWithIt')}
-            </Button>
+            <Text size="sm">{listed}</Text>
+            <Group mt={6}>{trainButton}</Group>
           </>
         ),
       });

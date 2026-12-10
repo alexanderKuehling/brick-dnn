@@ -7,26 +7,26 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-#: brick_dnn_core/accounts.py:695
+#: brick_dnn_core/accounts.py:696
 msgid "The current password is wrong."
 msgstr "Das aktuelle Passwort ist falsch."
 
-#: brick_dnn_core/accounts.py:788
+#: brick_dnn_core/accounts.py:789
 msgid "Your plan has no compute beyond its monthly allowance."
 msgstr ""
 "Ihr Tarif enthält keine Rechenzeit über das monatliche Kontingent hinaus."
 
-#: brick_dnn_core/accounts.py:792
+#: brick_dnn_core/accounts.py:793
 msgid ""
 "Compute beyond the allowance needs a subscription that is paid and not cancelled."
 msgstr ""
 "Rechenzeit über das Kontingent hinaus erfordert ein bezahltes, nicht gekündigtes Abonnement."
 
-#: brick_dnn_core/accounts.py:835
+#: brick_dnn_core/accounts.py:836
 msgid "The password is wrong."
 msgstr "Das Passwort ist falsch."
 
-#: brick_dnn_core/accounts.py:840
+#: brick_dnn_core/accounts.py:841
 msgid "Type your username exactly to confirm."
 msgstr "Geben Sie zur Bestätigung Ihren Benutzernamen genau so ein."
 

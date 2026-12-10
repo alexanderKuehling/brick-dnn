@@ -361,6 +361,7 @@ PAST_TENSE = {
     "remove": "Removed",
     "rename": "Renamed",
     "restore": "Restored",
+    "reuse": "Reused",
     "save": "Saved",
     "send": "Sent",
     "share": "Shared",
@@ -1055,6 +1056,13 @@ def _import_data(user, args, result) -> Described:
     return Described(f"import {what}", targets=[ref] if ref else [])
 
 
+def _export_training_dataset(user, args, result) -> Described:
+    # Nothing changed since the last export: the dataset made then was returned.
+    reused = isinstance(result, Mapping) and result.get("reused") is True
+    verb = "reuse the unchanged training dataset of" if reused else "create a training dataset from"
+    return _data_tool(verb, "data_prep")(user, args, result)
+
+
 def _create_upload_link(user, args, result) -> Described:
     purpose = args.get("purpose")
     what = f" for {clean_text(purpose, MAX_SHORT)}" if isinstance(purpose, str) else ""
@@ -1078,7 +1086,7 @@ TOOL_DESCRIPTIONS.update(
         "create_data_prep": _data_tool("create", "data_prep", answer=("preparation", "prep")),
         "update_data_prep": _data_tool("change", "data_prep", answer=("preparation", "prep")),
         "apply_readiness_fix": _data_tool("apply a suggested fix to", "data_prep"),
-        "export_training_dataset": _data_tool("create a training dataset from", "data_prep"),
+        "export_training_dataset": _export_training_dataset,
         "delete_data_prep": _data_tool("delete", "data_prep", answer=("preparation", "prep")),
         "delete_data_source": _data_tool("delete", "data_source", answer=("source",)),
         "get_usage": lambda user, args, result: Described("look up its usage and budget"),

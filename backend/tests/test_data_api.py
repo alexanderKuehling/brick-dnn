@@ -17,7 +17,7 @@ from rest_framework.parsers import MultiPartParser
 from rest_framework.test import APIClient
 from rest_framework.throttling import ScopedRateThrottle
 
-from brick_dnn_core import data_service, training_service
+from brick_dnn_core import budgets, data_service, training_service
 from brick_dnn_core.models import DataPrep, Dataset, DataSource
 
 from .helpers import chain
@@ -907,7 +907,7 @@ def test_export_creates_a_training_dataset(auth_client, prep, data_dirs, monkeyp
     response = export(auth_client, prep["id"])
     assert response.status_code == 201, response.data
     data = response.data
-    assert data["name"] == "Churn" and data["kind"] == "csv"
+    assert data["name"] == "Churn" and data["kind"] == "csv" and data["reused"] is False
     assert data["prepared_from"] == {"id": prep["id"], "name": "Churn"}
     info = data["info"]
     assert info["kind"] == "csv" and info["name"] == "Churn"
@@ -935,7 +935,8 @@ def test_export_creates_a_training_dataset(auth_client, prep, data_dirs, monkeyp
     assert [d["id"] for d in datasets] == [data["id"]]
     assert set(datasets[0]) == {"id", "name", "created_at"}
 
-    second = export(auth_client, prep["id"], name="  Churn (all rows) ").data
+    # Nothing changed: a new dataset only when asked for (see the reuse tests below).
+    second = export(auth_client, prep["id"], name="  Churn (all rows) ", force=True).data
     assert second["name"] == "Churn (all rows)" and second["info"]["name"] == "Churn (all rows)"
     datasets = auth_client.get(f"/api/data/preps/{prep['id']}/").data["datasets"]
     assert [d["id"] for d in datasets] == [second["id"], data["id"]]  # newest first
@@ -1004,6 +1005,198 @@ def test_export_name_and_training_switch(auth_client, prep, settings):
     response = export(auth_client, prep["id"])
     assert response.status_code == 503
     assert response.data["detail"] == "Training is disabled on this server."
+
+
+# --------------------------------------------------------------------------- #
+# Reusing the dataset of an unchanged preparation
+# --------------------------------------------------------------------------- #
+
+
+def test_an_unchanged_export_is_reused(auth_client, user, prep, data_dirs):
+    first = export(auth_client, prep["id"])
+    assert first.status_code == 201 and first.data["reused"] is False
+    dataset = Dataset.objects.get(pk=first.data["id"])
+    assert len(dataset.fingerprint) == 64
+    assert dataset.fingerprint == data_service.export_fingerprint(
+        DataPrep.objects.get(pk=prep["id"])
+    )
+    used = budgets.storage_used(user)
+    Dataset.objects.filter(pk=dataset.pk).update(last_used_at="2020-01-01T00:00:00Z")
+
+    # Nothing changed: the same dataset, no new files, no storage used (a name is no change).
+    again = export(auth_client, prep["id"], name="Another name")
+    assert again.status_code == 200, again.data
+    assert again.data["reused"] is True
+    assert again.data["id"] == dataset.pk and again.data["name"] == "Churn"
+    assert again.data["created_at"] == first.data["created_at"]
+    assert again.data["prepared_from"] == {"id": prep["id"], "name": "Churn"}
+    assert Dataset.objects.count() == 1
+    assert entries(data_dirs / "training" / "datasets") == [str(dataset.pk)]
+    assert budgets.storage_used(user) == used
+    # Used again: kept by the clean-up of unused datasets like a new one.
+    assert Dataset.objects.get(pk=dataset.pk).last_used_at.year > 2020
+    datasets = auth_client.get(f"/api/data/preps/{prep['id']}/").data["datasets"]
+    assert [d["id"] for d in datasets] == [dataset.pk]
+
+
+def test_reuse_does_not_count_as_an_upload(auth_client, prep, monkeypatch):
+    monkeypatch.setitem(ScopedRateThrottle.THROTTLE_RATES, "uploads", "2/hour")  # 1 import
+    assert export(auth_client, prep["id"]).status_code == 201
+    assert export(auth_client, prep["id"]).status_code == 200  # reused
+    assert export(auth_client, prep["id"], force=True).status_code == 429
+    assert Dataset.objects.count() == 1
+
+
+def test_reuse_needs_no_free_storage(auth_client, prep, settings):
+    assert export(auth_client, prep["id"]).status_code == 201
+    settings.PLANS = None
+    settings.DEFAULT_PLAN = ""
+    settings.BUDGET_STORAGE_MB = 0.0001  # full now
+    assert export(auth_client, prep["id"]).status_code == 200
+    response = export(auth_client, prep["id"], force=True)
+    assert response.status_code == 403
+    assert "The storage of this account is full" in response.data["detail"]
+
+
+def test_force_exports_again(auth_client, prep):
+    first = export(auth_client, prep["id"]).data
+    response = export(auth_client, prep["id"], force=True, name="Churn again")
+    assert response.status_code == 201 and response.data["reused"] is False
+    second = response.data
+    assert second["id"] != first["id"] and second["name"] == "Churn again"
+    fingerprints = set(Dataset.objects.values_list("fingerprint", flat=True))
+    assert len(fingerprints) == 1  # the same inputs
+    # From now on the newest of them is the one reused.
+    assert export(auth_client, prep["id"]).data["id"] == second["id"]
+    for wrong in ("yes", 1, None):
+        response = export(auth_client, prep["id"], force=wrong)
+        assert response.status_code == 400
+        assert response.data["detail"] == "force must be true or false."
+    response = export(auth_client, prep["id"], name="x" * 121)  # refused when reused too
+    assert response.status_code == 400
+    assert Dataset.objects.count() == 2
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"steps": [step("s1", "drop_columns", columns=["customer"])]},
+        {"settings": {"target": "churn", "split": {"seed": 7}}},
+        {"settings": {"target": "churn", "split": {"val": 0.2, "test": 0.2}}},
+        {"settings": {"target": "churn", "task": "classification", "split": {"stratify": False}}},
+    ],
+    ids=["step", "seed", "shares", "stratify"],
+)
+def test_a_changed_preparation_makes_a_new_dataset(auth_client, prep, change):
+    first = export(auth_client, prep["id"]).data["id"]
+    response = auth_client.patch(f"/api/data/preps/{prep['id']}/", change, format="json")
+    assert response.status_code == 200, response.data
+    response = export(auth_client, prep["id"])
+    assert response.status_code == 201 and response.data["reused"] is False
+    assert response.data["id"] != first
+    assert export(auth_client, prep["id"]).data["id"] == response.data["id"]  # reused now
+
+
+def test_a_changed_step_setting_makes_a_new_dataset(auth_client, prep):
+    def drop(column):
+        steps = [step("s1", "drop_columns", columns=[column])]
+        auth_client.patch(f"/api/data/preps/{prep['id']}/", {"steps": steps}, format="json")
+        return export(auth_client, prep["id"])
+
+    customer = drop("customer")
+    age = drop("age")
+    assert customer.status_code == age.status_code == 201
+    assert age.data["id"] != customer.data["id"]
+    assert age.data["info"]["columns"] == ["customer", "income", "churn"]
+    # Back to the steps of the first dataset: it has the same data.
+    again = drop("customer")
+    assert again.status_code == 200 and again.data["id"] == customer.data["id"]
+    # A step that is switched off changes the result as well.
+    steps = [{**step("s1", "drop_columns", columns=["customer"]), "enabled": False}]
+    auth_client.patch(f"/api/data/preps/{prep['id']}/", {"steps": steps}, format="json")
+    assert export(auth_client, prep["id"]).status_code == 201
+
+
+def test_another_source_makes_a_new_dataset(auth_client, prep, source, data_dirs):
+    first = export(auth_client, prep["id"]).data["id"]
+    # The same file imported again is another source.
+    copy = import_csv(auth_client, "churn.csv", churn_csv()).data
+    auth_client.patch(f"/api/data/preps/{prep['id']}/", {"source": copy["id"]}, format="json")
+    second = export(auth_client, prep["id"])
+    assert second.status_code == 201 and second.data["id"] != first
+    # Back to the first source: its dataset.
+    auth_client.patch(f"/api/data/preps/{prep['id']}/", {"source": source["id"]}, format="json")
+    assert export(auth_client, prep["id"]).data["id"] == first
+    # Its stored table written anew (the data of the source changed on disk).
+    index = data_dirs / "prepare" / "sources" / str(source["id"]) / "table" / "table.json"
+    stat = index.stat()
+    os.utime(index, ns=(stat.st_atime_ns, stat.st_mtime_ns + 1_000_000_000))
+    third = export(auth_client, prep["id"])
+    assert third.status_code == 201 and third.data["id"] not in (first, second.data["id"])
+
+
+def test_changed_sources_of_combine_steps_make_a_new_dataset(auth_client, prep, source):
+    other = import_csv(auth_client, "more.csv", churn_csv(10)).data
+    append = step("a1", "append", source=other["id"], add_source_column=True)
+    encode = step("e1", "encode", columns=["source"])  # one column per table: source=<name>
+    response = auth_client.patch(
+        f"/api/data/preps/{prep['id']}/", {"steps": [append, encode]}, format="json"
+    )
+    assert response.status_code == 200, response.data
+    first = export(auth_client, prep["id"])
+    assert first.status_code == 201, first.data
+    assert first.data["info"]["num_samples"] == 50
+    assert export(auth_client, prep["id"]).status_code == 200
+
+    # The names of the tables are written into the rows: renaming one changes the data.
+    for renamed in (other, source):
+        auth_client.patch(f"/api/data/sources/{renamed['id']}/", {"name": "x"}, format="json")
+        response = export(auth_client, prep["id"])
+        assert response.status_code == 201, response.data
+    # Another table to append.
+    third = import_csv(auth_client, "more.csv", churn_csv(10)).data
+    append = step("a1", "append", source=third["id"], add_source_column=True)
+    steps = [append, encode]
+    auth_client.patch(f"/api/data/preps/{prep['id']}/", {"steps": steps}, format="json")
+    assert export(auth_client, prep["id"]).status_code == 201
+    assert Dataset.objects.count() == 4
+
+
+def test_datasets_of_others_are_never_reused(auth_client, prep, other_user):
+    first = export(auth_client, prep["id"]).data["id"]
+    # Even with the same fingerprint and preparation (it cannot normally happen).
+    Dataset.objects.filter(pk=first).update(owner=other_user)
+    response = export(auth_client, prep["id"])
+    assert response.status_code == 201 and response.data["id"] != first
+    assert response.data["owner"] == "ada"
+
+
+def test_deleted_datasets_are_not_reused(auth_client, prep, data_dirs):
+    first = export(auth_client, prep["id"]).data["id"]
+    assert auth_client.delete(f"/api/training/datasets/{first}/").status_code == 204
+    second = export(auth_client, prep["id"])
+    assert second.status_code == 201 and second.data["id"] != first
+
+    # Nor one whose files are gone.
+    (data_dirs / "training" / "datasets" / str(second.data["id"]) / "data.csv").unlink()
+    third = export(auth_client, prep["id"])
+    assert third.status_code == 201 and third.data["id"] != second.data["id"]
+    assert export(auth_client, prep["id"]).data["id"] == third.data["id"]
+
+
+def test_datasets_without_a_fingerprint_are_not_reused(auth_client, user, prep):
+    first = export(auth_client, prep["id"]).data["id"]
+    Dataset.objects.filter(pk=first).update(fingerprint=None)  # made before fingerprints
+    second = export(auth_client, prep["id"])
+    assert second.status_code == 201 and second.data["id"] != first
+    # Uploads have none either.
+    response = auth_client.post(
+        "/api/training/datasets/",
+        {"file": SimpleUploadedFile("churn.csv", churn_csv())},
+        format="multipart",
+    )
+    assert response.status_code == 201
+    assert Dataset.objects.get(pk=response.data["id"]).fingerprint is None
 
 
 def test_deleting_a_prep_keeps_its_datasets(auth_client, prep):

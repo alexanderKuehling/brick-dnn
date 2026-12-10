@@ -1332,7 +1332,7 @@ shapes are documented in `frontend/src/api/types.ts` (section "Data preparation"
 | POST   | `/api/data/preps/`                     | `{source, name?, steps?, settings?}`                |
 | GET / PATCH / DELETE | `/api/data/preps/<id>/`   | One preparation / change it / delete it             |
 | POST   | `/api/data/preps/<id>/preview/`        | Run the (unsaved) pipeline: reports, profile, sample, readiness |
-| POST   | `/api/data/preps/<id>/export/`         | Create a training dataset from the saved preparation `{name?}` |
+| POST   | `/api/data/preps/<id>/export/`         | Create a training dataset from the saved preparation `{name?, force?}` (the unchanged one made before: `reused`) |
 | GET    | `/api/data/preps/<id>/download/?format=…` | `csv` (prepared data), `recipe` (JSON) or `python` (pandas script) |
 | PUT / POST | `/api/uploads/?sig=…`              | Upload with a one-time link of the MCP tool `create_upload_link` (no login): the file as the body or multipart `file` |
 
@@ -1437,7 +1437,15 @@ dataset is a CSV file with the numeric features and the target last (class indic
 classification) plus `split.bin`, the split of the preparation. Its `info.predefined_split` is
 `[train, validation, test]` rows and `info.class_names` the original labels; `prepared_from` is
 `{id, name}` of the preparation (`null` for uploads). Training then uses this split instead of
-`val_split`/`test_split`, so the test rows stay unseen.
+`val_split`/`test_split`, so the test rows stay unseen. The answer has `reused: false`.
+
+If neither the steps and settings nor the tables they read changed since a dataset was made
+from the preparation (the same fingerprint, see
+[data-preparation.md](data-preparation.md#unchanged-data-is-not-exported-twice)) and that
+dataset still exists with its files, it is returned with `200` and `reused: true` instead of a
+new one; it uses no storage and does not count against the rate limit of uploads (or the
+storage quota). `{"force": true}` makes a new dataset all the same (`201`); `force` must be a
+boolean.
 
 **Downloads** are attachments named after the preparation: `<name>.csv` (the prepared table
 with a last column `split`), `<name>.recipe.json` (sources, settings, steps with their fitted
@@ -1461,7 +1469,7 @@ All data endpoints except `GET /api/data/` answer `503` when data preparation is
 
 Anonymous clients: 300 requests/minute, logged-in users: 600/minute, login and registration:
 20/minute, starting training runs: 120/hour, dataset uploads, data imports (files and links) and exports of
-preparations: 60/hour, predictions: 120/hour, previews and downloads of preparations:
+preparations that make a new dataset: 60/hour, predictions: 120/hour, previews and downloads of preparations:
 1200/hour, MCP requests: 600/hour, OAuth registration, token and revocation requests:
 120/minute, changes to the own account (e-mail, password, export, deletion): 30/hour,
 checkout and changes of a paid plan: 60/hour (`BRICKDNN_BILLING_RATE`), asking for a password

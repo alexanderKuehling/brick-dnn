@@ -825,6 +825,7 @@ export const ui = {
       delete2: 'Delete',
       downloadFailed: 'Download failed',
       dropTheFileToImport: 'Drop the file to import it',
+      exportAgain: 'Export again',
       fixTheProblemListedUnder: 'Fix the problem listed under Readiness first.',
       fixTheProblemsListedUnder: 'Fix the {{errors}} problems listed under Readiness first.',
       importACsvExcelJson:
@@ -833,7 +834,7 @@ export const ui = {
         'Import CSV, Excel or JSON files, clean and combine them step by step, see what is in them, and turn them into training data. Your files are stored on the Brick DNN server, so this needs a free account, just like saving and training.',
       importData: 'Import data',
       imported: 'Imported “{{name}}”',
-      isListedUnderYourData: '” is listed under “Your data” in the training panel',
+      isListedUnderYourData: '“{{name}}” is listed under “Your data” in the training panel',
       isSelectedInTheTraining: '“{{name}}” is selected in the training panel{{value}}.',
       itNeedsPandasInThe:
         'It needs pandas in the backend environment. In the <0>backend</0> folder, with the virtual environment active:',
@@ -880,8 +881,10 @@ export const ui = {
       trainWithIt: 'Train with it',
       trainingDataSelected: 'Training data selected',
       trainingDatasetCreated: 'Training dataset created',
+      trainingDatasetUnchanged: 'Training dataset unchanged',
       tryAgain: 'Try again',
       updating: 'Updating …',
+      usingTheDatasetFrom: 'Using the dataset from {{date}} — nothing changed since.',
     },
     DataTable: {
       column: 'column',

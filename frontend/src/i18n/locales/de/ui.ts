@@ -847,6 +847,7 @@ export const ui: Messages<typeof en> = {
       delete2: 'Löschen',
       downloadFailed: 'Download fehlgeschlagen',
       dropTheFileToImport: 'Datei hier ablegen, um sie zu importieren',
+      exportAgain: 'Erneut exportieren',
       fixTheProblemListedUnder: 'Beheben Sie zuerst das Problem unter „Bereitschaft“.',
       fixTheProblemsListedUnder: 'Beheben Sie zuerst die {{errors}} Probleme unter „Bereitschaft“.',
       importACsvExcelJson:
@@ -855,7 +856,7 @@ export const ui: Messages<typeof en> = {
         'Importieren Sie CSV-, Excel- oder JSON-Dateien, bereinigen und kombinieren Sie sie Schritt für Schritt, sehen Sie, was darin steckt, und machen Sie daraus Trainingsdaten. Ihre Dateien werden auf dem Brick-DNN-Server gespeichert, daher brauchen Sie wie zum Speichern und Trainieren ein kostenloses Konto.',
       importData: 'Daten importieren',
       imported: '„{{name}}“ importiert',
-      isListedUnderYourData: '“ steht im Trainingspanel unter „Ihre Daten“',
+      isListedUnderYourData: '„{{name}}“ steht im Trainingspanel unter „Ihre Daten“',
       isSelectedInTheTraining: '„{{name}}“ ist im Trainingspanel ausgewählt{{value}}.',
       itNeedsPandasInThe:
         'Dafür braucht die Backend-Umgebung pandas. Im Ordner <0>backend</0> bei aktivierter virtueller Umgebung:',
@@ -902,8 +903,11 @@ export const ui: Messages<typeof en> = {
       trainWithIt: 'Damit trainieren',
       trainingDataSelected: 'Trainingsdaten ausgewählt',
       trainingDatasetCreated: 'Trainingsdatensatz erstellt',
+      trainingDatasetUnchanged: 'Trainingsdatensatz unverändert',
       tryAgain: 'Erneut versuchen',
       updating: 'Wird aktualisiert …',
+      usingTheDatasetFrom:
+        'Der Datensatz vom {{date}} wird verwendet – seitdem hat sich nichts geändert.',
     },
     DataTable: {
       column: 'Spalte',
