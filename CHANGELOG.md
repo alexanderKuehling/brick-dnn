@@ -3,6 +3,12 @@
 ## Unreleased
 
 ### Added
+- **Design target for the app** in `docs/design/`: a unified wireframe (app shell, page
+  templates, one primary action per view, component rules, tokens, EN/DE glossary and a
+  migration plan), an HTML view of it and the UX audit it answers. `CLAUDE.md` points UI work
+  to it.
+
+### Added
 - **First steps after signing up.** A new account gets a short tour after its first login
   (about two minutes, ten steps in three sections: *Data*, *Build model*, *Train*). It points
   at the real editor: where datasets come from, loading a small CNN and the green shape check,

@@ -1,0 +1,727 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Brick DNN Wireframes</title>
+<meta name="description" content="Vereinheitlichtes Wireframe für Brick DNN: App-Shell, Hauptablauf, Seitenvorlagen, Komponentenregeln, Tokens und Migrationsplan – Desktop und Telefon nebeneinander.">
+<style>
+:root {
+  color-scheme: light;
+  --bg: #f4f5f7;
+  --surface: #ffffff;
+  --surface-2: #f8f9fa;
+  --canvas: #f1f3f5;
+  --line: #dee2e6;
+  --line-strong: #ced4da;
+  --text: #212529;
+  --muted: #555c63;
+  --accent: #3d36db;
+  --accent-ink: #2f29c2;
+  --accent-soft: #eeedff;
+  --on-accent: #ffffff;
+  --ok: #237133;
+  --ok-soft: #e6f4ea;
+  --warn: #a15300;
+  --warn-soft: #fff4e0;
+  --err: #ad2424;
+  --err-soft: #fdecec;
+  --info: #165a9a;
+  --info-soft: #e7f1fb;
+  --cat-input: #0ca678;
+  --cat-basic: #3d36db;
+  --cat-conv: #7048e8;
+  --shadow: 0 1px 2px rgb(16 24 40 / 6%), 0 12px 32px -18px rgb(16 24 40 / 30%);
+  --radius: 8px;
+  --font: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --mono: ui-monospace, "JetBrains Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #1a1b1e;
+    --surface: #242424;
+    --surface-2: #2e2e2e;
+    --canvas: #1f1f1f;
+    --line: #3b3b3b;
+    --line-strong: #4d4d4d;
+    --text: #e9ecef;
+    --muted: #a6a6a6;
+    --accent: #4a42dc;
+    --accent-ink: #9a95ec;
+    --accent-soft: #2a2a40;
+    --on-accent: #ffffff;
+    --ok: #69db7c;
+    --ok-soft: #1f2e23;
+    --warn: #ffc078;
+    --warn-soft: #33291d;
+    --err: #ff8787;
+    --err-soft: #3a2224;
+    --info: #74c0fc;
+    --info-soft: #1d2a36;
+    --shadow: 0 1px 2px rgb(0 0 0 / 30%), 0 12px 32px -18px rgb(0 0 0 / 70%);
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #1a1b1e; --surface: #242424; --surface-2: #2e2e2e; --canvas: #1f1f1f;
+  --line: #3b3b3b; --line-strong: #4d4d4d; --text: #e9ecef; --muted: #a6a6a6;
+  --accent: #4a42dc; --accent-ink: #9a95ec; --accent-soft: #2a2a40; --on-accent: #fff;
+  --ok: #69db7c; --ok-soft: #1f2e23; --warn: #ffc078; --warn-soft: #33291d;
+  --err: #ff8787; --err-soft: #3a2224; --info: #74c0fc; --info-soft: #1d2a36;
+  --shadow: 0 1px 2px rgb(0 0 0 / 30%), 0 12px 32px -18px rgb(0 0 0 / 70%);
+}
+
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: 16px;
+  line-height: 1.55;
+}
+a { color: var(--accent-ink); }
+:focus-visible { outline: 2px solid var(--accent-ink); outline-offset: 2px; border-radius: 4px; }
+code { font-family: var(--mono); font-size: 0.88em; background: var(--surface-2); border: 1px solid var(--line); padding: 0 4px; border-radius: 4px; }
+
+.wrap { max-width: 1180px; margin: 0 auto; padding: 0 16px; }
+header.top { padding: 40px 0 8px; }
+h1 { font-size: clamp(1.75rem, 1.3rem + 2vw, 2.5rem); line-height: 1.15; margin: 0 0 10px; letter-spacing: -0.02em; }
+h2 { font-size: clamp(1.3rem, 1.15rem + 0.8vw, 1.7rem); margin: 0 0 6px; letter-spacing: -0.01em; }
+h3 { font-size: 1.05rem; margin: 22px 0 8px; }
+p.lead { color: var(--muted); max-width: 62ch; margin: 0 0 16px; }
+.toc { display: flex; flex-wrap: wrap; gap: 8px; padding: 0; margin: 16px 0 0; list-style: none; }
+.toc a { display: inline-block; padding: 6px 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); text-decoration: none; color: var(--text); font-size: 14px; }
+.toc a:hover { border-color: var(--accent-ink); }
+
+section.block { padding: 36px 0 8px; border-top: 1px solid var(--line); margin-top: 28px; }
+section.block > .wrap > p { color: var(--muted); max-width: 70ch; margin: 0 0 14px; }
+.legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 13px; color: var(--muted); margin-top: 12px; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+
+/* ---- device frames ----------------------------------------------------- */
+.pair { display: grid; grid-template-columns: minmax(0, 1fr) 250px; gap: 20px; align-items: start; margin: 14px 0 6px; }
+@media (max-width: 760px) { .pair { grid-template-columns: minmax(0, 1fr); } .pair .phone { justify-self: center; width: min(100%, 290px); } }
+figure.dev { margin: 0; }
+figure.dev figcaption { font-size: 12px; color: var(--muted); margin-bottom: 6px; font-weight: 600; letter-spacing: 0.02em; text-transform: uppercase; }
+.screen { background: var(--surface); border: 1px solid var(--line-strong); border-radius: 12px; box-shadow: var(--shadow); overflow: hidden; display: flex; flex-direction: column; }
+.desk .screen { aspect-ratio: 16 / 10; container-type: inline-size; }
+.phone .screen { aspect-ratio: 9 / 18.5; border-radius: 22px; border-width: 6px; border-color: var(--line-strong); container-type: inline-size; }
+.desk .screen > * { font-size: clamp(7px, 1.45cqi, 12px); }
+.phone .screen > * { font-size: clamp(8px, 4.6cqi, 12px); }
+
+/* shell parts */
+.hdr { display: flex; align-items: center; gap: 0.8em; padding: 0 1em; height: 4.6em; border-bottom: 1px solid var(--line); flex: none; background: var(--surface); white-space: nowrap; }
+.logo { font-weight: 700; display: inline-flex; align-items: center; gap: 0.4em; }
+.logo i { width: 1.4em; height: 1.4em; border-radius: 0.35em; background: var(--accent); display: inline-block; }
+.switch { border: 1px solid var(--line); border-radius: 6px; padding: 0.25em 0.6em; font-weight: 600; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.steps { display: flex; gap: 0.2em; align-items: center; }
+.st { padding: 0.35em 0.7em; border-radius: 6px; color: var(--muted); display: inline-flex; gap: 0.35em; align-items: center; }
+.st b { width: 1.35em; height: 1.35em; border-radius: 50%; border: 1px solid var(--line-strong); display: inline-grid; place-items: center; font-size: 0.8em; font-weight: 700; }
+.st.done b { background: var(--ok-soft); border-color: var(--ok); color: var(--ok); }
+.st.on { background: var(--accent-soft); color: var(--accent-ink); font-weight: 600; }
+.st.on b { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.st.warn b { background: var(--err-soft); border-color: var(--err); color: var(--err); }
+.st.run b { border: 2px solid var(--info); border-right-color: transparent; }
+.sep { width: 1.2em; height: 1px; background: var(--line-strong); }
+.sp { flex: 1; }
+.ico { width: 2em; height: 2em; border: 1px solid var(--line); border-radius: 6px; display: inline-grid; place-items: center; color: var(--muted); flex: none; }
+.avatar { display: inline-flex; align-items: center; gap: 0.3em; border: 1px solid var(--line); border-radius: 6px; padding: 0.2em 0.5em; }
+.avatar i { width: 1.6em; height: 1.6em; border-radius: 50%; background: var(--accent-soft); color: var(--accent-ink); display: inline-grid; place-items: center; font-style: normal; font-weight: 700; font-size: 0.85em; }
+
+.body { flex: 1; display: flex; min-height: 0; }
+.col { display: flex; flex-direction: column; min-width: 0; }
+.pane { border-right: 1px solid var(--line); background: var(--surface); padding: 0.8em; display: flex; flex-direction: column; gap: 0.45em; min-width: 0; }
+.pane.r { border-right: 0; border-left: 1px solid var(--line); }
+.main { flex: 1; padding: 1.2em 1.6em; display: flex; flex-direction: column; gap: 0.8em; min-width: 0; overflow: hidden; }
+.canvas { flex: 1; background: var(--canvas); background-image: radial-gradient(var(--line-strong) 1px, transparent 1px); background-size: 1.4em 1.4em; position: relative; display: flex; align-items: center; justify-content: center; gap: 1.2em; padding: 1em; min-height: 0; overflow: hidden; }
+.toolbar { display: flex; align-items: center; gap: 0.5em; padding: 0.55em 0.8em; border-bottom: 1px solid var(--line); background: var(--surface); flex: none; white-space: nowrap; min-width: 0; overflow: hidden; }
+
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.35em; border-radius: 6px; padding: 0.35em 0.8em; border: 1px solid var(--line-strong); background: var(--surface); font-weight: 600; white-space: nowrap; color: var(--text); }
+.btn.p { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.btn.t { border-color: transparent; background: transparent; color: var(--accent-ink); }
+.btn.d { border-color: transparent; color: var(--err); background: transparent; }
+.btn.full { width: 100%; }
+.btn.lg { padding: 0.6em 1em; }
+.badge { display: inline-flex; align-items: center; gap: 0.3em; padding: 0.1em 0.6em; border-radius: 999px; font-size: 0.85em; font-weight: 600; white-space: nowrap; }
+.badge.ok { background: var(--ok-soft); color: var(--ok); }
+.badge.err { background: var(--err-soft); color: var(--err); }
+.badge.info { background: var(--info-soft); color: var(--info); }
+.badge.warn { background: var(--warn-soft); color: var(--warn); }
+.badge.n { background: var(--surface-2); color: var(--muted); border: 1px solid var(--line); }
+
+.t1 { font-size: 1.55em; font-weight: 700; line-height: 1.2; }
+.t2 { font-size: 1.15em; font-weight: 700; }
+.t3 { font-weight: 700; }
+.mut { color: var(--muted); }
+.sm { font-size: 0.88em; }
+.row { display: flex; gap: 0.6em; align-items: center; min-width: 0; }
+.row.wr { flex-wrap: wrap; }
+.grow { flex: 1; min-width: 0; }
+.card { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); padding: 0.8em; display: flex; flex-direction: column; gap: 0.35em; min-width: 0; }
+.card.sel { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.7em; }
+.line { height: 0.55em; border-radius: 4px; background: var(--line); }
+.line.w60 { width: 60%; } .line.w40 { width: 40%; } .line.w80 { width: 80%; }
+.tabs { display: flex; gap: 1.2em; border-bottom: 1px solid var(--line); white-space: nowrap; overflow: hidden; }
+.tabs span { padding: 0.35em 0; color: var(--muted); }
+.tabs span.on { color: var(--accent-ink); border-bottom: 2px solid var(--accent); font-weight: 600; }
+.kpi { border: 1px solid var(--line); border-radius: var(--radius); padding: 0.6em 0.9em; display: inline-flex; gap: 0.7em; align-items: baseline; background: var(--surface-2); }
+.kpi b { font-size: 2.2em; line-height: 1; }
+.chart { flex: 1; border: 1px solid var(--line); border-radius: var(--radius); min-height: 5em; position: relative; overflow: hidden; background: var(--surface); }
+.chart svg { position: absolute; inset: 0.6em; width: calc(100% - 1.2em); height: calc(100% - 1.2em); }
+.node { border: 1px solid var(--line-strong); border-radius: 6px; background: var(--surface); min-width: 7em; box-shadow: 0 1px 2px rgb(0 0 0 / 6%); }
+.node > div:first-child { padding: 0.25em 0.5em; font-weight: 700; border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: 0.35em; }
+.node > div:first-child i { width: 0.6em; height: 0.6em; border-radius: 2px; display: inline-block; }
+.node > div + div { padding: 0.25em 0.5em; font-family: var(--mono); font-size: 0.85em; color: var(--muted); }
+.node.sel { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
+.arrow { color: var(--muted); }
+.field { display: flex; flex-direction: column; gap: 0.2em; }
+.input { border: 1px solid var(--line-strong); border-radius: 6px; padding: 0.3em 0.5em; background: var(--surface); color: var(--muted); }
+.foot { border-top: 1px solid var(--line); padding: 0.6em 0.9em; display: flex; align-items: center; gap: 0.6em; background: var(--surface); flex: none; }
+.actionbar { border-top: 1px solid var(--line); padding: 0.55em 0.8em; display: flex; gap: 0.5em; background: var(--surface); flex: none; }
+.bnav { display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1px solid var(--line); background: var(--surface); flex: none; }
+.bnav span { display: flex; flex-direction: column; align-items: center; gap: 0.15em; padding: 0.45em 0 0.6em; color: var(--muted); font-size: 0.85em; }
+.bnav span i { font-style: normal; font-size: 1.25em; line-height: 1; }
+.bnav span.on { color: var(--accent-ink); font-weight: 700; }
+.dot { width: 0.5em; height: 0.5em; border-radius: 50%; display: inline-block; }
+.dot.ok { background: var(--ok); } .dot.err { background: var(--err); } .dot.info { background: var(--info); }
+.overlay { position: absolute; inset: 0; background: rgb(0 0 0 / 28%); }
+.drawer { position: absolute; top: 0; right: 0; bottom: 0; width: 44%; background: var(--surface); border-left: 1px solid var(--line); display: flex; flex-direction: column; box-shadow: var(--shadow); }
+.stepper { display: flex; align-items: center; gap: 0.5em; font-size: 0.92em; }
+.stepper span { display: inline-flex; gap: 0.3em; align-items: center; color: var(--muted); white-space: nowrap; }
+.stepper span b { width: 1.4em; height: 1.4em; border-radius: 50%; display: inline-grid; place-items: center; border: 1px solid var(--line-strong); font-size: 0.8em; }
+.stepper span.on { color: var(--accent-ink); font-weight: 700; }
+.stepper span.on b { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+.stepper i { flex: 1; height: 1px; background: var(--line-strong); min-width: 0.8em; }
+.alert { border-radius: 6px; padding: 0.45em 0.7em; border-left: 3px solid; }
+.alert.ok { background: var(--ok-soft); border-color: var(--ok); }
+.alert.warn { background: var(--warn-soft); border-color: var(--warn); }
+.alert.err { background: var(--err-soft); border-color: var(--err); }
+.side { width: 24%; flex: none; display: flex; flex-direction: column; gap: 0.25em; padding: 0.4em 0; }
+.side span { padding: 0.35em 0.7em; border-radius: 6px; color: var(--muted); }
+.side span.on { background: var(--accent-soft); color: var(--accent-ink); font-weight: 600; }
+.meter { height: 0.55em; border-radius: 999px; background: var(--line); overflow: hidden; }
+.meter i { display: block; height: 100%; background: var(--accent); }
+.list-row { display: flex; align-items: center; gap: 0.6em; padding: 0.55em 0.2em; border-bottom: 1px solid var(--line); min-width: 0; }
+.note { font-size: 13px; color: var(--muted); margin: 6px 0 0; max-width: 75ch; }
+.note b { color: var(--text); }
+
+/* ---- flow ---------------------------------------------------------------- */
+.flow { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; margin: 16px 0 8px; counter-reset: s; }
+@media (max-width: 900px) { .flow { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 520px) { .flow { grid-template-columns: minmax(0, 1fr); } }
+.flow .s { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 8px; position: relative; }
+.flow .s h4 { margin: 0; font-size: 15px; display: flex; gap: 8px; align-items: center; }
+.flow .s h4 b { width: 26px; height: 26px; border-radius: 50%; background: var(--accent); color: var(--on-accent); display: inline-grid; place-items: center; font-size: 13px; flex: none; }
+.flow .s p { margin: 0; font-size: 14px; color: var(--muted); }
+.flow .s .btn { font-size: 13px; align-self: flex-start; }
+.flow .s small { font-size: 12px; color: var(--muted); }
+
+/* ---- rules & tokens ------------------------------------------------------ */
+.cards2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr)); gap: 12px; margin: 12px 0; }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px; font-size: 14px; }
+.panel h4 { margin: 0 0 8px; font-size: 15px; }
+.panel ul { margin: 6px 0 0; padding-left: 18px; color: var(--muted); }
+.panel li { margin: 3px 0; }
+.demo { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 6px 0; font-size: 14px; }
+.tablewrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); margin: 12px 0; }
+table { border-collapse: collapse; width: 100%; font-size: 14px; }
+th, td { text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); background: var(--surface-2); }
+tr:last-child td { border-bottom: 0; }
+.space { display: flex; align-items: center; gap: 10px; margin: 4px 0; font-size: 13px; }
+.space i { display: inline-block; height: 12px; background: var(--accent); border-radius: 3px; }
+.space span { width: 64px; color: var(--muted); font-family: var(--mono); }
+.type div { display: flex; gap: 12px; align-items: baseline; padding: 4px 0; border-bottom: 1px dashed var(--line); }
+.type div span:first-child { width: 120px; flex: none; color: var(--muted); font-size: 12px; font-family: var(--mono); }
+.sw { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 10px; }
+.sw div { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--surface); font-size: 12px; }
+.sw div i { display: block; height: 42px; }
+.sw div span { display: block; padding: 6px 8px; }
+.sw div span b { display: block; font-size: 13px; color: var(--text); }
+.rad { display: flex; gap: 12px; flex-wrap: wrap; }
+.rad div { width: 82px; height: 56px; border: 2px solid var(--accent); display: grid; place-items: center; font-size: 12px; color: var(--muted); background: var(--surface); }
+.elev { display: flex; gap: 14px; flex-wrap: wrap; }
+.elev div { width: 120px; height: 64px; border-radius: 8px; background: var(--surface); display: grid; place-items: center; font-size: 12px; color: var(--muted); border: 1px solid var(--line); }
+.phases { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)); gap: 12px; margin: 12px 0; }
+.phases .panel ol { margin: 6px 0 0; padding-left: 20px; }
+.phases .panel li { margin: 5px 0; color: var(--text); }
+.phases .panel li small { color: var(--muted); display: block; }
+footer { padding: 32px 0 48px; color: var(--muted); font-size: 13px; }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <h1>Brick DNN: ein Weg, ein Gerüst</h1>
+    <p class="lead">Wireframes für die vereinheitlichte App: die App-Shell mit sichtbarem Ablauf <b>Daten → Netz → Training → Ergebnisse</b>, fünf Seitenvorlagen, Komponentenregeln und Tokens. Links ist jeweils Desktop (1280 px), rechts Telefon (390 px). Der ausführliche Text steht in <code>wireframe.md</code>, die Befunde in <code>ux-audit-2026-12.md</code>.</p>
+    <ul class="toc">
+      <li><a href="#shell">App-Shell</a></li>
+      <li><a href="#flow">Hauptablauf</a></li>
+      <li><a href="#list">Liste</a></li>
+      <li><a href="#detail">Detail</a></li>
+      <li><a href="#editor">Editor</a></li>
+      <li><a href="#wizard">Wizard</a></li>
+      <li><a href="#settings">Einstellungen</a></li>
+      <li><a href="#rules">Regeln</a></li>
+      <li><a href="#tokens">Tokens</a></li>
+      <li><a href="#plan">Umbauplan</a></li>
+    </ul>
+    <div class="legend" aria-label="Legende">
+      <span><span class="btn p" style="font-size:12px">Primär</span> genau eine pro Ansicht</span>
+      <span><span class="btn" style="font-size:12px">Sekundär</span></span>
+      <span><span class="st done" style="font-size:12px;padding:0"><b>✓</b></span> Schritt erledigt</span>
+      <span><span class="st warn" style="font-size:12px;padding:0"><b>1</b></span> Schritt hat Probleme</span>
+    </div>
+  </div>
+</header>
+
+<!-- =============================== SHELL =============================== -->
+<section class="block" id="shell">
+  <div class="wrap">
+    <h2>1 · App-Shell</h2>
+    <p>Oben: Logo, <b>Netz-Umschalter</b> (der Arbeitsbereich), die <b>Schritt-Leiste</b> mit Status, Hilfe und Konto. Auf dem Telefon wandern die Schritte in eine untere Navigation, darüber sitzt die Aktionsleiste der Ansicht. Das ☰-Menü entfällt.</p>
+    <div class="pair">
+      <figure class="dev desk">
+        <figcaption>Desktop · Konto-Menü offen</figcaption>
+        <div class="screen">
+          <div class="hdr">
+            <span class="logo"><i></i>Brick DNN</span>
+            <span class="switch">Small CNN (MNIST) ▾</span>
+            <nav class="steps" aria-label="Schritte">
+              <span class="st done"><b>✓</b>Daten</span><span class="sep"></span>
+              <span class="st on"><b>2</b>Netz</span><span class="sep"></span>
+              <span class="st run"><b></b>Training <span class="mut sm">Epoche 4/30</span></span><span class="sep"></span>
+              <span class="st"><b>4</b>Ergebnisse</span>
+            </nav>
+            <span class="sp"></span>
+            <span class="ico">?</span>
+            <span class="avatar"><i>A</i>▾</span>
+          </div>
+          <div class="body" style="position:relative">
+            <div class="canvas" style="flex:1"><span class="mut">Inhalt der Ansicht</span></div>
+            <div class="card" style="position:absolute;right:1em;top:0.4em;width:34%;box-shadow:var(--shadow);gap:0.5em">
+              <div class="row"><span class="t3">ada</span><span class="badge n">Free-Tarif</span></div>
+              <div class="meter"><i style="width:17%"></i></div>
+              <div class="sm mut">10 von 60 CPU-Min. · ≈ 12 Trainings übrig</div>
+              <span class="btn t" style="align-self:flex-start;padding-left:0">Tarife vergleichen</span>
+              <div class="line" style="height:1px"></div>
+              <div>Einstellungen</div>
+              <div class="row"><span class="grow">API &amp; Agenten</span><span class="badge warn">2</span></div>
+              <div class="row"><span class="grow">Agenten-Aktivität</span><span class="mut sm">vor 5 Min.</span></div>
+              <div class="line" style="height:1px"></div>
+              <div class="row"><span class="grow">Sprache</span><span class="badge n">EN | DE</span></div>
+              <div class="row"><span class="grow">Design</span><span class="badge n">Hell | Dunkel | Auto</span></div>
+              <div class="line" style="height:1px"></div>
+              <div>Abmelden</div>
+            </div>
+          </div>
+        </div>
+      </figure>
+      <figure class="dev phone">
+        <figcaption>Telefon</figcaption>
+        <div class="screen">
+          <div class="hdr"><span class="logo"><i></i></span><span class="switch grow">Small CNN (MNIST) ▾</span><span class="avatar"><i>A</i></span></div>
+          <div class="canvas" style="flex:1"><span class="mut">Inhalt</span></div>
+          <div class="actionbar"><span class="btn p full">▷ Trainieren</span><span class="btn">⋯</span></div>
+          <div class="bnav"><span><i>⬚</i>Daten <span class="dot ok"></span></span><span class="on"><i>⬡</i>Netz</span><span><i>▷</i>Training <span class="dot info"></span></span><span><i>▤</i>Ergebnisse</span></div>
+        </div>
+      </figure>
+    </div>
+    <p class="note"><b>Gäste</b> sehen statt des Avatars „Anmelden“ (Sekundär) und „Kostenlos registrieren“ (Primär), auf dem Telefon nur „Registrieren“. <b>Hilfe (?)</b> enthält Tour, Checkliste „Erste Schritte“, Anleitungen, Beispiele, Tastenkürzel, Kontakt und Rechtliches.</p>
+  </div>
+</section>
+
+<!-- =============================== FLOW =============================== -->
+<section class="block" id="flow">
+  <div class="wrap">
+    <h2>2 · Hauptablauf</h2>
+    <p>Der Weg ist auf jeder Seite sichtbar, und jede Ansicht hat genau eine Hauptaktion, die zum nächsten Schritt führt.</p>
+    <div class="flow">
+      <div class="s"><h4><b>1</b>Daten</h4><p>Tabelle oder Bilder importieren, aufbereiten, Zielspalte und Aufteilung wählen.</p><span class="btn p">▷ Mit diesen Daten trainieren</span><small>Blockiert: „Zielspalte wählen“ wird Hauptaktion.</small></div>
+      <div class="s"><h4><b>2</b>Netz</h4><p>Schichten bauen, Formen und Fehler sehen, Code ansehen.</p><span class="btn p">▷ Trainieren</span><small>Bei Fehlern: „1 Problem ansehen“, Trainieren deaktiviert mit Grund.</small></div>
+      <div class="s"><h4><b>3</b>Training</h4><p>Passende Daten sind vorgewählt, Kosten stehen im Fuß, dann live zusehen.</p><span class="btn p">▷ Training starten</span><small>Läuft: „Ergebnisse ansehen“ · Stoppen (tertiär).</small></div>
+      <div class="s"><h4><b>4</b>Ergebnisse</h4><p>Eine Hauptkennzahl, Kurven, Bewertung, Erklärung, auf einer eigenen Seite mit URL.</p><span class="btn p">▶ Vorhersagen</span><small>Sekundär: Gewichte, Code, Ins Netz laden.</small></div>
+      <div class="s"><h4><b>5</b>Nutzen</h4><p>Neue Zeilen oder Bilder vorhersagen, Gewichte und Skript mitnehmen, teilen.</p><span class="btn p">⤓ Herunterladen</span><small>Grenze erreicht: „Tarife vergleichen“.</small></div>
+    </div>
+  </div>
+</section>
+
+<!-- =============================== LIST =============================== -->
+<section class="block" id="list">
+  <div class="wrap">
+    <h2>3 · Vorlage: Liste</h2>
+    <p>Für Meine Netze, Trainings und Agenten-Aktivität. Breite <code>lg</code>, Seitenkopf mit einer Hauptaktion. Karten für Objekte mit Vorschau, Tabellen für vergleichbare Zeilen. Auf dem Telefon werden daraus gestapelte Zeilen, die Filter liegen in einem Sheet.</p>
+    <div class="pair">
+      <figure class="dev desk">
+        <figcaption>Desktop · Meine Netze</figcaption>
+        <div class="screen">
+          <div class="hdr"><span class="logo"><i></i>Brick DNN</span><span class="switch">Small CNN (MNIST) ▾</span><span class="sp"></span><span class="ico">?</span><span class="avatar"><i>A</i>▾</span></div>
+          <div class="main" style="padding:1.6em 3.2em">
+            <div class="row"><div class="grow"><div class="t1">Meine Netze</div><div class="mut">Gespeicherte Netze und die, die mit Ihnen geteilt sind.</div></div><span class="btn p lg">+ Neues Netz</span></div>
+            <div class="row"><div class="tabs grow"><span class="on">Meine 4</span><span>Mit mir geteilt 1</span></div><span class="input" style="width:22%">🔍 Suchen …</span><span class="btn">Sortieren ▾</span></div>
+            <div class="grid3">
+              <div class="card"><div class="t3">⬡ Small CNN (MNIST)</div><div class="row wr"><span class="badge n">12 Schichten</span><span class="badge n">CNN</span></div><div class="sm">Bestes Training <b>98,6 %</b></div><div class="sm mut">geändert vor 2 Std.</div><div class="row"><span class="btn">Öffnen</span><span class="sp"></span><span class="mut">⋯</span></div></div>
+              <div class="card"><div class="t3">⬡ Residual block</div><div class="row wr"><span class="badge n">14 Schichten</span><span class="badge info">geteilt</span></div><div class="sm mut">noch nicht trainiert</div><div class="sm mut">geändert gestern</div><div class="row"><span class="btn">Öffnen</span><span class="sp"></span><span class="mut">⋯</span></div></div>
+              <div class="card"><div class="t3">⬡ MLP: high yield</div><div class="row wr"><span class="badge n">7 Schichten</span><span class="badge n">Tabelle</span></div><div class="sm">Bestes Training <b>74,8 %</b></div><div class="sm mut">geändert am 2. Dez.</div><div class="row"><span class="btn">Öffnen</span><span class="sp"></span><span class="mut">⋯</span></div></div>
+            </div>
+          </div>
+        </div>
+      </figure>
+      <figure class="dev phone">
+        <figcaption>Telefon</figcaption>
+        <div class="screen">
+          <div class="hdr"><span class="logo"><i></i></span><span class="switch grow">Small CNN (MNIST) ▾</span><span class="avatar"><i>A</i></span></div>
+          <div class="main" style="padding:1em;gap:0.4em">
+            <div class="t1">Meine Netze</div>
+            <div class="row"><div class="tabs grow"><span class="on">Meine 4</span><span>Geteilt 1</span></div><span class="ico">⚙</span></div>
+            <div class="list-row"><div class="grow"><div class="t3">⬡ Small CNN (MNIST)</div><div class="sm mut">12 Schichten · 98,6 %</div></div><span class="mut">⋯</span></div>
+            <div class="list-row"><div class="grow"><div class="t3">⬡ Residual block</div><div class="sm mut">14 Schichten · geteilt</div></div><span class="mut">⋯</span></div>
+            <div class="list-row"><div class="grow"><div class="t3">⬡ MLP: high yield</div><div class="sm mut">7 Schichten · 74,8 %</div></div><span class="mut">⋯</span></div>
+          </div>
+          <div class="actionbar"><span class="btn p full">+ Neues Netz</span></div>
+          <div class="bnav"><span><i>⬚</i>Daten</span><span class="on"><i>⬡</i>Netz</span><span><i>▷</i>Training</span><span><i>▤</i>Ergebnisse</span></div>
+        </div>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<!-- =============================== DETAIL =============================== -->
+<section class="block" id="detail">
+  <div class="wrap">
+    <h2>4 · Vorlage: Detail (Ergebnis eines Trainings)</h2>
+    <p>Neue Route <code>/runs/:id</code>. Oben eine Hauptkennzahl mit einem Satz Klartext, darunter die Aktionsleiste mit <b>Vorhersagen</b> als Hauptaktion. Löschen steht im ⋯. Der Rest ist in Tabs gegliedert statt einer langen Scrollstrecke.</p>
+    <div class="pair">
+      <figure class="dev desk">
+        <figcaption>Desktop · /runs/3</figcaption>
+        <div class="screen">
+          <div class="hdr">
+            <span class="logo"><i></i>Brick DNN</span><span class="switch">Small CNN (MNIST) ▾</span>
+            <nav class="steps"><span class="st done"><b>✓</b>Daten</span><span class="sep"></span><span class="st done"><b>✓</b>Netz</span><span class="sep"></span><span class="st done"><b>✓</b>Training</span><span class="sep"></span><span class="st on"><b>4</b>Ergebnisse</span></nav>
+            <span class="sp"></span><span class="avatar"><i>A</i>▾</span>
+          </div>
+          <div class="main" style="padding:1.2em 2.4em">
+            <div class="sm"><a>‹ Alle Trainings von „Small CNN (MNIST)“</a></div>
+            <div class="row"><div class="grow"><div class="t1">Small CNN (MNIST) · Training 3</div><div class="mut sm">MNIST · 6 Epochen · 2 Min. 22 s · 4,8 CPU-Min.</div></div><span class="badge ok">✓ Fertig</span></div>
+            <div class="row wr"><div class="kpi"><b>98,6 %</b><span>Test-Genauigkeit<br><span class="mut sm">98,6 % der 3000 Testbilder richtig</span></span></div></div>
+            <div class="row wr"><span class="btn p">▶ Vorhersagen</span><span class="btn">⤓ Gewichte (.pt)</span><span class="btn">Code (.py)</span><span class="btn">Ins Netz laden</span><span class="btn">⋯</span></div>
+            <div class="tabs"><span class="on">Verlauf</span><span>Bewertung</span><span>Erklärung</span><span>Dateien</span><span>Protokoll</span></div>
+            <div class="row" style="flex:1;align-items:stretch">
+              <div class="chart" style="flex:2"><svg viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true"><polyline points="0,6 20,30 40,33 60,35 80,36 100,36" fill="none" stroke="#2a78d6" stroke-width="1.2"/><polyline points="0,26 20,31 40,32 60,31 80,32 100,32" fill="none" stroke="#eb6834" stroke-width="1.2"/></svg></div>
+              <div class="card" style="flex:1"><div class="t3">Kennzahlen</div><div class="sm">Val-Genauigkeit 97,7 %</div><div class="sm">Val-Loss 0,076</div><div class="sm">Beste Epoche 4</div><div class="sm mut">Dieses Training: 4,8 CPU-Min.</div></div>
+            </div>
+          </div>
+        </div>
+      </figure>
+      <figure class="dev phone">
+        <figcaption>Telefon</figcaption>
+        <div class="screen">
+          <div class="hdr"><span class="sm">‹ Trainings</span><span class="sp"></span><span class="ico">⋯</span></div>
+          <div class="main" style="padding:1em;gap:0.5em">
+            <div class="t2">Small CNN (MNIST) · Training 3</div>
+            <div class="row"><span class="badge ok">✓ Fertig</span><span class="sm mut">MNIST · 2 Min.</span></div>
+            <div class="kpi"><b>98,6 %</b><span class="sm">Test-<br>Genauigkeit</span></div>
+            <div class="tabs"><span class="on">Verlauf</span><span>Bewertung</span><span>Erklärung</span></div>
+            <div class="chart"><svg viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true"><polyline points="0,6 20,30 40,33 60,35 80,36 100,36" fill="none" stroke="#2a78d6" stroke-width="1.5"/><polyline points="0,26 20,31 40,32 60,31 80,32 100,32" fill="none" stroke="#eb6834" stroke-width="1.5"/></svg></div>
+          </div>
+          <div class="actionbar"><span class="btn p full">▶ Vorhersagen</span><span class="btn">⤓</span></div>
+          <div class="bnav"><span><i>⬚</i>Daten</span><span><i>⬡</i>Netz</span><span><i>▷</i>Training</span><span class="on"><i>▤</i>Ergebnisse</span></div>
+        </div>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<!-- =============================== EDITOR =============================== -->
+<section class="block" id="editor">
+  <div class="wrap">
+    <h2>5 · Vorlage: Editor (Fläche + Seitenpanel)</h2>
+    <p>Die Werkzeugleiste hat eine Zeile: Status links, <b>Trainieren</b> rechts als einzige gefüllte Aktion. Das rechte Panel hat Tabs (Eigenschaften, Kommentare, Versionen), und die Einstellungen stehen vor den Erklärungen. Auf dem Telefon wird das Netz senkrecht angeordnet, Knoten haben volle Breite. Dieselbe Vorlage gilt für die Daten-Aufbereitung.</p>
+    <div class="pair">
+      <figure class="dev desk">
+        <figcaption>Desktop · Netz-Editor</figcaption>
+        <div class="screen">
+          <div class="hdr">
+            <span class="logo"><i></i>Brick DNN</span><span class="switch">Small CNN (MNIST) ▾</span>
+            <nav class="steps"><span class="st done"><b>✓</b>Daten</span><span class="sep"></span><span class="st on"><b>2</b>Netz</span><span class="sep"></span><span class="st"><b>3</b>Training</span><span class="sep"></span><span class="st"><b>4</b>Ergebnisse</span></nav>
+            <span class="sp"></span><span class="ico">?</span><span class="avatar"><i>A</i>▾</span>
+          </div>
+          <div class="body">
+            <div class="pane" style="width:17%">
+              <span class="input">🔍 Schichten</span>
+              <span class="mut sm t3">EINGABE</span><span class="card" style="padding:0.3em 0.5em">▪ Input</span>
+              <span class="mut sm t3">FALTUNG</span><span class="card" style="padding:0.3em 0.5em">▪ Conv2d</span><span class="card" style="padding:0.3em 0.5em">▪ MaxPool2d</span>
+              <span class="mut sm t3">GRUNDLAGEN</span><span class="card" style="padding:0.3em 0.5em">▪ Linear</span>
+            </div>
+            <div class="col" style="flex:1">
+              <div class="toolbar"><span class="badge ok">✓ Gültig · 421,6 Tsd.</span><span class="mut sm">Gespeichert ✓</span><span class="sp"></span><span class="btn">Code</span><span class="btn">⋯</span><span class="btn p">▷ Trainieren</span></div>
+              <div class="canvas">
+                <div class="node"><div><i style="background:var(--cat-input)"></i>Input</div><div>1×28×28</div></div><span class="arrow">→</span>
+                <div class="node sel"><div><i style="background:var(--cat-conv)"></i>Conv2d</div><div>32×28×28</div></div><span class="arrow">→</span>
+                <div class="node"><div><i style="background:var(--cat-basic)"></i>Linear</div><div>10</div></div>
+              </div>
+            </div>
+            <div class="pane r" style="width:25%">
+              <div class="tabs"><span class="on">Eigenschaften</span><span>Kommentare 1</span><span>Versionen</span></div>
+              <div class="t3">Conv2d</div>
+              <div class="row"><span class="badge n">32×28×28</span><span class="badge n">320 Param.</span></div>
+              <div class="t3 sm">Einstellungen</div>
+              <div class="field"><span class="sm">Filter</span><span class="input">32</span></div>
+              <div class="field"><span class="sm">Kernel</span><span class="input">3 × 3</span></div>
+              <div class="sm mut">▸ Verbindungen</div>
+              <div class="sm mut">▸ Wie es rechnet</div>
+            </div>
+          </div>
+        </div>
+      </figure>
+      <figure class="dev phone">
+        <figcaption>Telefon</figcaption>
+        <div class="screen">
+          <div class="hdr"><span class="logo"><i></i></span><span class="switch grow">Small CNN (MNIST) ▾</span><span class="avatar"><i>A</i></span></div>
+          <div class="toolbar"><span class="badge ok">✓ Gültig · 421,6 Tsd.</span><span class="sp"></span><span class="btn">⋯</span></div>
+          <div class="canvas" style="flex-direction:column;gap:0.35em;justify-content:flex-start;padding-top:1em">
+            <div class="node" style="width:88%"><div><i style="background:var(--cat-input)"></i>Input</div><div>1×28×28</div></div><span class="arrow">↓</span>
+            <div class="node sel" style="width:88%"><div><i style="background:var(--cat-conv)"></i>Conv2d · 32 · 3×3</div><div>32×28×28</div></div><span class="arrow">↓</span>
+            <div class="node" style="width:88%"><div><i style="background:var(--cat-conv)"></i>MaxPool2d</div><div>32×14×14</div></div><span class="arrow">↓</span>
+            <div class="node" style="width:88%"><div><i style="background:var(--cat-basic)"></i>Linear</div><div>10</div></div>
+          </div>
+          <div class="actionbar"><span class="btn">+ Schicht</span><span class="btn">⚙</span><span class="btn p grow">▷ Trainieren</span></div>
+          <div class="bnav"><span><i>⬚</i>Daten</span><span class="on"><i>⬡</i>Netz</span><span><i>▷</i>Training</span><span><i>▤</i>Ergebnisse</span></div>
+        </div>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<!-- =============================== WIZARD =============================== -->
+<section class="block" id="wizard">
+  <div class="wrap">
+    <h2>6 · Vorlage: Ablauf / Wizard (Training starten)</h2>
+    <p>Drei Schritte im Panel über dem Editor, mit festem Fuß (Kosten + eine Hauptaktion). Ein passender mitgelieferter Datensatz ist vorgewählt, Zufallsdaten kommen zuletzt. Auf dem Telefon ist das Panel ein Vollbild.</p>
+    <div class="pair">
+      <figure class="dev desk">
+        <figcaption>Desktop · Panel rechts</figcaption>
+        <div class="screen">
+          <div class="hdr"><span class="logo"><i></i>Brick DNN</span><span class="switch">Small CNN (MNIST) ▾</span><nav class="steps"><span class="st done"><b>✓</b>Daten</span><span class="sep"></span><span class="st done"><b>✓</b>Netz</span><span class="sep"></span><span class="st on"><b>3</b>Training</span><span class="sep"></span><span class="st"><b>4</b>Ergebnisse</span></nav><span class="sp"></span><span class="avatar"><i>A</i>▾</span></div>
+          <div class="body" style="position:relative">
+            <div class="canvas" style="flex:1"></div>
+            <div class="overlay"></div>
+            <div class="drawer">
+              <div class="toolbar"><span class="t3">Training: Small CNN (MNIST)</span><span class="sp"></span><span class="ico">⤢</span><span class="ico">✕</span></div>
+              <div class="main" style="padding:1em 1.2em;gap:0.7em">
+                <div class="stepper"><span class="on"><b>1</b>Daten</span><i></i><span><b>2</b>Einstellungen</span><i></i><span><b>3</b>Prüfen</span></div>
+                <div class="t3">Womit soll das Netz lernen?</div>
+                <div class="card sel"><div class="row"><span class="t3 grow">◉ MNIST</span><span class="badge ok">passt</span></div><div class="sm mut">Mitgeliefert · 60 000 Bilder · 1×28×28</div></div>
+                <div class="card"><div class="t3">○ Ihre Datensätze</div><div class="sm mut">Field trials: high yield · + Hochladen</div></div>
+                <div class="card"><div class="t3">○ Zufallsdaten</div><div class="sm mut">nur Funktionstest, keine echte Genauigkeit</div></div>
+                <div class="alert ok sm">✓ Bereit: 10 Klassen, Formen passen.</div>
+              </div>
+              <div class="foot"><span class="sm mut grow">≈ 0,5 CPU-Min. · noch 50 Min.</span><span class="btn p">Weiter ›</span></div>
+            </div>
+          </div>
+        </div>
+      </figure>
+      <figure class="dev phone">
+        <figcaption>Telefon · Vollbild</figcaption>
+        <div class="screen">
+          <div class="hdr"><span class="t3 grow">Training</span><span class="ico">✕</span></div>
+          <div class="main" style="padding:1em;gap:0.55em">
+            <div class="sm mut">Schritt 1 von 3 · Daten</div>
+            <div class="meter"><i style="width:33%"></i></div>
+            <div class="card sel"><div class="row"><span class="t3 grow">◉ MNIST</span><span class="badge ok">passt</span></div><div class="sm mut">Mitgeliefert · 1×28×28</div></div>
+            <div class="card"><div class="t3">○ Ihre Datensätze</div></div>
+            <div class="card"><div class="t3">○ Zufallsdaten</div><div class="sm mut">nur Funktionstest</div></div>
+            <div class="alert ok sm">✓ Bereit: 10 Klassen</div>
+          </div>
+          <div class="foot"><span class="sm mut grow">≈ 0,5 CPU-Min.</span><span class="btn p">Weiter ›</span></div>
+        </div>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<!-- =============================== SETTINGS =============================== -->
+<section class="block" id="settings">
+  <div class="wrap">
+    <h2>7 · Vorlage: Einstellungen</h2>
+    <p>Konto, Tarif &amp; Verbrauch, API &amp; Agenten und Aktivität auf einer Seite mit Abschnitts-Navigation, statt drei Seiten und einer langen Kartenstrecke. Jeder Abschnitt hat höchstens eine Hauptaktion, immer rechts im Abschnittskopf.</p>
+    <div class="pair">
+      <figure class="dev desk">
+        <figcaption>Desktop · /settings/plan</figcaption>
+        <div class="screen">
+          <div class="hdr"><span class="logo"><i></i>Brick DNN</span><span class="switch">Small CNN (MNIST) ▾</span><span class="sp"></span><span class="ico">?</span><span class="avatar"><i>A</i>▾</span></div>
+          <div class="main" style="padding:1.6em 3.2em">
+            <div class="t1">Einstellungen</div>
+            <div class="row" style="align-items:flex-start;gap:1.6em;flex:1">
+              <nav class="side" aria-label="Abschnitte"><span>Profil</span><span>Sicherheit</span><span class="on">Tarif &amp; Verbrauch</span><span>API &amp; Agenten</span><span>Aktivität</span><span>Ihre Daten</span><span style="color:var(--err)">Konto löschen</span></nav>
+              <div class="card grow" style="gap:0.6em">
+                <div class="row"><div class="t2 grow">Tarif &amp; Verbrauch</div><span class="btn p">Tarife vergleichen</span></div>
+                <div class="row"><span class="t3">Free-Tarif</span><span class="badge n">0 € / Monat</span></div>
+                <div class="row"><span class="sm" style="width:22%">Rechenzeit</span><div class="meter grow"><i style="width:17%"></i></div><span class="sm mut">10 / 60 CPU-Min.</span></div>
+                <div class="row"><span class="sm" style="width:22%">Speicher</span><div class="meter grow"><i style="width:3%"></i></div><span class="sm mut">9,6 MB / 512 MB</span></div>
+                <div class="sm">≈ 12 Trainings wie das MNIST-CNN übrig diesen Monat.</div>
+                <div class="row"><span class="sm mut grow">Monatsbudget: keins</span><span class="btn">Budget festlegen</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </figure>
+      <figure class="dev phone">
+        <figcaption>Telefon · erste Ebene</figcaption>
+        <div class="screen">
+          <div class="hdr"><span class="logo"><i></i></span><span class="switch grow">Small CNN (MNIST) ▾</span><span class="avatar"><i>A</i></span></div>
+          <div class="main" style="padding:1em;gap:0.2em">
+            <div class="t1" style="margin-bottom:0.4em">Einstellungen</div>
+            <div class="list-row"><span class="grow">Profil</span><span class="mut">›</span></div>
+            <div class="list-row"><span class="grow">Sicherheit</span><span class="mut">›</span></div>
+            <div class="list-row"><div class="grow">Tarif &amp; Verbrauch<div class="meter" style="margin-top:0.3em"><i style="width:17%"></i></div></div><span class="mut">›</span></div>
+            <div class="list-row"><span class="grow">API &amp; Agenten</span><span class="badge warn">2</span><span class="mut">›</span></div>
+            <div class="list-row"><span class="grow">Aktivität</span><span class="mut">›</span></div>
+            <div class="list-row"><span class="grow">Ihre Daten</span><span class="mut">›</span></div>
+            <div class="list-row"><span class="grow" style="color:var(--err)">Konto löschen</span><span class="mut">›</span></div>
+          </div>
+          <div class="bnav"><span><i>⬚</i>Daten</span><span><i>⬡</i>Netz</span><span><i>▷</i>Training</span><span><i>▤</i>Ergebnisse</span></div>
+        </div>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<!-- =============================== RULES =============================== -->
+<section class="block" id="rules">
+  <div class="wrap">
+    <h2>8 · Komponentenregeln</h2>
+    <div class="cards2">
+      <div class="panel">
+        <h4>Buttons</h4>
+        <div class="demo"><span class="btn p">Training starten</span><span class="btn">Code</span><span class="btn t">Alle anzeigen</span></div>
+        <ul>
+          <li><b>Primär</b> (gefüllt): genau einer pro Ansicht, immer mit Text, Verb zuerst.</li>
+          <li><b>Sekundär</b> (<code>default</code>), <b>Tertiär</b> (<code>subtle</code>).</li>
+          <li>Größen: <code>md</code> in Köpfen und Leisten, <code>sm</code> in Karten, <code>compact-sm</code> nur in Tabellenzeilen.</li>
+          <li>Kein Lila (<code>grape</code>) für Aktionen.</li>
+        </ul>
+      </div>
+      <div class="panel">
+        <h4>Destruktiv</h4>
+        <div class="demo"><span class="btn">⋯</span><span class="btn d">Löschen …</span><span class="mut">→</span><span class="btn" style="background:var(--err);border-color:var(--err);color:#fff">„Training 3“ löschen</span></div>
+        <ul>
+          <li>Im ⋯-Menü oder in einer Gefahrenzone, nie neben Downloads.</li>
+          <li>Der rote gefüllte Button nur im Bestätigungsdialog, und er nennt das Objekt.</li>
+        </ul>
+      </div>
+      <div class="panel">
+        <h4>Status-Badges</h4>
+        <div class="demo"><span class="badge warn">◷ Wartet</span><span class="badge info">◌ Läuft</span><span class="badge ok">✓ Fertig</span><span class="badge err">! Fehlgeschlagen</span><span class="badge n">■ Gestoppt</span></div>
+        <ul><li>Satzschreibung (<code>tt: 'none'</code> im Theme), Pille, immer mit Symbol.</li></ul>
+      </div>
+      <div class="panel">
+        <h4>Zustände</h4>
+        <div class="card" style="align-items:center;text-align:center;gap:4px;margin:6px 0"><span style="font-size:22px">▤</span><b>Noch keine Trainings</b><span class="mut" style="font-size:13px">Öffnen Sie ein Netz und starten Sie das erste Training.</span><span class="btn p" style="font-size:13px">Netz öffnen</span></div>
+        <div class="alert err" style="font-size:13px">Der Server hat nicht geantwortet. <a href="#rules">Erneut versuchen</a> · <span class="mut">Details ▸</span></div>
+        <ul><li>Leer: Symbol, Titel, ein Satz, eine Aktion zum nächsten Schritt.</li><li>Laden: Skelette, ab 1 s mit Text.</li><li>Fehler: inline, Klartext, Aktion, Technik eingeklappt.</li></ul>
+      </div>
+    </div>
+
+    <h3>Seite, Panel, Drawer oder Modal?</h3>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>Muster</th><th>Wofür</th><th>Beispiele</th></tr></thead>
+        <tbody>
+          <tr><td><b>Seite</b> (eigene URL)</td><td>Was man wieder aufruft, teilt oder vergleicht</td><td>Ergebnis eines Trainings, Trainings, Vergleich, Einstellungen, Netze</td></tr>
+          <tr><td><b>Seitenpanel</b> (fest)</td><td>Kontext zum Gegenstand im Editor, parallel zur Arbeit</td><td>Eigenschaften, Kommentare, Versionen, Schichten</td></tr>
+          <tr><td><b>Drawer</b></td><td>Seitenpanels auf kleinen Bildschirmen, und eine Aufgabe, bei der der Editor sichtbar bleibt</td><td>Training einrichten und Live-Fortschritt</td></tr>
+          <tr><td><b>Modal</b></td><td>Kurze, fokussierte Entscheidung oder Eingabe</td><td>Bestätigen, Teilen, Import, Token anlegen, Beispiel wählen</td></tr>
+          <tr><td><b>Bottom-Sheet</b></td><td>Drawer, Filter und ⋯ auf dem Telefon</td><td>Eigenschaften, Filter</td></tr>
+          <tr><td><b>Toast</b></td><td>Ergebnis im Hintergrund, höchstens mit einem Link</td><td>„Gespeichert“, „Training fertig – ansehen“</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="note">Faustregel: Ist der Inhalt länger als ein Bildschirm <b>und</b> will man ihn wiederfinden, ist es eine Seite.</p>
+  </div>
+</section>
+
+<!-- =============================== TOKENS =============================== -->
+<section class="block" id="tokens">
+  <div class="wrap">
+    <h2>9 · Tokens</h2>
+    <p>Die Werte sind Mantine-Standard bzw. heute schon in <code>theme.ts</code>. Neu sind die Regeln, wofür sie gelten.</p>
+    <div class="cards2">
+      <div class="panel">
+        <h4>Abstände (<code>theme.spacing</code>)</h4>
+        <div class="space"><span>xs 10</span><i style="width:10px"></i>Symbol ↔ Text</div>
+        <div class="space"><span>sm 12</span><i style="width:12px"></i>Felder, Listenzeilen</div>
+        <div class="space"><span>md 16</span><i style="width:16px"></i>Karten innen, Rand Telefon</div>
+        <div class="space"><span>lg 20</span><i style="width:20px"></i>Formular-Gruppen, Drawer</div>
+        <div class="space"><span>xl 32</span><i style="width:32px"></i>Abschnitte, Rand Desktop</div>
+      </div>
+      <div class="panel type">
+        <h4>Schrift</h4>
+        <div><span>h2 · 26 Seite</span><span style="font-size:22px;font-weight:700">Meine Netze</span></div>
+        <div><span>h4 · 18 Abschnitt</span><span style="font-size:18px;font-weight:700">Tarif &amp; Verbrauch</span></div>
+        <div><span>h5 · 16 Karte</span><span style="font-size:16px;font-weight:700">Conv2d</span></div>
+        <div><span>kpi · 32</span><span style="font-size:28px;font-weight:700">98,6 %</span></div>
+        <div><span>sm · 14 Text</span><span style="font-size:14px">Fließtext in Panels</span></div>
+        <div><span>xs · 12 Meta</span><span style="font-size:12px;color:var(--muted)">vor 2 Std. · 4 Kerne</span></div>
+      </div>
+    </div>
+    <h3>Farben und Rollen</h3>
+    <div class="sw">
+      <div><i style="background:var(--accent)"></i><span><b>Primär</b>brick-6 · dunkel brick-5</span></div>
+      <div><i style="background:var(--ok)"></i><span><b>Erfolg</b>green (LIGHT_INK)</span></div>
+      <div><i style="background:var(--warn)"></i><span><b>Warnung</b>yellow (LIGHT_INK)</span></div>
+      <div><i style="background:var(--err)"></i><span><b>Gefahr</b>red-8 gefüllt</span></div>
+      <div><i style="background:var(--info)"></i><span><b>Info / läuft</b>blue</span></div>
+      <div><i style="background:var(--surface-2);border-bottom:1px solid var(--line)"></i><span><b>Fläche 2</b>gray-0 · dark-6</span></div>
+      <div><i style="background:var(--accent-soft)"></i><span><b>Akzent-Tönung</b>Auswahl, aktive Tabs</span></div>
+      <div><i style="background:linear-gradient(90deg,#0ca678 0 33%,#3d36db 33% 66%,#7048e8 66%)"></i><span><b>Kategorien</b>nur Fläche/Palette</span></div>
+    </div>
+    <p class="note">Im dunklen Thema: Alerts und Auswahlen als dezente Tönung (etwa 14 %) mit farbigem Rand links, keine Vollflächen.</p>
+    <div class="cards2">
+      <div class="panel"><h4>Radius</h4><div class="rad"><div style="border-radius:4px">sm 4</div><div style="border-radius:8px">md 8</div><div style="border-radius:16px">lg 16</div><div style="border-radius:32px">xl 32</div></div><ul><li>md: Buttons, Felder, Karten · lg: Modals · xl: Pillen</li></ul></div>
+      <div class="panel"><h4>Höhe</h4><div class="elev"><div>0 · Rand</div><div style="box-shadow:0 1px 3px rgb(0 0 0 / 12%)">1 · xs</div><div style="box-shadow:0 6px 18px -6px rgb(0 0 0 / 28%)">2 · md</div><div style="box-shadow:var(--shadow), 0 20px 40px -20px rgb(0 0 0 / 45%)">3 · xl</div></div><ul><li>Karten flach mit Rand · Menüs md · Modals/Drawer xl</li></ul></div>
+    </div>
+  </div>
+</section>
+
+<!-- =============================== PLAN =============================== -->
+<section class="block" id="plan">
+  <div class="wrap">
+    <h2>10 · Umbauplan</h2>
+    <p>Kleine, eigenständige PRs. Zuerst die Stellen, an denen neue Leute ankommen.</p>
+    <div class="phases">
+      <div class="panel"><h4>Phase 1 · Weg freiräumen (S)</h4><ol>
+        <li>Trainieren wird Hauptaktion<small>Toolbar.tsx, builder.ts</small></li>
+        <li>Passende Daten vorwählen<small>settings.ts, BuilderPage.tsx</small></li>
+        <li>Training gehört zum Netz, Aktionsleiste im Ergebnis<small>TrainingDrawer.tsx, RunView.tsx</small></li>
+        <li>Telefon-Kopf und Werkzeugleiste ohne Abschneiden<small>AppHeader.tsx, Toolbar.module.css</small></li>
+      </ol></div>
+      <div class="panel"><h4>Phase 2 · Gerüst (M)</h4><ol start="5">
+        <li>Layout-Bausteine und Theme-Defaults<small>components/layout, theme.ts</small></li>
+        <li>Listen auf die Vorlage<small>Netze, Trainings, Aktivität</small></li>
+        <li>Eine Einstellungsseite<small>/settings, Redirects</small></li>
+      </ol></div>
+      <div class="panel"><h4>Phase 3 · Sichtbarer Ablauf (M–L)</h4><ol start="8">
+        <li>Ergebnisseite /runs/:id</li>
+        <li>Schritt-Leiste, Netz-Umschalter, untere Navigation</li>
+        <li>Training als Wizard</li>
+      </ol></div>
+      <div class="panel"><h4>Phase 4 · Feinschliff</h4><ol start="11">
+        <li>Glossar und ganze Sätze vom Server</li>
+        <li>Telefon-Editor senkrecht</li>
+        <li>Preise aus einer Quelle</li>
+        <li>Dunkler Modus dezenter</li>
+      </ol></div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">Brick DNN · UX-Audit Dezember 2026 · Wireframes, keine Gestaltungsvorlage: Maße und Farben aus <code>theme.ts</code> und <code>landing.css</code>.</div>
+</footer>
+</body>
+</html>
