@@ -27,6 +27,7 @@ import type {
   DataStatus,
   EnsembleInput,
   Example,
+  ExportedDataset,
   FilePrediction,
   GenerateOptions,
   GenerateResult,
@@ -877,11 +878,18 @@ const serverApi = {
           auth: true,
           signal,
         }),
-      /** Turn the saved preparation into a training dataset (it appears under "Your data"). */
-      export: (id: number, name?: string) =>
-        request<Dataset>(`/api/data/preps/${id}/export/`, {
+      /**
+       * Turn the saved preparation into a training dataset (it appears under "Your data").
+       * If nothing changed since one was made from it, that one comes back (`reused`);
+       * `force` makes a new one all the same.
+       */
+      export: (id: number, options: { name?: string; force?: boolean } = {}) =>
+        request<ExportedDataset>(`/api/data/preps/${id}/export/`, {
           method: 'POST',
-          body: name ? { name } : {},
+          body: {
+            ...(options.name ? { name: options.name } : {}),
+            ...(options.force ? { force: true } : {}),
+          },
           auth: true,
         }),
       /** The prepared data (csv), the recipe (JSON) or a pandas script (python). */

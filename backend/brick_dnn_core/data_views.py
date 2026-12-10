@@ -257,8 +257,7 @@ class DataPrepViewSet(
     def get_throttles(self):
         if self.action in ("preview", "download", "rows", "similar"):
             return self.scoped_throttle("data")
-        if self.action == "export":
-            return self.scoped_throttle("uploads")
+        # export: only a new dataset counts as an upload (see _count_new_dataset).
         return super().get_throttles()
 
     def perform_create(self, serializer) -> None:
@@ -306,21 +305,44 @@ class DataPrepViewSet(
 
     @action(detail=True, methods=["post"])
     def export(self, request: Request, pk=None) -> Response:
-        """Create a training dataset from the saved preparation: ``{"name"?}``."""
+        """Create a training dataset from the saved preparation: ``{"name"?, "force"?}``.
+
+        If nothing changed since a dataset was made from it, that one is returned (200,
+        ``reused``: true) instead of the same files being written again; ``force`` makes a
+        new one all the same (201, ``reused``: false)."""
         if not settings.TRAINING_ENABLED:
             return Response(
                 {"detail": training.DISABLED_REASON}, status=status.HTTP_503_SERVICE_UNAVAILABLE
             )
         prep = self.get_object()
         body = request.data if isinstance(request.data, dict) else {}
+        force = body.get("force", False)
+        if not isinstance(force, bool):
+            return Response(
+                {"detail": "force must be true or false."}, status=status.HTTP_400_BAD_REQUEST
+            )
         try:
-            dataset = data.export_dataset(prep, body.get("name"))
+            result = data.export_or_reuse(
+                prep,
+                body.get("name"),
+                force=force,
+                before_new=lambda: self._count_new_dataset(request),
+            )
         except data.DataInputError as exc:
             return _bad_request(exc)
+        answer = DatasetSerializer(result.dataset, context={"request": request}).data
         return Response(
-            DatasetSerializer(dataset, context={"request": request}).data,
-            status=status.HTTP_201_CREATED,
+            {**answer, "reused": result.reused},
+            status=status.HTTP_200_OK if result.reused else status.HTTP_201_CREATED,
         )
+
+    def _count_new_dataset(self, request: Request) -> None:
+        """A new dataset counts against the rate limit of uploads (429 when it is used
+        up); returning the unchanged dataset made before does not."""
+        self.throttle_scope = "uploads"
+        throttle = ScopedRateThrottle()
+        if not throttle.allow_request(request, self):
+            self.throttled(request, throttle.wait())
 
     @action(detail=True, methods=["get"], content_negotiation_class=IgnoreFormatParam)
     def download(self, request: Request, pk=None) -> Response | HttpResponse:

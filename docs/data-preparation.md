@@ -36,7 +36,9 @@ of `requirements.txt`); PyTorch is not needed to prepare data, only to train on 
    selected; **Export → Create training dataset** only creates it. The dataset appears under
    *Your data* in the training panel, marked *Prepared*. The *Readiness* view also lists the
    datasets made from the preparation before: **Train with this dataset** selects one without
-   making it again.
+   making it again. If nothing changed since the last training dataset was made, both buttons
+   use that one instead of storing the same data again (see
+   [Unchanged data is not exported twice](#unchanged-data-is-not-exported-twice)).
 
 Preparations are saved automatically. Several preparations can use the same file.
 
@@ -570,6 +572,26 @@ x = new[FEATURES].to_numpy("float32")   # inputs for the trained network
 Tables added with *Join* or *Append* are read by `combine(df, load_source)` before
 `prepare`, as in the script's `main()`. Row steps such as *Remove duplicates* or *Filter rows*
 also apply to new data; class balancing does not.
+
+### Unchanged data is not exported twice
+
+Every training dataset made from a preparation stores a fingerprint of everything that decides
+its files: the steps with their settings (switched off ones too), the target, task and split
+settings (shares, seed, stratification, groups), the version of every table the steps read
+(the main table and the tables of *Join* and *Append*: which import it is, its name, size and
+stored files) and the version of Brick DNN. When the preparation is turned into a training
+dataset again (*Train with this data*, *Create training dataset*, or an AI assistant over MCP)
+and a dataset of the preparation's owner made from it has the same fingerprint and its files,
+that dataset is used instead of a copy: *Using the dataset from Dec 10, 2026, 9:30 AM — nothing
+changed since.* It costs no storage and does not count as an upload, and it is kept like a
+dataset that was just used. **Export again** in that message makes a new dataset all the same,
+e.g. after the files were changed outside of Brick DNN.
+
+The name of the dataset is not part of the fingerprint: an unchanged preparation keeps its
+dataset under the first name. Datasets that were deleted, whose files are missing, that belong
+to someone else or that were made before fingerprints were stored (and uploaded datasets) are
+never used this way. A preparation shared in a project gives its members the owner's dataset,
+shared in the preparation's projects like a new one would be.
 
 ## Limits and settings
 

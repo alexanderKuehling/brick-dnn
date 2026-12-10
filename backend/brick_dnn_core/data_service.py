@@ -14,6 +14,7 @@ generation and training keep working) without it.
 from __future__ import annotations
 
 import contextlib
+import hashlib
 import json
 import logging
 import os
@@ -24,7 +25,7 @@ import sys
 import tempfile
 import time
 import uuid
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -36,6 +37,7 @@ from django.db.models.signals import post_delete
 from django.dispatch import receiver
 from django.utils.text import slugify
 
+import brickdnn
 from brickdnn.data import (
     COMPRESSED_SUFFIXES,
     FORMAT_SUFFIXES,
@@ -808,17 +810,145 @@ def similar_rows(prep: DataPrep, body: Any) -> dict[str, Any]:
 # --------------------------------------------------------------------------- #
 
 
-def export_dataset(prep: DataPrep, name: Any = None) -> Dataset:
-    """Run the saved preparation and store the result as a training dataset (kind "csv")
-    with its split. Raises :class:`DataInputError` (with ``issues`` if not ready)."""
-    from brickdnn.data.export import DATA_FILE, write_training_dataset
-    from brickdnn.data.pipeline import readiness
+# Part of every fingerprint: raise it when an export writes other files for the same steps,
+# settings and data (a new version of brickdnn changes the fingerprints as well).
+FINGERPRINT_VERSION = 1
 
+
+@dataclass
+class Export:
+    """The training dataset of an export: made now, or ``reused`` (nothing had changed)."""
+
+    dataset: Dataset
+    reused: bool
+
+
+def export_or_reuse(
+    prep: DataPrep,
+    name: Any = None,
+    *,
+    force: bool = False,
+    before_new: Callable[[], None] | None = None,
+) -> Export:
+    """Turn the saved preparation into a training dataset, or return the one made from it
+    before if nothing that decides its files changed since (see :func:`export_fingerprint`;
+    ``force`` makes a new one all the same). ``before_new`` runs before a new dataset is
+    made, e.g. the rate limit of new datasets. Raises :class:`DataInputError`."""
+    _dataset_name(prep, name)  # a wrong name is refused either way
+    if not force:
+        found = reusable_dataset(prep)
+        if found is not None:
+            touch(found)  # used again: kept like one made now
+            # As a new export: shared in the projects the preparation is shared in now.
+            found.projects.add(*prep.projects.all())
+            return Export(found, reused=True)
+    if before_new is not None:
+        before_new()
+    return Export(export_dataset(prep, name), reused=False)
+
+
+def export_fingerprint(prep: DataPrep) -> str:
+    """A hash of everything that decides the files an export of ``prep`` writes now: the
+    saved steps and settings (target, task, split with its seed) as canonical JSON, the
+    version of every data source they read (the main one and those of join and append
+    steps, :func:`_source_version`) and the versions of brickdnn and of the fingerprint.
+    The name of the dataset is not part of it. Raises :class:`DataInputError` for steps or
+    settings that are not valid."""
+    steps = clean_steps(prep.steps)
+    document = {
+        "fingerprint": FINGERPRINT_VERSION,
+        "brickdnn": brickdnn.__version__,
+        "steps": steps,
+        "settings": clean_settings(prep.settings),
+        "sources": _source_versions(prep, steps),
+    }
+    text = json.dumps(
+        document, sort_keys=True, separators=(",", ":"), ensure_ascii=True, default=str
+    )
+    return hashlib.sha256(text.encode()).hexdigest()
+
+
+def _source_versions(prep: DataPrep, steps: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """The versions of the main source and of the sources of the combine steps, in order (a
+    source that is gone as ``{"missing": <its id>}``)."""
+    sources = _Sources(prep.source)
+    versions = [_source_version(prep.source)]
+    for step in steps:
+        if _is_combine(step):
+            wanted = (step.get("params") or {}).get("source")
+            found = sources.get(wanted)
+            versions.append(_source_version(found) if found is not None else {"missing": wanted})
+    return versions
+
+
+def _source_version(source: DataSource) -> dict[str, Any]:
+    """What identifies the data of ``source``. An import is never changed afterwards, only
+    renamed (an append step can write the name into the rows), so its id and import time
+    name it; the sizes and the index file of the stored table (replaced whenever the table
+    is written, see brickdnn.data.store) notice files that were put there anew."""
+    from brickdnn.data.store import INDEX_FILE
+
+    try:
+        stat = (source_dir(source.pk) / TABLE_DIR / INDEX_FILE).stat()
+        table = [stat.st_size, stat.st_mtime_ns]
+    except OSError:
+        table = None
+    return {
+        "id": source.pk,
+        "created_at": source.created_at.isoformat() if source.created_at else None,
+        "name": source.name,
+        "filename": source.filename,
+        "size_bytes": source.size_bytes,
+        "n_rows": source.n_rows,
+        "n_columns": source.n_columns,
+        "table": table,
+    }
+
+
+def reusable_dataset(prep: DataPrep) -> Dataset | None:
+    """The training dataset an export of ``prep`` would write again: the newest one made
+    from it, belonging to its owner, with the same fingerprint and its files still there.
+    Datasets without a fingerprint (uploads, exports made before fingerprints were stored)
+    are never reused, and deleted ones are gone from the database."""
+    try:
+        fingerprint = export_fingerprint(prep)
+    except DataInputError:
+        return None  # the export says what is wrong
+    candidates = Dataset.objects.filter(
+        owner_id=prep.owner_id, prepared_from=prep, kind="csv", fingerprint=fingerprint
+    ).order_by("-created_at", "-id")
+    for dataset in candidates:
+        if _files_present(dataset):
+            return dataset
+    return None
+
+
+def _files_present(dataset: Dataset) -> bool:
+    from brickdnn.data.export import DATA_FILE, SPLIT_FILE
+
+    directory = training.dataset_dir(dataset.pk)
+    return (directory / DATA_FILE).is_file() and (directory / SPLIT_FILE).is_file()
+
+
+def _dataset_name(prep: DataPrep, name: Any) -> str:
     if name is not None and not isinstance(name, str):
         raise DataInputError("The name must be text.")
     name = (name or "").strip() or prep.name
     if len(name) > 120:
         raise DataInputError("The name can be at most 120 characters long.")
+    return name
+
+
+def export_dataset(prep: DataPrep, name: Any = None) -> Dataset:
+    """Run the saved preparation and store the result as a new training dataset (kind
+    "csv") with its split and its fingerprint. Raises :class:`DataInputError` (with
+    ``issues`` if not ready). :func:`export_or_reuse` reuses one if nothing changed."""
+    from brickdnn.data.export import DATA_FILE, write_training_dataset
+    from brickdnn.data.pipeline import readiness
+
+    name = _dataset_name(prep, name)
+    # Before the run: it describes the steps, settings and sources the run reads.
+    fingerprint = export_fingerprint(prep)
 
     budgets.check_storage(prep.owner)  # the dataset belongs to the owner of the preparation
     run = _run(prep)
@@ -858,6 +988,7 @@ def export_dataset(prep: DataPrep, name: Any = None) -> Dataset:
             size_bytes=size,
             info=info.to_dict(),
             prepared_from=prep,
+            fingerprint=fingerprint,
         )
         final = training.dataset_dir(dataset.pk)
         shutil.rmtree(final, ignore_errors=True)  # left over from an earlier database
