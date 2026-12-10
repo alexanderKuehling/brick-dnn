@@ -1,0 +1,520 @@
+# Brick DNN · Umsetzungsplan zum Design-Konzept „Atelier“
+
+Für Opus. Gehört zu [`design-concept.md`](design-concept.md) (dort stehen alle Werte; hier
+steht, in welcher Reihenfolge und woran man merkt, dass ein Schritt fertig ist). Bilder wie `12`
+oder `22` liegen in [`images/`](images/); `prototype/`, `mockups/`, `tools/` und `fonts/` sind
+das Arbeitsmaterial des Konzepts (dort in der Einleitung). Stand `origin/main` `fa8e29f`,
+10. Dezember 2026. Launch (Show HN): **13. Januar 2027**.
+
+## Wie arbeiten
+
+- **Ein Schritt = ein PR**, von `main` abgezweigt, klein genug zum Durchsehen. Nach jedem Schritt
+  ist die App benutzbar und sieht nicht halb fertig aus.
+- **Regeln aus `CLAUDE.md` gelten:** Commits mit Alexander als Autor und Claude als Co-Autor, keine
+  weitere Claude-Kennzeichnung; PR-Text als Projektgeschichte (was und warum). Jede UI-Änderung
+  folgt `docs/design/wireframe.md`; wo ein Schritt davon abweicht (Konzept, Abschnitt 13), steht es
+  im PR, und `wireframe.md` wird **im selben PR** nachgezogen. Erledigte Schritte des
+  Migrationsplans dort abhaken.
+- **Bilder zu jedem PR**, bevor er gemergt wird: vorher/nachher, Telefon 390 px und Desktop
+  1280 px, hell; wo Text eine Rolle spielt EN und DE; dazu mindestens ein Bild dunkel. Die Skripte
+  des Konzepts helfen (`tools/cap.mjs`, `tools/shots.mjs`, `tools/landing-shots.mjs`; sie nutzen
+  die Daten aus `frontend/landing/screenshots/setup.mjs`). Maße und Farben der Mockups lassen sich
+  in `mockups/*.html` im Browser nachmessen.
+- **Prüfen vor jedem PR:** `npm test` in `frontend/` (Typen, Prettier, ESLint, Stylelint, Vitest),
+  `node scripts/axe-smoke.mjs` gegen die laufende App mit Konto (EN und DE, hell und dunkel: keine
+  schweren oder kritischen Befunde), und einmal mit der Tastatur durch die geänderte Ansicht.
+- **Was der Prototyp schon zeigt:** Mit allen Änderungen des Patches laufen `tsc` und 1961 von
+  2019 Unit-Tests durch (53 übersprungen); die fünf fehlschlagenden betreffen nur den Kopf und die
+  Werkzeugleiste (Schritte 2 und 9). `axe-smoke` auf Deutsch, hell und dunkel: 38 Prüfungen ohne
+  schwere Befunde.
+- **Prototyp als Vorlage, nicht als Code:** `prototype/prototype.patch` und
+  `prototype/new-files/` zeigen jede Regel am lebenden Objekt. Übernehmen: Werte und Selektoren.
+  Nicht übernehmen: `!important`, Attribut-Selektoren auf Inline-Styles, feste Zustände.
+- **Reihenfolge:** erst das Aussehen (Schritte 1–5, sofort sichtbar), dann das Gerüst (6–8, Phase 2
+  des Wireframes), dann der Weg (9–10, aus Phase 3), dann die Bilder der Landing (11).
+
+## Übersicht
+
+| # | PR | Größe | Wann | Hängt ab von |
+|---|---|---|---|---|
+| 0 | Konzept ins Repository | S | **Vor Launch** | – |
+| 1 | Fundament: Schriften, Theme, Rollen, CSP | M | **Vor** | 0 |
+| 2 | Arbeitsfläche | M | **Vor** | 1 |
+| 3 | Typografische Bausteine: Status, Register, Notiz, Marke, Toast | M | **Vor** | 1 |
+| 4 | Landing im neuen Stil (alle Seitenarten) | M | **Vor** | 1 |
+| 5 | Bewegung, Grundlagen | S | **Vor** | 1, 3 |
+| 6 | Layout-Bausteine (Wireframe-Schritt 5) | M | **Vor** | 3 |
+| 7 | Listen auf die Vorlage (Wireframe 6) | M | **Vor** | 6 |
+| 8 | Einstellungen (Wireframe 7) | M | **Vor** | 6 |
+| 9 | Schritt-Leiste und Kopf (Wireframe 9) | M | **Vor** | 3, 6 |
+| 10 | Ergebnisseite (Wireframe 8) | M–L | **Vor** | 6, 9 |
+| 11 | Landing-Screenshots und Marken-Bilder neu | S | **Vor**, nach dem letzten UI-Schritt | 2–10 |
+| 12 | Durchsicht vor dem Launch | S | **Vor**, zuletzt | alle |
+| 13 | Training als Wizard (Wireframe 10) | M–L | Nach | 6, 9 |
+| 14 | Bewegung, Ablauf | M | Nach | 9, 10 |
+| 15 | Fläche in Bewegung | M | Nach | 2 |
+| 16 | Telefon-Editor (Wireframe 12) | M–L | Nach | 2 |
+| 17 | Preise aus einer Quelle (Wireframe 13), Wording-Rest (Wireframe 11) | M | Nach | 8 |
+
+**Wenn die Zeit knapp wird:** Die Schritte 1–5 und 11 ergeben schon einen launchfähigen Stand (die
+heutige Struktur im neuen Stil). 6–8 sind Phase 2 und liefern das einheitliche Gerüst. 9 und 10
+machen den Weg sichtbar; sie sind das, was „mehr Flow“ strukturell einlöst, und sollten vor dem
+Launch kommen, wenn es irgend geht. Fällt 10 heraus, bleibt das Ergebnis vorerst im Drawer (im
+neuen Stil) und Schritt 9 verlinkt „Ergebnisse“ auf `/runs`.
+
+---
+
+## 0 · Konzept ins Repository
+
+**Ziel:** Das Konzept ist die Referenz, auf die sich alle folgenden PRs berufen.
+
+**Dateien:** `docs/design/design-concept.md` (dieses Konzept), `docs/design/design-concept.html`,
+`docs/design/implementation-plan.md`, ausgewählte Bilder nach `docs/design/images/` (mindestens
+`09`, `10`, `11`, `13`–`16`, `19`–`22`, als WebP verkleinert), `docs/design/README.md` (zwei
+Zeilen dazu), `CLAUDE.md` (im Abschnitt „UI and design“ neben dem Wireframe auch das Konzept
+nennen).
+
+**Akzeptanz:** Die Verweise in `README.md` stimmen; keine Datei über 500 KB; kein Produktcode
+geändert.
+
+✅ erledigt (dieser PR): alle 23 Bilder als WebP (1500 px breit); `design-concept.html` lädt sie
+aus `images/` statt sie einzubetten.
+
+---
+
+## 1 · Fundament: Schriften, Theme, Rollen, CSP — **vor Launch**
+
+**Ziel:** Mit einem PR wechselt die ganze App Farbe, Schrift, Rundung und Tiefe. Noch keine
+Änderung an Aufbau oder Komponenten.
+
+**Dateien**
+
+- `frontend/src/fonts/inter-var-latin.woff2`, `fraunces-display-500-latin.woff2`,
+  `jetbrains-mono-var-latin.woff2` (aus `fonts/` des Konzepts), `frontend/scripts/fontbuild.py`
+  (aus `fonts/fontbuild.py`, mit einem Satz in `docs/` wie man sie neu erzeugt).
+- `frontend/src/theme.ts`: Konzept 3.9 (Paletten `stone` und `ink`, `primaryShade`, `black`,
+  `radius`, `shadows`, `headings`, `other`, `cssVariablesResolver` mit den Rollen `--bd-*`,
+  `DIMMED_*`, `ANCHOR_DARK`, neue Karte `DARK_INK`, Komponenten-Standards für Paper, Card, Title,
+  Menu, Popover, Tooltip, SegmentedControl, Modal, Drawer, ActionIcon, Button-Klasse).
+  **Noch nicht** in diesem PR: Badge-, Tabs- und Alert-Standards (Schritt 3).
+- `frontend/src/global.css`: `@font-face` (drei Schriften, `font-display: swap`, Ersatzschriften
+  mit `size-adjust`), `body { background-color: var(--bd-bg) }`, Regeln für `.bd-button`, Felder
+  (`--input-bd`, Fokus-Hof), Checkbox/Radio, Paper mit Rand (Schatten 1), Menü/Popover
+  (Innenabstand 6, Einträge Radius 8), Drawer (Innenkante Radius 24), Notification, ScrollArea,
+  Schleier (`--overlay-bg: var(--bd-scrim)`), vorläufig `.mantine-Title-root[data-order='1'],
+  [data-order='2']` in der Display-Schrift; die festen Werte unter `.prerendered` (Linie
+  `#e9e5dc`, Radius 16). Vorlage: `prototype/new-files/src/atelier.css`, Abschnitte fonts, page,
+  buttons, fields, surfaces, app shell.
+- `frontend/nginx.conf`: an den drei CSP-Stellen der Landing (`location = /`, `location = /de/`,
+  Inhaltsseiten) `font-src 'self'` ergänzen. `frontend/landing/landing.test.ts`: die erwartete
+  CSP-Zeichenkette (um Zeile 1137) anpassen.
+- `frontend/src/components/charts/colors.ts` und `colors.test.ts`: dunkle Diagrammfläche
+  `#191923` statt `#242424`; Test laufen lassen, Werte nur ändern, wo er es verlangt.
+- `frontend/index.html`: falls ein `theme-color` gesetzt ist, auf `#faf8f4` / `#111119`.
+- `NOTICE`: Inter, Fraunces, JetBrains Mono (SIL Open Font License 1.1) mit Urheber.
+- `docs/accessibility.md`: Abschnitt Kontrast mit den neuen Werten (Konzept 9).
+- `docs/design/wireframe.md`: 5.3 (Rollen-Werte), 5.4 (Radius), 5.5 (Schatten), 5.6 (Theme).
+
+**Vorgehen, Stolpersteine**
+
+- Mantine setzt Farben einer Variante als Inline-Variablen am Element (`--button-bg` …). Regeln in
+  CSS-Dateien, die solche Variablen ändern sollen, greifen nicht; dafür `vars` oder `classNames`
+  im Theme nehmen und echte Eigenschaften setzen.
+- `--input-bd` braucht `[data-mantine-color-scheme] .mantine-Input-wrapper[data-variant='default']`
+  (Mantines eigene Regel hat diese Spezifität).
+- `--mantine-color-body` bleibt die Fläche (weiß / `dark-7`); nur `body` bekommt Papier. Prüfen,
+  wo die App `var(--mantine-color-body)` als „Seite“ meint (Skip-Link, Ringe um Ports): dort
+  bleibt es richtig oder wird `var(--bd-bg)`.
+- `variant="light"` an Buttons bleibt in diesem PR, sieht aber durch `brick-light` `#eeedff`
+  ruhiger aus.
+- Schriften: Die App lädt sie aus `src/fonts` (Vite hasht sie nach `/assets/`). Die Landing
+  bekommt sie in Schritt 4; bis dahin fällt sie auf die Systemschrift zurück wie heute.
+
+**Akzeptanz**
+
+- Auf einem Rechner **ohne** installiertes Inter (Font-Ordner prüfen oder Schrift in den
+  DevTools ansehen) zeigt die App Inter und Fraunces; im Netzwerk-Tab drei Anfragen an
+  `/assets/*.woff2`, keine an fremde Hosts.
+- Seite `#faf8f4`, Karten weiß, Text `#1c1b2e`; dunkel `#111119` / `#191923`.
+- Buttons Radius 10, Karten 16, Dialoge 24; Feldrand `#8f8a80`.
+- `npm test` grün; `axe-smoke` EN + DE, hell + dunkel ohne schwere Befunde.
+- `curl -I` auf `/` (nginx-Build) zeigt `font-src 'self'` in der CSP.
+- Keine Layout-Sprünge: die Höhen von Kopf, Leisten und Feldern sind unverändert.
+
+**Bilder:** Editor, Daten, Meine Netze, Trainings, Konto, Anmelden, Preise, je 1280 und 390, hell;
+Editor und Konto dunkel; vorher/nachher.
+
+---
+
+## 2 · Arbeitsfläche — **vor Launch**
+
+**Ziel:** Der meistgesehene Bildschirm im neuen Stil (Konzept 6).
+
+**Dateien**
+
+- `src/builder/LayerNode.module.css`: Karte (Radius 14, Schatten 2/3), Kopf ohne Tönung und Linie,
+  Brick-Marke 14 × 9, Zusammenfassung eingerückt, Form als Chip, Ports als Ringe, Auswahl- und
+  Fehlerring. `LayerNode.tsx` nur, falls eine Klasse fehlt.
+- `src/builder/Palette.module.css`: Liste ohne Rahmen, Marke wie am Knoten, Hover-Fläche.
+- `src/builder/flow.ts`: `EDGE_DEFAULTS` mit `pathOptions: { borderRadius: 18 }`, Pfeil 14 px in
+  `var(--bd-edge)`; die drei Sonder-Verbindungen behalten Muster und Farbe.
+- `src/global.css` (Abschnitt `.react-flow`): Hintergrund `--bd-sunk`, Punktfarbe,
+  `--xy-edge-stroke`, Minimap (Radius 14, Haarlinie, Schatten 2, Knoten 55 %), Zoom-Insel.
+- `src/builder/BuilderPage.tsx`, neu `Builder.module.css`: Container auf vertiefter Fläche,
+  Palette und Eigenschaften als schwebende Karten (10 px Abstand, Radius 16, Schatten 2) statt
+  `borderRight`/`borderLeft`.
+- `src/builder/Toolbar.tsx`, `Toolbar.module.css`: schwebende Leiste, eine Zeile; Share, Datei,
+  Speichern, Code, Export als `subtle`/`gray` ohne Rahmen; Trenner vor „Trainieren“. Die
+  Container-Queries bleiben.
+- `src/builder/NetworkViewer.tsx` (geteilte Netze) und `src/explain` (Datenfluss-Tour): dieselben
+  Klassen, prüfen.
+- Tests: `Toolbar.test.tsx`, `BuilderPage.test.tsx`, `Palette.test.tsx` anpassen, wo sie
+  Varianten oder Klassen prüfen.
+- `docs/design/wireframe.md` 2.3: Panels schweben (Abweichung 7).
+
+**Vorgehen:** Vorlage sind die gleichnamigen Dateien im Patch. Knotenbreite (220 px) und
+Rastermaße des Auto-Layouts nicht ändern, sonst verschieben sich gespeicherte Netze. Der
+Inspektor: Kennwerte als ruhige Zeile statt zweier Kästen, Hinweise bleiben `Alert` (wird in
+Schritt 3 zur Notiz).
+
+**Akzeptanz**
+
+- Im Editor gibt es außer Feldern keine umrandeten Kästen mehr: Palette ohne Rahmen, Symbol-Buttons
+  ohne Rahmen, keine durchgehenden Trennlinien zwischen Fläche und Panels.
+- Werkzeugleiste bei 1280 px in **einer** Zeile; genau ein gefüllter Button.
+- Verbindungen mit runden Ecken, 1,75 px, Kontrast zur Fläche ≥ 3:1 (hell 3,1, dunkel 3,9).
+- Auswahl, Fehler und Fremd-Auswahl sind unterscheidbar (Bild mit allen drei).
+- Tastatur: Fokus auf Knoten, Verbindungen und Zoom-Knöpfen sichtbar wie heute.
+- Leistung: Beispiel „U-Net“ (größtes) lässt sich bei 4-facher CPU-Drosselung ohne Ruckeln ziehen;
+  sonst Knoten-Schatten auf Stufe 1.
+- `npm test`, `axe-smoke` (Editor, eingeloggt) grün.
+
+**Bilder:** Editor mit CNN (nichts gewählt, Schicht gewählt, Schicht mit Fehler), 1280 hell und
+dunkel, 390 hell; geteiltes Netz (`/share/…`); vorher/nachher.
+
+---
+
+## 3 · Typografische Bausteine — **vor Launch**
+
+**Ziel:** Status, Register, Notiz, Marke und Toast in der neuen Sprache (Konzept 4.3–4.6), überall.
+
+**Dateien**
+
+- Neu `src/components/status/StatusGlyph.tsx` (SVG 16 px: `waiting`, `running` mit `progress`,
+  `done`, `failed`, `stopped`, `info`, `warning`), `StatusLabel.tsx`, `Status.module.css`, Tests
+  (Formen unterscheidbar, Text vorhanden, `aria-hidden` am Zeichen).
+- Status-Badges ersetzen: `src/experiments/RunsPage.tsx`, `src/training/RunView.tsx`,
+  `HistoryView.tsx`, `TrainingDrawer.tsx`, `src/builder/Toolbar.tsx` (`Status`),
+  `src/builder/TrainButton.tsx`, `src/data/pipeline/*` („OK“ der Schritte), `src/data/readiness/*`,
+  `src/activity/AgentActivityPage.tsx`, `src/approvals/*`. Suchen nach `<Badge` mit
+  `color="green|red|blue|yellow"` (12 Stellen) und nach Status-Texten.
+- `src/theme.ts`: `Badge`-Standard = Marke (`tt: 'none'`, `variant: 'outline'`, `color: 'gray'`,
+  `radius: 'xs'`); `Tabs.extend({ classNames })`; `Alert.extend({ classNames })`;
+  `Notification`-Stil.
+- Neu `src/components/theme/Tabs.module.css` (Register), `Note.module.css` (Notiz),
+  `Notification.module.css`.
+- Kennwert-Badges werden Text: `src/pages/ProjectsPage.tsx` („5 SCHICHTEN“, „Geteilt“), weitere
+  `variant="light"`-Badges durchgehen (41 Dateien nutzen `Badge`).
+- `src/data/table/DataTable.module.css`: Train/Val/Test als Schrift ohne Fläche; senkrechte Linien
+  entfallen.
+- `Alert`s durchgehen (58 Dateien): wo sinnvoll ein `title` als Leitwort ergänzen (EN und DE in
+  `i18n/locales`), Fehler behalten `role="alert"`.
+- Panel-Tabs, die Ansichten innerhalb eines Panels schalten, auf `SegmentedControl` umstellen, wo
+  es heute `Tabs` sind (9 Dateien mit `Tabs` prüfen; Seiten-Tabs bleiben `Tabs` = Register).
+- `docs/design/wireframe.md`: 4.3, 4.4, 4.7, 5.3 („Dunkel“), 5.6 (Abweichungen 1–3, 8).
+
+**Akzeptanz**
+
+- Kein getönter Pillen-Badge mehr für Status; jede Statusanzeige hat Zeichen **und** Wort.
+- In Graustufen (DevTools, „Achromatopsie“) sind Wartet, Läuft, Fertig, Fehlgeschlagen, Gestoppt
+  unterscheidbar.
+- Register: Linie über der Reihe, aktiver Eintrag mit 2-px-Strich in Textfarbe, keine Symbole,
+  Zähler als Hochzahl; Tastatur (Pfeile) wie vorher.
+- Notiz: keine Fläche, zwei Haarlinien, Leitwort in Fraunces; Fehler-Notiz mit Sekundär-Button.
+- Keine Versalien außer in der Rolle „overline“.
+- `npm test`, `axe-smoke` grün; der i18n-Test kennt die neuen Schlüssel.
+
+**Bilder:** Trainings-Liste, Ergebnis im Drawer, Daten-Aufbereitung (Tabelle + Schritte +
+Bereitschaft), Editor-Leiste, Konto; 1280 hell/dunkel, 390 hell, EN und DE; dazu das
+Vergleichsbild `11b` als Maßstab.
+
+---
+
+## 4 · Landing im neuen Stil — **vor Launch**
+
+**Ziel:** Alle vorgerenderten Seiten aus denselben Werten wie die App (Konzept 11). Inhalt und
+HTML bleiben, bis auf die genannten Stellen. Kein JavaScript für Inhalt, strenge CSP.
+
+**Dateien**
+
+- `frontend/landing/landing.css`: die Variablen in `:root` und im dunklen Block ersetzen
+  (Konzept 3.10); Überschriften in `--display`; Buttons; Kopf (klebend, deckend); Hero
+  zweispaltig ab 68 rem; Fakten als Zeilen mit Ring-Haken; Abschnitte ohne Trennlinie, im Wechsel
+  Papier/Weiß; `.steps`-Ziffern; `.checks`-Marke; `.discount` als Notiz; `.plan-card`,
+  `.table`, `.cards li`, `.facts-list`, `.diagram`, `pre.*`, `.toc h2`, `.frame img`,
+  `.shot img`; Fuß. Vorlage: die beiden Blöcke am Ende von `landing.css` im Patch; im Ziel
+  **an Ort und Stelle** ersetzen, nicht anhängen.
+- `frontend/landing/plugin.ts`: Schriftdateien wie Bilder als gehashte Assets ausgeben
+  (Build) bzw. unter `/@landing/` ausliefern (Entwicklung), `@font-face` mit diesen URLs vor das
+  Stylesheet setzen; `minifyCss` darf `url()` nicht beschädigen (Test dazu).
+- `frontend/landing/layout.ts`: `<link rel="preload" as="font" type="font/woff2" crossorigin>` für
+  Inter und Fraunces; Kopf und Fuß bleiben im Aufbau.
+- `frontend/landing/examples/diagram.ts`: das SVG der Beispiel-Seiten im Stil der neuen Knoten
+  (Karte mit Radius, Brick-Marke statt Farbkante, Form in Mono, Verbindungen 1,5 px mit runden
+  Ecken); Farben als Klassen, die `landing.css` füllt (kein `style=`).
+- `frontend/landing/guideArt.ts`: Zeichnungen der Anleitungen mit den Rollenfarben.
+- `frontend/landing/check.ts`, `landing.test.ts`: neue Assets, Preload, CSP mit `font-src`
+  (aus Schritt 1) prüfen.
+- Optional im selben PR, sonst später: `content/en.ts`, `content/de.ts` Lead des Hero auf zwei
+  Sätze kürzen (entschieden, Konzept 15.2).
+
+**Seiten, die geprüft werden** (alle EN und DE): Startseite; Beispiele-Übersicht und zwei
+Beispiele (ein neuronales, ein klassisches); Anleitungen-Übersicht und zwei Anleitungen; Agents;
+Lehre; Datenschutz in der Lehre; Über; Sicherheit; Preise (DE); Angebote; dazu die App-Seiten mit
+vorgerendertem Text ohne JavaScript (`/pricing`, `/imprint`) und 404.
+
+**Akzeptanz**
+
+- `npm run build` läuft durch (`check.ts` bricht bei kaputten Seiten ab); `landing.test.ts` grün.
+- Keine `style=`-Attribute, kein neues `<script>` in den erzeugten Seiten; der Hash des
+  Inline-Skripts in `nginx.conf` ist unverändert.
+- Mit der Produktions-CSP (nginx-Container oder `vite preview` plus Header) laden die Schriften;
+  die Konsole zeigt keine CSP-Verletzung.
+- Hero bei 1280 × 900: Überschrift zweizeilig, Produktbild im ersten Bildschirm sichtbar; bei
+  390 px einspaltig ohne waagerechtes Scrollen.
+- Lighthouse (mobil) auf `/` und `/de/`: Performance und Barrierefreiheit nicht schlechter als
+  vorher; CLS < 0,05 (Ersatzschrift-Metriken).
+- Ohne JavaScript sind alle Inhalte lesbar (wie heute).
+- Dunkel (`prefers-color-scheme: dark`): alle Seitenarten geprüft.
+
+**Bilder:** je Seitenart ein Bild 1280 und 390, EN oder DE im Wechsel, Startseite beide; dunkel:
+Startseite, ein Beispiel, eine Anleitung. Maßstab: `12` und `22`.
+
+---
+
+## 5 · Bewegung, Grundlagen — **vor Launch**
+
+**Ziel:** Die kleinen Antworten überall gleich (Konzept 7.1, 7.3 obere Hälfte).
+
+**Dateien:** `src/theme.ts` (`transitionProps` für Modal, Drawer, Menu, Popover, Tooltip;
+Notifications-Dauer), `src/global.css` (Hover/Druck der Buttons, anklickbare Karten, Zeilen;
+Register-Strich), `src/App.tsx` (Notifications-Position und Dauer), `docs/design/wireframe.md`
+(neuer Unterabschnitt „Bewegung“ mit den Tokens).
+
+**Akzeptanz**
+
+- Dauer und Kurven nur aus den Tokens `--bd-t*`, `--bd-ease*`; `grep` findet keine festen
+  `ms`-Werte in neuem CSS.
+- Animiert werden nur `transform` und `opacity` (Ausnahme: `background-color`, `box-shadow` beim
+  Zustandswechsel von Buttons, 120 ms).
+- Mit „Bewegung reduzieren“ im System: keine Bewegung, alle Zustände weiter erkennbar.
+- Drawer kommt 24 px von der Seite (nicht über die volle Breite), Schleier 32 %.
+
+**Bilder:** kurze Bildfolge (3 Bilder) Drawer öffnen, Menü öffnen; ein Bild mit reduzierter
+Bewegung. Maßstab: `20`, `21`.
+
+---
+
+## 6 · Layout-Bausteine (Wireframe-Schritt 5) — **vor Launch**
+
+**Ziel:** `PageShell`, `PageHeader`, `SectionCard`, `EmptyState`, `ActionBar` einmal, im neuen
+Stil (Konzept 5.2). Noch keine Seite umgebaut.
+
+**Dateien:** neu `src/components/layout/PageShell.tsx`, `PageHeader.tsx`, `SectionCard.tsx`,
+`EmptyState.tsx` (mit der Strichzeichnung als Inline-SVG), `ActionBar.tsx`, je ein
+`*.module.css`, `index.ts`, Tests (Rollen, Überschriften-Ebene, eine Hauptaktion, axe);
+`src/theme.ts` (`other`), `src/global.css` (`--app-page-pad`, `--app-header-gap`,
+`--app-float`); eine Demo-Route nur in der Entwicklung (`/__layout`), die alle Bausteine zeigt.
+`docs/design/wireframe.md`: Schritt 5 abhaken.
+
+**Akzeptanz**
+
+- `PageHeader` rendert genau eine `h1` in der Display-Schrift; die vorläufige Regel für
+  `[data-order='2']` aus Schritt 1 ist noch da, bis Schritt 7/8 die Seiten umstellen.
+- `ActionBar sticky` schwebt auf 390 px über dem unteren Rand, überdeckt keinen Inhalt (die Seite
+  bekommt unten Platz), hält `env(safe-area-inset-bottom)` ein.
+- `EmptyState`: Titel, Satz, eine Aktion; die Zeichnung ist `aria-hidden`.
+- Die Demo-Route besteht axe.
+
+**Bilder:** die Demo-Route 1280 und 390, hell und dunkel. Maßstab: `10` (unten rechts), `16`.
+
+---
+
+## 7 · Listen auf die Vorlage (Wireframe-Schritt 6) — **vor Launch**
+
+**Ziel:** Meine Netze (`/networks`), Trainings, Agenten-Aktivität auf der Listen-Vorlage
+(Konzept 5.3).
+
+**Dateien:** `src/pages/ProjectsPage.tsx` (→ `NetworksPage`, Route `/networks`, Redirect von
+`/projects` in `App.tsx`), neu `src/components/NetworkPreview.tsx` (kleine Vorschau aus dem
+Graphen: Plättchen und Linien als SVG, höchstens 24 Knoten, sonst die ersten Zeilen),
+`src/experiments/RunsPage.tsx`, `src/activity/AgentActivityPage.tsx`, Links auf `/projects`
+(`AppHeader`, Landing-Links prüfen), Tests, i18n. „Bestes Training“ je Netz: aus den vorhandenen
+Daten der Trainings-Liste ableiten; falls die API es nicht hergibt, ein kleines Feld im Backend
+(`projects`-Serializer) in einem eigenen PR davor.
+
+**Akzeptanz:** alle drei Seiten beginnen an derselben linken Kante mit `PageHeader`; genau ein
+gefüllter Button je Seite; Leerzustand führt zum nächsten Schritt; Laden mit Skeletten in
+Kartenform; Trainings-Tabelle mit `StatusLabel`, auf 390 px gestapelte Zeilen; `/projects` leitet
+um; `npm test`, axe grün; Wireframe-Schritt 6 abgehakt.
+
+**Bilder:** die drei Seiten je 1280 und 390, EN und DE, leer und gefüllt; dunkel: Meine Netze.
+Maßstab: `16`, `17`.
+
+---
+
+## 8 · Einstellungen (Wireframe-Schritt 7) — **vor Launch**
+
+**Ziel:** `/settings` mit Abschnitts-Navigation: Profil, Sicherheit, Tarif & Verbrauch, API &
+Agenten, Aktivität, Ihre Daten, Konto löschen (Konzept 5.7).
+
+**Dateien:** neu `src/settings/SettingsPage.tsx`, `SettingsNav.tsx`, Abschnitte aus
+`src/account/AccountPage.tsx`, `src/billing/PlanSection.tsx`, `src/tokens/ApiTokensPage.tsx`,
+`src/activity/*` als `SectionCard`s; Routen `/settings`, `/settings/:section`, Redirects von
+`/account`, `/tokens`, `/activity`; Konto-Menü in `AppHeader.tsx` (Wireframe 1.3: echte Links,
+Verbrauch mit dünnem Meter, „2 warten“ als Text); Tests; i18n.
+
+**Akzeptanz:** jeder Abschnitt hat eine URL und höchstens eine gefüllte Aktion; „Tarif &
+Verbrauch“ zeigt Rechenzeit und Speicher als Zahl mit Meter und den Satz „Noch etwa N Trainings
+wie …“ (die Schätzung aus dem Training-Panel wiederverwenden); Telefon: Liste → Abschnitt mit
+Zurück; Redirects funktionieren; `axe-smoke` um `/settings` erweitert; Wireframe-Schritt 7
+abgehakt.
+
+**Bilder:** jeder Abschnitt 1280, „Tarif & Verbrauch“ zusätzlich 390 und dunkel, EN und DE.
+Maßstab: `16`, `17`, `18`.
+
+---
+
+## 9 · Schritt-Leiste und Kopf (Wireframe-Schritt 9) — **vor Launch**
+
+**Ziel:** Der Weg ist in jedem Bildschirm sichtbar (Konzept 5.1, Bild `19`).
+
+**Dateien:** `src/components/AppHeader.tsx` (Kopf nach 5.1), neu `src/components/StepBar.tsx`,
+`BottomSteps.tsx`, `NetworkSwitcher.tsx`, `HelpMenu.tsx`, Module, Tests; ein Hook
+`useFlowStatus()` (Daten gewählt? Netz gültig/Problemzahl aus `useAnalysis`; Training läuft mit
+Epoche aus den Live-Daten; Anzahl der Trainings des Netzes); `src/App.tsx` (Platz unten auf dem
+Telefon); `src/builder/Toolbar.tsx` (Netzname wandert in den Umschalter; Speichern als Status);
+`i18n` („Builder“ → „Editor“ EN). Vorlage für Aussehen und Markup:
+`prototype/new-files/src/components/StepBarProto.*` (Zustände dort fest).
+
+**Akzeptanz**
+
+- Die sieben Zustände aus Bild `19` sind erreichbar und stimmen: offen, hier, erledigt, läuft (mit
+  Epoche, auf jeder Seite), blockiert (mit Zahl), „1 neu“.
+- `nav` mit `aria-current="step"`; der Zustand ist Teil des zugänglichen Namens.
+- Unter 1100 px nur Zeichen für nicht aktive Schritte; unter `sm` die untere Navigation, kein
+  ☰-Menü; Gäste sehen oben „Registrieren“.
+- Keine doppelten Einträge mehr zwischen Kopf und Konto-Menü (Audit A4).
+- „Preise“ steht nicht mehr als Link im Kopf: Angemeldete finden „Tarife vergleichen“ im
+  Konto-Menü, Gäste „Preise“ im Hilfe-Menü (Konzept 15.7). Die Tests, die den Link im Kopf suchen
+  (`AppHeader.test.tsx`, `AccountBilling.test.tsx`, `PricingPage.test.tsx`), und
+  `a11y/pages.test.tsx` (Navigation „Main“ → „Schritte“/„Steps“) anpassen.
+- `axe-smoke`, Tastatur-Durchlauf, `npm test`; Wireframe-Schritt 9 abgehakt.
+
+**Bilder:** Kopf in vier Zuständen (bereit, blockiert, läuft, fertig) 1280; 390 mit unterer
+Navigation; EN und DE; dunkel.
+
+---
+
+## 10 · Ergebnisseite (Wireframe-Schritt 8) — **vor Launch**
+
+**Ziel:** `/runs/:id` als Detailseite (Konzept 5.5, Bild `15`).
+
+**Dateien:** neu `src/experiments/RunPage.tsx` (Route), `src/training/RunView.tsx` aufteilen in
+Kopf (Titel, Status, Kennwert-Zeile), `RunKpi` (Hauptkennzahl je Aufgabe: Genauigkeit, R²,
+IoU …, mit dem erklärenden Satz), `ActionBar`, Register (Verlauf, Bewertung, Erklärung, Dateien,
+Protokoll), `components/LineChart` (Fläche unter der Kurve, Marke „Beste Epoche“, Haarlinien),
+Vorhersagen als Panel; `RunsPage.tsx`, `AgentActivityPage.tsx`, Toasts und der Drawer verlinken
+auf die Seite; Tests; i18n.
+
+**Akzeptanz:** jede Ergebnis-URL lässt sich neu laden und teilen (im Rahmen der Rechte); eine
+Hauptkennzahl, eine gefüllte Aktion („Vorhersagen“); „Löschen“ nur im ⋯ mit Bestätigung;
+fehlgeschlagenes Training zeigt Fehler-Notiz und „Erneut starten“; 390 px mit schwebender
+Aktionsleiste; Diagramm mit Legende und Tabellen-Ansicht wie heute (Barrierefreiheit der
+Diagramme bleibt); `axe-smoke` um die Seite erweitert; Wireframe-Schritt 8 abgehakt.
+
+**Bilder:** Ergebnis Klassifikation, Regression, Segmentierung, Suche, fehlgeschlagen; 1280 und
+390; EN und DE; dunkel.
+
+---
+
+## 11 · Landing-Screenshots und Marken-Bilder neu — **vor Launch, nach dem letzten UI-Schritt**
+
+**Ziel:** Die Landing zeigt die App, wie sie am 13. Januar aussieht.
+
+**Dateien:** `frontend/landing/screenshots/shots.mjs` (Selektoren und Ausschnitte an neue
+Werkzeugleiste, Register, Ergebnisseite anpassen; `TEXTS.de`/`en`), `frontend/landing/images/*`
+(alle 15 Motive, EN und DE, alle Breiten), `frontend/scripts/brand-images.mjs` (Open-Graph-Bild,
+Link-Vorschau, Social Preview: Papier, Fraunces, neue Knoten) und dessen Ausgaben
+(`landing/images/og-image.jpg`, `public/brand/link-preview.png`), `content/*.ts` (Alt-Texte, wo
+die Bilder anderes zeigen), `frontend/landing/screenshots/README.md`.
+
+**Vorgehen:** wie in der README: leeres Datenverzeichnis, API und Worker, Build, `vite preview`,
+`node landing/screenshots/shoot.mjs` und `--lang de`. Jedes Bild ansehen (feste Ausschnitte).
+
+**Akzeptanz:** `landing.test.ts` grün (jedes Motiv in zwei Breiten, keine ungenutzte Datei); kein
+Bild zeigt die alte Oberfläche; das Hero-Bild zeigt Schritt-Leiste, schwebende Panels und
+„Trainieren“ als einzige gefüllte Aktion; Open-Graph-Bild 1200 × 630 unter 300 KB.
+
+**Bilder:** die Startseite EN und DE ganz, 1280 und 390.
+
+---
+
+## 12 · Durchsicht vor dem Launch — **vor Launch, zuletzt**
+
+**Ziel:** Nichts Halbes am 13. Januar.
+
+**Vorgehen:** alle Routen der App und alle Seitenarten der Landing in vier Lagen durchgehen
+(1280 hell, 1280 dunkel, 390 hell, 390 dunkel), EN und DE; Liste der Reste (alte Badges, alte
+`light`-Buttons, feste Grautöne in `*.module.css`: nach `gray-`, `dark-`, `#dee2e6`, `#f8f9fa`,
+`#242424` suchen); `axe-smoke` vollständig; Lighthouse auf `/`, `/de/`, `/app`; README-Bilder
+und `docs/images` erneuern; `CHANGELOG.md`.
+
+**Akzeptanz:** keine Seite mit gemischtem Alt/Neu; `axe-smoke` ohne schwere Befunde; keine
+Konsole-Fehler; `docs/design/wireframe.md` und `design-concept.md` beschreiben den Stand.
+
+---
+
+## Nach dem Launch
+
+### 13 · Training als Wizard (Wireframe-Schritt 10)
+
+`src/training/SetupView.tsx`, `SettingsForm.tsx`, `DataSourcePicker.tsx`, `TrainingDrawer.tsx`:
+drei Schritte mit festem Fuß (Konzept 5.6, Bild `14`), Stepper in der Zeichensprache, nicht
+Zutreffendes ausblenden, „Direkt starten“. Akzeptanz: MNIST-Beispiel → Trainieren → „Weiter“ →
+„Weiter“ → „Training starten“ ohne Scrollen bei 1280 × 800; Kosten in jedem Schritt sichtbar.
+
+### 14 · Bewegung, Ablauf
+
+Schritt-Wechsel mit gleitender Marke (View Transitions über `<Link viewTransition>`), Wizard
+vor/zurück, Fortschrittsring je Epoche, Erfolg (Ring schließt, Haken, Kennzahl zählt hoch, Toast),
+gestaffeltes Einblenden nach Skeletten (Konzept 7.2, 7.3; Bilder `20`, `21`). Akzeptanz: mit
+reduzierter Bewegung identischer Informationsstand; kein Übergang über 520 ms; in Firefox ohne
+View Transitions keine Fehler.
+
+### 15 · Fläche in Bewegung
+
+Schicht greifen und absetzen, Port-Antwort, Verbindung zeichnet sich, Datenfluss-Punkte in der
+Tour und während eines Trainings (Konzept 7.3, 7.5). Akzeptanz: höchstens 12 animierte
+Verbindungen; Animationen pausieren beim Ziehen/Zoomen; 60 Bilder/s im Beispiel „U-Net“ auf einem
+Mittelklasse-Telefon (DevTools, 4-fache Drosselung als Näherung).
+
+### 16 · Telefon-Editor (Wireframe-Schritt 12)
+
+Senkrechtes Auto-Layout unter `sm`, Knoten in voller Breite, Bottom-Sheets für Palette und
+Eigenschaften, Aktionsleiste (Bild `17`, vierter Screen).
+
+### 17 · Preise aus einer Quelle (Wireframe-Schritt 13), Wording-Rest (Schritt 11)
+
+Eine Preis-Komponente bzw. ein Datensatz für EN und DE; „≈ N Trainings wie …“ je Tarif; die
+offenen Glossar-Punkte aus dem Wireframe (Schritt 11).
+
+---
+
+## Was Alexander entschieden hat
+
+Konzept, Abschnitt 15: alle Vorschläge angenommen (10. Dezember 2026). Serife in der App für
+Seitentitel, Dialog- und Leerzustand-Titel, Hauptkennzahl und Leitwort der Notiz; Lead im Hero
+auf zwei Sätze; vor dem Launch die Schritte 0–12; Feldlinie 3:1; Landing-Bilder nur hell;
+Telefon-Kopf für Gäste nur mit „Registrieren“; „Preise“ für Angemeldete im Konto-Menü, für Gäste
+im Hilfe-Menü, sobald der Link im Kopf entfällt.

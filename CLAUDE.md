@@ -16,8 +16,14 @@
   its app shell, page templates, one primary action per view, component rules, tokens and the
   EN/DE glossary (German says „Training/Trainings“, not „Lauf/Läufe“). If a change has to depart
   from it, say so in the PR and update the wireframe in the same PR.
-- New UI work comes from the wireframe's migration plan (section 7) where it can; mark steps that
-  are done there.
+- Its look and motion follow the design concept „Atelier“,
+  [`docs/design/design-concept.md`](docs/design/design-concept.md): colour roles, fonts, radius,
+  depth, components, canvas, motion, dark mode. Where the concept departs from the wireframe (its
+  section 13), the PR that implements the departure updates the wireframe. The decisions of the
+  concept's section 15 are taken as proposed.
+- New UI work comes from the wireframe's migration plan (section 7) and the concept's
+  [`docs/design/implementation-plan.md`](docs/design/implementation-plan.md) where it can; mark
+  steps that are done there.
 - UI changes get before/after screenshots (phone 390 px and desktop 1280 px, EN and DE where text
   matters) that Alexander sees before the PR is merged.
 
