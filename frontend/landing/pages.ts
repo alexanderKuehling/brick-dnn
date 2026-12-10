@@ -62,6 +62,7 @@ import {
 import {
   alternateLinks,
   breadcrumbs,
+  fontPreloads,
   siteFooter,
   siteHeader,
   type Area,
@@ -323,6 +324,7 @@ ${pageMeta(
   ogType,
   `<meta name="color-scheme" content="light dark">
 <link rel="icon" type="image/svg+xml" href="${assets.favicon}">
+${fontPreloads(assets.fonts)}
 <link rel="stylesheet" href="${assets.css}">`
 )}
 </head>`;

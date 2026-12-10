@@ -16,7 +16,7 @@ import {
   softwareApplication,
   WEBSITE_ID,
 } from './jsonld.ts';
-import { alternateLinks, siteFooter, siteHeader, type Chrome } from './layout.ts';
+import { alternateLinks, fontPreloads, siteFooter, siteHeader, type Chrome } from './layout.ts';
 import { allPages, llmsSections } from './pages.ts';
 import {
   absolute,
@@ -116,6 +116,7 @@ function head(c: LandingContent, assets: Assets): string {
 ${alternateLinks(PAGE_PATHS)}
 <meta name="color-scheme" content="light dark">
 <link rel="icon" type="image/svg+xml" href="${assets.favicon}">
+${fontPreloads(assets.fonts)}
 <link rel="stylesheet" href="${assets.css}">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Brick DNN">
@@ -138,9 +139,12 @@ ${alternateLinks(PAGE_PATHS)}
 </head>`;
 }
 
-/** The check mark in front of each fact under the hero's buttons (drawn by landing.css). */
+/**
+ * The sign in front of each fact under the hero's buttons: a ring with a check, the app's sign
+ * for "done" (src/components/status), coloured by landing.css.
+ */
 const TICK =
-  '<svg class="tick" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path d="M3.5 8.5l3 3 6-7"/></svg>';
+  '<svg class="tick" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.4"/><path d="m5.2 8.2 1.9 1.9 3.8-4.1"/></svg>';
 
 function section(id: string, title: string, body: string, extraClass = ''): string {
   const cls = extraClass ? ` class="${extraClass}"` : '';

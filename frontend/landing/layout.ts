@@ -69,6 +69,16 @@ export function switchTargets(chrome: Chrome): Record<Lang, string> {
   return { en: pick('en'), de: pick('de') };
 }
 
+/**
+ * The links that fetch the fonts of the first screen together with the stylesheet instead of
+ * after it (fonts load in CORS mode, hence `crossorigin`, also from the same site).
+ */
+export function fontPreloads(fonts: string[]): string {
+  return fonts
+    .map((href) => `<link rel="preload" href="${href}" as="font" type="font/woff2" crossorigin>`)
+    .join('\n');
+}
+
 export function brand(lang: Lang, favicon: string): string {
   return `<a class="brand" href="${PAGE_PATHS[lang]}"><img src="${favicon}" width="28" height="28" alt=""><span>Brick DNN</span></a>`;
 }

@@ -1,46 +1,135 @@
 /*
- * The landing pages (/ and /de/, see plugin.ts). The colours are those of the app
- * (src/theme.ts: the "brick" indigo of the logo, Mantine's grays and dark colours), the fonts
- * the system's own: nothing is loaded from elsewhere.
+ * The landing pages (/ and /de/, see plugin.ts) and the content pages (pages.ts), in the look
+ * of the app (docs/design/design-concept.md, sections 3.10 and 11): warm paper, ink, one
+ * indigo; the display face for headlines, Inter for everything else; depth instead of lines.
+ * The values are those of the app's colour roles (src/theme.ts, --bd-*), under the names
+ * this stylesheet has always used. Nothing is loaded from elsewhere: the fonts are the app's
+ * own files (src/fonts/), whose addresses plugin.ts puts into the url()s below.
  */
 
+@font-face {
+  font-family: Inter;
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('inter-var-latin.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: Fraunces;
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('fraunces-display-500-latin.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'JetBrains Mono';
+  font-style: normal;
+  font-weight: 100 800;
+  font-display: swap;
+  src: url('jetbrains-mono-var-latin.woff2') format('woff2');
+}
+
+/*
+ * Until a font has arrived, the text shows in a local face scaled to its metrics, so nothing
+ * moves on the swap (the same values as the app's, src/global.css).
+ */
+@font-face {
+  font-family: 'Inter Fallback';
+  src: local('Arial'), local('ArialMT'), local('Liberation Sans');
+  size-adjust: 106.3%;
+  ascent-override: 91.2%;
+  descent-override: 22.7%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: 'Fraunces Fallback';
+  src: local('Georgia');
+  size-adjust: 96%;
+  ascent-override: 101.9%;
+  descent-override: 26.6%;
+  line-gap-override: 0%;
+}
+
+/*
+ * The colour roles (design concept 3.1): page, surface (cards and every other section),
+ * raised (secondary buttons, the layers of a diagram), sunk (wells, the diagram's canvas, the
+ * footer), hover; hairline, contour; text, text 2 (--muted, running text), dimmed (--faint,
+ * captions and meta data); the accent of the primary action and of links; the sign of "done".
+ */
 :root {
   color-scheme: light dark;
-  --bg: #fff;
-  --bg-soft: #f8f9fa;
-  --tint: #f5f4ff;
-  --tint-line: #dcd9fb;
-  --text: #212529;
-  --muted: #495057;
-  --line: #e9ecef;
-  --line-strong: #ced4da;
+  --bg: #faf8f4;
+  --surface: #fff;
+  --raised: #fff;
+  --sunk: #f3f0e9;
+  --hover: #f5f2ec;
+  --chip: #f3f0e9;
+  --text: #1c1b2e;
+  --muted: #45435a;
+  --faint: #64617a;
+  --line: #e9e5dc;
+  --line-strong: #d5d0c4;
   --accent: #3d36db;
   --accent-hover: #2f29c2;
   --accent-text: #2f29c2;
+  --accent-line: #d2cffa;
   --on-accent: #fff;
-  --shadow: 0 1px 2px rgb(16, 24, 40, 0.04), 0 16px 40px -20px rgb(16, 24, 40, 0.28);
-  --shadow-soft: 0 1px 2px rgb(16, 24, 40, 0.05), 0 10px 28px -18px rgb(16, 24, 40, 0.3);
+  --ok: #237133;
+  --focus: #3d36db;
+  --halo: rgb(61, 54, 219, 0.18);
+  --edge: #8c8798;
+  --dots: rgb(28, 27, 46, 0.16);
+  /* Depth (design concept 3.6): cards, raised cards and pictures, the hero's picture. */
+  --shadow-card: 0 1px 2px rgb(28, 27, 46, 0.05), 0 1px 1px rgb(28, 27, 46, 0.03);
+  --shadow-soft: 0 2px 4px rgb(28, 27, 46, 0.04), 0 18px 40px -12px rgb(28, 27, 46, 0.18);
+  --shadow: 0 4px 8px rgb(28, 27, 46, 0.05), 0 32px 72px -16px rgb(28, 27, 46, 0.28);
+  --shadow-button:
+    inset 0 1px 0 rgb(255, 255, 255, 0.16), 0 1px 2px rgb(47, 41, 194, 0.28),
+    0 6px 14px -6px rgb(47, 41, 194, 0.42);
   --font:
-    Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial,
-    sans-serif;
-  --mono: ui-monospace, 'JetBrains Mono', 'SFMono-Regular', Menlo, Consolas, monospace;
+    Inter, 'Inter Fallback', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto,
+    'Helvetica Neue', Arial, sans-serif;
+  --display:
+    Fraunces, 'Fraunces Fallback', 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia,
+    serif;
+  --mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+  --ease: cubic-bezier(0.22, 0.8, 0.24, 1);
+  /* The height of the header where it stays at the top (from 54rem). */
+  --header: 0px;
 }
 
+/* Ink instead of grey: the closer to the reader, the lighter the surface. */
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #242424;
-    --bg-soft: #2e2e2e;
-    --tint: #2a2a33;
-    --tint-line: #45445c;
-    --text: #e9ecef;
-    --muted: #b5b5b5;
-    --line: #3b3b3b;
-    --line-strong: #4d4d4d;
-    --accent: #2724ae;
-    --accent-hover: #2f29c2;
-    --accent-text: #b0acf1;
-    --shadow: 0 1px 2px rgb(0, 0, 0, 0.3), 0 16px 40px -20px rgb(0, 0, 0, 0.7);
-    --shadow-soft: 0 1px 2px rgb(0, 0, 0, 0.3), 0 10px 28px -18px rgb(0, 0, 0, 0.6);
+    --bg: #111119;
+    --surface: #191923;
+    --raised: #20202d;
+    --sunk: #0c0c13;
+    --hover: #272735;
+    --chip: #272735;
+    --text: #eeedf6;
+    --muted: #c9c7d9;
+    --faint: #a19fb5;
+    --line: #313143;
+    --line-strong: #3b3b4e;
+    --accent: #4a42dc;
+    --accent-hover: #615ae0;
+    --accent-text: #a9a4f7;
+    --accent-line: #3a3875;
+    --ok: #5fcf95;
+    --focus: #857fe8;
+    --halo: rgb(133, 127, 232, 0.18);
+    --edge: #6e6c86;
+    --dots: rgb(238, 237, 246, 0.12);
+    --shadow-card: 0 1px 2px rgb(0, 0, 0, 0.4);
+    --shadow-soft: 0 2px 4px rgb(0, 0, 0, 0.4), 0 18px 40px -12px rgb(0, 0, 0, 0.7);
+    --shadow: 0 4px 8px rgb(0, 0, 0, 0.4), 0 32px 72px -16px rgb(0, 0, 0, 0.8);
+    --shadow-button:
+      inset 0 1px 0 rgb(255, 255, 255, 0.14), 0 1px 2px rgb(0, 0, 0, 0.5),
+      0 6px 16px -6px rgb(74, 66, 220, 0.6);
   }
 }
 
@@ -53,6 +142,8 @@
 html {
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
+  /* Links to a section stop below the header that stays at the top. */
+  scroll-padding-top: calc(var(--header) + 1.5rem);
 }
 
 body {
@@ -62,6 +153,7 @@ body {
   font-family: var(--font);
   font-size: 1rem;
   line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
 }
 
 img {
@@ -80,7 +172,7 @@ a:hover {
 }
 
 :focus-visible {
-  outline: 2px solid var(--accent-text);
+  outline: 2px solid var(--focus);
   outline-offset: 2px;
   border-radius: 4px;
 }
@@ -97,25 +189,31 @@ h3 {
   text-wrap: balance;
 }
 
+/* Headlines in the display face (one cut, weight 500: never bold, never below 15 px). */
+h1,
+h2 {
+  font-family: var(--display);
+  font-weight: 500;
+  letter-spacing: -0.02em;
+}
+
 h1 {
-  max-width: 21ch;
-  font-size: clamp(2rem, 1.2rem + 2.8vw, 3.25rem);
-  font-weight: 700;
-  letter-spacing: -0.028em;
-  line-height: 1.1;
+  max-width: 16ch;
+  font-size: clamp(2.375rem, 1.3rem + 3.9vw, 3.875rem);
+  line-height: 1.03;
 }
 
 h2 {
-  margin-bottom: 0.75rem;
-  font-size: clamp(1.5rem, 1.25rem + 0.9vw, 2rem);
-  font-weight: 700;
-  letter-spacing: -0.018em;
+  margin-bottom: 1rem;
+  font-size: clamp(1.75rem, 1.35rem + 1.5vw, 2.5rem);
+  line-height: 1.1;
 }
 
 h3 {
   margin-bottom: 0.4rem;
   font-size: 1.0625rem;
   font-weight: 600;
+  letter-spacing: -0.006em;
 }
 
 p {
@@ -124,10 +222,10 @@ p {
 
 code {
   padding: 0.08em 0.3em;
-  border-radius: 4px;
-  background: var(--bg-soft);
+  border-radius: 6px;
+  background: var(--chip);
   font-family: var(--mono);
-  font-size: 0.9em;
+  font-size: 0.875em;
 }
 
 ul,
@@ -157,18 +255,21 @@ ol {
   position: absolute;
   top: -4rem;
   left: 1rem;
-  z-index: 10;
+  z-index: 20;
   padding: 0.5rem 0.9rem;
   border: 1px solid var(--line-strong);
   border-radius: 8px;
-  background: var(--bg);
+  background: var(--surface);
 }
 
 .skip:focus {
   top: 0.75rem;
 }
 
-/* Buttons */
+/*
+ * Buttons as in the app: the primary action filled in the accent, lifted by a shadow in its
+ * colour; the secondary one on the raised surface with a contour.
+ */
 
 .button {
   display: inline-flex;
@@ -177,10 +278,12 @@ ol {
   min-height: 2.75rem;
   padding: 0 1.25rem;
   border: 1px solid transparent;
-  border-radius: 8px;
+  border-radius: 10px;
   background: var(--accent);
+  box-shadow: var(--shadow-button);
   color: var(--on-accent);
   font-weight: 600;
+  letter-spacing: -0.003em;
   text-decoration: none;
   white-space: nowrap;
 }
@@ -191,12 +294,13 @@ ol {
 
 .button.secondary {
   border-color: var(--line-strong);
-  background: transparent;
+  background: var(--raised);
+  box-shadow: var(--shadow-card);
   color: var(--text);
 }
 
 .button.secondary:hover {
-  background: var(--bg-soft);
+  background: var(--hover);
 }
 
 .button.small {
@@ -205,10 +309,11 @@ ol {
   font-size: 0.9375rem;
 }
 
-/* Header */
+/* Header: paper with a hairline; from 54rem, where it is one row, it stays at the top. */
 
 .site-header {
   border-bottom: 1px solid var(--line);
+  background: var(--bg);
 }
 
 .bar {
@@ -248,30 +353,29 @@ ol {
   display: none;
 }
 
-.sections ul,
-.lang ul {
+.sections ul {
   display: flex;
   flex-wrap: wrap;
   gap: 0.25rem;
 }
 
-.sections a[aria-current='page'] {
-  color: var(--text);
-  font-weight: 600;
-}
-
 .sections a {
   display: block;
   padding: 0.35rem 0.65rem;
-  border-radius: 6px;
+  border-radius: 8px;
   color: var(--muted);
   font-size: 0.9375rem;
   text-decoration: none;
 }
 
 .sections a:hover {
-  background: var(--bg-soft);
+  background: var(--hover);
   color: var(--text);
+}
+
+.sections a[aria-current='page'] {
+  color: var(--text);
+  font-weight: 600;
 }
 
 .actions {
@@ -280,13 +384,23 @@ ol {
   gap: 0.5rem;
 }
 
+/* The language switch: two small surfaces in a sunk track, the current one raised. */
+.lang ul {
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 10px;
+  background: var(--sunk);
+}
+
 .lang a {
   display: block;
-  padding: 0.3rem 0.45rem;
-  border-radius: 6px;
+  padding: 0.2rem 0.5rem;
+  border-radius: 7px;
   color: var(--muted);
-  font-size: 0.875rem;
+  font-size: 0.8125rem;
   font-weight: 600;
+  line-height: 1.5;
   text-decoration: none;
 }
 
@@ -295,11 +409,22 @@ ol {
 }
 
 .lang a[aria-current='page'] {
-  background: var(--bg-soft);
+  background: var(--raised);
+  box-shadow: var(--shadow-card);
   color: var(--text);
 }
 
 @media (min-width: 54rem) {
+  :root {
+    --header: 4.0625rem;
+  }
+
+  .site-header {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+
   .bar {
     column-gap: 1.5rem;
   }
@@ -321,10 +446,14 @@ ol {
   }
 }
 
-/* Hero */
+/*
+ * Hero: the words, and from 68rem the product beside them (its picture runs out over the
+ * right edge of the page, which cuts it off); below that one column with the picture last.
+ */
 
 .hero {
-  padding: 3.25rem 0 3rem;
+  overflow: hidden;
+  padding: 3rem 0 3.5rem;
 }
 
 .lead {
@@ -334,6 +463,11 @@ ol {
   font-size: clamp(1.0625rem, 1rem + 0.3vw, 1.1875rem);
 }
 
+.hero .lead {
+  max-width: 36rem;
+  font-size: 1.0625rem;
+}
+
 .cta {
   display: flex;
   flex-wrap: wrap;
@@ -341,73 +475,45 @@ ol {
   margin-top: 2rem;
 }
 
+/* The facts under the buttons: quiet lines, each after the sign of "done" (a ring, a check). */
 .facts {
   display: grid;
-  gap: 0.6rem;
+  gap: 0.55rem;
   margin-top: 1.75rem;
 }
 
-/*
- * The facts under the hero's buttons are the reasons to try it, not small print: each with a
- * check mark, one under the other on a phone and as pills in a row from 36rem.
- */
 .facts li {
   display: flex;
   align-items: flex-start;
-  gap: 0.55rem;
-  font-size: 1.0625rem;
-  font-weight: 600;
-  line-height: 1.35;
+  gap: 0.5rem;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  line-height: 1.4;
 }
 
 .facts .tick {
   flex: none;
-  width: 1.25rem;
-  height: 1.25rem;
-  margin-top: 0.1em;
+  width: 1.125rem;
+  height: 1.125rem;
+  margin-top: 0.05rem;
   fill: none;
-  stroke: var(--accent-text);
-  stroke-width: 2.25;
+  stroke: var(--ok);
+  stroke-width: 1.25;
   stroke-linecap: round;
   stroke-linejoin: round;
+}
+
+.facts .tick path {
+  stroke-width: 1.5;
 }
 
 @media (min-width: 36rem) {
   .facts {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.75rem;
+    gap: 0.6rem 1.5rem;
     margin-top: 2rem;
   }
-
-  .facts li {
-    align-items: center;
-    min-height: 2.75rem;
-    padding: 0.5rem 1.15rem 0.5rem 0.85rem;
-    border: 1px solid var(--tint-line);
-    border-radius: 1.375rem;
-    background: var(--tint);
-  }
-
-  .facts .tick {
-    margin-top: 0;
-  }
-}
-
-.checks li {
-  position: relative;
-  padding-left: 1rem;
-}
-
-.checks li::before {
-  position: absolute;
-  top: 0.62em;
-  left: 0;
-  width: 0.4rem;
-  height: 0.4rem;
-  border-radius: 1px;
-  background: var(--accent-text);
-  content: '';
 }
 
 .shot {
@@ -416,32 +522,105 @@ ol {
 
 .shot img {
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: 16px;
+  background: var(--surface);
   box-shadow: var(--shadow);
 }
 
 .shot figcaption {
+  max-width: 36rem;
   margin-top: 0.85rem;
-  color: var(--muted);
+  color: var(--faint);
   font-size: 0.875rem;
 }
 
 @media (min-width: 48rem) {
   .hero {
-    padding: 5rem 0 4rem;
+    padding: 4.5rem 0 5rem;
   }
 }
 
-/* Sections */
+@media (min-width: 68rem) {
+  .hero {
+    padding: 4.5rem 0 5.5rem;
+  }
+
+  /* The text in rows 2 to 5, centred against the picture by the empty rows around it. */
+  .hero .wrap {
+    display: grid;
+    grid-template-rows: 1fr repeat(4, auto) 1fr;
+    grid-template-columns: minmax(0, 35rem) minmax(0, 1fr);
+    column-gap: 3rem;
+  }
+
+  .hero .wrap > * {
+    grid-column: 1;
+  }
+
+  .hero h1 {
+    grid-row: 2;
+    max-width: none;
+    font-size: 3.25rem;
+  }
+
+  .hero .lead {
+    grid-row: 3;
+  }
+
+  .hero .cta {
+    grid-row: 4;
+  }
+
+  .hero .facts {
+    grid-row: 5;
+  }
+
+  .hero .shot {
+    grid-row: 1 / -1;
+    grid-column: 2;
+    align-self: center;
+    width: 54rem;
+    margin: 0;
+  }
+
+  .hero .shot figcaption {
+    max-width: 30rem;
+  }
+}
+
+.checks li {
+  position: relative;
+  padding-left: 1.1rem;
+}
+
+/* A small brick in the accent before each point. */
+.checks li::before {
+  position: absolute;
+  top: 0.62em;
+  left: 0;
+  width: 0.55rem;
+  height: 0.35rem;
+  border-radius: 2px;
+  background: var(--accent-text);
+  content: '';
+}
+
+/*
+ * Sections: space and a change of paper instead of a line. They take turns on the page and
+ * the surface; teaching sits on the sunk surface.
+ */
 
 main > section:not(.hero) {
-  padding: 3.5rem 0;
-  border-top: 1px solid var(--line);
+  padding: 4.5rem 0;
+}
+
+main > section:nth-of-type(even):not(.tinted) {
+  background: var(--surface);
 }
 
 @media (min-width: 48rem) {
   main > section:not(.hero) {
-    padding: 4.5rem 0;
+    padding: 6.5rem 0;
   }
 }
 
@@ -485,8 +664,8 @@ h2 + .faq {
 .frame img {
   width: 100%;
   border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--bg-soft);
+  border-radius: 14px;
+  background: var(--surface);
   box-shadow: var(--shadow-soft);
 }
 
@@ -574,6 +753,7 @@ h2 + .faq {
 
 .glance dd {
   margin: 0;
+  color: var(--muted);
 }
 
 @media (min-width: 48rem) {
@@ -591,13 +771,14 @@ h2 + .faq {
   counter-increment: step;
 }
 
+/* The number of a step in the display face. */
 .steps li::before {
   display: block;
-  margin-bottom: 0.5rem;
+  margin-bottom: 0.6rem;
   color: var(--accent-text);
-  font-size: 2rem;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
+  font-family: var(--display);
+  font-size: 2.5rem;
+  font-weight: 500;
   line-height: 1;
   content: counter(step);
 }
@@ -617,7 +798,7 @@ h2 + .faq {
 /* Teaching and research */
 
 .tinted {
-  background: var(--tint);
+  background: var(--sunk);
 }
 
 .checks {
@@ -626,22 +807,24 @@ h2 + .faq {
   max-width: 48rem;
 }
 
+/* An aside between two lines, like the app's notes: no box, no coloured bar. */
 .discount {
   max-width: 48rem;
   margin-top: 2rem;
-  padding: 1rem 1.25rem;
-  border-left: 3px solid var(--accent-text);
-  border-radius: 0 8px 8px 0;
-  background: var(--bg);
-  font-weight: 600;
+  padding: 0.85rem 0;
+  border-top: 1px solid var(--line-strong);
+  border-bottom: 1px solid var(--line);
+  font-weight: 500;
 }
 
-/* Pricing */
+/* Tables: in a card, with lines between the rows only and a quiet head. */
 
 .table {
   overflow-x: auto;
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
 }
 
 table {
@@ -673,9 +856,9 @@ tbody tr:last-child td {
 }
 
 thead th {
-  color: var(--muted);
-  font-size: 0.875rem;
-  font-weight: 600;
+  color: var(--faint);
+  font-size: 0.8125rem;
+  font-weight: 550;
 }
 
 tbody th {
@@ -696,12 +879,12 @@ tbody th {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr));
 }
 
-/* Footer */
+/* Footer: on the sunk surface, four columns where they fit. */
 
 .site-footer {
   padding: 3rem 0 3.5rem;
   border-top: 1px solid var(--line);
-  background: var(--bg-soft);
+  background: var(--sunk);
   color: var(--muted);
   font-size: 0.9375rem;
 }
@@ -734,40 +917,62 @@ tbody th {
   font-size: 0.8125rem;
 }
 
-.site-footer .lang a[aria-current='page'] {
-  background: var(--bg);
-}
-
 .site-footer .lang ul {
-  flex-wrap: wrap;
+  width: fit-content;
+  background: var(--bg);
 }
 
 .site-footer .lang li + li {
   margin-top: 0;
 }
 
+.site-footer .links .lang {
+  margin-top: 1rem;
+}
+
+/*
+ * Motion (design concept 7 and 11.5): buttons lift and press like the app's, cards lift. Only
+ * transform, shadow and colours, and nothing of it when less motion is asked for.
+ */
 @media (prefers-reduced-motion: no-preference) {
   html {
     scroll-behavior: smooth;
   }
 
-  .button,
+  .button {
+    transition:
+      background-color 120ms var(--ease),
+      box-shadow 200ms var(--ease),
+      transform 120ms var(--ease);
+  }
+
+  .button:not(.secondary):hover {
+    transform: translateY(-1px);
+  }
+
+  .button:active {
+    transform: scale(0.98);
+  }
+
   .sections a,
   .lang a {
     transition:
-      background-color 120ms ease,
-      color 120ms ease;
+      background-color 120ms var(--ease),
+      color 120ms var(--ease);
   }
 
+  .cards li,
   .guide-card {
     transition:
-      border-color 120ms ease,
-      box-shadow 120ms ease;
+      border-color 200ms var(--ease),
+      box-shadow 200ms var(--ease),
+      transform 200ms var(--ease);
   }
-}
 
-.site-footer .links .lang {
-  margin-top: 1rem;
+  .cards li:hover,
+  .guide-card:hover {
+    transform: translateY(-2px);
+  }
 }
 
 /*
@@ -776,8 +981,8 @@ tbody th {
  */
 
 :root {
-  --code-bg: #f8f9fa;
-  --code-text: #212529;
+  --code-bg: var(--surface);
+  --code-text: #1c1b2e;
   --code-keyword: #6d28d9;
   --code-string: #0f766e;
   --code-comment: #5c636a;
@@ -788,8 +993,7 @@ tbody th {
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --code-bg: #1c1c1c;
-    --code-text: #e9ecef;
+    --code-text: #eeedf6;
     --code-keyword: #c4b5fd;
     --code-string: #5eead4;
     --code-comment: #a6a6a6;
@@ -815,6 +1019,7 @@ tbody th {
 
 .crumbs li + li::before {
   margin-right: 0.5rem;
+  color: var(--faint);
   content: '›';
 }
 
@@ -828,12 +1033,13 @@ tbody th {
 }
 
 .page-head {
-  padding: 2rem 0 2.5rem;
+  padding: 2rem 0 1rem;
 }
 
 .page-head h1 {
-  max-width: 30ch;
-  font-size: clamp(1.875rem, 1.3rem + 2vw, 2.75rem);
+  max-width: 26ch;
+  font-size: clamp(2rem, 1.4rem + 2vw, 2.875rem);
+  line-height: 1.08;
 }
 
 .kicker {
@@ -841,28 +1047,27 @@ tbody th {
   color: var(--accent-text);
   font-size: 0.875rem;
   font-weight: 600;
-  letter-spacing: 0.02em;
 }
 
 .byline {
   margin-top: 1.25rem;
-  color: var(--muted);
+  color: var(--faint);
   font-size: 0.9375rem;
 }
 
+/* The facts of an example in a well: the label as meta data, the value set. */
 .facts-list {
   display: flex;
   flex-wrap: wrap;
   gap: 0.75rem 2.5rem;
   margin: 2rem 0 0;
   padding: 1rem 1.25rem;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: var(--bg-soft);
+  border-radius: 14px;
+  background: var(--sunk);
 }
 
 .facts-list dt {
-  color: var(--muted);
+  color: var(--faint);
   font-size: 0.8125rem;
 }
 
@@ -872,13 +1077,14 @@ tbody th {
   font-variant-numeric: tabular-nums;
 }
 
+/* Sections of a page: set apart by space and their title instead of a line. */
 .page section {
-  padding: 2.5rem 0;
-  border-top: 1px solid var(--line);
+  padding: 3.5rem 0 0;
 }
 
 .page section h2 {
   margin-bottom: 1rem;
+  font-size: clamp(1.5rem, 1.3rem + 0.8vw, 1.875rem);
 }
 
 .prose {
@@ -890,9 +1096,14 @@ tbody th {
 .prose ul + p,
 .prose p + .table,
 .prose .table + p,
+.prose .table + ul,
 .prose p + pre,
 .prose pre + p {
   margin-top: 1rem;
+}
+
+.prose * + h3 {
+  margin-top: 1.75rem;
 }
 
 .checks.prose,
@@ -911,6 +1122,11 @@ ol.numbered li + li {
   margin-top: 0.5rem;
 }
 
+ol.numbered li::marker {
+  color: var(--accent-text);
+  font-weight: 600;
+}
+
 .page .intro {
   margin-bottom: 1.5rem;
 }
@@ -922,7 +1138,7 @@ ol.numbered li + li {
 
 .page > .wrap > .note {
   max-width: 46rem;
-  margin-top: 2rem;
+  margin-top: 3rem;
   font-size: 0.9375rem;
 }
 
@@ -936,7 +1152,9 @@ ol.numbered li + li {
 
 /*
  * The plans of the pricing pages as cards (as on the app's page /pricing): one below the other
- * on a phone, side by side where they fit. The table with the same figures is folded away below.
+ * on a phone, side by side where they fit. The recommended one has the ring of a selection and
+ * says so in the accent; the price is in the display face. The table with the same figures is
+ * folded away below.
  */
 .plan-cards {
   display: grid;
@@ -950,31 +1168,33 @@ ol.numbered li + li {
   gap: 0.75rem;
   padding: 1.25rem;
   border: 1px solid var(--line);
-  border-radius: 14px;
-  background: var(--bg);
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
 }
 
 .plan-card.recommended {
-  border: 2px solid var(--accent-text);
-  box-shadow: var(--shadow-soft);
+  border-color: var(--focus);
+  box-shadow:
+    0 0 0 1px var(--focus),
+    0 0 0 5px var(--halo),
+    var(--shadow-soft);
 }
 
 .plan-card h3 {
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
-  align-items: center;
+  align-items: baseline;
   justify-content: space-between;
   font-size: 1.125rem;
 }
 
 .plan-card .badge {
-  padding: 0.15rem 0.6rem;
-  border-radius: 999px;
-  background: var(--accent);
-  color: var(--on-accent);
-  font-size: 0.75rem;
+  color: var(--accent-text);
+  font-size: 0.8125rem;
   font-weight: 600;
+  letter-spacing: 0;
 }
 
 .plan-card .price {
@@ -984,14 +1204,17 @@ ol.numbered li + li {
 
 .plan-card .price strong {
   color: var(--text);
-  font-size: 2rem;
+  font-family: var(--display);
+  font-size: 2.5rem;
+  font-weight: 500;
   font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
   line-height: 1.1;
 }
 
 .plan-card .yearly,
 .plan-card .pass {
-  color: var(--muted);
+  color: var(--faint);
   font-size: 0.875rem;
 }
 
@@ -1027,11 +1250,11 @@ ol.numbered li + li {
 .page .frame figcaption,
 .diagram figcaption {
   margin-top: 0.6rem;
-  color: var(--muted);
+  color: var(--faint);
   font-size: 0.875rem;
 }
 
-/* The steps of a guide. */
+/* The steps of a guide: the number in a ring, like the app's signs. */
 
 .howto {
   display: grid;
@@ -1055,10 +1278,13 @@ ol.numbered li + li {
   width: 1.9rem;
   height: 1.9rem;
   place-items: center;
+  border: 1.5px solid var(--accent-text);
   border-radius: 50%;
-  background: var(--tint);
   color: var(--accent-text);
-  font-weight: 700;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
   content: counter(howto);
 }
 
@@ -1066,17 +1292,23 @@ ol.numbered li + li {
   color: var(--muted);
 }
 
+/* The contents of a guide: a column at a hairline, its title as an overline. */
 .toc {
   max-width: var(--measure, 46rem);
   margin-bottom: 0.5rem;
-  padding: 1.1rem 1.25rem;
-  border: 1px solid var(--line);
-  border-radius: 12px;
+  padding: 0.25rem 0 0.25rem 1.25rem;
+  border-left: 1px solid var(--line-strong);
 }
 
 .toc h2 {
-  margin-bottom: 0.5rem;
-  font-size: 1rem;
+  margin-bottom: 0.6rem;
+  color: var(--faint);
+  font-family: var(--font);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.07em;
+  line-height: 1.3;
+  text-transform: uppercase;
 }
 
 .toc ol {
@@ -1086,6 +1318,14 @@ ol.numbered li + li {
 
 .toc li + li {
   margin-top: 0.25rem;
+}
+
+.toc a {
+  color: var(--muted);
+}
+
+.toc a:hover {
+  color: var(--text);
 }
 
 /*
@@ -1107,12 +1347,11 @@ ol.numbered li + li {
 }
 
 .guide-layout {
-  margin-bottom: 3.5rem;
+  margin-bottom: 1rem;
 }
 
 .guide-text > section {
   padding: 0;
-  border-top: 0;
 }
 
 .guide-text > section + section {
@@ -1121,12 +1360,7 @@ ol.numbered li + li {
 
 .guide-text h2 {
   margin-bottom: 0.9rem;
-  font-size: clamp(1.375rem, 1.25rem + 0.5vw, 1.625rem);
-  scroll-margin-top: 1.5rem;
-}
-
-.guide-text section {
-  scroll-margin-top: 1.5rem;
+  font-size: clamp(1.4rem, 1.3rem + 0.4vw, 1.6rem);
 }
 
 .guide-text .prose,
@@ -1180,7 +1414,6 @@ ol.numbered li + li {
 }
 
 .guide-text thead th {
-  background: var(--bg-soft);
   white-space: nowrap;
 }
 
@@ -1198,7 +1431,6 @@ ol.numbered li + li {
 .guide-text pre.snippet {
   margin-top: 1.25rem;
   padding: 0.9rem 1.1rem;
-  border-radius: 10px;
   font-size: 0.875rem;
   line-height: 1.6;
 }
@@ -1218,25 +1450,13 @@ ol.numbered li + li {
   /* After the text, though it comes first in the page: it is the way into the sections. */
   .guide .toc {
     position: sticky;
-    top: 1.5rem;
+    top: calc(var(--header) + 1.5rem);
     order: 2;
-    max-height: calc(100vh - 3rem);
+    max-height: calc(100vh - var(--header) - 3rem);
     overflow-y: auto;
     margin: 0;
-    padding: 0.25rem 0 0.25rem 1.25rem;
-    border: 0;
-    border-left: 1px solid var(--line);
-    border-radius: 0;
     font-size: 0.9375rem;
     line-height: 1.45;
-  }
-
-  .guide .toc h2 {
-    margin-bottom: 0.75rem;
-    color: var(--muted);
-    font-size: 0.8125rem;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
   }
 
   .guide .toc ol {
@@ -1249,17 +1469,18 @@ ol.numbered li + li {
   }
 
   .guide .toc a {
-    color: var(--muted);
     text-decoration: none;
   }
 
   .guide .toc a:hover {
-    color: var(--text);
     text-decoration: underline;
   }
 }
 
-/* Cards of examples and guides. */
+/*
+ * Cards of examples and guides: white on the paper, lifted a little; the title's link covers
+ * the whole card, so the card is one target named by its title, with the focus ring around it.
+ */
 
 .cards {
   display: grid;
@@ -1268,12 +1489,20 @@ ol.numbered li + li {
 }
 
 .cards li {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 0.4rem;
-  padding: 1.1rem 1.25rem;
+  padding: 1.1rem 1.25rem 1.2rem;
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+}
+
+.cards li:hover {
+  border-color: var(--accent-line);
+  box-shadow: var(--shadow-soft);
 }
 
 .cards h3 {
@@ -1285,8 +1514,25 @@ ol.numbered li + li {
   text-decoration-color: var(--line-strong);
 }
 
-.cards h3 a:hover {
+.cards h3 a::after {
+  position: absolute;
+  inset: 0;
+  border-radius: 16px;
+  content: '';
+}
+
+.cards h3 a:focus-visible {
+  outline: none;
+}
+
+.cards h3 a:focus-visible::after {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.cards li:hover h3 a {
   color: var(--accent-text);
+  text-decoration-color: currentcolor;
 }
 
 .cards p {
@@ -1297,6 +1543,7 @@ ol.numbered li + li {
 .cards .meta {
   margin-top: auto;
   padding-top: 0.25rem;
+  color: var(--faint);
   font-size: 0.8125rem;
 }
 
@@ -1322,20 +1569,21 @@ ol.numbered li + li {
   display: flex;
   flex-direction: column;
   border: 1px solid var(--line);
-  border-radius: 12px;
-  background: var(--bg);
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
 }
 
 .guide-card:hover {
-  border-color: var(--line-strong);
+  border-color: var(--accent-line);
   box-shadow: var(--shadow-soft);
 }
 
 .art-panel {
   padding: 1rem 1.25rem;
   border-bottom: 1px solid var(--line);
-  border-radius: 11px 11px 0 0;
-  background: var(--bg-soft);
+  border-radius: 15px 15px 0 0;
+  background: var(--sunk);
 }
 
 .guide-card .text {
@@ -1352,9 +1600,9 @@ ol.numbered li + li {
 
 .guide-card h2 {
   margin-bottom: 0.5rem;
-  font-size: 1.1875rem;
-  letter-spacing: -0.01em;
-  line-height: 1.3;
+  font-size: 1.375rem;
+  letter-spacing: -0.012em;
+  line-height: 1.2;
 }
 
 .guide-card h2 a {
@@ -1365,7 +1613,7 @@ ol.numbered li + li {
 .guide-card h2 a::after {
   position: absolute;
   inset: 0;
-  border-radius: 12px;
+  border-radius: 16px;
   content: '';
 }
 
@@ -1374,7 +1622,7 @@ ol.numbered li + li {
 }
 
 .guide-card h2 a:focus-visible::after {
-  outline: 2px solid var(--accent-text);
+  outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
 
@@ -1390,7 +1638,7 @@ ol.numbered li + li {
   gap: 0.25rem 1rem;
   margin-top: auto;
   padding-top: 1.1rem;
-  color: var(--muted);
+  color: var(--faint);
   font-size: 0.875rem;
 }
 
@@ -1431,7 +1679,7 @@ ol.numbered li + li {
   }
 
   .guide-card.wide h2 {
-    font-size: 1.375rem;
+    font-size: 1.625rem;
   }
 
   .guide-card.wide .summary {
@@ -1440,7 +1688,10 @@ ol.numbered li + li {
   }
 }
 
-/* The drawings: lines and boxes in the page's grays, the logo's indigo and two layer colours. */
+/*
+ * The drawings: the app's roles, raised layers with the brick of their category (the canvas's
+ * colours: teal for inputs, indigo for basic layers, violet for convolutions), the accent.
+ */
 
 .art {
   display: block;
@@ -1451,7 +1702,7 @@ ol.numbered li + li {
 }
 
 .art .box {
-  fill: var(--bg);
+  fill: var(--raised);
   stroke: var(--line-strong);
   stroke-width: 1.5;
 }
@@ -1477,17 +1728,19 @@ ol.numbered li + li {
 .art .thin,
 .art .rule {
   fill: none;
-  stroke: var(--line-strong);
+  stroke: var(--edge);
   stroke-width: 1.5;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
 
 .art .thin {
+  stroke: var(--line-strong);
   stroke-width: 1;
 }
 
 .art .rule {
+  stroke: var(--line-strong);
   stroke-dasharray: 3 5;
 }
 
@@ -1500,7 +1753,7 @@ ol.numbered li + li {
 .art .teal-line {
   fill: none;
   stroke: var(--accent-text);
-  stroke-width: 3;
+  stroke-width: 2.5;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
@@ -1524,20 +1777,20 @@ ol.numbered li + li {
 }
 
 .art .knob {
-  fill: var(--bg);
+  fill: var(--raised);
   stroke: var(--accent-text);
-  stroke-width: 3;
+  stroke-width: 2.5;
 }
 
 .art .shield {
-  fill: var(--tint);
+  fill: var(--surface);
   stroke: var(--accent-text);
-  stroke-width: 2;
+  stroke-width: 1.5;
   stroke-linejoin: round;
 }
 
 .art .hole {
-  fill: var(--tint);
+  fill: var(--surface);
 }
 
 .art .teal {
@@ -1548,7 +1801,11 @@ ol.numbered li + li {
   fill: #7950f2;
 }
 
-/* The diagram of an example: real size, scrolled sideways when it is wider than the page. */
+/*
+ * The diagram of an example (examples/diagram.ts), drawn like the editor's canvas: a sunk
+ * surface with a fine grid of dots, raised layers, connections in the canvas's colour (3:1).
+ * Real size, scrolled sideways when it is wider than the page.
+ */
 
 .diagram {
   margin: 0.5rem 0 0;
@@ -1557,9 +1814,11 @@ ol.numbered li + li {
 .diagram .scroll {
   overflow-x: auto;
   padding: 1rem;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: var(--bg-soft);
+  border-radius: 16px;
+  background-color: var(--sunk);
+  background-image: radial-gradient(circle, var(--dots) 0.75px, transparent 1.25px);
+  background-attachment: local;
+  background-size: 0.75rem 0.75rem;
 }
 
 .network {
@@ -1569,83 +1828,97 @@ ol.numbered li + li {
 }
 
 .network .box {
-  fill: var(--bg);
-  stroke: var(--line-strong);
-  stroke-width: 1.5;
+  fill: var(--raised);
+  stroke: var(--line);
+  stroke-width: 1.6;
 }
 
 .network .title {
   fill: var(--text);
   font-weight: 600;
+  letter-spacing: -0.005em;
+}
+
+.network .chip {
+  fill: var(--sunk);
 }
 
 .network .shape {
   fill: var(--text);
   font-family: var(--mono);
+  font-weight: 500;
 }
 
 .network .meta {
-  fill: var(--muted);
+  fill: var(--faint);
 }
 
 .network .edge {
   fill: none;
-  stroke: var(--muted);
-  stroke-width: 2;
+  stroke: var(--edge);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .network .edge.kernel {
   stroke-dasharray: 9 6;
+  stroke-linecap: butt;
 }
 
 .network .edge.estimator {
   stroke-dasharray: 2 6;
-  stroke-linecap: round;
 }
 
 .network .arrow {
-  fill: var(--muted);
+  fill: var(--edge);
 }
 
-/* The colours of the layer categories, as in the editor's palette (src/theme.ts). */
-.network .stripe {
+/* The colours of the layer categories, as on the canvas (src/theme.ts, shade 6). */
+.network .brick {
   fill: #868e96;
 }
 
-.network .cat-input .stripe {
+.network .cat-input .brick {
   fill: #12b886;
 }
 
-.network .cat-basic .stripe {
+.network .cat-basic .brick {
   fill: #3d36db;
 }
 
-.network .cat-convolution .stripe {
+.network .cat-convolution .brick {
   fill: #7950f2;
 }
 
-.network .cat-normalization .stripe {
+.network .cat-normalization .brick {
   fill: #15aabf;
 }
 
-.network .cat-sequence .stripe {
+.network .cat-sequence .brick {
   fill: #40c057;
 }
 
-.network .cat-merge .stripe {
+.network .cat-merge .brick {
   fill: #fd7e14;
 }
 
-.network .cat-kernels .stripe {
+.network .cat-kernels .brick {
   fill: #e64980;
 }
 
-.network .cat-classical-models .stripe {
+.network .cat-classical-models .brick {
   fill: #be4bdb;
 }
 
-.network .cat-ensembles .stripe {
+.network .cat-ensembles .brick {
   fill: #4c6ef5;
+}
+
+@media (prefers-color-scheme: dark) {
+  .network .box {
+    stroke: var(--line-strong);
+  }
 }
 
 /* The table of layers. */
@@ -1712,12 +1985,12 @@ pre.copy {
   max-width: var(--measure, 46rem);
 }
 
+/* What one says to an assistant: in a well, like code, but in the text face. */
 .prompts blockquote {
   margin: 0 0 0.6rem;
-  padding: 0.75rem 1rem;
-  border-left: 3px solid var(--tint-line);
-  border-radius: 0 10px 10px 0;
-  background: var(--tint);
+  padding: 0.8rem 1.1rem;
+  border-radius: 10px;
+  background: var(--sunk);
   font-weight: 500;
 }
 
@@ -1725,7 +1998,7 @@ pre.copy {
   color: var(--muted);
 }
 
-/* Code: highlighted at build time (highlight.ts), coloured here. */
+/* Code: highlighted at build time (highlight.ts), coloured here; a white card like the app's. */
 
 pre.code,
 pre.snippet {
@@ -1733,12 +2006,13 @@ pre.snippet {
   margin: 1.25rem 0 0;
   padding: 1rem 1.25rem;
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: 14px;
   background: var(--code-bg);
+  box-shadow: var(--shadow-card);
   color: var(--code-text);
   font-family: var(--mono);
   font-size: 0.8125rem;
-  line-height: 1.55;
+  line-height: 1.6;
   tab-size: 4;
 }
 
@@ -1788,8 +2062,10 @@ pre code {
 @media print {
   :root {
     --bg: #fff;
-    --bg-soft: #fff;
+    --surface: #fff;
+    --sunk: #fff;
     --text: #000;
+    --shadow-card: none;
   }
 
   .skip,
