@@ -11,6 +11,7 @@ import {
 import { Panel } from '@xyflow/react';
 import { ActionIcon, Button, Group, Paper, Stack, Text, Tooltip } from '@mantine/core';
 import type { Analysis, LayerSpec } from '@/api/types';
+import flowClasses from '@/builder/Flow.module.css';
 import { currentLocale, i18n, useTranslation } from '@/i18n';
 import { formatShape } from './format';
 import { flowSteps, paramFormula, shapeChange, type FlowStep, type Link } from './learning';
@@ -191,11 +192,13 @@ export function DataFlowTour({ analysis, specs, links, focusNode }: DataFlowTour
   }
   if (!open) {
     return (
-      <Panel position="bottom-center">
+      <Panel position="bottom-center" className={flowClasses.island}>
         <Tooltip label={t('builder.flow.tooltip')}>
           <Button
             size="xs"
-            variant="default"
+            variant="subtle"
+            color="gray"
+            radius="sm"
             leftSection={<IconRoute size={14} />}
             onClick={() => {
               setIndex(0);

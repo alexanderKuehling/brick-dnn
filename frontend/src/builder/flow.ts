@@ -11,24 +11,30 @@ import classes from './Flow.module.css';
 /** The builder and read-only views (share links) draw layers and connections alike. */
 export const nodeTypes = { layer: LayerNode };
 
+/**
+ * Connections keep the right angles of the rows (smoothstep), with soft bends instead of
+ * circuit-diagram corners, and a small arrow in the colour of the line
+ * (docs/design/design-concept.md, 6.3; the line itself is styled in global.css).
+ */
 export const EDGE_DEFAULTS = {
   type: 'smoothstep',
-  markerEnd: { type: MarkerType.ArrowClosed, width: 18, height: 18 },
+  pathOptions: { borderRadius: 18 },
+  markerEnd: { type: MarkerType.ArrowClosed, width: 14, height: 14, color: 'var(--bd-edge)' },
 } as const;
 
 /** The arrow of connections that carry a kernel, in the colour of the kernels. */
 const KERNEL_MARKER = {
   type: MarkerType.ArrowClosed,
-  width: 18,
-  height: 18,
+  width: 14,
+  height: 14,
   color: 'var(--mantine-color-pink-5)',
 } as const;
 
 /** The arrow of connections that carry a classical model into an ensemble. */
 const ESTIMATOR_MARKER = {
   type: MarkerType.ArrowClosed,
-  width: 18,
-  height: 18,
+  width: 14,
+  height: 14,
   color: 'var(--mantine-color-grape-6)',
 } as const;
 
@@ -41,8 +47,8 @@ const EDGE_LOOKS = {
 /** The arrow of the boundary of a hybrid network: the features into a classical model. */
 const FEATURES_MARKER = {
   type: MarkerType.ArrowClosed,
-  width: 18,
-  height: 18,
+  width: 14,
+  height: 14,
   color: 'var(--mantine-color-teal-6)',
 } as const;
 
@@ -115,6 +121,18 @@ export function useDecoratedEdges(
     return decorateEdges(edges, (id) => types.get(id), specs);
   }, [edges, typesKey, specs]);
 }
+
+/**
+ * From this many layers on, the canvas draws them with the first level of depth instead of
+ * the second (docs/design/design-concept.md, 7.5): big networks stay smooth to drag and zoom.
+ */
+export const CROWDED_NODES = 150;
+
+/**
+ * The layers in the minimap have the radius of their cards (14, in units of the canvas): at
+ * the minimap's scale, small bricks with corners of about 3 px.
+ */
+export const MINIMAP_NODE_RADIUS = 14;
 
 /** Colours layers in the minimap by category, like on the canvas. */
 export function miniMapColor(theme: MantineTheme, specs: Record<string, LayerSpec>) {

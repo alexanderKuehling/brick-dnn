@@ -200,6 +200,41 @@ Schritt 3 zur Notiz).
 **Bilder:** Editor mit CNN (nichts gewählt, Schicht gewählt, Schicht mit Fehler), 1280 hell und
 dunkel, 390 hell; geteiltes Netz (`/share/…`); vorher/nachher.
 
+✅ erledigt (dieser PR). Anders als oben oder zusätzlich:
+
+- **Eine Zeile bei 1280 px, obwohl der Netzname noch in der Leiste steht** (er wandert erst mit
+  Schritt 9 in den Kopf; ihn per CSS auszublenden schließt Anhang B aus): Das Namensfeld ist
+  160 px breit, und wo Name, Status und alle Symbole nicht nebeneinander passen (Leiste unter
+  49 rem, z. B. 1280 px mit beiden Panels), wandern „Teilen“, „Speichern“ und „.py exportieren“
+  ins Menü „Datei“ (das ⋯ aus Wireframe 2.3); „Code“ bleibt sichtbar. Dafür öffnet das Menü in
+  der Leiste statt im Portal, damit dieselben Container Queries über Leiste und Menü entscheiden.
+  „.py exportieren“ wird schon unter 56 rem zum Symbol (vorher 45 rem). Auf dem Telefon bleibt
+  alles wie bisher. Gemessen: 1024, 1100, 1280, 1440, 1600 und 1920 px, EN und DE, je eine
+  Zeile; mit Live-Status und Avataren bricht die Leiste wie vorgesehen um.
+- Aus Konzept 7.3 schon hier: Ports wachsen beim Verbinden (`connectingfrom`/`connectingto`)
+  wie beim Hover, und die entstehende Verbindung ist gestrichelt in Akzent. Hof für passende
+  und 40 % für unpassende Ports, die sich zeichnende Linie und das Greifen bleiben Schritt 15.
+- Weil jetzt alle Ports Ringe sind, haben die Ports für Modelle in einem Ensemble einen Punkt
+  im Ring; die Kernel-Raute bleibt.
+- Gewählte und überfahrene Verbindungen (und die entstehende) in der Farbe der Auswahl
+  (`--app-focus-ring`, wie der Ring einer gewählten Schicht) statt im Akzent: hell dasselbe
+  `brick-6`, dunkel `brick-3`, weil `brick-5` auf der dunklen Fläche nur 2,9:1 hat (so 5,8:1).
+- Hover hebt den Knoten mit einer zweiten Schatten-Ebene, die per `opacity` einblendet
+  (Konzept 7.1). Ab 150 Knoten (`CROWDED_NODES` in `flow.ts`) bekommt die Fläche
+  `data-crowded` und die Knoten Schatten 1. Messung mit 4-facher CPU-Drosselung (Headless
+  Chromium ohne GPU, U-Net vergrößert): Verschieben der Fläche vorher und nachher um 50 Bilder/s,
+  Ziehen einer Schicht vorher und nachher um 15–18 Bilder/s. Das Ziehen kostet JavaScript, nicht
+  die Schatten; es bleibt ein Thema für Schritt 15.
+- Versionen und Kommentare (`collab/`) liegen auf breiten Bildschirmen als Karte genau über
+  der Karte der Eigenschaften; ihre zwei Knöpfe, „Wie die Daten fließen“ und „Eigenschaften“ im
+  geteilten Netz sind Inseln wie der Zoom. Die Register im Panel bleiben bis Schritt 3.
+- Inspektor: Kennwerte (auch die des ganzen Netzes) zwischen zwei Haarlinien statt in Kästen;
+  der Hinweis zu den Trainingsdaten am Input ist eine vertiefte Fläche statt eines umrandeten
+  Kastens. Der Status in der Leiste und die `Alert`s bleiben bis Schritt 3.
+- Telefon: Die Leiste „Trainieren“ unter der Fläche schwebt ebenfalls. Die Schrift der Knoten
+  bleibt auf dem Telefon so klein wie vorher (`fitView` zoomt auf etwa 0,37); lesbar wird sie
+  mit dem senkrechten Layout aus Schritt 16.
+
 ---
 
 ## 3 · Typografische Bausteine — **vor Launch**

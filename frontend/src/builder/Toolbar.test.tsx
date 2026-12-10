@@ -46,12 +46,10 @@ describe('Toolbar', () => {
     const train = screen.getByRole('button', { name: 'Train Then choose the data' });
     expect(train).toHaveAttribute('data-variant', 'filled');
     expect(train).toHaveAttribute('data-tour', 'train');
-    // Exporting the code is secondary now, like Code and Share.
-    expect(screen.getByRole('button', { name: 'Export .py' })).toHaveAttribute(
-      'data-variant',
-      'default'
-    );
-    expect(screen.getByRole('button', { name: 'Code' })).toHaveAttribute('data-variant', 'default');
+    // Exporting the code is secondary now, like Code and File: buttons without a frame.
+    for (const name of ['Export .py', 'Code', 'File']) {
+      expect(screen.getByRole('button', { name })).toHaveAttribute('data-variant', 'subtle');
+    }
     // A divider sets it apart, and nothing but the panel toggle follows it.
     expect(train.closest('div')?.previousElementSibling).toHaveClass('mantine-Divider-root');
     await userEvent.click(train);
@@ -78,6 +76,30 @@ describe('Toolbar', () => {
     // Train never gives up its label.
     const train = screen.getByRole('button', { name: 'Train' });
     expect(train.className).not.toMatch(/compact/i);
+  });
+
+  it('moves Share, Save and Export into the File menu where the row is too narrow', async () => {
+    const props = renderToolbar({ onShare: vi.fn() });
+    const toolbar = screen
+      .getByRole('textbox', { name: 'Network name' })
+      .closest(`.${classes.toolbar}`);
+    // The bar's buttons give way (Toolbar.module.css) …
+    expect(screen.getByRole('button', { name: 'Share' })).toHaveClass(classes.overflows);
+    expect(screen.getByRole('button', { name: 'Save to account' })).toHaveClass(classes.overflows);
+    expect(screen.getByRole('button', { name: 'Export .py' })).toHaveClass(classes.exportOverflows);
+    // … to the items of the menu, which opens inside the toolbar, so that the same container
+    // queries decide about both.
+    await userEvent.click(screen.getByRole('button', { name: 'File' }));
+    const menu = await screen.findByRole('menu');
+    expect(toolbar).toContainElement(menu);
+    expect(screen.getByRole('menuitem', { name: 'Share…' })).toHaveClass(classes.overflowItem);
+    expect(screen.getByRole('menuitem', { name: 'Save to account' })).toHaveClass(
+      classes.overflowItem
+    );
+    const exportItem = screen.getByRole('menuitem', { name: 'Export .py' });
+    expect(exportItem).toHaveClass(classes.exportItem);
+    await userEvent.click(exportItem);
+    expect(props.onExportPython).toHaveBeenCalledTimes(1);
   });
 
   it('shows why the network cannot be trained yet', () => {

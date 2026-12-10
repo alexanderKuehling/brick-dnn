@@ -6,6 +6,7 @@ import { useMediaQuery } from '@mantine/hooks';
 import type { Project, ProjectRole } from '@/api';
 import { useAuth } from '@/auth/AuthContext';
 import { useBuilder } from '@/builder/BuilderContext';
+import flowClasses from '@/builder/Flow.module.css';
 import type { LayerFlowNode } from '@/builder/graph';
 import { CommentsPanel } from '@/comments/CommentsPanel';
 import { HEADER_HEIGHT } from '@/components/AppHeader';
@@ -19,6 +20,16 @@ import classes from './Collab.module.css';
 
 /** Without a live connection, the open comments panel loads the comments this often. */
 export const COMMENTS_POLL_MS = 15_000;
+
+/** On wide screens the panel is a card like the inspector it covers (builder/Builder.module.css). */
+const FLOATING_PANEL = {
+  border: '1px solid var(--bd-line)',
+  borderTopLeftRadius: 'var(--mantine-radius-lg)',
+  borderTopRightRadius: 'var(--mantine-radius-lg)',
+  borderBottomLeftRadius: 'var(--mantine-radius-lg)',
+  borderBottomRightRadius: 'var(--mantine-radius-lg)',
+  boxShadow: 'var(--bd-e2)',
+};
 
 export interface CollaborationProps {
   /** The saved project on the canvas; null: none (a new network). */
@@ -99,8 +110,10 @@ export function Collaboration({
         opened={panel !== null}
         onClose={() => store.closePanel()}
         position="right"
-        // On wide screens it covers the inspector column, so the canvas stays as it is.
+        // On wide screens it covers the inspector's card exactly, so the canvas stays as it is.
         size={wideScreen ? 330 : phone ? '100%' : 380}
+        offset={wideScreen ? 10 : 0}
+        styles={wideScreen ? { content: FLOATING_PANEL } : undefined}
         padding={0}
         withCloseButton={false}
         // A side panel: the canvas stays usable next to it (it has a close button).
@@ -214,10 +227,12 @@ function CollabButtons({ store, panel, openCount }: CollabButtonsProps) {
 
   return (
     // Phones show the icons only (and the number of open threads).
-    <div className={classes.buttons}>
+    <div className={`${flowClasses.island} ${classes.buttons}`}>
       <Button
         size="xs"
-        variant={panel === 'history' ? 'light' : 'default'}
+        variant={panel === 'history' ? 'light' : 'subtle'}
+        color={panel === 'history' ? undefined : 'gray'}
+        radius="sm"
         onClick={() => toggle('history')}
         aria-label={i18n.t('ui.collab.Collaboration.history')}
         aria-pressed={panel === 'history'}
@@ -230,7 +245,9 @@ function CollabButtons({ store, panel, openCount }: CollabButtonsProps) {
       </Button>
       <Button
         size="xs"
-        variant={panel === 'comments' ? 'light' : 'default'}
+        variant={panel === 'comments' ? 'light' : 'subtle'}
+        color={panel === 'comments' ? undefined : 'gray'}
+        radius="sm"
         onClick={() => toggle('comments')}
         aria-label={
           openCount === 0

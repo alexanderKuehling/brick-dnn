@@ -1,10 +1,29 @@
 /*
- * The toolbar fits its buttons to the room it has, which the window, the side panels and the
- * comments or history panel decide together: labels give way to icons (each keeps a tooltip
- * and its name for screen readers) before anything is cut off. "Train" always keeps its label.
+ * The toolbar is a card floating over the canvas (docs/design/design-concept.md, 6.4): one
+ * row of 52 px where it fits, the actions without frames, "Train" the one filled button.
+ *
+ * It fits its buttons to the room it has, which the window and the side panels decide
+ * together: labels give way to icons (each keeps a tooltip and its name for screen readers),
+ * then actions move into the File menu (wireframe 2.3), before anything is cut off. "Train"
+ * always keeps its label. Too narrow after all (a long name, many people), it wraps.
  */
 .toolbar {
   container: builder-toolbar / inline-size;
+
+  /* Above the canvas: the File menu opens over it. */
+  position: relative;
+  z-index: 5;
+  min-height: var(--app-toolbar-h);
+  margin: var(--float, 10px) var(--float, 10px) 0;
+  padding: 7px 8px 7px 10px;
+  border: 1px solid var(--bd-line);
+  border-radius: var(--mantine-radius-lg);
+  background: var(--mantine-color-body);
+  box-shadow: var(--bd-e2);
+
+  @media (max-width: 47.99em) {
+    padding-left: 7px;
+  }
 }
 
 /*
@@ -49,12 +68,9 @@
   }
 }
 
-/*
- * "Export .py" as an icon where even the actions alone would not fit in one row next to each
- * other, e.g. with the comments open on a laptop (phones: see above).
- */
+/* "Export .py" as an icon where its label would push the row into two (phones: see above). */
 @media (min-width: 48em) {
-  @container builder-toolbar (max-width: 44.99rem) {
+  @container builder-toolbar (max-width: 55.99rem) {
     .exportCompact {
       width: 36px;
       padding-inline: 0;
@@ -66,6 +82,38 @@
 
     .exportCompactLabel {
       display: none;
+    }
+  }
+}
+
+/*
+ * Narrower still (e.g. 1280px with both side panels), Share, Save and Export move into the
+ * File menu, so that name, status, File, Code and Train stay in one row. Phones always find
+ * Share and Save there; their Export keeps its button.
+ */
+.toolbar .overflowItem,
+.toolbar .exportItem {
+  display: none;
+}
+
+@container builder-toolbar (max-width: 48.99rem) {
+  .toolbar .overflows {
+    display: none;
+  }
+
+  .toolbar .overflowItem {
+    display: flex;
+  }
+}
+
+@media (min-width: 48em) {
+  @container builder-toolbar (max-width: 48.99rem) {
+    .toolbar .exportOverflows {
+      display: none;
+    }
+
+    .toolbar .exportItem {
+      display: flex;
     }
   }
 }
