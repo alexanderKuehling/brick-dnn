@@ -1345,8 +1345,6 @@ export const ui: Messages<typeof en> = {
       split: 'Aufteilung',
       stepAdded: 'Schritt hinzugefügt',
       suggestions: 'Vorschläge',
-      suggestions_one: '{{n}} Vorschlag',
-      suggestions_other: '{{n}} Vorschläge',
       target: 'Zielspalte',
       targetLeakage: 'Target Leakage',
       task: 'Aufgabe',
@@ -1354,10 +1352,14 @@ export const ui: Messages<typeof en> = {
       theDataCannotBeUsed: 'Die Daten lassen sich noch nicht für das Training verwenden.',
       trainTestOverlap: 'Überschneidung Training/Test',
       trainValidationTest: 'Training / Validierung / Test',
-      warnings_one: '{{n}} Warnung',
-      warnings_other: '{{n}} Warnungen',
       worthALook: 'Einen Blick wert',
-      lookAtTheNotesBelow: 'Sehen Sie sich die {{notes}} unten an.',
+      // The notes in the accusative, with their article: „Sehen Sie sich den Vorschlag unten an.“
+      lookAtTheNotesBelow: 'Sehen Sie sich {{notes}} unten an.',
+      theWarnings_one: 'die Warnung',
+      theWarnings_other: 'die {{n}} Warnungen',
+      theSuggestions_one: 'den Vorschlag',
+      theSuggestions_other: 'die {{n}} Vorschläge',
+      notesAnd: '{{first}} und {{second}}',
     },
     RelationshipsView: {
       aClearGapBetweenTwo:

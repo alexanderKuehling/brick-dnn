@@ -90,16 +90,22 @@
   list-style: none;
 }
 
+/* One row; on phones the button moves below the name instead of squeezing it. */
 .dataset {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: var(--mantine-spacing-sm);
+  gap: 2px var(--mantine-spacing-sm);
   padding: 6px var(--mantine-spacing-sm);
   border: 1px solid var(--mantine-color-default-border);
   border-radius: var(--mantine-radius-sm);
 }
 
 .datasetName {
-  flex: 1;
+  flex: 1 1 12rem;
   min-width: 0;
+}
+
+.datasetTrain {
+  margin-inline-start: auto;
 }

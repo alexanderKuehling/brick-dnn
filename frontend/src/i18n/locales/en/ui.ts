@@ -1314,8 +1314,6 @@ export const ui = {
       split: 'Split',
       stepAdded: 'Step added',
       suggestions: 'Suggestions',
-      suggestions_one: '{{n}} suggestion',
-      suggestions_other: '{{n}} suggestions',
       target: 'Target',
       targetLeakage: 'Target leakage',
       task: 'Task',
@@ -1323,10 +1321,14 @@ export const ui = {
       theDataCannotBeUsed: 'The data cannot be used for training yet.',
       trainTestOverlap: 'Train/test overlap',
       trainValidationTest: 'train / validation / test',
-      warnings_one: '{{n}} warning',
-      warnings_other: '{{n}} warnings',
       worthALook: 'Worth a look',
-      lookAtTheNotesBelow: 'Have a look at the {{notes}} below.',
+      // "Have a look at the warning below." The notes come in the forms that follow "at".
+      lookAtTheNotesBelow: 'Have a look at {{notes}} below.',
+      theWarnings_one: 'the warning',
+      theWarnings_other: 'the {{n}} warnings',
+      theSuggestions_one: 'the suggestion',
+      theSuggestions_other: 'the {{n}} suggestions',
+      notesAnd: '{{first}} and {{second}}',
     },
     RelationshipsView: {
       aClearGapBetweenTwo:

@@ -223,8 +223,25 @@ function fixKey(fix: DataFix): string {
   return JSON.stringify([fix.type, fix.params]);
 }
 
-function plural(count: number, what: 'warnings' | 'suggestions'): string {
-  return i18n.t(`ui.data.ReadinessPanel.${what}`, { count, n: formatCount(count) });
+/** "the 3 warnings", "den Vorschlag": the notes as the object of "Have a look at … below". */
+function notesText(warnings: number, suggestions: number): string | null {
+  const parts = [
+    warnings > 0
+      ? i18n.t('ui.data.ReadinessPanel.theWarnings', { count: warnings, n: formatCount(warnings) })
+      : '',
+    suggestions > 0
+      ? i18n.t('ui.data.ReadinessPanel.theSuggestions', {
+          count: suggestions,
+          n: formatCount(suggestions),
+        })
+      : '',
+  ].filter(Boolean);
+  if (parts.length === 0) {
+    return null;
+  }
+  return parts.length === 1
+    ? parts[0]
+    : i18n.t('ui.data.ReadinessPanel.notesAnd', { first: parts[0], second: parts[1] });
 }
 
 /** Can the prepared data be used for training? Summary, problems with fixes, export. */
@@ -305,10 +322,7 @@ export function ReadinessPanel({
     },
   ];
   const classNames = readiness.class_names ?? [];
-  const notes = [
-    warnings.length > 0 ? plural(warnings.length, 'warnings') : '',
-    hints.length > 0 ? plural(hints.length, 'suggestions') : '',
-  ].filter(Boolean);
+  const notes = notesText(warnings.length, hints.length);
   const lists = { error: errors, warning: warnings, info: hints };
 
   return (
@@ -322,10 +336,8 @@ export function ReadinessPanel({
         >
           {/* The way on: data, then a model, then training. */}
           {!readOnly && onTrain && i18n.t('ui.data.ReadinessPanel.nextTrainAModel')}
-          {!readOnly && onTrain && notes.length > 0 && ' '}
-          {notes.length > 0
-            ? i18n.t('ui.data.ReadinessPanel.lookAtTheNotesBelow', { notes: notes.join(' and ') })
-            : null}
+          {!readOnly && onTrain && notes && ' '}
+          {notes && i18n.t('ui.data.ReadinessPanel.lookAtTheNotesBelow', { notes })}
         </Alert>
       ) : (
         <Alert
@@ -491,6 +503,7 @@ function MadeBefore({
                 size="compact-sm"
                 variant="subtle"
                 leftSection={<IconPlayerPlay size={14} />}
+                className={classes.datasetTrain}
                 onClick={() => onTrain(dataset)}
                 aria-label={i18n.t('ui.data.ReadinessPanel.trainWithThisDatasetNamed', {
                   name: dataset.name,

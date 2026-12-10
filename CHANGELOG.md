@@ -51,6 +51,15 @@
 - **The coffee hint after the first training is no longer shown to paying accounts**: not on a
   paid plan, with a semester pass or on an unlimited or staff account. The footer link
   *Support this project* stays.
+- **The readiness note names its warnings and suggestions in correct German and English**:
+  „Sehen Sie sich den Vorschlag unten an.“, „… die 2 Warnungen und die 3 Vorschläge …“
+  instead of „die 1 Vorschlag“, and "the warning and the 2 suggestions" (the "and" was English
+  in German too).
+- **The toolbar of a data preparation no longer covers the name on phones.** Where the name,
+  the save state and the actions do not fit in one row (German at 390 px), the actions move to
+  a second row; a name that is too long ends in "…". The training datasets made from a
+  preparation put their *Train with this dataset* button under the name on phones instead of
+  squeezing the name to a few letters.
 - **German legal and pricing texts name the app's pages as the app does**: „Konto“ and
   „Preise“ instead of „Account“ and „Pricing“ (terms of use, privacy policy, refund policy,
   `/de/preise/`). The wording changed, not the meaning.

@@ -1,6 +1,7 @@
 import { render, screen, userEvent, within } from '@test-utils';
 import { vi } from 'vitest';
 import type { Readiness } from '@/api/types';
+import { i18n } from '@/i18n';
 import { READINESS, SANITY_ISSUES } from '../fixtures';
 import { PrepAccessContext } from '../prepAccess';
 import { ReadinessPanel, type ReadinessPanelProps } from './ReadinessPanel';
@@ -242,10 +243,36 @@ describe('ReadinessPanel', () => {
     expect(button.querySelector('.mantine-Button-label')).toHaveClass(classes.fixLabel);
   });
 
+  it('names the notes below with the article and plural form of the language', async () => {
+    const warning = SANITY_ISSUES.find((issue) => issue.severity === 'warning')!;
+    const suggestion = SANITY_ISSUES.find((issue) => issue.severity === 'info')!;
+    const note = (issues: Readiness['issues']) => {
+      const { view } = setup({ ...READY, issues });
+      const text = screen.getByRole('alert').textContent;
+      view.unmount();
+      return text;
+    };
+    expect(note([suggestion])).toContain('Have a look at the suggestion below.');
+    expect(note([warning, suggestion, suggestion])).toContain(
+      'Have a look at the warning and the 2 suggestions below.'
+    );
+
+    await i18n.changeLanguage('de');
+    expect(note([suggestion])).toContain('Sehen Sie sich den Vorschlag unten an.');
+    expect(note([suggestion, suggestion, suggestion])).toContain(
+      'Sehen Sie sich die 3 Vorschläge unten an.'
+    );
+    expect(note([warning])).toContain('Sehen Sie sich die Warnung unten an.');
+    expect(note([warning, warning, suggestion])).toContain(
+      'Sehen Sie sich die 2 Warnungen und den Vorschlag unten an.'
+    );
+    expect(note([])).not.toContain('Sehen Sie sich');
+  });
+
   it('lists warnings and suggestions of the sanity checks with their kind and columns', () => {
     setup({ ...READY, issues: [...READY.issues, ...SANITY_ISSUES] });
     expect(
-      screen.getByText('Have a look at the 3 warnings and 4 suggestions below.')
+      screen.getByText('Have a look at the 3 warnings and the 4 suggestions below.')
     ).toBeInTheDocument();
     const warnings = screen.getByRole('heading', { name: 'Worth a look' }).parentElement!;
     const leak = within(warnings).getAllByRole('listitem')[1];

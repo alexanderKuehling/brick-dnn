@@ -188,7 +188,7 @@ export function PrepToolbar(props: PrepToolbarProps) {
             }}
             maxLength={120}
             className={classes.nameInput}
-            styles={{ input: { fontWeight: 600 } }}
+            styles={{ input: { fontWeight: 600, textOverflow: 'ellipsis' } }}
           />
           <Tooltip
             label={
