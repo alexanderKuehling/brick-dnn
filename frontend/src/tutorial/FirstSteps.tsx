@@ -8,7 +8,8 @@
  * the account (POST /api/auth/account/tutorial/), so it does not start again anywhere.
  *
  * `replay`: opened again with the editor's "?" button (any account, staff included). Then it
- * starts at the first step, closes like a dialog (close button, Escape, a click beside it) and
+ * starts at the first step, closes with its close button or Escape (a click beside the card,
+ * for example on the highlighted canvas, does nothing, as in the tutorial that is due) and
  * keeps nothing: neither the step nor its end (the caller saves nothing either).
  */
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
@@ -399,12 +400,13 @@ export function FirstSteps({
         </defs>
         <rect width="100%" height="100%" className={classes.dim} mask={`url(#${titleId}-mask)`} />
       </svg>
-      {/* Clicks beside the card do nothing (only an interactive target takes them). */}
+      {/* Clicks beside the card do nothing, in a replay too: they often land on the part a
+          step points at (the canvas, say), and closing then would lose the place. Only an
+          interactive target takes them. */}
       {interactiveHole ? (
-        <Blockers hole={interactiveHole} onClick={close} />
+        <Blockers hole={interactiveHole} />
       ) : (
-        // Clicks beside the card: nothing, or a replay closes (Escape does the same).
-        <div className={classes.blocker} role="presentation" onClick={close} />
+        <div className={classes.blocker} role="presentation" />
       )}
       <FocusTrap active>
         <div>
@@ -557,13 +559,13 @@ export function FirstSteps({
 }
 
 /** Four blocks around `hole`: everything but it stays unclickable. */
-function Blockers({ hole, onClick }: { hole: Rect; onClick?: () => void }) {
+function Blockers({ hole }: { hole: Rect }) {
   const top = hole.top - PAD;
   const left = hole.left - PAD;
   const right = hole.left + hole.width + PAD;
   const bottom = hole.top + hole.height + PAD;
   const block = (style: React.CSSProperties, key: string) => (
-    <div key={key} className={classes.block} style={style} role="presentation" onClick={onClick} />
+    <div key={key} className={classes.block} style={style} role="presentation" />
   );
   return (
     <>
