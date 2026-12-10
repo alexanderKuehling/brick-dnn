@@ -576,6 +576,55 @@ describe('TrainingDrawer', () => {
     expect(await screen.findByRole('menuitem', { name: 'Delete' })).toBeInTheDocument();
   });
 
+  it('leads to the results page of a run', async () => {
+    const onOpenResults = vi.fn();
+    const run = detail({ status: 'completed', has_weights: true });
+    const { unmount } = render(
+      <ModalsProvider>
+        <TrainingDrawer
+          training={controller({ view: 'run', selectedRunId: run.id, detail: run })}
+          loggedIn
+          doc={DOC}
+          networkName="Tiny MLP"
+          analysis={ANALYSIS}
+          onLogin={vi.fn()}
+          onShowProblems={vi.fn()}
+          onLoadNetwork={vi.fn()}
+          onOpenResults={onOpenResults}
+        />
+      </ModalsProvider>
+    );
+    // Once it is done: next to the way back; Predict stays the one filled button.
+    const link = screen.getByRole('link', { name: 'View results' });
+    expect(link).toHaveAttribute('href', `/runs/${run.id}`);
+    expect(link).toHaveAttribute('data-variant', 'subtle');
+    await userEvent.click(link);
+    expect(onOpenResults).toHaveBeenCalledWith(run.id);
+    unmount();
+
+    // While it trains, it is the main action (Stop is secondary).
+    const running = detail();
+    render(
+      <ModalsProvider>
+        <TrainingDrawer
+          training={controller({ view: 'run', selectedRunId: running.id, detail: running })}
+          loggedIn
+          doc={DOC}
+          networkName="Tiny MLP"
+          analysis={ANALYSIS}
+          onLogin={vi.fn()}
+          onShowProblems={vi.fn()}
+          onLoadNetwork={vi.fn()}
+          onOpenResults={onOpenResults}
+        />
+      </ModalsProvider>
+    );
+    expect(screen.getByRole('link', { name: 'View results' })).toHaveAttribute(
+      'data-variant',
+      'filled'
+    );
+  });
+
   it('says which epoch the weights of a finished run come from', () => {
     const run = detail({
       status: 'completed',

@@ -1,5 +1,5 @@
 /** Opening the training panel from the Data tab ("Train with this data"). */
-import { act, render, screen, userEvent } from '@test-utils';
+import { act, render, screen, userEvent, waitFor } from '@test-utils';
 import { MemoryRouter, useLocation, useNavigate, type NavigateFunction } from 'react-router-dom';
 import { beforeEach, vi } from 'vitest';
 import type { TrainingStatus } from '@/api';
@@ -14,7 +14,7 @@ import {
 } from '@/training/settings';
 import { useTraining, type TrainingController } from '@/training/useTraining';
 import { BuilderPage } from './BuilderPage';
-import { saveDraft } from './draft';
+import { loadDraft, saveDraft } from './draft';
 
 vi.mock('@/auth/AuthContext', () => ({ useAuth: vi.fn() }));
 vi.mock('@/training/useTraining', () => ({ useTraining: vi.fn() }));
@@ -177,6 +177,20 @@ describe('BuilderPage', () => {
     saveDraft({ doc: DOC, name: 'Iris MLP', projectId: null });
     const { source } = setup({ tab: 'upload', builtin: null, upload: 7 }, STATUS);
     expect(source()).toEqual({ tab: 'upload', builtin: null, upload: 7 });
+  });
+
+  it('loads the network of a run from its results page ("Load into editor")', async () => {
+    setup();
+    act(() =>
+      navigate('/', {
+        state: { loadNetwork: { graph: MNIST_DOC, name: 'Small CNN (MNIST)' } },
+      })
+    );
+    // An unsaved copy of the trained network; the state is cleared, so a reload keeps edits.
+    await waitFor(() => expect(loadDraft()?.name).toBe('Small CNN (MNIST)'));
+    expect(loadDraft()?.doc.nodes[0].params).toEqual({ shape: [1, 28, 28] });
+    expect(loadDraft()?.projectId).toBeNull();
+    expect(screen.getByTestId('location')).toHaveTextContent(/^\/$/);
   });
 
   it('only opens the panel without a dataset', () => {

@@ -131,7 +131,7 @@ export const experiments: Messages<typeof en> = {
     loadingTrials: 'Die Versuche werden geladen',
     note: 'Notiz: {{note}}',
     annotate: 'Tags und Notiz von „{{name}}“',
-    open: '„{{name}}“ im Editor öffnen',
+    open: 'Ergebnisse von „{{name}}“ öffnen',
     search_one: 'Suche · {{count}} Versuch',
     search_other: 'Suche · {{count}} Versuche',
   },

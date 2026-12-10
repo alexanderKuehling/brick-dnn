@@ -10,7 +10,8 @@
  *   BASE_URL=http://127.0.0.1:5917 A11Y_USER=alice A11Y_PASSWORD=… node scripts/axe-smoke.mjs
  *
  * With A11Y_USER and A11Y_PASSWORD it also checks the pages behind the login (my networks,
- * account, the training panel and a finished run, if there is one). Screenshots and a JSON
+ * account, the training panel and a finished run in it and on its results page, if there is
+ * one). Screenshots and a JSON
  * report go to A11Y_OUT (default: a new folder in the system's temp folder). The exit code is
  * 1 if a page has a violation with the impact "serious" or "critical".
  *
@@ -95,12 +96,37 @@ const PRIVATE_PAGES = [
       await page.waitForTimeout(1500);
     },
   },
+  // The results page of the newest finished run (/runs/:id), and its evaluation.
+  { name: 'run-page', path: '/runs', prepare: (page) => openRunPage(page) },
+  {
+    name: 'run-page-evaluation',
+    path: '/runs',
+    prepare: (page) => openRunPage(page, '?tab=evaluation'),
+  },
   { name: 'data', path: '/data' },
   { name: 'projects', path: '/projects' },
   { name: 'account', path: '/account' },
   { name: 'tokens', path: '/tokens' },
   { name: 'activity', path: '/activity' },
 ];
+
+/** Opens the results page of the user's newest finished run (any run without one). */
+async function openRunPage(page, search = '') {
+  const id = await page.evaluate(async () => {
+    const tokens = JSON.parse(localStorage.getItem('brickdnn:tokens') ?? '{}');
+    const response = await fetch('/api/training/runs/', {
+      headers: { Authorization: `Bearer ${tokens.access}` },
+    });
+    const runs = await response.json();
+    return (runs.find((run) => run.status === 'completed') ?? runs[0])?.id ?? null;
+  });
+  if (!id) {
+    throw new Error('No run to open: train one first.');
+  }
+  await page.goto(`${BASE_URL}/runs/${id}${search}`, { waitUntil: 'networkidle' });
+  await page.locator('h1').first().waitFor({ timeout: 10000 });
+  await page.waitForTimeout(800);
+}
 
 async function login(context) {
   const response = await context.request.post(`${BASE_URL}/api/auth/token/`, {

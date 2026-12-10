@@ -27,7 +27,6 @@ import {
   type RunTable,
   type RunTableQuery,
 } from '@/api';
-import { EDITOR_PATH } from '@/components/RedirectToEditor';
 import { StatusGlyph } from '@/components/status';
 import { useTranslation } from '@/i18n';
 import { isActive, STATUS_LABELS } from '@/training/format';
@@ -448,9 +447,7 @@ export function RunsPage() {
               selected={selected}
               onToggle={toggle}
               onToggleAll={toggleAll}
-              onOpen={(row) =>
-                navigate(EDITOR_PATH, { state: { openTraining: true, run: row.id } })
-              }
+              onOpen={(row) => navigate(`/runs/${row.id}`)}
               onAnnotate={setAnnotating}
               onStar={(row) => void star(row)}
             />

@@ -67,6 +67,22 @@ describe('useTraining', () => {
     expect(api.training.runs.list).toHaveBeenCalledTimes(calls);
   });
 
+  it('leads from the notification of an ended run to its results page', async () => {
+    vi.mocked(api.training.runs.list)
+      .mockResolvedValueOnce([summary()])
+      .mockResolvedValue([summary({ status: 'completed', epochs_done: 10 })]);
+    const showResults = vi.fn();
+    const { result } = renderHook(() => useTraining(true, undefined, showResults));
+    await flush();
+    await wait(LIST_INTERVAL);
+    const { message } = vi.mocked(notifications.show).mock.calls[0][0];
+    const { getByRole } = render(<MantineProvider>{message}</MantineProvider>);
+    act(() => getByRole('button', { name: 'Show results' }).click());
+    expect(showResults).toHaveBeenCalledWith('r1');
+    // Not in the panel: the page shows it.
+    expect(result.current.opened).toBe(false);
+  });
+
   it('polls the shown run every second and stops when it ends', async () => {
     vi.mocked(api.training.runs.list).mockResolvedValue([summary()]);
     vi.mocked(api.training.runs.get)

@@ -143,8 +143,11 @@ export function phoneActions(
 }
 
 export interface ActionBarProps extends Omit<ComponentPropsWithoutRef<'div'>, 'children'> {
-  /** The one primary action of the view: filled, first. */
-  primary: PageAction;
+  /**
+   * The one primary action of the view: filled, first. A view without one (a training that is
+   * still running) has only secondary actions and ⋯.
+   */
+  primary?: PageAction;
   /** Further actions as default buttons, in this order. */
   secondary?: PageAction[];
   /** Actions in ⋯: rarer ones, and destructive ones (with `danger`). */
@@ -162,7 +165,10 @@ export function ActionBar({
   ...others
 }: ActionBarProps) {
   const phone = usePhone();
-  const { icons, menu } = phone ? phoneActions(secondary, more) : { icons: [], menu: more };
+  // On a phone without a primary action the first secondary one takes its place, with its text.
+  const lead = !primary && phone ? secondary[0] : undefined;
+  const rest = lead ? secondary.slice(1) : secondary;
+  const { icons, menu } = phone ? phoneActions(rest, more) : { icons: [], menu: more };
   const buttons = phone ? [] : secondary;
   return (
     <div
@@ -171,7 +177,10 @@ export function ActionBar({
       className={className ? `${classes.root} ${className}` : classes.root}
       data-action-bar={sticky ? 'sticky' : 'inline'}
     >
-      <ActionButton action={primary} size="md" className={classes.primary} />
+      {primary && <ActionButton action={primary} size="md" className={classes.primary} />}
+      {lead && (
+        <ActionButton action={lead} size="md" variant="default" className={classes.primary} />
+      )}
       {buttons.map((action) => (
         <ActionButton key={action.label} action={action} size="md" variant="default" />
       ))}
