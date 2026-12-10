@@ -4,9 +4,18 @@ import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { afterEach, beforeEach, vi } from 'vitest';
 import { ModalsProvider } from '@mantine/modals';
 import { notifications } from '@mantine/notifications';
-import { api, ApiError, type Dataset, type DataSource, type PreviewResult, type User } from '@/api';
+import {
+  api,
+  ApiError,
+  type Dataset,
+  type DataSource,
+  type ExportedDataset,
+  type PreviewResult,
+  type User,
+} from '@/api';
 import { useAuth } from '@/auth/AuthContext';
 import { downloadBlob } from '@/builder/download';
+import { formatDate } from '@/training/format';
 import type { AnalysisPanelProps } from './analysis/AnalysisPanel';
 import { DataPage } from './DataPage';
 import { CATALOG, DATA_STATUS, OTHER_SOURCE, PREP, PREVIEW, READINESS, SOURCE } from './fixtures';
@@ -152,6 +161,27 @@ const DATASET: Dataset = {
   mine: true,
   shared_in: [],
 };
+/** The answers of an export: a new dataset, or the one made before (nothing changed). */
+const EXPORTED: ExportedDataset = { ...DATASET, reused: false };
+const REUSED: ExportedDataset = { ...DATASET, reused: true };
+const EXPORTED_AGAIN: ExportedDataset = {
+  ...DATASET,
+  id: 43,
+  created_at: '2026-12-10T09:30:00Z',
+  reused: false,
+};
+
+/** The last notification shown with `title`, its message rendered (buttons work). */
+function shownNotification(title: string) {
+  const shown = vi
+    .mocked(notifications.show)
+    .mock.calls.map(([notification]) => notification)
+    .filter((notification) => notification.title === title)
+    .pop();
+  expect(shown).toBeDefined();
+  const { container } = render(<>{shown!.message}</>);
+  return { notification: shown!, message: within(container) };
+}
 
 function LocationProbe() {
   const location = useLocation();
@@ -721,11 +751,11 @@ describe('DataPage', () => {
 
   it('creates a training dataset', async () => {
     vi.mocked(api.data.preps.preview).mockResolvedValue(READY);
-    vi.mocked(api.data.preps.export).mockResolvedValue(DATASET);
+    vi.mocked(api.data.preps.export).mockResolvedValue(EXPORTED);
     renderPage();
     await opened();
     await createDataset();
-    await waitFor(() => expect(api.data.preps.export).toHaveBeenCalledWith(10));
+    await waitFor(() => expect(api.data.preps.export).toHaveBeenCalledWith(10, { force: false }));
     expect(notifications.show).toHaveBeenCalledWith(
       expect.objectContaining({ title: 'Training dataset created', color: 'green' })
     );
@@ -734,7 +764,7 @@ describe('DataPage', () => {
 
   it('saves pending changes, creates the dataset and opens the training panel', async () => {
     vi.mocked(api.data.preps.preview).mockResolvedValue(READY);
-    vi.mocked(api.data.preps.export).mockResolvedValue(DATASET);
+    vi.mocked(api.data.preps.export).mockResolvedValue(EXPORTED);
     renderPage();
     await opened();
     await userEvent.click(screen.getByRole('button', { name: 'Remove first step' }));
@@ -792,7 +822,7 @@ describe('DataPage', () => {
 
   it('trains from the readiness view like from the toolbar', async () => {
     vi.mocked(api.data.preps.preview).mockResolvedValue(READY);
-    vi.mocked(api.data.preps.export).mockResolvedValue(DATASET);
+    vi.mocked(api.data.preps.export).mockResolvedValue(EXPORTED);
     renderPage();
     await opened();
     await userEvent.click(screen.getByRole('tab', { name: /Readiness/ }));
@@ -800,7 +830,79 @@ describe('DataPage', () => {
     await waitFor(() =>
       expect(location()).toHaveTextContent('/ {"openTraining":true,"dataset":42}')
     );
-    expect(api.data.preps.export).toHaveBeenCalledWith(10);
+    expect(api.data.preps.export).toHaveBeenCalledWith(10, { force: false });
+  });
+
+  it('says when nothing changed since the last dataset, and exports again on request', async () => {
+    vi.mocked(api.data.preps.preview).mockResolvedValue(READY);
+    vi.mocked(api.data.preps.export)
+      .mockResolvedValueOnce(REUSED)
+      .mockResolvedValueOnce(EXPORTED_AGAIN);
+    const hide = vi.spyOn(notifications, 'hide');
+    renderPage();
+    await opened();
+    await userEvent.click(screen.getByRole('tab', { name: /Readiness/ }));
+    await createDataset();
+    await waitFor(() =>
+      expect(notifications.show).toHaveBeenCalledWith(
+        expect.objectContaining({ title: 'Training dataset unchanged', color: 'green' })
+      )
+    );
+    expect(api.data.preps.export).toHaveBeenCalledWith(10, { force: false });
+    const { notification, message } = shownNotification('Training dataset unchanged');
+    const created = formatDate(DATASET.created_at);
+    expect(message.getByText(/^Using the dataset from/)).toHaveTextContent(
+      `Using the dataset from ${created} — nothing changed since. “Churn model data” is listed ` +
+        'under “Your data” in the training panel.'
+    );
+    expect(message.getByRole('button', { name: 'Train with it' })).toBeInTheDocument();
+    // Not made now: the list of datasets made from the preparation stays as it is.
+    expect(screen.queryByRole('button', { name: /Readiness: train with/ })).not.toBeInTheDocument();
+
+    // "Export again" makes a new one all the same.
+    await userEvent.click(message.getByRole('button', { name: 'Export again' }));
+    expect(hide).toHaveBeenCalledWith(notification.id);
+    await waitFor(() =>
+      expect(api.data.preps.export).toHaveBeenLastCalledWith(10, { force: true })
+    );
+    await waitFor(() =>
+      expect(notifications.show).toHaveBeenCalledWith(
+        expect.objectContaining({ id: 'dataset-43', title: 'Training dataset created' })
+      )
+    );
+    expect(
+      screen.getByRole('button', { name: 'Readiness: train with Churn model data' })
+    ).toBeInTheDocument();
+    expect(location()).toHaveTextContent('/data/10');
+  });
+
+  it('trains with the unchanged dataset made before and can export again from there', async () => {
+    vi.mocked(api.data.preps.preview).mockResolvedValue(READY);
+    vi.mocked(api.data.preps.export)
+      .mockResolvedValueOnce(REUSED)
+      .mockResolvedValueOnce(EXPORTED_AGAIN);
+    renderPage();
+    await opened();
+    await userEvent.click(screen.getByRole('button', { name: 'Train with this data' }));
+    await waitFor(() =>
+      expect(location()).toHaveTextContent('/ {"openTraining":true,"dataset":42}')
+    );
+    const { message } = shownNotification('Training data selected');
+    expect(message.getByText(/^Using the dataset from/)).toHaveTextContent(
+      `Using the dataset from ${formatDate(DATASET.created_at)} — nothing changed since. ` +
+        '“Churn model data” is selected in the training panel (14 features, 2 classes).'
+    );
+    expect(message.queryByRole('button', { name: 'Train with it' })).not.toBeInTheDocument();
+
+    // From the builder: a new dataset, selected in its place.
+    await userEvent.click(message.getByRole('button', { name: 'Export again' }));
+    await waitFor(() =>
+      expect(location()).toHaveTextContent('/ {"openTraining":true,"dataset":43}')
+    );
+    expect(api.data.preps.export).toHaveBeenLastCalledWith(10, { force: true });
+    expect(JSON.parse(localStorage.getItem('brickdnn:training-source')!)).toMatchObject({
+      upload: 43,
+    });
   });
 
   it('reports problems the server finds on export', async () => {
