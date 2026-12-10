@@ -93,6 +93,9 @@
   the network can learn at all: the model learns nothing meaningful from random inputs."; the
   server's check, the runs, the tutorial, the docs and the landing pages use the new name
   (the dataset's name in the API stays "Demo data").
+- **Phones show "Sign up" in the header.** Logged-out visitors below 576 px saw only *Log in*;
+  now they see *Sign up* („Registrieren“) as the header's main button, and *Log in* is the
+  first entry of the page menu (☰). Wider screens keep both buttons.
 - **10 CPU minutes before the e-mail address is confirmed** (brickdnn.com's free plan,
   `cpu_minutes_unconfirmed`), up from 5: enough for a first real training.
 - brickdnn.com's site settings switch on two-factor authentication for staff

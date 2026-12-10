@@ -11,6 +11,7 @@ import {
   IconId,
   IconInfoCircle,
   IconKey,
+  IconLogin2,
   IconLogout,
   IconMenu2,
   IconReceiptRefund,
@@ -162,6 +163,7 @@ export function AppHeader() {
       <Group gap="xs" wrap="nowrap">
         <PhoneMenu
           loggedIn={Boolean(user)}
+          offerLogin={ready && !user}
           pricing={pricing}
           legal={legal}
           isActive={(path) => navVariant(path) === 'light'}
@@ -211,12 +213,13 @@ export function AppHeader() {
           <LanguageSwitch />
         </Box>
         <ColorSchemeToggle />
+        {/* Phones show only "Sign up" (the way in for new visitors); "Log in" is in the menu. */}
         {ready && !user && (
           <>
-            <Button component={Link} to="/login" variant="default">
+            <Button component={Link} to="/login" variant="default" visibleFrom="xs">
               {t('nav.logIn')}
             </Button>
-            <Button component={Link} to="/register" visibleFrom="xs">
+            <Button component={Link} to="/register">
               {t('nav.signUp')}
             </Button>
           </>
@@ -345,11 +348,14 @@ function RecentActivity({ at }: { at: string | null }) {
 /** Below `sm` the page links and the GitHub and support links move into a menu. */
 function PhoneMenu({
   loggedIn,
+  offerLogin,
   pricing,
   legal,
   isActive,
 }: {
   loggedIn: boolean;
+  /** Visitors: "Log in", which the header leaves out on phones. */
+  offerLogin: boolean;
   pricing: boolean;
   legal: LegalPageName[];
   isActive: (path: string) => boolean;
@@ -376,6 +382,14 @@ function PhoneMenu({
           </ActionIcon>
         </Menu.Target>
         <Menu.Dropdown>
+          {offerLogin && (
+            <Box hiddenFrom="xs">
+              <Menu.Item component={Link} to="/login" leftSection={<IconLogin2 size={16} />}>
+                {t('nav.logIn')}
+              </Menu.Item>
+              <Menu.Divider />
+            </Box>
+          )}
           {item(EDITOR_PATH, t('nav.builder'), <IconTopologyStar3 size={16} />)}
           {item('/data', t('nav.data'), <IconTable size={16} />)}
           {loggedIn && item('/projects', t('nav.myNetworks'), <IconFolder size={16} />)}
