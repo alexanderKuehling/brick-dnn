@@ -1,5 +1,13 @@
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { SIGNUP_SOURCES } from '../src/auth/signupSource.ts';
@@ -18,8 +26,8 @@ import { en as landingEn } from './content/en.ts';
 import { BADGE_MARKDOWN, CITATION_BIBTEX, CITATION_TEXT } from './content/info.en.ts';
 import { pricingDe } from './content/pricing.de.ts';
 import { pricingEn } from './content/pricing.en.ts';
-import { EXAMPLES, EXAMPLES_FILE, type ExampleData } from './examples/data.ts';
-import { titleLines } from './examples/diagram.ts';
+import { exampleById, EXAMPLES, EXAMPLES_FILE, type ExampleData } from './examples/data.ts';
+import { roundedPath, titleLines } from './examples/diagram.ts';
 import { guideArt, hasOwnGuideArt } from './guideArt.ts';
 import { IMAGE_DIR, imageSize, LOGO, OG_IMAGE, readImage, shotFiles } from './images.ts';
 import {
@@ -34,7 +42,14 @@ import {
   INFO_COPY,
   readingMinutes,
 } from './pages.ts';
-import { minifyCss, renderStatic, staticPage } from './plugin.ts';
+import {
+  FONT_DIR,
+  landingCss,
+  minifyCss,
+  PRELOADED_FONTS,
+  renderStatic,
+  staticPage,
+} from './plugin.ts';
 import {
   AI_CRAWLERS,
   CONTENT,
@@ -48,6 +63,7 @@ import {
   shotIds,
   type Assets,
 } from './render.ts';
+import { sign } from './signs.ts';
 import {
   ABOUT_PATHS,
   AGENTS_PATHS,
@@ -65,6 +81,7 @@ import {
   inlineScriptHash,
   OFFERS_PATHS,
   ONE_LINER,
+  PAGE_PATHS,
   PLANS,
   PRICING_PATHS,
   pricingPath,
@@ -95,6 +112,7 @@ const ALL_SHOT_IDS = [
 
 const ASSETS: Assets = {
   css: '/assets/landing-abc.css',
+  fonts: ['/assets/inter-var-latin-abc.woff2', '/assets/fraunces-display-500-latin-abc.woff2'],
   favicon: '/favicon.svg',
   logo: { src: '/assets/logo-512-abc.png', width: 512, height: 512 },
   images: Object.fromEntries(
@@ -217,6 +235,14 @@ describe.each(LANGS)('landing page %s', (lang) => {
       const url = element.getAttribute('src') ?? element.getAttribute('href')!;
       expect(url.startsWith('/')).toBe(true);
     }
+    // The fonts of the first screen, from this site, fetched with the stylesheet.
+    const preloads = [...doc.querySelectorAll('link[rel="preload"]')];
+    expect(preloads.map((link) => link.getAttribute('href'))).toEqual(ASSETS.fonts);
+    for (const link of preloads) {
+      expect(link.getAttribute('as')).toBe('font');
+      expect(link.getAttribute('type')).toBe('font/woff2');
+      expect(link.hasAttribute('crossorigin')).toBe(true);
+    }
     expect(doc.querySelectorAll('[style], style')).toHaveLength(0);
     const scripts = [...doc.querySelectorAll('script')];
     expect(scripts.filter((s) => !s.type).map((s) => s.textContent)).toEqual([INLINE_SCRIPT]);
@@ -273,6 +299,13 @@ describe.each(LANGS)('landing page %s', (lang) => {
     expect(html).toContain('mailto:alexander.kuehling@brickdnn.com');
     const other = doc.querySelector(`.lang a[hreflang="${lang === 'en' ? 'de' : 'en'}"]`)!;
     expect(other.getAttribute('lang')).toBe(lang === 'en' ? 'de' : 'en');
+  });
+
+  test('the hero: a lead of two sentences, then buttons, facts and the product', () => {
+    const lead = doc.querySelector('.hero .lead')!.textContent!;
+    expect(lead).toBe(c.hero.lead);
+    expect(lead.split(/(?<=\.) /)).toHaveLength(2);
+    expect(doc.querySelector('.hero h1 + .lead + .cta + .facts + .shot')).not.toBeNull();
   });
 
   test('the facts under the hero: each with a check mark that is not read out', () => {
@@ -501,6 +534,7 @@ describe('the build check', () => {
     write(SECURITY_TXT_PATH.slice(1), renderSecurityTxt());
     for (const path of [
       ASSETS.css,
+      ...ASSETS.fonts,
       ASSETS.favicon,
       BADGE_PATHS.en,
       BADGE_PATHS.de,
@@ -559,6 +593,16 @@ describe('the build check', () => {
       renderPage('en', ASSETS).replace(/<script type="application\/ld\+json">/, '<script>')
     );
     expect(checkDist(dir)).toContain('en: valid JSON-LD');
+  });
+
+  test('finds a page without its fonts, and a font of the stylesheet that is not there', () => {
+    const page = staticPage('/examples/')!;
+    write(page.file, renderStatic(page, ASSETS).replace(/<link rel="preload"[^>]*>\n/, ''));
+    write(ASSETS.css, "@font-face{src:url('/assets/jetbrains-mono-var-latin-abc.woff2')}");
+    expect(checkDist(dir)).toEqual([
+      `${ASSETS.css}: /assets/jetbrains-mono-var-latin-abc.woff2 is missing`,
+      '/examples/: the preloads of its two fonts',
+    ]);
   });
 
   test('finds an app page without the link preview of shared links, or without its image', () => {
@@ -665,6 +709,37 @@ test('minifyCss keeps selectors and media queries intact', () => {
       '/* x */\na:hover ,\n.b > .c {\n  color: red;\n}\n@media (min-width: 54rem) {\n  .d { margin: 0 auto; }\n}'
     )
   ).toBe('a:hover,.b>.c{color:red}@media (min-width:54rem){.d{margin:0 auto}}');
+  // The fonts' addresses and the names of the local fallbacks stay as they are.
+  expect(
+    minifyCss(
+      "@font-face {\n  font-family: 'Inter Fallback';\n  src: local('Arial'), local('Liberation Sans');\n}\n@font-face {\n  src: url('/assets/inter-var-latin-Dx4_kXJ-l.woff2') format('woff2');\n}"
+    )
+  ).toBe(
+    "@font-face{font-family:'Inter Fallback';src:local('Arial'),local('Liberation Sans')}@font-face{src:url('/assets/inter-var-latin-Dx4_kXJ-l.woff2') format('woff2')}"
+  );
+});
+
+test("the stylesheet's fonts are the app's own files, at the address the build gives them", () => {
+  const named: string[] = [];
+  const css = landingCss((name, data) => {
+    named.push(name);
+    expect(data.length, name).toBeGreaterThan(10_000);
+    return `/assets/${name.replace('.woff2', '-abc.woff2')}`;
+  });
+  expect(named).toEqual([
+    'inter-var-latin.woff2',
+    'fraunces-display-500-latin.woff2',
+    'jetbrains-mono-var-latin.woff2',
+  ]);
+  expect([...css.matchAll(/url\(('[^']+')\)/g)].map(([, url]) => url)).toEqual(
+    named.map((name) => `'/assets/${name.replace('.woff2', '-abc.woff2')}'`)
+  );
+  for (const name of PRELOADED_FONTS) {
+    expect(named).toContain(name);
+    expect(existsSync(join(FONT_DIR, name))).toBe(true);
+  }
+  // A font that is not there fails the build.
+  expect(() => landingCss((name) => name, "src: url('no-such-font.woff2');")).toThrow();
 });
 
 test('every screenshot exists in several widths of the same proportions, and no others', () => {
@@ -866,6 +941,101 @@ describe.each(PAGES.map((page) => [page.path, page] as const))('content page %s'
     for (const element of doc.querySelectorAll('[src], link[href]')) {
       const url = element.getAttribute('src') ?? element.getAttribute('href')!;
       expect(url.startsWith('/') || url.startsWith('https://brickdnn.com/'), url).toBe(true);
+    }
+  });
+});
+
+describe('the typography of the app on the static pages (signs.ts)', () => {
+  const pages = new Map([
+    ...LANGS.map((lang) => [PAGE_PATHS[lang], renderPage(lang, ASSETS)] as const),
+    ...RENDERED,
+  ]);
+  const docs = [...pages].map(([path, html]) => [path, parse(html)] as const);
+
+  test('the signs are the shapes of StatusGlyph, hidden from screen readers', () => {
+    const glyph = readFileSync(join(FRONTEND, 'src/components/status/StatusGlyph.tsx'), 'utf8');
+    for (const kind of ['done', 'info', 'warning', 'failed'] as const) {
+      for (const [, d] of sign(kind).matchAll(/ d="([^"]+)"/g)) {
+        expect(glyph, `${kind}: ${d}`).toContain(`d="${d}"`);
+      }
+    }
+    let count = 0;
+    for (const [path, doc] of docs) {
+      for (const svg of doc.querySelectorAll('svg.sign')) {
+        count++;
+        expect(svg.getAttribute('aria-hidden'), path).toBe('true');
+        expect(svg.getAttribute('focusable'), path).toBe('false');
+        expect(['done', 'info', 'warning', 'failed']).toContain(svg.getAttribute('data-kind'));
+      }
+    }
+    expect(count).toBeGreaterThan(60);
+  });
+
+  test('hints are notes: a sign, a lead word ending in a full stop, the text, one link at most', () => {
+    const notes = docs.flatMap(([path, doc]) =>
+      [...doc.querySelectorAll('.note-aside')].map((element) => [path, element] as const)
+    );
+    for (const [path, element] of notes) {
+      expect(element.querySelectorAll(':scope > svg.sign'), path).toHaveLength(1);
+      const lead = element.querySelector('.note-text > .note-lead')!.textContent!;
+      expect(lead, path).toMatch(/^\p{Lu}[^.]*\.$/u);
+      expect(element.querySelector('.note-text')!.textContent!.length).toBeGreaterThan(
+        lead.length + 20
+      );
+      expect(element.querySelectorAll('a').length, path).toBeLessThanOrEqual(1);
+      expect(element.getAttribute('data-kind'), path).not.toBe('failed');
+    }
+    const at = (path: string) => notes.filter(([where]) => where === path).map(([, e]) => e);
+    for (const lang of LANGS) {
+      const t = COMMON[lang].notes;
+      // The discount on the start page and on the page for lecturers.
+      for (const path of [PAGE_PATHS[lang], TEACHING_PATHS[lang]]) {
+        const discount = at(path).find((element) => element.classList.contains('discount'))!;
+        expect(discount.querySelector('.note-lead')!.textContent).toBe(t.discount);
+      }
+      expect(at(EXAMPLES_PATHS[lang])[0].querySelector('.note-lead')!.textContent).toBe(
+        t.goodToKnow
+      );
+      expect(at(OFFERS_PATHS[lang])[0].querySelector('.note-lead')!.textContent).toBe(t.tip);
+    }
+    expect(at('/imprint')[0].querySelector('.note-lead')!.textContent).toBe(COMMON.en.notes.note);
+    // No hint is left as a plain paragraph of its own.
+    for (const [path, doc] of docs) {
+      expect(
+        doc.querySelectorAll('main p.note, main p.discount:not(.note-aside)'),
+        path
+      ).toHaveLength(0);
+    }
+  });
+
+  test('plans: what they include after the sign of "done", "Recommended" as a tag', () => {
+    for (const path of [PRICING_PATHS.de, PRICING_PATHS.en]) {
+      const doc = parse(pages.get(path)!);
+      for (const card of doc.querySelectorAll('.plan-card')) {
+        const items = [...card.querySelectorAll('ul.included > li')];
+        expect(items.length, path).toBeGreaterThanOrEqual(4);
+        for (const item of items) {
+          expect(item.querySelector('svg.sign[data-kind="done"]'), path).not.toBeNull();
+        }
+      }
+      const recommended = doc.querySelectorAll('.plan-card.recommended h3 .tag');
+      expect(recommended, path).toHaveLength(1);
+      expect(doc.querySelectorAll('.badge'), path).toHaveLength(0);
+    }
+  });
+
+  test('the topic of a guide is a tag; nothing else on the pages is a coloured label', () => {
+    for (const lang of LANGS) {
+      const doc = parse(pages.get(GUIDES_PATHS[lang])!);
+      const topics = [...doc.querySelectorAll('.guide-card .kicker > .tag')].map(
+        (element) => element.textContent
+      );
+      expect(topics).toEqual(
+        GUIDE_COPY[lang].guides.flatMap((entry) => (entry.topic ? [entry.topic] : []))
+      );
+    }
+    for (const [path, doc] of docs) {
+      expect(doc.querySelectorAll('.badge, .pill'), path).toHaveLength(0);
     }
   });
 });
@@ -1157,6 +1327,44 @@ test('long type names in the diagram wrap at their capitals', () => {
     'Classifier',
   ]);
   expect(titleLines('AdaptiveAvgPool2d')).toEqual(['AdaptiveAvg', 'Pool2d']);
+  // Beside the brick, the widest that fits on one line is 14 characters.
+  expect(titleLines('ExpSineSquared')).toEqual(['ExpSineSquared']);
+  expect(titleLines('ConvTranspose2d')).toEqual(['Conv', 'Transpose2d']);
+});
+
+test('the diagram is drawn like the canvas: cards with a brick, shapes in chips, round corners', () => {
+  // A step between two rows, its corners rounded by at most half of the shorter segment.
+  expect(
+    roundedPath([
+      [0, 0],
+      [50, 0],
+      [50, 20],
+      [100, 20],
+    ])
+  ).toBe('M0 0L40 0Q50 0 50 10L50 10Q50 20 60 20L100 20');
+  expect(
+    roundedPath([
+      [0, 0],
+      [0, 0],
+      [30, 0],
+    ])
+  ).toBe('M0 0L30 0');
+  const unet = parse(RENDERED.get(examplePath('en', 'unet'))!);
+  const svg = unet.querySelector('svg.network')!;
+  const nodes = svg.querySelectorAll('g.node');
+  expect(nodes.length).toBe(exampleById('unet').nodes.length);
+  for (const node of nodes) {
+    expect(node.querySelectorAll('rect.box')).toHaveLength(1);
+    expect(node.querySelectorAll('rect.brick')).toHaveLength(1);
+    expect(node.querySelectorAll('rect.chip')).toHaveLength(1);
+    expect(node.querySelector('text.shape')!.textContent).toMatch(/^\d+( × \d+)*$/);
+  }
+  expect(svg.querySelectorAll('.stripe, [style]')).toHaveLength(0);
+  // Every connection ends at its target from the left; those with a corner round it.
+  const paths = [...svg.querySelectorAll('path.edge')].map((path) => path.getAttribute('d')!);
+  expect(paths).toHaveLength(exampleById('unet').edges.length);
+  expect(paths.some((d) => d.includes('Q'))).toBe(true);
+  expect(paths.every((d) => !d.includes('C'))).toBe(true);
 });
 
 // ------------------------------------------------------- branding: previews, badge, trust

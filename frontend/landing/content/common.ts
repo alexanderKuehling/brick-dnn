@@ -75,6 +75,13 @@ export interface CommonTexts {
     /** On a card of the guides' overview: “8 min read”. */
     readingTime: (minutes: number) => string;
   };
+  /** The lead words of the notes (signs.ts, note): “Tip.”, “Good to know.”. */
+  notes: {
+    discount: string;
+    goodToKnow: string;
+    tip: string;
+    note: string;
+  };
 }
 
 export type ExampleFramework = 'pytorch' | 'scikit-learn' | 'pytorch+scikit-learn';
@@ -205,6 +212,7 @@ export const COMMON: Record<Lang, CommonTexts> = {
       read: 'Read guide →',
       readingTime: (minutes) => `${minutes} min read`,
     },
+    notes: { discount: 'Discount.', goodToKnow: 'Good to know.', tip: 'Tip.', note: 'Note.' },
   },
   de: {
     nav: {
@@ -294,5 +302,6 @@ export const COMMON: Record<Lang, CommonTexts> = {
       read: 'Anleitung lesen →',
       readingTime: (minutes) => `${minutes} Min. Lesezeit`,
     },
+    notes: { discount: 'Rabatt.', goodToKnow: 'Gut zu wissen.', tip: 'Tipp.', note: 'Hinweis.' },
   },
 };

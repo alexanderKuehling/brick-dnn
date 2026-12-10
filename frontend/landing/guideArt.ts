@@ -9,9 +9,12 @@
  * allows no inline styles), so they follow light and dark.
  */
 
-/** A layer as the editor draws it: a box with the colour of its category and two lines. */
+/**
+ * A layer as the editor's canvas draws it: a card with the small brick of its category before
+ * its name, and its shape in a chip below.
+ */
 function brick(x: number, y: number, colour: string): string {
-  return `<rect class="box" x="${x}" y="${y}" width="72" height="40" rx="6"/><rect class="${colour}" x="${x + 9}" y="${y + 10}" width="4" height="20" rx="2"/><rect class="ink" x="${x + 21}" y="${y + 12}" width="34" height="5" rx="2.5"/><rect class="faint" x="${x + 21}" y="${y + 23}" width="22" height="5" rx="2.5"/>`;
+  return `<rect class="box" x="${x}" y="${y}" width="72" height="40" rx="8"/><rect class="${colour}" x="${x + 9}" y="${y + 10}" width="10" height="6.5" rx="1.75"/><rect class="ink" x="${x + 24}" y="${y + 10.75}" width="34" height="5" rx="2.5"/><rect class="faint" x="${x + 9}" y="${y + 23}" width="30" height="8" rx="2.5"/>`;
 }
 
 /** Layers on the canvas, and the code they become. */

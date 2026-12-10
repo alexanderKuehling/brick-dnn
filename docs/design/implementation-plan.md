@@ -351,6 +351,46 @@ vorgerendertem Text ohne JavaScript (`/pricing`, `/imprint`) und 404.
 **Bilder:** je Seitenart ein Bild 1280 und 390, EN oder DE im Wechsel, Startseite beide; dunkel:
 Startseite, ein Beispiel, eine Anleitung. Maßstab: `12` und `22`.
 
+✅ erledigt (dieser PR), mit dem Lead auf zwei Sätze. Anders als oben oder zusätzlich:
+
+- **Schriften:** `landing.css` nennt die Dateien aus `src/fonts/` in `url('…woff2')`;
+  `plugin.ts` (`landingCss`) setzt die Adressen ein, im Build dieselben gehashten Dateien wie die
+  der App (Vite legt sie nur einmal ab), in der Entwicklung unter `/@landing/`. Die
+  `@font-face`-Regeln stehen also in `landing.css` statt vor dem Stylesheet. `check.ts` prüft
+  die beiden Preloads jeder Seite und dass jede Datei, die das Stylesheet nennt, im Build liegt.
+- **Hero:** ein Raster mit leeren Zeilen über und unter dem Text, damit der Text neben dem Bild
+  mittig steht und das Bild die Zeilen nicht auseinanderzieht. Die Fakten tragen das Zeichen
+  „Fertig“ der App (Ring mit Haken) als SVG im HTML.
+- **Diagramm:** Brick-Marke (Raute bei Kernels), Form in einem Chip, dessen Breite aus der
+  festen Zeichenbreite von JetBrains Mono kommt; Verbindungen als Stufe mit runden Ecken
+  (`roundedPath`) statt als Kurve, 1,5 px, Pfeil in derselben Farbe; vertiefte Fläche mit
+  Punktraster wie die Arbeitsfläche. Damit der Name neben die Marke passt, ist er 12,4 px statt
+  13,6 px und bricht ab 15 Zeichen um.
+- Was das Konzept offenlässt, steht in `wireframe.md` 5.6 (Kopf klebt erst ab 54 rem, Abschnitte
+  der Inhaltsseiten ohne Linien, Karten als ein Link, Tabellenköpfe in „meta“, Prompts der
+  Agenten-Seite in einer vertieften Fläche, vertieft dunkel `#0c0c13`).
+- **Zeichensprache aus Schritt 3** (auf Alexanders Wunsch im selben PR, `wireframe.md` 5.6):
+  `frontend/landing/signs.ts` schreibt Zeichen, Notiz und Marke als HTML mit den Formen von
+  `StatusGlyph`. Ring mit Haken vor den Fakten des Hero und vor allem, was ein Tarif enthält;
+  Notizen mit Leitwort für Rabatt, die Herkunft der Beispiel-Seiten, das Drucken des Preisblatts
+  und die Rechtstexte ohne JavaScript (neue Leitwörter EN und DE in `content/common.ts`); Marken
+  für das Thema einer Anleitung und „Empfohlen“; die Zeile über Seitentiteln als gedämpfte
+  Meta-Zeile. Tabs gibt es auf der Landing nicht.
+- App-Seiten mit vorgerendertem Text: ohne JavaScript Titel, Preise und Leitwörter in Fraunces,
+  „Empfohlen“ als Marke, der empfohlene Tarif mit dem Auswahlring (`global.css`,
+  `.prerendered`). Mit JavaScript zeigen `/pricing`, die Rechtstexte und 404 die App; an ihnen
+  ändert dieser Schritt nichts.
+- **Gemessen:** `npm test`, `npm run build`; axe-core (WCAG 2.0–2.2 A/AA) auf 19 Seiten
+  (Startseite, Beispiele, zwei Beispiele, Anleitungen, zwei Anleitungen, Agents, Lehre, Über,
+  Sicherheit, Preise, Angebote; EN und DE), hell und dunkel: kein Befund. Mit der CSP aus
+  `nginx.conf` laden die Schriften, keine Verletzung. Laden über ein langsames Netz (1,6 Mbit/s,
+  150 ms, CPU × 4), Playwright statt Lighthouse (nicht installiert): CLS auf `/` und `/de/`
+  0 auf dem Telefon, höchstens 0,042 bei 1280 px (Schriftwechsel im Hero); LCP rund 0,2 s
+  (Telefon) bis 0,7 s (1280 px) später als vorher, weil die zwei Schriften (67 KB) jetzt
+  mitkommen.
+- **Noch nicht:** das Einblenden der Abschnitte beim Scrollen (Konzept 11.5, optional), die
+  Produktbilder (Schritt 11).
+
 ---
 
 ## 5 · Bewegung, Grundlagen — **vor Launch**

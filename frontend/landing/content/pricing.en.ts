@@ -5,6 +5,7 @@
  * site.ts (brickdnn.com's plans), the conditions from the terms of use and the refund policy
  * (deploy/sites/brickdnn.com/legal/) and docs/billing.md.
  */
+import { includedList } from '../signs.ts';
 import {
   ABOUT_PATHS,
   CONTACT_EMAIL,
@@ -105,7 +106,7 @@ const deliverables = paid
       plan.key === SEMESTER_PASS.plan
         ? ` Also as a semester pass: ${SEMESTER_PASS.months} months for ${euro(SEMESTER_PASS.price)}, paid once.`
         : '';
-    return `<h3>${plan.name}: ${euro(plan.price)} per month${yearly}</h3><ul class="checks">${items.map((item) => `<li>${item}</li>`).join('')}</ul>${pass ? `<p>${pass.trim()}</p>` : ''}`;
+    return `<h3>${plan.name}: ${euro(plan.price)} per month${yearly}</h3>${includedList(items)}${pass ? `<p>${pass.trim()}</p>` : ''}`;
   })
   .join('');
 /** Who starts first when the server is busy: "trainings of Plus start before those of Free and Starter, those of Pro first" */

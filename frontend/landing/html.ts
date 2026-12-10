@@ -3,6 +3,8 @@
 /** The addresses of the files a page refers to (all on this site). */
 export interface Assets {
   css: string;
+  /** The fonts the first screen needs, preloaded (the stylesheet names them as well). */
+  fonts: string[];
   favicon: string;
   /** The PNG logo for the Organization in the JSON-LD. */
   logo: { src: string; width: number; height: number };
@@ -45,7 +47,8 @@ export function scriptJson(value: unknown): string {
 
 /** Where an image is shown, for `sizes`: the width it takes on the page. */
 export const SIZES = {
-  hero: '(min-width: 72rem) 68rem, calc(100vw - 2.5rem)',
+  /** Beside the headline from 68rem (landing.css), under it before. */
+  hero: '(min-width: 68rem) 54rem, calc(100vw - 2.5rem)',
   row: '(min-width: 72rem) 37rem, (min-width: 60rem) 55vw, calc(100vw - 2.5rem)',
   tile: '(min-width: 72rem) 33rem, (min-width: 52rem) 45vw, calc(100vw - 2.5rem)',
   step: '(min-width: 60rem) 21rem, calc(100vw - 2.5rem)',

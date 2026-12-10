@@ -140,6 +140,29 @@
   and icons do not fit next to each other (e.g. at 1280 px with both panels open), *Share*,
   *Save* and *Export .py* move into the *File* menu. Networks with more than 150 layers draw them
   with a lighter shadow.
+- **The landing pages in the new look.** Every page of brickdnn.com that is not the app (the
+  start page, examples, guides, the page for AI agents, teaching, about, security, pricing and
+  the price sheet of the offers) takes the app's colours, fonts, corners and depth: warm paper
+  and white cards, ink in the dark, headlines in Fraunces, the same Inter and JetBrains Mono
+  files as the app (preloaded, with fallbacks of the same size), buttons that lift and press
+  like the app's. The start page shows the product beside the headline from 1088 px instead of
+  below the fold, its lead is two sentences (the rest is in *At a glance*), and the facts under
+  the buttons are quiet lines after a ring with a check. Sections change between paper and
+  white instead of being divided by lines; tables, code and cards are white cards, the
+  discount note is an aside between two lines, the recommended plan has the ring of a
+  selection and prices are in the display face. The diagram of an example is drawn like the
+  editor's canvas: cards with the brick of their category, shapes in chips, connections at
+  right angles with round corners on a dotted surface. Example and guide cards are one link
+  each and lift under the pointer; the header stays at the top on wide screens. The pages speak
+  the app's typographic language too: what a plan includes and the facts under the start page's
+  buttons stand after the ring sign of "done"; the discount for teaching and research, the note
+  on where the example pages come from, the printing tip of the price sheet and the note on the
+  translated legal texts are notes between two hairlines with a lead word („Discount.“, „Good to
+  know.“, „Tip.“; German „Rabatt.“, „Gut zu wissen.“, „Tipp.“); the topic of a guide and
+  „Recommended“ are outline tags, and the line above a page title is quiet meta data instead of
+  a coloured label. The content (apart from the hero's lead and the new lead words), the
+  prerendered HTML and the strict Content Security Policy are unchanged; the product
+  screenshots follow once the app has its new look everywhere.
 - **Train is the main action of the editor.** It is a filled button with a play icon at the
   end of the toolbar, set apart from the other actions by a divider; *Export .py* is an
   outlined button like *Code* and *Share* (which show only their icons where the toolbar is

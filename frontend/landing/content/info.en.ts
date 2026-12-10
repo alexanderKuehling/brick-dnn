@@ -4,6 +4,7 @@
  * plans (site.ts), the privacy policy, terms and refund policy (deploy/sites/brickdnn.com/legal/),
  * SECURITY.md and docs/. No customers, numbers of users or quotes: there are none to name yet.
  */
+import { note } from '../signs.ts';
 import {
   absolute,
   BADGE_PATHS,
@@ -76,7 +77,7 @@ const teaching: InfoPage = {
       id: 'discount',
       title: 'Plans for courses',
       html: `<div class="prose"><p>Building and exporting cost nothing, and the free plan covers small trainings. For larger ones there are <a href="/pricing">paid plans</a>, also as a semester pass.</p></div>
-<p class="discount">Discounts for teaching and research are available on request: ${mail}.</p>`,
+${note('Discount.', `Discounts for teaching and research are available on request: ${mail}.`, { extraClass: 'discount' })}`,
     },
     {
       id: 'cite',
