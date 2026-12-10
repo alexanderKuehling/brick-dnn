@@ -221,6 +221,15 @@ Desktop:
 └──────────┴───────────────────────────────────────────────────┴─────────────────┘
 ```
 
+- **Panels und Werkzeugleiste schweben** über der Arbeitsfläche (Konzept 6 und Abweichung 7 in
+  Konzept 13): Die Fläche ist „vertieft“ mit Punktraster; Palette (230 px), Eigenschaften
+  (330 px) und die Werkzeugleiste (52 px, eine Zeile) sind Karten mit Haarlinie, Radius 16 und
+  Schatten 2, 10 px vom Rand (Telefon 6 px). Keine durchgehenden Trennlinien zwischen Fläche und
+  Panels. Breiten und Verhalten bleiben; die Fläche verliert dafür rund 20 px je Seite. Versionen
+  und Kommentare liegen auf breiten Bildschirmen genau über der Karte der Eigenschaften.
+- Auf der Fläche: Knoten als Karten (Radius 14) mit „Brick“-Marke statt getöntem Kopf, die Form
+  als Chip, Ports als Ringe; Verbindungen 1,75 px mit runden Ecken in `--bd-edge`. Zoom, „Wie die
+  Daten fließen“ und Versionen/Kommentare sind „Inseln“ (erhöht, Haarlinie, Radius 12).
 - Unter `lg` wird das rechte Panel zum Drawer rechts (Desktop) bzw. Bottom-Sheet (Telefon),
   unter `md` die Palette zum Drawer links.
 - Die Panel-Tabs sind ein **Segment** (`SegmentedControl`: vertiefte Spur, erhöhter Daumen), kein
@@ -228,7 +237,11 @@ Desktop:
   bleiben den Abschnitten einer Seite (Konzept 4.3, Abweichung 2).
 - Die Werkzeugleiste ist eine Container-Query-Komponente: wird sie zu schmal, werden zuerst
   „Code“, „Teilen“ und „Speichern“ zu Symbolen und dann ins ⋯ verschoben. „Trainieren“ behält
-  immer seinen Text.
+  immer seinen Text. Bis der Netzname mit der Schritt-Leiste in den Kopf wandert, ist das ⋯ das
+  Menü „Datei“: Wo Name, Status und alle Symbole nicht in eine Zeile passen (z. B. 1280 px mit
+  beiden Panels), wandern „Teilen“, „Speichern“ und „.py exportieren“ hinein; „Code“ bleibt
+  sichtbar. Das Menü öffnet in der Leiste selbst (kein Portal), damit dieselben Container Queries
+  über Leiste und Menü entscheiden. Aktionen außer „Trainieren“ sind Ghost-Buttons ohne Rahmen.
 - Speichern: Status statt Button („Gespeichert ✓“ / „Ungespeichert – Speichern“). Bei
   Live-Bearbeitung der Live-Status.
 - Die Daten-Aufbereitung (`/data/:id`) nutzt dieselbe Vorlage: links Aufbereitungen und Tabellen,

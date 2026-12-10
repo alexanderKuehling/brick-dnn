@@ -179,21 +179,15 @@ export function Toolbar(props: ToolbarProps) {
   const canSave = !readOnly && !live;
 
   return (
-    <Group
-      justify="space-between"
-      wrap="wrap"
-      px="sm"
-      py={6}
-      gap="xs"
-      className={classes.toolbar}
-      style={{ borderBottom: '1px solid var(--mantine-color-default-border)' }}
-    >
+    // A card floating over the canvas (Toolbar.module.css).
+    <Group justify="space-between" wrap="wrap" gap="xs" className={classes.toolbar}>
       <Group gap="xs" wrap="nowrap" style={{ minWidth: 0, flex: '1 1 auto' }}>
         {!readOnly && (
           <Tooltip label={t('builder.toolbar.layers')}>
             <ActionIcon
               hiddenFrom="md"
-              variant="default"
+              variant="subtle"
+              color="gray"
               size="lg"
               onClick={props.onOpenPalette}
               aria-label={t('builder.toolbar.showLayers')}
@@ -209,7 +203,7 @@ export function Toolbar(props: ToolbarProps) {
           onChange={(event) => onNameChange(event.currentTarget.value)}
           readOnly={readOnly}
           variant={readOnly ? 'filled' : 'default'}
-          w={{ base: 150, sm: 210 }}
+          w={160}
           // On phones the name takes the free width of its row.
           flex={{ base: '1 1 150px', sm: 'none' }}
           miw={80}
@@ -239,7 +233,7 @@ export function Toolbar(props: ToolbarProps) {
       </Group>
 
       {/* Too narrow after all (long names, many people): it wraps rather than being cut off. */}
-      <Group gap="xs" wrap="wrap" justify="flex-end" ml="auto">
+      <Group gap={6} wrap="wrap" justify="flex-end" ml="auto">
         {people && onShare && (
           <Box visibleFrom="sm">
             <PeopleAvatars names={people} here={here} max={here ? 5 : 3} onClick={onShare} />
@@ -248,20 +242,30 @@ export function Toolbar(props: ToolbarProps) {
         {onShare && (
           <Tooltip label={t('builder.toolbar.inviteTooltip')}>
             <Button
-              variant="default"
+              variant="subtle"
+              color="gray"
               leftSection={<IconUsersPlus size={16} />}
               onClick={onShare}
               visibleFrom="sm"
               aria-label={t('builder.toolbar.shareButton')}
               classNames={COMPACT}
+              className={classes.overflows}
             >
               {t('builder.toolbar.shareButton')}
             </Button>
           </Tooltip>
         )}
-        <Menu position="bottom-end" withinPortal>
+        {/* In the toolbar, not in a portal: the same container queries decide which actions
+            are in the bar and which in this menu (Toolbar.module.css). */}
+        <Menu position="bottom-end" withinPortal={false}>
           <Menu.Target>
-            <Button variant="default" rightSection={<IconChevronDown size={14} />}>
+            {/* Without a frame it needs less padding to read as a button. */}
+            <Button
+              variant="subtle"
+              color="gray"
+              px="sm"
+              rightSection={<IconChevronDown size={14} />}
+            >
               {t('builder.toolbar.file')}
             </Button>
           </Menu.Target>
@@ -283,7 +287,7 @@ export function Toolbar(props: ToolbarProps) {
             )}
             {canSave && (
               <Menu.Item
-                hiddenFrom="sm"
+                className={classes.overflowItem}
                 leftSection={<IconDeviceFloppy size={16} />}
                 onClick={props.onSave}
               >
@@ -301,7 +305,7 @@ export function Toolbar(props: ToolbarProps) {
             )}
             {onShare && (
               <Menu.Item
-                hiddenFrom="sm"
+                className={classes.overflowItem}
                 leftSection={<IconUsersPlus size={16} />}
                 onClick={onShare}
               >
@@ -314,6 +318,13 @@ export function Toolbar(props: ToolbarProps) {
               onClick={props.onShowCode}
             >
               {t('builder.toolbar.viewCode')}
+            </Menu.Item>
+            <Menu.Item
+              className={classes.exportItem}
+              leftSection={<IconDownload size={16} />}
+              onClick={props.onExportPython}
+            >
+              {t('builder.toolbar.export')}
             </Menu.Item>
             {props.onShowGuide && (
               <Menu.Item leftSection={<IconHelp size={16} />} onClick={props.onShowGuide}>
@@ -343,11 +354,13 @@ export function Toolbar(props: ToolbarProps) {
             label={isSaved ? t('builder.toolbar.savedTooltip') : t('builder.toolbar.saveTooltip')}
           >
             <ActionIcon
-              variant="default"
+              variant="subtle"
+              color="gray"
               size="lg"
               loading={saving}
               onClick={props.onSave}
               visibleFrom="sm"
+              className={classes.overflows}
               aria-label={t('builder.toolbar.saveToAccount')}
             >
               <IconDeviceFloppy size={18} />
@@ -358,7 +371,8 @@ export function Toolbar(props: ToolbarProps) {
           <>
             <Tooltip label={t('builder.toolbar.copyTooltip')}>
               <Button
-                variant="default"
+                variant="subtle"
+                color="gray"
                 leftSection={<IconCopyPlus size={16} />}
                 onClick={onDuplicate}
                 visibleFrom="sm"
@@ -368,7 +382,8 @@ export function Toolbar(props: ToolbarProps) {
             </Tooltip>
             <Tooltip label={t('builder.toolbar.duplicate')}>
               <ActionIcon
-                variant="default"
+                variant="subtle"
+                color="gray"
                 size="lg"
                 onClick={onDuplicate}
                 hiddenFrom="sm"
@@ -381,7 +396,8 @@ export function Toolbar(props: ToolbarProps) {
         )}
         <Tooltip label={t('builder.toolbar.viewCode')}>
           <Button
-            variant="default"
+            variant="subtle"
+            color="gray"
             leftSection={<IconCode size={16} />}
             onClick={props.onShowCode}
             visibleFrom="sm"
@@ -394,10 +410,11 @@ export function Toolbar(props: ToolbarProps) {
         </Tooltip>
         <Tooltip label={t('builder.toolbar.downloadShortcut', { library })}>
           <Button
-            variant="default"
+            variant="subtle"
+            color="gray"
             leftSection={<IconDownload size={16} />}
             onClick={props.onExportPython}
-            className={classes.exportLabelled}
+            className={`${classes.exportLabelled} ${classes.exportOverflows}`}
             classNames={EXPORT_COMPACT}
             aria-label={t('builder.toolbar.export')}
             data-tour="export"
@@ -407,10 +424,11 @@ export function Toolbar(props: ToolbarProps) {
         </Tooltip>
         <Tooltip label={t('builder.toolbar.exportTooltip', { library })}>
           <ActionIcon
-            variant="default"
+            variant="subtle"
+            color="gray"
             size="lg"
             onClick={props.onExportPython}
-            className={classes.exportIcon}
+            className={`${classes.exportIcon} ${classes.exportOverflows}`}
             aria-label={t('builder.toolbar.download', { library })}
             data-tour="export-icon"
           >
@@ -444,7 +462,8 @@ export function Toolbar(props: ToolbarProps) {
         <Tooltip label={i18n.t('ui.builder.Toolbar.properties')}>
           <ActionIcon
             hiddenFrom="lg"
-            variant="default"
+            variant="subtle"
+            color="gray"
             size="lg"
             onClick={props.onOpenInspector}
             aria-label={t('builder.toolbar.showProperties')}

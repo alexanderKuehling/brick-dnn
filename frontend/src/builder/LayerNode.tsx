@@ -87,16 +87,12 @@ function LayerNodeView({ id, data, selected }: NodeProps<LayerFlowNode>) {
       <div className={classes.header}>
         <span className={classes.dot} data-kernel={kernel || undefined} />
         <span className={classes.title}>{data.name || spec?.label || data.type}</span>
-        {data.name && (
-          <Text size="xs" c="dimmed">
-            {spec?.label ?? data.type}
-          </Text>
-        )}
+        {data.name && <span className={classes.type}>{spec?.label ?? data.type}</span>}
         {errors.length > 0 && (
           <Tooltip label={errors.join(' ')} multiline w={280} withArrow>
             <IconAlertTriangle
               size={16}
-              color="var(--mantine-color-red-6)"
+              color="var(--mantine-color-red-text)"
               aria-label={t('common.error')}
             />
           </Tooltip>
@@ -105,7 +101,7 @@ function LayerNodeView({ id, data, selected }: NodeProps<LayerFlowNode>) {
           <Tooltip label={warnings.join(' ')} multiline w={280} withArrow>
             <IconInfoCircle
               size={16}
-              color="var(--mantine-color-yellow-7)"
+              color="var(--mantine-color-yellow-text)"
               aria-label={t('builder.node.warning')}
             />
           </Tooltip>
@@ -113,16 +109,16 @@ function LayerNodeView({ id, data, selected }: NodeProps<LayerFlowNode>) {
         <CommentMarker nodeId={id} />
       </div>
       <div className={classes.body}>
-        <Text size="sm" c="dimmed" truncate="end">
+        <div className={classes.summary}>
           {spec
             ? summarize(data.type, params, {
                 info,
                 kernelConnected: kernelConnections.length > 0,
               }) || ' '
             : t('builder.node.unknown', { type: data.type })}
-        </Text>
+        </div>
         {errors[0] && (
-          <Text size="xs" c="red" mt={4} lineClamp={3}>
+          <Text size="xs" c="red" lineClamp={3} className={classes.error}>
             {errors[0]}
           </Text>
         )}
@@ -135,7 +131,7 @@ function LayerNodeView({ id, data, selected }: NodeProps<LayerFlowNode>) {
             {output}
           </span>
           {paramsText(info?.num_params, classical) && (
-            <span>{paramsText(info?.num_params, classical)}</span>
+            <span className={classes.params}>{paramsText(info?.num_params, classical)}</span>
           )}
         </div>
       </div>

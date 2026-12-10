@@ -35,14 +35,12 @@
   font-weight: 600;
 }
 
+/* On one island over the canvas, like the zoom buttons (Flow.module.css, `island`). */
 .buttons {
-  display: flex;
   flex-wrap: nowrap;
-  gap: 6px;
 
   & > button {
     padding-inline: 10px;
-    box-shadow: var(--mantine-shadow-xs);
   }
 }
 

@@ -136,6 +136,7 @@ variables set in `src/theme.ts`. Their contrast (WCAG 2.x, computed from the hex
 | Coloured text (`DARK_INK`) on page / surface / raised, lowest (red) | – | 8.5 / 7.9 / 7.2 |
 | Border of fields, checkboxes and radios against their surface (≥ 3) | 3.4 | 3.6 |
 | Focus ring against page / surface / raised | 7.2 / 7.6 / 7.6 | 5.5 / 5.2 / 4.8 |
+| Connections on the canvas (sunk) / selected or hovered ones (≥ 3) | 3.1 / 6.7 | 3.9 / 5.8 |
 
 Two things got better with it: fields have a border with 3:1 (WCAG 1.4.11; before 1.5:1), and
 placeholders use the dimmed colour (4.5:1 or more) instead of Mantine's gray-5 (about 2:1). The

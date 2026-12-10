@@ -206,10 +206,82 @@ body {
   font-size: 2rem;
 }
 
-/* Match the canvas to the Mantine colour scheme. */
+/*
+ * The canvas (docs/design/design-concept.md, 6): the sunk surface with a dot grid in ink;
+ * connections in their own colour (3:1 on the canvas), 1.75 px with round ends, in the
+ * selection's colour when hovered or selected; minimap and zoom buttons as raised islands. The layers are in
+ * builder/LayerNode.module.css, the special connections in builder/Flow.module.css.
+ */
 .react-flow {
-  --xy-background-color: light-dark(var(--mantine-color-gray-0), var(--mantine-color-dark-8));
-  --xy-minimap-background-color: light-dark(var(--mantine-color-white), var(--mantine-color-dark-7));
+  --xy-background-color: var(--bd-sunk);
+  --xy-background-pattern-color: light-dark(rgb(28 27 46 / 16%), rgb(238 237 246 / 12%));
+  --xy-edge-stroke: var(--bd-edge);
+  --xy-edge-stroke-width: 1.75;
+  /* The selection's colour, like the ring of a selected layer: the accent in the light theme,
+     a lighter shade of it in the dark one (the accent itself has less than 3:1 there). */
+  --xy-edge-stroke-selected: var(--app-focus-ring);
+  --xy-connectionline-stroke: var(--app-focus-ring);
+  --xy-connectionline-stroke-width: 1.75;
+  --xy-minimap-background-color: var(--bd-raised);
+  --xy-minimap-mask-background-color: light-dark(rgb(243 240 233 / 70%), rgb(12 12 19 / 70%));
+  --xy-controls-button-background-color: var(--bd-raised);
+  --xy-controls-button-background-color-hover: var(--bd-hover);
+  --xy-controls-button-color: var(--bd-text-2);
+  --xy-controls-button-color-hover: var(--mantine-color-text);
+  --xy-controls-button-border-color: transparent;
+  --xy-controls-box-shadow: var(--bd-e2);
+}
+
+.react-flow__edge-path {
+  stroke-linecap: round;
+}
+
+/* Hovered or selected: the selection's colour (special connections keep theirs), wider. */
+.react-flow__edge:hover .react-flow__edge-path,
+.react-flow__edge.selected .react-flow__edge-path {
+  stroke: var(--xy-edge-stroke-selected);
+  stroke-width: var(--edge-width-active, 2.25);
+}
+
+/* A connection being drawn: dashed, in the selection's colour. */
+.react-flow__connection-path {
+  stroke-dasharray: 5 4;
+  stroke-linecap: round;
+}
+
+/* Zoom buttons: one island, without lines between the buttons. */
+.react-flow__controls {
+  padding: 3px;
+  overflow: hidden;
+  border: 1px solid light-dark(var(--bd-line), var(--bd-line-strong));
+  border-radius: 12px;
+  background: var(--bd-raised);
+}
+
+.react-flow__controls-button {
+  width: 32px;
+  height: 32px;
+  border-bottom: 0;
+  border-radius: var(--mantine-radius-sm);
+}
+
+.react-flow__minimap {
+  overflow: hidden;
+  border: 1px solid light-dark(var(--bd-line), var(--bd-line-strong));
+  border-radius: 14px;
+  box-shadow: var(--bd-e2);
+}
+
+.react-flow__minimap-node {
+  opacity: 0.55;
+}
+
+.react-flow__attribution {
+  background: transparent;
+
+  & a {
+    color: var(--mantine-color-dimmed);
+  }
 }
 
 /*

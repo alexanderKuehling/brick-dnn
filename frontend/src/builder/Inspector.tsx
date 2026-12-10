@@ -39,6 +39,8 @@ import {
   networkFamily,
 } from './kinds';
 import { ParamField } from './ParamField';
+import classes from './Inspector.module.css';
+import nodeClasses from './LayerNode.module.css';
 
 const GAUSSIAN_PROCESSES = ['GaussianProcessRegressor', 'GaussianProcessClassifier'];
 
@@ -150,16 +152,17 @@ function EnsembleMembers({
   );
 }
 
+/** A key figure: a quiet label over its value, without a box of its own. */
 function Stat({ label, value }: { label: string; value: React.ReactNode }) {
   return (
-    <Paper withBorder p="xs" radius="sm">
+    <div>
       <Text size="xs" c="dimmed">
         {label}
       </Text>
       <Text fw={600} ff="monospace" size="sm">
         {value}
       </Text>
-    </Paper>
+    </div>
   );
 }
 
@@ -218,14 +221,11 @@ function LayerInspector({ node, nodes }: { node: LayerFlowNode; nodes: LayerFlow
     <Stack p="md" gap="sm">
       <Group justify="space-between" wrap="nowrap">
         <Group gap="xs" wrap="nowrap">
+          {/* The layer's "brick" mark, as on the canvas (kernels: a diamond). */}
           <span
-            style={{
-              width: 12,
-              height: 12,
-              borderRadius: kernel ? 2 : 3,
-              background: `var(--mantine-color-${color}-6)`,
-              transform: kernel ? 'rotate(45deg) scale(0.85)' : undefined,
-            }}
+            className={nodeClasses.dot}
+            data-kernel={kernel || undefined}
+            style={{ '--node-color': `var(--mantine-color-${color}-6)` } as React.CSSProperties}
           />
           <Title order={4}>{spec.label}</Title>
         </Group>
@@ -269,7 +269,7 @@ function LayerInspector({ node, nodes }: { node: LayerFlowNode; nodes: LayerFlow
         </Alert>
       ))}
 
-      <SimpleGrid cols={2} spacing="xs">
+      <SimpleGrid cols={2} spacing="md" className={classes.figures}>
         <Stat
           label={
             kernel || info?.task === 'classification'
@@ -366,7 +366,7 @@ function DatasetFit({ fit }: { fit: InputFit }) {
     );
   }
   return (
-    <Paper withBorder p="xs" radius="sm">
+    <Paper bg="var(--bd-sunk)" p="xs" radius="md">
       <Group justify="space-between" gap="xs">
         <Text size="xs" c="dimmed" style={{ flex: '1 1 140px' }}>
           {t('builder.inspector.trainingData', { name: fit.datasetName })}: {fit.summary}
@@ -432,7 +432,7 @@ function ModelSummary({ nodes, tips }: { nodes: LayerFlowNode[]; tips?: React.Re
           )}
 
           {analysis.valid && (
-            <SimpleGrid cols={1} spacing="xs">
+            <SimpleGrid cols={1} spacing="sm" className={classes.figures}>
               {hybrid && (
                 <Stat
                   label={t('builder.inspector.neuralLayers')}
