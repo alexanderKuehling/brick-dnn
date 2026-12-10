@@ -1,21 +1,13 @@
+/**
+ * "API & agents" in the settings: the apps and API tokens that may use the account (their
+ * budgets, what they may do without asking, what they did lately), creating a token (the
+ * section's primary action), how to connect an AI assistant over MCP, the default approvals of
+ * new tokens and apps, and how to log trainings that run elsewhere.
+ */
 import { useCallback, useEffect, useState } from 'react';
-import { IconKey, IconPlus, IconTrash } from '@tabler/icons-react';
+import { IconPlus, IconTrash } from '@tabler/icons-react';
 import { Link } from 'react-router-dom';
-import {
-  Alert,
-  Anchor,
-  Badge,
-  Button,
-  Card,
-  Center,
-  Container,
-  Group,
-  Loader,
-  Stack,
-  Text,
-  ThemeIcon,
-  Title,
-} from '@mantine/core';
+import { Alert, Anchor, Badge, Button, Group, Text } from '@mantine/core';
 import { modals } from '@mantine/modals';
 import { notifications } from '@mantine/notifications';
 import {
@@ -27,16 +19,19 @@ import {
   type ApprovalRules,
 } from '@/api';
 import { ApprovalRuleEditor } from '@/approvals/ApprovalRuleEditor';
+import { RowSkeletons, SectionCard, type PageAction } from '@/components/layout';
 import { StatusGlyph, StatusLabel } from '@/components/status';
 import { i18n, Trans, useTranslation } from '@/i18n';
+import { ActivityLink } from '@/tokens/ActivityLink';
+import { ConnectedApps } from '@/tokens/ConnectedApps';
+import { CreateTokenModal } from '@/tokens/CreateTokenModal';
+import { LoggingSetup } from '@/tokens/LoggingSetup';
+import { McpSetup } from '@/tokens/McpSetup';
+import classes from '@/tokens/Tokens.module.css';
 import { formatDate } from '@/training/format';
 import { BudgetEditor, MonthUsage } from '@/usage/BudgetEditor';
-import { ActivityLink } from './ActivityLink';
-import { ConnectedApps } from './ConnectedApps';
-import { CreateTokenModal } from './CreateTokenModal';
-import { LoggingSetup } from './LoggingSetup';
-import { McpSetup } from './McpSetup';
-import classes from './Tokens.module.css';
+import { sectionLabel, settingsPath } from './sections';
+import { LeadCard, SettingsSection, useSettingsPhone } from './SettingsSection';
 
 function isExpired(token: ApiToken, now = Date.now()): boolean {
   return token.expires_at !== null && new Date(token.expires_at).getTime() <= now;
@@ -84,9 +79,9 @@ function TokenItem({
           </Text>
         </div>
         <Button
-          variant="light"
+          variant="subtle"
           color="red"
-          size="xs"
+          size="compact-sm"
           leftSection={<IconTrash size={14} />}
           className={classes.itemAction}
           onClick={onRevoke}
@@ -163,15 +158,15 @@ function DefaultApprovals({
 }) {
   useTranslation();
   return (
-    <section className={classes.section} aria-labelledby="approvals-title">
-      <Title order={3} id="approvals-title" mb="xs">
-        {i18n.t('ui.tokens.ApiTokensPage.approvals')}
-      </Title>
-      <Text size="sm" c="dimmed" mb="sm" maw={720}>
+    <SectionCard
+      title={i18n.t('ui.tokens.ApiTokensPage.approvals')}
+      description={i18n.t('settings.agents.approvalsText')}
+    >
+      <Text size="sm" c="dimmed" mb="sm">
         <Trans
           i18nKey="ui.tokens.ApiTokensPage.agentsCanAskYouBefore"
           values={{ expiry_hours: rules.expiry_hours }}
-          components={[<Anchor component={Link} to="/activity" />]}
+          components={[<Anchor component={Link} to={settingsPath('activity')} />]}
         />
       </Text>
       <Group gap="xs" wrap="wrap">
@@ -184,11 +179,82 @@ function DefaultApprovals({
           onSave={onRule}
         />
       </Group>
-    </section>
+    </SectionCard>
   );
 }
 
-export function ApiTokensPage() {
+/**
+ * The apps and tokens that may use the account, each list under a heading of its own: below
+ * the section's h2 on wider screens, below the page's h1 on phones.
+ */
+function AccessLists({
+  tokens,
+  error,
+  activity,
+  rules,
+  onRule,
+  onRevoke,
+  onTokenBudget,
+}: {
+  tokens: ApiToken[] | null;
+  error: string | null;
+  activity: Map<AgentKey, ActivityAgent>;
+  rules: ApprovalRules | null;
+  onRule: (agent: { kind: 'token' | 'app'; id: number }, rule: ApprovalRule) => Promise<void>;
+  onRevoke: (token: ApiToken) => void;
+  onTokenBudget: (token: ApiToken, budget: number | null) => Promise<void>;
+}) {
+  useTranslation();
+  const order = useSettingsPhone() ? 2 : 3;
+  const Heading = order === 2 ? 'h2' : 'h3';
+  return (
+    <div className={classes.access}>
+      <ConnectedApps
+        headingOrder={order}
+        activity={activity}
+        rules={rules?.agents}
+        onRule={(id, rule) => onRule({ kind: 'app', id }, rule)}
+      />
+
+      <section className={classes.subsection} aria-labelledby="tokens-title">
+        <Heading id="tokens-title" className={classes.subtitle}>
+          {i18n.t('ui.tokens.ApiTokensPage.yourTokens')}
+        </Heading>
+        <Text size="xs" c="dimmed" className={classes.caution}>
+          {i18n.t('settings.agents.tokensCaution')}
+        </Text>
+        {error && (
+          <Alert icon={<StatusGlyph kind="failed" />} color="red">
+            {error}
+          </Alert>
+        )}
+        {!tokens && !error && <RowSkeletons label={i18n.t('common.loading')} rows={2} bare />}
+        {tokens?.length === 0 && (
+          <Text size="sm" c="dimmed">
+            {i18n.t('ui.tokens.ApiTokensPage.youHaveNoApiTokens')}
+          </Text>
+        )}
+        {tokens && tokens.length > 0 && (
+          <ul className={classes.list} aria-labelledby="tokens-title">
+            {tokens.map((token) => (
+              <TokenItem
+                key={token.id}
+                token={token}
+                activity={activity.get(`token:${token.id}`)}
+                rule={rules?.agents[`token:${token.id}`]}
+                onRule={(rule) => onRule({ kind: 'token', id: token.id }, rule)}
+                onRevoke={() => onRevoke(token)}
+                onBudget={(budget) => onTokenBudget(token, budget)}
+              />
+            ))}
+          </ul>
+        )}
+      </section>
+    </div>
+  );
+}
+
+export function AgentsSettings() {
   useTranslation();
   const [tokens, setTokens] = useState<ApiToken[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -230,7 +296,7 @@ export function ApiTokensPage() {
     });
   };
 
-  // What each token and app did lately (the log is on the page "Agent activity").
+  // What each token and app did lately (the log is in the section "Activity").
   const [activity, setActivity] = useState<Map<AgentKey, ActivityAgent>>(new Map());
   useEffect(() => {
     const controller = new AbortController();
@@ -271,98 +337,54 @@ export function ApiTokensPage() {
       },
     });
 
+  const createAction: PageAction = {
+    label: i18n.t('ui.tokens.ApiTokensPage.createToken'),
+    icon: <IconPlus size={16} />,
+    onClick: create,
+  };
+
   return (
-    <Container size="md" py="xl">
-      <Title order={2}>{i18n.t('ui.tokens.ApiTokensPage.apiTokens')}</Title>
-      <Text mt="xs" maw={720}>
+    <SettingsSection
+      title={sectionLabel('agents')}
+      sentence={
         <Trans
-          i18nKey="ui.tokens.ApiTokensPage.aiAssistantsThroughMcpAnd"
-          components={[<Anchor component={Link} to="/activity" />]}
+          i18nKey="settings.agents.sentence"
+          components={[<Anchor component={Link} to={settingsPath('activity')} />]}
         />
-      </Text>
+      }
+      primary={createAction}
+    >
+      {/* Who may use the account: connected apps and API tokens. */}
+      <LeadCard>
+        <AccessLists
+          tokens={tokens}
+          error={error}
+          activity={activity}
+          rules={rules}
+          onRule={saveRule}
+          onRevoke={revoke}
+          onTokenBudget={async (token, budget) => {
+            const updated = await api.apiTokens.setBudget(token.id, budget);
+            setTokens((list) => list?.map((t) => (t.id === token.id ? updated : t)) ?? null);
+          }}
+        />
+      </LeadCard>
 
-      <section className={classes.section} aria-labelledby="mcp-title">
-        <Title order={3} id="mcp-title" mb="xs">
-          {i18n.t('ui.tokens.ApiTokensPage.connectAnAiAssistantMcp')}
-        </Title>
-        <Text size="sm" c="dimmed" mb="md" maw={720}>
-          {i18n.t('ui.tokens.ApiTokensPage.withBrickDnnSMcp')}
-        </Text>
+      <SectionCard
+        title={i18n.t('settings.agents.connect')}
+        description={i18n.t('ui.tokens.ApiTokensPage.withBrickDnnSMcp')}
+      >
         <McpSetup />
-      </section>
-
-      <section className={classes.section} aria-labelledby="logging-title">
-        <Title order={3} id="logging-title" mb="xs">
-          {i18n.t('experiments.logging.title')}
-        </Title>
-        <Text size="sm" c="dimmed" mb="md" maw={720}>
-          {i18n.t('experiments.logging.intro')}
-        </Text>
-        <LoggingSetup />
-      </section>
+      </SectionCard>
 
       {rules && <DefaultApprovals rules={rules} onRule={(rule) => saveRule(null, rule)} />}
 
-      <ConnectedApps
-        activity={activity}
-        rules={rules?.agents}
-        onRule={(id, rule) => saveRule({ kind: 'app', id }, rule)}
-      />
-
-      <section className={classes.section} aria-labelledby="tokens-title">
-        <Group justify="space-between" mb="md">
-          <Title order={3} id="tokens-title">
-            {i18n.t('ui.tokens.ApiTokensPage.yourTokens')}
-          </Title>
-          {tokens && tokens.length > 0 && (
-            <Button leftSection={<IconPlus size={16} />} onClick={create}>
-              {i18n.t('ui.tokens.ApiTokensPage.createToken')}
-            </Button>
-          )}
-        </Group>
-
-        {error && (
-          <Alert icon={<StatusGlyph kind="failed" />} color="red">
-            {error}
-          </Alert>
-        )}
-        {!tokens && !error && (
-          <Center h={120}>
-            <Loader />
-          </Center>
-        )}
-        {tokens?.length === 0 && (
-          <Card withBorder p="xl">
-            <Stack align="center" gap="sm" ta="center">
-              <ThemeIcon variant="light" size={44} radius="xl" aria-hidden>
-                <IconKey size={24} />
-              </ThemeIcon>
-              <Text c="dimmed">{i18n.t('ui.tokens.ApiTokensPage.youHaveNoApiTokens')}</Text>
-              <Button leftSection={<IconPlus size={16} />} onClick={create}>
-                {i18n.t('ui.tokens.ApiTokensPage.createToken')}
-              </Button>
-            </Stack>
-          </Card>
-        )}
-        {tokens && tokens.length > 0 && (
-          <ul className={classes.list} aria-labelledby="tokens-title">
-            {tokens.map((token) => (
-              <TokenItem
-                key={token.id}
-                token={token}
-                activity={activity.get(`token:${token.id}`)}
-                rule={rules?.agents[`token:${token.id}`]}
-                onRule={(rule) => saveRule({ kind: 'token', id: token.id }, rule)}
-                onRevoke={() => revoke(token)}
-                onBudget={async (budget) => {
-                  const updated = await api.apiTokens.setBudget(token.id, budget);
-                  setTokens((list) => list?.map((t) => (t.id === token.id ? updated : t)) ?? null);
-                }}
-              />
-            ))}
-          </ul>
-        )}
-      </section>
+      <SectionCard
+        title={i18n.t('experiments.logging.title')}
+        description={i18n.t('experiments.logging.intro')}
+      >
+        <LoggingSetup />
+      </SectionCard>
 
       <CreateTokenModal
         key={dialogKey}
@@ -381,6 +403,6 @@ export function ApiTokensPage() {
           );
         }}
       />
-    </Container>
+    </SettingsSection>
   );
 }

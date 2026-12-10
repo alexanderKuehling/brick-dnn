@@ -1,5 +1,27 @@
-.section {
-  margin-top: calc(var(--mantine-spacing-xl) * 1.5);
+/* The lists of who may use the account (connected apps, tokens), one below the other in the
+   card of "API & agents". */
+.access {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-xl);
+}
+
+.subsection {
+  min-width: 0;
+}
+
+.subtitle {
+  margin: 0 0 var(--mantine-spacing-xs);
+  color: var(--mantine-color-text);
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.006em;
+  line-height: 1.35;
+}
+
+.caution {
+  max-width: 68ch;
+  margin-bottom: var(--mantine-spacing-xs);
 }
 
 /* A command, URL or configuration with a copy button. */
@@ -8,8 +30,8 @@
   align-items: flex-start;
   gap: var(--mantine-spacing-xs);
   padding: 4px 4px 4px var(--mantine-spacing-sm);
-  background: light-dark(var(--mantine-color-gray-0), var(--mantine-color-dark-8));
-  border: 1px solid light-dark(var(--mantine-color-gray-3), var(--mantine-color-dark-4));
+  background: var(--bd-sunk);
+  border: 1px solid var(--bd-line);
   border-radius: var(--mantine-radius-md);
 }
 
@@ -52,21 +74,21 @@
   flex: none;
 }
 
+/* Tokens and apps as rows between hairlines inside their card (design concept 4.8). */
 .list {
   margin: 0;
   padding: 0;
   list-style: none;
-  border: 1px solid light-dark(var(--mantine-color-gray-3), var(--mantine-color-dark-4));
-  border-radius: var(--mantine-radius-md);
+  border-top: 1px solid var(--bd-line);
 }
 
 /* A token or connected app in a list. */
 .item {
-  padding: var(--mantine-spacing-md);
+  padding: var(--mantine-spacing-sm) 0;
 }
 
 .item + .item {
-  border-top: 1px solid light-dark(var(--mantine-color-gray-3), var(--mantine-color-dark-4));
+  border-top: 1px solid var(--bd-line);
 }
 
 .itemTitle {

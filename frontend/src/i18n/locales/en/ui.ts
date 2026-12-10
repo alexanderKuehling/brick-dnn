@@ -5,7 +5,6 @@ export const ui = {
       aZipFileWithYour:
         'A ZIP file with your account, networks, comments, data preparations, trainings and uploaded files.',
       acceptedTheTermsOfUse: ' · accepted the terms of use {{terms_accepted_at}}',
-      account: 'Account',
       accountsNobodyHasLoggedIn:
         'Accounts nobody has logged in to for {{accountDays}} days are deleted with everything in them.',
       andYouCanResetA: ' and you can reset a forgotten password',
@@ -17,7 +16,6 @@ export const ui = {
       couldNotExportYourData: 'Could not export your data',
       couldNotSendTheLink: 'Could not send the link',
       currentPassword: 'Current password',
-      deleteAccount: 'Delete account',
       deleteAccount2: 'Delete account…',
       deleteMyAccount: 'Delete my account',
       deleteYourAccount: 'Delete your account?',
@@ -35,8 +33,6 @@ export const ui = {
       openTheLinkWeSent2:
         'Open the link we sent to this address to confirm it. Until then, a forgotten password cannot be reset by e-mail.',
       password: 'Password',
-      planBilling: 'Plan & billing',
-      profile: 'Profile',
       saveEMailAddress: 'Save e-mail address',
       sendMeANewLink: 'Send me a new link',
       sendTheLinkAgain: 'Send the link again',
@@ -69,7 +65,6 @@ export const ui = {
       typeYourUsernameToConfirm: 'Type your username “{{username}}” to confirm',
       uploadsAndFinishedTrainingsNobody:
         'Uploads and finished trainings nobody has used for {{uploadDays}} days are deleted automatically. ',
-      usageBudget: 'Usage & budget',
       username: 'Username',
       usernamesCannotBeChanged: 'Usernames cannot be changed.',
       youStayLoggedInHere: 'You stay logged in here; other devices are logged out.',
@@ -78,7 +73,6 @@ export const ui = {
       yourAccountWasDeleted: 'Your account was deleted',
       yourCommentsApiTokensConnected:
         'your comments, API tokens, connected apps, the log of their activity and usage records',
-      yourData: 'Your data',
       yourEMailAddressWas:
         'Your e-mail address was changed. We sent a link to {{email}} to confirm it.',
       yourEMailAddressWas2: 'Your e-mail address was changed.',
@@ -163,7 +157,6 @@ export const ui = {
       yourMessage: 'Your message: {{error}}',
     },
     AgentActivityPage: {
-      agentActivity: 'Agent activity',
       allTokensAndApps: 'All tokens and apps',
       connectAnAssistant: 'Connect an assistant',
       couldNotLoad: 'Could not load the activity',
@@ -302,7 +295,6 @@ export const ui = {
       cancelled: 'Cancelled',
       cancelledYouKeepUntilAfter:
         'Cancelled: you keep {{name}} until {{ends_at}}. After that the limits of the free plan apply; nothing is deleted.',
-      changePlan: 'Change plan',
       continueSubscription: 'Continue subscription',
       ended: 'Ended',
       for: ' for {{price}}',
@@ -318,7 +310,6 @@ export const ui = {
         ' “Payment method and invoices” opens Paddle’s customer portal in a new tab.',
       plan: '{{name}} plan',
       renewsOn: 'Renews on {{renews_at}}{{value}}.',
-      seePlans: 'See plans',
       testMode: 'Test mode',
       theLastPaymentDidNot:
         'The last payment did not go through. Paddle tries again; you keep {{name}} until {{grace_until}} at least. Please check your payment method.',
@@ -342,15 +333,15 @@ export const ui = {
       buildingNetworksAndGeneratingCode:
         'Building networks and generating code is free. Plans differ in how much the server trains for you each month and how much it stores.',
       cancelYourSubscriptionOnYour:
-        'Cancel your subscription on your account page to go back to this plan.',
+        'Cancel your subscription in Settings › Plan & usage to go back to this plan.',
       choose: 'Choose {{name}}',
       computeBeyondWhatAPlan:
-        ' Compute beyond what a plan includes is only used and billed if you switch it on yourself on your account page, up to a limit you set.',
+        ' Compute beyond what a plan includes is only used and billed if you switch it on yourself in Settings › Plan & usage, up to a limit you set.',
       continueYourSubscriptionOnYour:
-        'Continue your subscription on your account page to change its plan.',
+        'Continue your subscription in Settings › Plan & usage to change its plan.',
       free: 'Free',
       logInToChoose: 'Log in to choose {{name}}',
-      manageOnYourAccountPage: 'Manage on your account page',
+      manageOnYourAccountPage: 'Manage your plan',
       noLimitsApplyToYour: 'No limits apply to your account: you do not need a plan.',
       paddleChargesThemACpu:
         '; Paddle charges them. A CPU hour is one hour of one processor core working on your trainings or predictions, so a training on 4 cores uses 4 CPU minutes per minute; unused hours do not carry over. You can cancel at any time to the end of the period you paid for. Nothing is deleted when a plan ends: the limits of the free plan apply.',
@@ -366,7 +357,7 @@ export const ui = {
       switchTo: 'Switch to {{name}}',
       testMode: 'Test mode',
       thePlanOfEveryAccount: 'The plan of every account without a subscription.',
-      updateYourPaymentOnYour: 'Update your payment on your account page to change the plan.',
+      updateYourPaymentOnYour: 'Update your payment in Settings › Plan & usage to change the plan.',
       yourPlan: 'Your plan',
     },
     paddle: {
@@ -2260,7 +2251,7 @@ export const ui = {
       tryAgain: 'Try again',
       turnThisOffForRead: 'Turn this off for read-only access.',
       willBeAbleTo: 'will be able to:',
-      youCanDisconnectItAt: 'You can disconnect it at any time on the API tokens page.',
+      youCanDisconnectItAt: 'You can disconnect it at any time in Settings › API & agents.',
     },
   },
   sharing: {
@@ -2384,16 +2375,12 @@ export const ui = {
       agentActivity: 'Agent activity',
       agentsCanAskYouBefore:
         'Agents can ask you before expensive trainings, before publishing something (a download link that works without logging in, sharing data in a project) and before deleting. Their request then waits on <0>the activity page</0> until you approve or deny it (at most {{expiry_hours}} hours). Set it for each token and app below.',
-      aiAssistantsThroughMcpAnd:
-        'AI assistants (through MCP) and your own scripts can use Brick DNN as you: apps like Claude by signing in, others with an API token. Treat tokens like passwords: anyone who has one can use your account as far as the token allows, until it expires or you revoke it. Everything they do is listed under <0>Agent activity</0>.',
-      apiTokens: 'API tokens',
       approval: 'Approval',
       approvals: 'Approvals',
       appsAssistantsAndScriptsUsing:
         'Apps, assistants and scripts using this token stop working immediately. This cannot be undone.',
       cancel: 'Cancel',
       computeThisMonth: 'Compute this month',
-      connectAnAiAssistantMcp: 'Connect an AI assistant (MCP)',
       couldNotRevokeTheToken: 'Could not revoke the token',
       cpuMinutesPerMonthFor:
         "CPU minutes per month for everything this token starts. Empty: only your account's limits apply.",
@@ -3614,42 +3601,30 @@ export const ui = {
       notEnoughComputeBudget: 'Not enough compute budget',
       theStorageOfYourAccount: 'The storage of your account is full',
       tooMuchComputeForYour: 'Too much compute for your budget',
-      usageBudget: 'Usage & budget',
+      usageBudget: 'Plan & usage',
     },
     UsageSection: {
       allowComputeBeyondTheMonthly: 'Allow compute beyond the monthly allowance',
-      andPerTraining: ' and {{run_limit}} per training.',
-      apiTokensAndAppsCan:
-        '{{value}}{{value2}}{{value3}} API tokens and apps can have budgets of their own (API tokens page).',
       beyondTheAllowanceThisMonth: 'Beyond the allowance this month:',
       billedAtPerCpuHour:
         'Billed at {{price}} per CPU hour at the end of the month. Off: trainings stop when the allowance is used up.',
-      computeThisMonth: 'Compute this month',
       cpuHoursPerMonthEmpty: 'CPU hours per month. Empty: no cap.',
       cpuMinutesPerMonthFor:
         'CPU minutes per month for your whole account. Empty: no budget of your own.',
-      cpuTimeOfTrainingsAnd:
-        'CPU time of trainings and predictions; {{breakdown}}. Resets on {{resets}} (UTC).',
       importedTablesDatasetsTrainedWeights:
         'Imported tables {{data_sources}} · datasets {{datasets}} · trained weights {{training_runs}}',
       mostBeyondTheAllowance: 'Most beyond the allowance',
-      needMoreComparePlansAnd: 'Need more? <0>Compare plans and prices</0>',
       noCap: 'No cap',
       noLimitsApplyToYour:
         'No limits apply to your account; its usage is still shown here. Budgets you set yourself still apply.',
-      noMonthlyLimitApplies: 'No monthly limit applies',
       otherPlans: 'Other plans: {{map}}.',
       perMonth: '{{price}} per month',
       plan: '{{name}} plan',
       save: 'Save',
-      setAMonthlyBudgetTo: 'Set a monthly budget to limit what your account may use. ',
-      storage: 'Storage',
       text: '{{name}}{{value}}: {{limits}}',
       unlimited: 'Unlimited',
       used: '{{label}}: {{round}}% used',
       yourAccount: 'Your account',
-      yourMonthlyBudget: 'Your monthly budget: {{own_budget}}. ',
-      yourPlanAllowsPerMonth: 'Your plan allows {{allowance}} per month',
     },
     format: {
       cpuMin: 'CPU min',

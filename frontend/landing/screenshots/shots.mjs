@@ -257,7 +257,7 @@ export const SHOTS = [
     id: 'agent-activity',
     display: 600,
     viewport: [1440, 900],
-    path: () => '/activity',
+    path: () => '/settings/activity',
     async take(page, ctx) {
       await page.getByText(t(ctx, 'generatedCode')).first().waitFor();
       return { x: 236, y: 76, width: 968, height: 694 };

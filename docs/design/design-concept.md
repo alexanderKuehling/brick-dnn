@@ -773,6 +773,9 @@ Bild [`16-listen-einstellungen.webp`](images/16-listen-einstellungen.webp) (oben
   Verkaufsargument, Audit); Fuß: Monatsbudget. Darunter „Verbrauch in diesem Monat“ als Tabelle.
 - Telefon: Liste der Abschnitte als erste Ebene, jeder Abschnitt eine eigene Ansicht mit
   „‹ Einstellungen“; die Hauptaktion des Abschnitts in der Aktionsleiste.
+- Umgesetzt mit Plan-Schritt 8. Abweichend: die Verbrauchszahlen in Inter 600 statt in der
+  Display-Schrift (Entscheidung 15.8); „2 warten“ bei „Aktivität“, wo die Freigaben entschieden
+  werden, nicht bei „API & Agenten“ (auch im Konto-Menü, Wireframe 1.3).
 
 ---
 

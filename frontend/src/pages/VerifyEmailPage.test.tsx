@@ -89,7 +89,7 @@ test('a link for another account offers to log out', async () => {
   expect(screen.getByRole('button', { name: 'Log out of ada' })).toBeInTheDocument();
 });
 
-test('an expired link points to the account page', async () => {
+test('an expired link points to the profile in the settings', async () => {
   setTokens({ access: 'a', refresh: 'r' });
   vi.mocked(api.account.verifyEmail).mockRejectedValue(
     new ApiError(400, { detail: 'Expired.', code: 'invalid_link' }, 'Expired.')
@@ -98,6 +98,6 @@ test('an expired link points to the account page', async () => {
   expect(await screen.findByText('Expired.')).toBeInTheDocument();
   expect(screen.getByRole('link', { name: 'Send a new link from your account' })).toHaveAttribute(
     'href',
-    '/account'
+    '/settings/profile'
   );
 });

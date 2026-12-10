@@ -50,12 +50,13 @@ without it: no prices, no pricing page, no request to Paddle, and every billing 
    Paddle customer it belongs to (the server created that customer), and the plan comes from
    the price Paddle reports. Nothing is deleted when a plan ends; the limits of the free plan
    apply (uploads are refused while more is stored than the free plan allows).
-4. **The account page** ("Plan & billing") shows the plan and when it renews or ends, changes
-   the plan (an upgrade is charged pro rata at once, a downgrade is credited to the next
-   invoice; an upgrade whose charge would be below Paddle's minimum of about 70 US cents, e.g.
-   after a credit, is added to the next invoice instead; the dialog shows the amount Paddle previews), cancels to the end of the paid
-   period, takes a cancellation back, and opens Paddle's customer portal for the payment
-   method and the invoices.
+4. **The settings** ("Plan & usage", `/settings/plan`) show the plan and when it renews or
+   ends; their "Compare plans" leads to the pricing page, which changes the plan (an upgrade is
+   charged pro rata at once, a downgrade is credited to the next invoice; an upgrade whose
+   charge would be below Paddle's minimum of about 70 US cents, e.g. after a credit, is added
+   to the next invoice instead; the dialog shows the amount Paddle previews). Their card
+   "Billing" cancels to the end of the paid period, takes a cancellation back, and opens
+   Paddle's customer portal for the payment method and the invoices.
 5. **Once a day** the `cleanup` service runs `manage.py billing_sync`: it asks Paddle for
    every subscription again (in case a notification was lost), ends grace periods and bills
    [overage](#overage-compute-beyond-the-allowance).
@@ -129,7 +130,7 @@ account with its own ids, tokens and keys, and no real money.
    `adjustment.created` and `adjustment.updated` (refunds, see
    [Refunds](#refunds)). Its secret key → `BRICKDNN_PADDLE_WEBHOOK_SECRET` in the server's `.env`.
 8. **Customer portal** (*Checkout → Customer portal*): leave it enabled; "Payment method and
-   invoices" on the account page opens it.
+   invoices" in the settings (Plan & usage) opens it.
 9. **Settings.** Put `BRICKDNN_PADDLE_ENV`, `BRICKDNN_PADDLE_CLIENT_TOKEN`,
    `BRICKDNN_PADDLE_PRICES` and `BRICKDNN_PADDLE_OVERAGE_PRODUCT` into the site settings (the
    placeholders are there) or the `.env`, the two secrets into the `.env`, deploy, and check:
@@ -142,7 +143,7 @@ account with its own ids, tokens and keys, and no real money.
    and says what does not fit the plans.
 10. **Test in the sandbox:** buy a plan with Paddle's test card `4242 4242 4242 4242` (any
     future date, CVC `100`; Paddle's documentation lists more, e.g. cards that are declined
-    or need 3-D Secure). Check that the account page shows the plan within a few seconds,
+    or need 3-D Secure). Check that the settings (Plan & usage) show the plan within a few seconds,
     change the plan, cancel, continue, open the customer portal, and look at
     *Billing events* in the Django admin. Paddle's *Developer tools → Simulations* can send
     events such as a failed payment.
@@ -182,8 +183,8 @@ account with its own ids, tokens and keys, and no real money.
   (`BRICKDNN_PLANS`): `docker-compose.yml` passes both to both, and a server set up with
   `deploy/server` reads the public ones from the site settings. If the cleanup log says
   "paid plans are OFF, the settings are incomplete", that service lacks one of them.
-- **Where users are led to the pricing page:** the header, the account menu (plan and
-  this month's compute), "Plan & billing" and "Usage & budget" on the account page, the usage
+- **Where users are led to the pricing page:** the header, the account menu ("Compare
+  plans"), "Compare plans" in the settings (Plan & usage), the usage
   line of the training panel from 80 % of a limit, and the message of every limit a plan
   lifts ([Where limits lead](#where-limits-lead)).
 - **Whether it works as a business:** `manage.py business_report` and *Business report* in
@@ -206,7 +207,7 @@ offer appears at the limit, in the usage line of the training panel and on the p
 | Storage (`storage`) | uploads, imports in the Data tab, starting a training (its weights need room), runs logged from scripts | the plan with room for it |
 | Trainings at a time (`concurrent_trainings`) | starting a second training | the plan that trains more at a time |
 | Trainings waiting (`queued_trainings`) | starting one more with the training queue | a plan that lets more wait, if there is one |
-| Own budgets (`own_budget`, `token_budget`, `app_budget`, `overage_cap`) | as for compute | the account page, where the user set them: never a plan |
+| Own budgets (`own_budget`, `token_budget`, `app_budget`, `overage_cap`) | as for compute | the settings (Plan & usage), where the user set them: never a plan |
 | Limits of the server (`upload_size`, `external_runs`, `external_active_runs`, `external_points`, a busy server) | uploads, runs logged from scripts | nothing to buy: they are the same for every plan |
 
 The REST API answers with the same in JSON (`code`, `limit`, `plan`, `upgrade`, see
@@ -311,8 +312,8 @@ API tokens and AI assistants, the queue and the help); it is open on wide screen
 away below the cards on a phone, whose cards keep to the price and the four key allowances.
 `cpu_minutes_unconfirmed` is the monthly compute of a plan until the account's e-mail address
 is confirmed: only on a server that sends e-mail, and not for accounts from before addresses
-were confirmed. Its limit message leads to the account page, where the confirmation link is
-sent again, not to a plan.
+were confirmed. Its limit message leads to the settings, where the confirmation link is sent
+again (Profile), not to a plan.
 
 To gate something new, call `budgets.check_plan_limit(user, "<name>", wanted, message)` or
 `budgets.require_feature(user, "<name>", "What it is called")` where it happens, add the name
@@ -350,7 +351,7 @@ cancelled.
 After a calendar month (UTC) ends, the daily run bills the month's overage to the
 subscription as a one-time charge: one transaction, named e.g. "Brick DNN: 3.25 CPU hours
 beyond the Plus plan in October 2026 (0.40 EUR per CPU hour)", tax included, at most up to the
-account's cap. When a subscription is cancelled (on the account page) or the account is
+account's cap. When a subscription is cancelled (in the settings, Plan & usage) or the account is
 deleted, what is open is billed right away, because no later chance comes.
 
 Every charge is a row in *Overage charges*, saved as *pending* before Paddle is asked:

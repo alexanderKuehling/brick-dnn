@@ -322,6 +322,7 @@ export const ROBOTS_DISALLOW = [
   '/api/',
   '/admin/',
   '/oauth/',
+  '/settings',
   '/account',
   '/tokens',
   '/activity',

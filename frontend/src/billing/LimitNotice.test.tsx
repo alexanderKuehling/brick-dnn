@@ -239,7 +239,7 @@ describe('other limits', () => {
     );
   });
 
-  it('leads to the account page for budgets the user set, not to a plan', () => {
+  it('leads to Plan & usage in the settings for budgets the user set, not to a plan', () => {
     show({
       limit: { kind: 'own_budget', used: 10, limit: 10, unit: 'cpu_minutes' },
       plan: { key: 'free', name: 'Free' },
@@ -248,9 +248,9 @@ describe('other limits', () => {
     expect(
       screen.getByText(/The monthly budget you set for your account is used up/)
     ).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Usage & budget' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Plan & usage' })).toHaveAttribute(
       'href',
-      '/account'
+      '/settings/plan'
     );
     expect(screen.queryByText(/Upgrade/)).not.toBeInTheDocument();
   });
@@ -326,7 +326,7 @@ describe('what plans gate', () => {
     expect(limitText({ limit: { kind: 'feature', feature: 'something_new' }, plan })).toBeNull();
   });
 
-  it('leads an unconfirmed account to its account page, not to a plan', () => {
+  it('leads an unconfirmed account to its profile in the settings, not to a plan', () => {
     show({
       ...CPU_TIME,
       limit: { ...CPU_TIME.limit, used: 5, limit: 5 },
@@ -335,12 +335,12 @@ describe('what plans gate', () => {
     });
     expect(
       screen.getByText(
-        'Until the e-mail address of your account is confirmed, 5 CPU min of compute per month can be used (5 CPU min are). Confirm it on the account page for the whole 60 CPU min.'
+        'Until the e-mail address of your account is confirmed, 5 CPU min of compute per month can be used (5 CPU min are). Confirm it in Settings › Profile for the whole 60 CPU min.'
       )
     ).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Usage & budget' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Profile' })).toHaveAttribute(
       'href',
-      '/account'
+      '/settings/profile'
     );
     expect(screen.queryByText(/Upgrade|€/)).not.toBeInTheDocument();
   });

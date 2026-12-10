@@ -2,9 +2,10 @@ import { useEffect, useRef, useState } from 'react';
 import { matchPath, useLocation } from 'react-router-dom';
 import { VisuallyHidden } from '@mantine/core';
 import { i18n, useLanguage } from '@/i18n';
+import { isSection, sectionLabel } from '@/settings/sections';
 
 /** The page each address shows, for the window title ("Data · Brick DNN"). */
-const PAGES: [pattern: string, title: () => string][] = [
+const PAGES: [pattern: string, title: (params: Record<string, string | undefined>) => string][] = [
   ['/app', () => i18n.t('nav.builder')],
   ['/data/:prepId?', () => i18n.t('nav.data')],
   ['/networks', () => i18n.t('nav.myNetworks')],
@@ -12,9 +13,11 @@ const PAGES: [pattern: string, title: () => string][] = [
   // The page names the window after the run once it is loaded.
   ['/runs/:id', () => i18n.t('training.page.title')],
   ['/compare/:token', () => i18n.t('a11y.titles.comparison')],
-  ['/tokens', () => i18n.t('nav.apiTokens')],
-  ['/activity', () => i18n.t('nav.agentActivity')],
-  ['/account', () => i18n.t('nav.account')],
+  // A section of the settings by its name ("Plan & usage"), the list by the page's.
+  [
+    '/settings/:section?',
+    ({ section }) => (isSection(section) ? sectionLabel(section) : i18n.t('settings.title')),
+  ],
   ['/pricing', () => i18n.t('nav.pricing')],
   ['/imprint', () => i18n.t('legal.labels.imprint')],
   ['/privacy', () => i18n.t('legal.labels.privacy')],
@@ -33,8 +36,13 @@ const PAGES: [pattern: string, title: () => string][] = [
 
 /** The window title of a page of the app. */
 export function pageTitle(pathname: string): string {
-  const found = PAGES.find(([pattern]) => matchPath(pattern, pathname));
-  const page = found ? found[1]() : i18n.t('auth.notFound.title');
+  for (const [pattern, title] of PAGES) {
+    const match = matchPath(pattern, pathname);
+    if (match) {
+      return i18n.t('a11y.titles.format', { page: title(match.params) });
+    }
+  }
+  const page = i18n.t('auth.notFound.title');
   return i18n.t('a11y.titles.format', { page });
 }
 

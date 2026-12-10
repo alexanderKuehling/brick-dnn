@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Box, Code, SegmentedControl, Stack, Text } from '@mantine/core';
 import { apiBaseUrl } from '@/api';
+import { usePhone } from '@/components/layout';
 import { i18n, Trans, useTranslation } from '@/i18n';
 import {
   claudeCodeCommand,
@@ -27,6 +28,8 @@ export function McpSetup({ token }: McpSetupProps) {
   const url = mcpUrl(apiUrl);
   const secret = token || TOKEN_PLACEHOLDER;
   const [client, setClient] = useState(token ? 'claude-code' : 'claude-app');
+  // On phones the three clients share the width instead of running out of the card.
+  const phone = usePhone();
 
   return (
     <Stack gap="md">
@@ -42,6 +45,8 @@ export function McpSetup({ token }: McpSetupProps) {
         <SegmentedControl
           value={client}
           onChange={setClient}
+          fullWidth={phone}
+          size={phone ? 'xs' : 'sm'}
           data={[
             ...(token
               ? []

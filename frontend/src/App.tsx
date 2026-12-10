@@ -7,8 +7,6 @@ import { lazy, Suspense } from 'react';
 import { BrowserRouter, Route } from 'react-router-dom';
 import { AppShell } from '@mantine/core';
 import { Notifications } from '@mantine/notifications';
-import { AccountPage } from './account/AccountPage';
-import { AgentActivityPage } from './activity/AgentActivityPage';
 import { AuthProvider } from './auth/AuthContext';
 import { PricingPage } from './billing/PricingPage';
 import { BuilderPage } from './builder/BuilderPage';
@@ -33,8 +31,8 @@ import { NotFoundPage } from './pages/NotFoundPage';
 import { RegisterPage } from './pages/RegisterPage';
 import { ResetPasswordPage } from './pages/ResetPasswordPage';
 import { VerifyEmailPage } from './pages/VerifyEmailPage';
+import { RedirectToSettings, SettingsPage } from './settings/SettingsPage';
 import { SharedNetworkPage } from './sharing/SharedNetworkPage';
-import { ApiTokensPage } from './tokens/ApiTokensPage';
 import toastClasses from './components/theme/Notification.module.css';
 
 /**
@@ -103,31 +101,20 @@ export default function App() {
                   />
                   {/* Runs compared and shared with a read-only link: no account needed. */}
                   <Route path="/compare/:token" element={<SharedComparisonPage />} />
+                  {/* The account, the plan and the agents: one page with a section each. */}
                   <Route
-                    path="/tokens"
+                    path="/settings/:section?"
                     element={
                       <RequireAuth>
-                        <ApiTokensPage />
+                        <SettingsPage />
                       </RequireAuth>
                     }
                   />
-                  {/* What AI agents did with the user's API tokens and apps. */}
-                  <Route
-                    path="/activity"
-                    element={
-                      <RequireAuth>
-                        <AgentActivityPage />
-                      </RequireAuth>
-                    }
-                  />
-                  <Route
-                    path="/account"
-                    element={
-                      <RequireAuth>
-                        <AccountPage />
-                      </RequireAuth>
-                    }
-                  />
+                  {/* The old addresses of these sections, from bookmarks, e-mails and the return
+                      from the payment provider (with their query and fragment). */}
+                  <Route path="/account" element={<RedirectToSettings />} />
+                  <Route path="/tokens" element={<RedirectToSettings section="agents" />} />
+                  <Route path="/activity" element={<RedirectToSettings section="activity" />} />
                   {/* Plans and prices, on a server that sells some (docs/billing.md). */}
                   <Route path="/pricing" element={<PricingPage />} />
                   {/* Markdown files the operator puts on the server (docs/privacy.md). */}

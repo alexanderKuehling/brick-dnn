@@ -1,51 +1,29 @@
-import { useState } from 'react';
 import {
   IconAccessible,
-  IconActivity,
   IconBrandGithub,
   IconChartLine,
-  IconChevronDown,
   IconFileText,
   IconFolder,
-  IconGauge,
   IconId,
   IconInfoCircle,
-  IconKey,
   IconLogin2,
-  IconLogout,
   IconMenu2,
   IconReceiptRefund,
   IconShieldLock,
   IconTable,
   IconTag,
   IconTopologyStar3,
-  IconUserCircle,
 } from '@tabler/icons-react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import {
-  ActionIcon,
-  Avatar,
-  Box,
-  Button,
-  Group,
-  Indicator,
-  Menu,
-  Text,
-  Tooltip,
-  UnstyledButton,
-  VisuallyHidden,
-} from '@mantine/core';
-import { api, type LegalPageName } from '@/api';
-import { usePendingApprovals } from '@/approvals/pending';
+import { ActionIcon, Box, Button, Group, Menu, Tooltip, UnstyledButton } from '@mantine/core';
+import type { LegalPageName } from '@/api';
 import { useAuth } from '@/auth/AuthContext';
 import { useBillingInfo } from '@/billing/useBillingInfo';
-import { relativeTime } from '@/collab/time';
 import { useTranslation } from '@/i18n';
 import { LanguageSwitch } from '@/i18n/LanguageSwitch';
 import { legalPages, useLegalInfo } from '@/legal/useLegalInfo';
 import { REPOSITORY_URL } from '@/links';
-import { computeText } from '@/usage/UsageIndicator';
-import { useUsage } from '@/usage/useUsage';
+import { AccountMenu } from './AccountMenu';
 import { ColorSchemeToggle } from './ColorSchemeToggle';
 import { Logo } from './Logo';
 import { EDITOR_PATH } from './RedirectToEditor';
@@ -62,37 +40,13 @@ const LEGAL_ICONS: Record<LegalPageName, React.ReactNode> = {
 
 export function AppHeader() {
   const { t } = useTranslation();
-  const { user, ready, logout } = useAuth();
-  const navigate = useNavigate();
+  const { user, ready } = useAuth();
   const { pathname } = useLocation();
   const legal = legalPages(useLegalInfo());
   // Only a server that sells plans has a pricing page.
   const pricing = Boolean(useBillingInfo());
   const navVariant = (path: string) =>
     pathname === path || pathname.startsWith(`${path}/`) ? 'light' : 'subtle';
-  // Requests of agents that wait for the user's approval (a badge on the account menu).
-  const pending = usePendingApprovals(Boolean(user));
-  // When an agent last did something: asked for when the account menu opens.
-  const [latestActivity, setLatestActivity] = useState<string | null>(null);
-  // The plan and this month's compute, asked for when the account menu opens the first
-  // time (and again when the tab gets the focus back).
-  const [menuSeen, setMenuSeen] = useState(false);
-  const { usage } = useUsage(Boolean(user) && menuSeen);
-  const compute = usage && !usage.unlimited ? usage.compute : null;
-  const used = compute && compute.limit !== null ? computeText(compute.used, compute.limit) : null;
-  const planUsage = !used
-    ? null
-    : usage?.plan && usage.plan.key !== 'default'
-      ? t('plans.usage.menu', { plan: usage.plan.name, usage: used })
-      : t('plans.usage.menuNoPlan', { usage: used });
-  const checkActivity = () => {
-    setMenuSeen(true);
-    api.agentActivity
-      .summary()
-      .then((summary) => setLatestActivity(summary.latest_at))
-      .catch(() => undefined); // Then the menu shows no time.
-  };
-
   return (
     <Group h="100%" px={{ base: 'xs', xs: 'md' }} gap="xs" justify="space-between" wrap="nowrap">
       <Group gap="lg" wrap="nowrap">
@@ -224,123 +178,9 @@ export function AppHeader() {
             </Button>
           </>
         )}
-        {user && (
-          <Menu position="bottom-end" withinPortal onOpen={checkActivity}>
-            <Menu.Target>
-              <Button
-                variant="default"
-                data-tour="account-menu"
-                leftSection={
-                  <Indicator
-                    label={pending}
-                    size={16}
-                    color="yellow"
-                    disabled={pending === 0}
-                    offset={2}
-                    data-testid="approvals-indicator"
-                    // The count is part of the button's text below.
-                    aria-hidden
-                  >
-                    <Avatar size={22} color="brick" radius="xl">
-                      {user.username.slice(0, 1).toUpperCase()}
-                    </Avatar>
-                  </Indicator>
-                }
-                rightSection={<IconChevronDown size={14} />}
-              >
-                {/* Phones show only the avatar; the name stays the button's text, so that
-                    what is shown is part of what is read out (WCAG 2.5.3). */}
-                <span className="sr-only-below-xs">{user.username}</span>
-                {pending > 0 && (
-                  <VisuallyHidden>
-                    {t('nav.userWaiting', { user: '', count: pending })}
-                  </VisuallyHidden>
-                )}
-              </Button>
-            </Menu.Target>
-            <Menu.Dropdown>
-              {planUsage && (
-                <>
-                  <Menu.Item
-                    leftSection={<IconGauge size={16} />}
-                    onClick={() => navigate(pricing ? '/pricing' : '/account')}
-                    aria-label={`${t('plans.usage.menuLabel')}: ${planUsage}`}
-                    data-testid="menu-plan-usage"
-                  >
-                    {planUsage}
-                  </Menu.Item>
-                  <Menu.Divider />
-                </>
-              )}
-              <Menu.Item
-                leftSection={<IconFolder size={16} />}
-                onClick={() => navigate('/networks')}
-              >
-                {t('nav.myNetworks')}
-              </Menu.Item>
-              <Menu.Item leftSection={<IconTable size={16} />} onClick={() => navigate('/data')}>
-                {t('nav.dataPreparation')}
-              </Menu.Item>
-              <Menu.Item leftSection={<IconKey size={16} />} onClick={() => navigate('/tokens')}>
-                {t('nav.apiTokens')}
-              </Menu.Item>
-              <Menu.Item
-                leftSection={<IconActivity size={16} />}
-                rightSection={
-                  pending > 0 ? (
-                    <Text span size="xs" fw={600} c="var(--mantine-color-anchor)">
-                      {t('nav.waiting', { count: pending })}
-                    </Text>
-                  ) : (
-                    <RecentActivity at={latestActivity} />
-                  )
-                }
-                onClick={() => navigate('/activity')}
-              >
-                {t('nav.agentActivity')}
-              </Menu.Item>
-              <Menu.Item
-                leftSection={<IconUserCircle size={16} />}
-                onClick={() => navigate('/account')}
-              >
-                {t('nav.account')}
-              </Menu.Item>
-              <Menu.Divider />
-              <Menu.Item
-                leftSection={<IconLogout size={16} />}
-                onClick={() => {
-                  logout();
-                  navigate('/');
-                }}
-              >
-                {t('nav.logOut')}
-              </Menu.Item>
-            </Menu.Dropdown>
-          </Menu>
-        )}
+        {/* The account menu (its content: AccountMenu.tsx). */}
+        {user && <AccountMenu />}
       </Group>
-    </Group>
-  );
-}
-
-const RECENT = 24 * 60 * 60 * 1000;
-const JUST_NOW = 10 * 60 * 1000;
-
-/** "5 min ago" next to "Agent activity" when an agent acted today; a dot while it is busy. */
-function RecentActivity({ at }: { at: string | null }) {
-  if (!at) {
-    return null;
-  }
-  const age = Date.now() - new Date(at).getTime();
-  if (age > RECENT) {
-    return null;
-  }
-  return (
-    <Group gap={4} wrap="nowrap" c="dimmed" fz="xs">
-      {age < JUST_NOW && (
-        <Box component="span" w={6} h={6} bg="green" style={{ borderRadius: '50%' }} aria-hidden />
-      )}
-      {relativeTime(at)}
     </Group>
   );
 }

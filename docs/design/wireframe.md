@@ -77,22 +77,35 @@ Schritt führt.
 ```
 ┌──────────────────────────────┐
 │ ada · Free-Tarif             │
-│ ▓▓▓░░░░░░░ 10 von 60 CPU-Min.│  Verbrauch, Klick → Einstellungen › Tarif
-│ [Tarife vergleichen]         │  nur ab 80 % oder im Free-Tarif
+│ ◔ 10 von 60 CPU-Min.         │  Verbrauch, Klick → Einstellungen › Tarif & Verbrauch
+│   ▓▓▓░░░░░░░                 │  (/settings/plan)
+│ ◇ Tarife vergleichen         │  /pricing, wo der Server Tarife verkauft (Konzept 15.7)
 ├──────────────────────────────┤
 │ Einstellungen                │  /settings
-│ API & Agenten     2 warten   │  /settings/agents (wartende Freigaben als Zahl in Akzent-Text)
-│ Agenten-Aktivität  vor 5 Min.│  /settings/activity
+│ API & Agenten                │  /settings/agents
+│ Agenten-Aktivität   2 warten │  /settings/activity (wartende Freigaben als Zahl in Akzent-
+│                              │  Text, sonst „vor 5 Min.“)
 ├──────────────────────────────┤
-│ Sprache    [EN | DE]         │
-│ Design     [Hell|Dunkel|Auto]│
+│ Sprache        [EN | DE]     │
+│ Design   [Hell|Dunkel|Auto]  │
 ├──────────────────────────────┤
 │ Abmelden                     │
 └──────────────────────────────┘
 ```
 
 Alle Einträge sind echte Links (`component={Link}`), damit sie sich in einem neuen Tab öffnen
-lassen.
+lassen. Umgesetzt mit Umsetzungsplan-Schritt 8 (`components/AccountMenu.tsx`); anders als
+zuerst gezeichnet:
+
+- **„Tarife vergleichen“ steht immer**, wo der Server Tarife verkauft (außer für Konten ohne
+  Grenzen), nicht erst ab 80 % oder im Free-Tarif: Sobald „Preise“ aus dem Kopf verschwindet
+  (Schritt 9), ist das Menü der Weg dorthin für Angemeldete (Konzept, Entscheidung 15.7).
+- **„2 warten“ steht bei „Agenten-Aktivität“**, nicht bei „API & Agenten“: Entschieden wird dort
+  (die Freigaben oben auf der Aktivität). Ebenso in der Navigation der Einstellungen.
+- Sprache und Design sind zwei kleine Segmente aus `menuitemradio`-Einträgen; die Pfeiltasten
+  laufen durch sie wie durch die übrigen Einträge, das Menü bleibt beim Umschalten offen.
+- „Meine Netze“ und „Datenaufbereitung“ stehen nicht mehr im Menü (sie sind Seiten des Kopfs
+  bzw. später der Schritt-Leiste, Audit A4).
 
 ### 1.4 Routen
 
@@ -103,7 +116,7 @@ lassen.
 | `/projects` | `/networks` | Liste „Meine Netze“, Redirect von `/projects` (mit `?tab=`). ✅ |
 | `/runs` | `/runs` | Schritt ④ als Liste, mit Filter `?network=`. |
 | – | `/runs/:id` | **neu**: Ergebnisseite eines Trainings (seit Atelier-Schritt 10; der Abschnitt des Registers steht in `?tab=`). |
-| `/account`, `/tokens`, `/activity` | `/settings`, `/settings/agents`, `/settings/activity` | eine Einstellungsseite mit Abschnitts-Navigation, Redirects behalten. |
+| `/account`, `/tokens`, `/activity` | `/settings`, `/settings/agents`, `/settings/activity` | eine Einstellungsseite mit Abschnitts-Navigation, Redirects behalten (mit Query und Fragment). ✅ Jeder Abschnitt hat eine Adresse: `/settings/profile`, `security`, `plan`, `agents`, `activity`, `data`, `delete`; `/settings` zeigt auf breiten Bildschirmen das Profil, auf dem Telefon die Liste. |
 | `/pricing` (EN, App) + `/de/preise/` (Landing) | eine Quelle | siehe Migrationsplan Schritt 9. |
 
 ---
@@ -136,11 +149,11 @@ Jede Seite nutzt eine von fünf Vorlagen. Gemeinsame Bausteine in `src/component
 
 | Vorlage | Breite (`Container`) | Ränder Desktop / Telefon | Beispiele |
 |---|---|---|---|
-| Liste | `lg` (1140 px) | `xl` / `md` | Meine Netze, Trainings, Agenten-Aktivität |
+| Liste | `lg` (1140 px) | `xl` / `md` | Meine Netze, Trainings |
 | Detail | `xl` (1320 px) | `xl` / `md` | Trainings-Ergebnis, Vergleich, geteiltes Netz |
 | Editor | randlos | 0 | Netz-Editor, Daten-Aufbereitung |
 | Ablauf (Wizard) | `sm` (720 px) im Panel/Modal | `lg` / `md` | Training starten, Daten importieren, Tarif wechseln |
-| Einstellungen | `lg` mit Seitennavigation 220 px | `xl` / `md` | Konto, Tarif, API & Agenten |
+| Einstellungen | `lg` mit Seitennavigation 220 px | `xl` / `md` | Profil, Tarif & Verbrauch, API & Agenten, Agenten-Aktivität |
 
 ### 2.1 Listenseite
 
@@ -211,7 +224,8 @@ Agenten-Aktivität:
   Agenten-Aktivität.
 - **Agenten-Aktivität**: „Live“ als Kennwert-Zeile unter dem Titel; „Warten auf Ihre Freigabe“
   als `SectionCard`; je Tag eine Karte mit den Aktionen als Zeilen, Symbole ohne getönte
-  Scheibe.
+  Scheibe. Seit Schritt 8 ein Abschnitt der Einstellungen (`/settings/activity`, 2.5): „Live“ und
+  die Filter stehen in seiner ersten Karte, die Tage darunter.
 - Keine Treffer (Suche, Filter): ein ruhiger Satz mit einem Tertiär-Button zum Zurücksetzen,
   kein `EmptyState`.
 
@@ -413,6 +427,17 @@ Desktop:
 ```
 Telefon: Die Abschnitts-Navigation wird zur Liste (erste Ebene), jeder Abschnitt eine eigene
 Ansicht mit „‹ Einstellungen“.
+
+Umgesetzt (Umsetzungsplan-Schritt 8, `src/settings/`): Die Navigation ist gruppiert („Konto“:
+Profil, Sicherheit, Tarif & Verbrauch; „Agenten“: API & Agenten, Aktivität; nach einer Linie
+Ihre Daten und Konto löschen in Fehlerfarbe), jeder Eintrag ein Link mit `aria-current`. Die
+erste Karte eines Abschnitts trägt seinen Namen, seinen Satz und seine eine Hauptaktion im Kopf
+(`LeadCard`); auf dem Telefon stehen diese im Seitenkopf bzw. in der schwebenden Aktionsleiste,
+und die Karte hat keinen Kopf. Hauptaktionen: Tarif & Verbrauch „Tarife vergleichen“ (wo Tarife
+verkauft werden), API & Agenten „Token erstellen“, Aktivität „Einen Assistenten verbinden“, Ihre
+Daten „Meine Daten herunterladen“; Profil und Sicherheit haben nur die Speichern-Buttons ihrer
+Formulare, Konto löschen den roten Umriss-Button der Gefahrenzone. Sprache und Design stehen im
+Profil („Sprache und Design“).
 
 ---
 
@@ -626,16 +651,14 @@ Schrift (Konzept 15.8).
 Regel: `xs` nur für Metadaten unter einem Wert, nicht für Erklärsätze. Ab Ebene 4 keine
 Überschrift, sondern fetter Text. Überschriften in Inter haben das Gewicht 650 (`h5`, `h6`: 600).
 
-Übergang: `PageHeader` (Schritt 5) setzt seine `h1` selbst in die Display-Schrift. Die Seiten,
-die noch nicht darauf stehen, haben `Title order={2}` als Seitentitel; so lange setzt
-`global.css` auch `h2`-Titel in die Display-Schrift, und `h2` hat wie `h1` 30 px;
-Abschnittstitel bleiben dort bis dahin `order={3}`. `SectionCard` und `EmptyState` setzen ihre
-Überschriften (`h2`/`h3`) selbst und sind davon nicht betroffen. Die Listen (Meine Netze,
-Trainings, Agenten-Aktivität) stehen seit Umsetzungsplan-Schritt 7 auf `PageHeader`; ihre
-Abschnitte sind `SectionCard`s oder schlichte `h2` mit eigener Klasse. Noch mit `order={2}`:
-Konto und API-Token (Schritt 8), Preise, der geteilte Vergleich, das geteilte Netz und die
-Seite für eine fehlende Adresse. Mit der letzten von ihnen fällt die Regel weg, und `h2` wird
-22 px (Konzept 3.9).
+Seitentitel: `PageHeader` (Schritt 5) setzt seine `h1` selbst in die Display-Schrift; die Seiten
+ohne ihn (Preise, geteilter Vergleich, geteiltes Netz, Anmelden und Registrieren, fehlende
+Adresse) haben `Title order={1}`, das `global.css` in die Display-Schrift setzt. Die vorläufige
+Regel, die bis Umsetzungsplan-Schritt 8 auch `h2` in die Display-Schrift und auf 30 px setzte,
+ist weg: `h2` (`Title order={2}`) ist Inter 650 mit 22 px (Konzept 3.9). `SectionCard` und
+`EmptyState` setzen ihre Überschriften (`h2`/`h3`) selbst. Zahlen des Verbrauchs (Einstellungen
+› Tarif & Verbrauch) stehen wie Ergebniszahlen in Inter 600 mit Tabellenziffern (32 px,
+Telefon 28), nicht in der Display-Schrift (Konzept 5.7 nannte sie; Entscheidung 15.8).
 
 ### 5.3 Farben und Rollen
 
@@ -717,7 +740,7 @@ black: '#1c1b2e',
 radius: { xs: 6, sm: 8, md: 10, lg: 16, xl: 24 },
 shadows: { xs: 'var(--bd-e1)', sm: 'var(--bd-e2)', md: 'var(--bd-e3)', lg: 'var(--bd-e3)', xl: 'var(--bd-e4)' },
 fontFamily: 'Inter, "Inter Fallback", …', fontFamilyMonospace: '"JetBrains Mono", …',
-headings: { fontWeight: '650', sizes: { h1: 30, h2: 30 /* bis PageHeader */, h3: 18, h4: 18, h5: 15, h6: 14 } },
+headings: { fontWeight: '650', sizes: { h1: 30, h2: 22, h3: 18, h4: 18, h5: 15, h6: 14 } },
 other: { kpiSize: 48, kpiSizeHero: 72, headerHeight: 56, toolbarHeight: 52, pageWidths: PAGE_WIDTHS },
 components: {
   Button: Button.extend({ classNames: /* bd-button, bd-button-primary */ }),
@@ -928,10 +951,19 @@ aufnehmen, wo Bilder betroffen sind). Reihenfolge nach Wirkung pro Aufwand.
    Suche und Reihenfolge, Beispiel-Dialog; Trainings-Tabelle in einer Karte, gestapelte Zeilen
    und Filter-Sheet auf dem Telefon; Agenten-Aktivität mit Freigaben als `SectionCard` und
    Symbolen ohne Scheibe; Leerzustände, Skelette. Hauptaktion der Trainings heißt „Training
-   starten“ (Glossar), nicht „Neues Training“. Offen: die vorläufige `h2`-Regel (5.2).
+   starten“ (Glossar), nicht „Neues Training“. Die vorläufige `h2`-Regel (5.2) ist mit Schritt 7
+   (Einstellungen) weggefallen.
 7. **PR „Einstellungen“**: `/settings` mit Abschnitts-Navigation. Konto, Tarif & Verbrauch (zusammengelegt),
    API & Agenten (heute `/tokens`), Aktivität. Redirects von `/account`, `/tokens`, `/activity`.
    Kontomenü verschlanken, echte Links.
+   ✅ erledigt (Atelier-Schritt 8, siehe 1.3, 1.4 und 2.5): sieben Abschnitte mit eigener Adresse
+   (Profil, Sicherheit, Tarif & Verbrauch, API & Agenten, Aktivität, Ihre Daten, Konto löschen),
+   Seitennavigation auf breiten Bildschirmen, Liste und Abschnittsseiten mit „‹ Einstellungen“
+   auf dem Telefon. Tarif & Verbrauch legt Tarif und Verbrauch zusammen: Rechenzeit und Speicher
+   als Zahl mit Meter, „Noch etwa N Trainings wie …“ nach dem letzten eigenen Training, das
+   eigene Monatsbudget im Fuß, darunter Abrechnung (Paddle), Rechenzeit über das Kontingent und
+   die Trainings dieses Monats. Die Agenten-Aktivität ist ein Abschnitt der Einstellungen (keine
+   eigene Listenseite mehr). Kontomenü nach 1.3. Die vorläufige `h2`-Regel ist weg (5.2).
 
 ### Phase 3: Der sichtbare Ablauf (M–L, etwa 3 Wochen)
 

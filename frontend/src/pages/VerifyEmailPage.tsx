@@ -5,6 +5,7 @@ import { api, ApiError } from '@/api';
 import { useAuth } from '@/auth/AuthContext';
 import { StatusGlyph } from '@/components/status';
 import { useTranslation } from '@/i18n';
+import { settingsPath } from '@/settings/sections';
 import { AuthLayout } from './AuthLayout';
 import { useLinkParams } from './linkParams';
 
@@ -56,7 +57,7 @@ export function VerifyEmailPage() {
             ? t('auth.verify.confirmedAddress', { email: result.email })
             : t('auth.verify.confirmed')}
         </Alert>
-        <Button component={Link} to="/account" fullWidth>
+        <Button component={Link} to={settingsPath('profile')} fullWidth>
           {t('auth.verify.toAccount')}
         </Button>
       </Stack>
@@ -78,7 +79,7 @@ export function VerifyEmailPage() {
             })}
           </Button>
         ) : (
-          <Button component={Link} to="/account" variant="light" fullWidth>
+          <Button component={Link} to={settingsPath('profile')} variant="light" fullWidth>
             {t('auth.verify.sendNew')}
           </Button>
         )}

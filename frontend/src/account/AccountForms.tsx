@@ -1,36 +1,28 @@
+/**
+ * The forms of the own account, for the settings (src/settings): the e-mail address and whether
+ * it is confirmed, the password, and deleting the account; and what the server keeps for it.
+ */
 import { useEffect, useRef, useState } from 'react';
-import { IconDownload, IconTrash } from '@tabler/icons-react';
+import { IconTrash } from '@tabler/icons-react';
 import { useNavigate } from 'react-router-dom';
 import {
   Alert,
   Button,
-  Center,
-  Container,
   Group,
   List,
-  Loader,
   Modal,
-  Paper,
   PasswordInput,
   Stack,
   Text,
   TextInput,
-  Title,
 } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
 import { api, setTokens, type Account } from '@/api';
 import { useAuth } from '@/auth/AuthContext';
-import { PlanSection } from '@/billing/PlanSection';
-import { useBillingInfo } from '@/billing/useBillingInfo';
-import { downloadBlob } from '@/builder/download';
 import { StatusGlyph, StatusLabel } from '@/components/status';
 import { currentLocale, i18n, useTranslation } from '@/i18n';
-import { LegalLinks } from '@/legal/LegalLinks';
-import { useLegalInfo } from '@/legal/useLegalInfo';
-import { formatBytes, formatDate } from '@/training/format';
-import { UsageSection } from '@/usage/UsageSection';
+import { formatDate } from '@/training/format';
 import { fieldError } from './fieldError';
-import { TwoFactorSection } from './TwoFactorSection';
 
 type Stored =
   | 'storedNetworks'
@@ -66,32 +58,6 @@ export function storedSummary(stored: Account['stored']): string[] {
     stored.agent_actions > 0 && plural(stored.agent_actions, 'storedActivityEntries'),
   ];
   return lines.filter((line): line is string => Boolean(line));
-}
-
-function Section({
-  title,
-  danger = false,
-  children,
-}: {
-  title: string;
-  danger?: boolean;
-  children: React.ReactNode;
-}) {
-  return (
-    <Paper
-      component="section"
-      withBorder
-      radius="lg"
-      p={{ base: 'md', sm: 'lg' }}
-      style={danger ? { borderColor: 'var(--mantine-color-red-filled)' } : undefined}
-      aria-label={title}
-    >
-      <Title order={3} size="h4" mb="sm" c={danger ? 'red' : undefined}>
-        {title}
-      </Title>
-      {children}
-    </Paper>
-  );
 }
 
 /** Whether the address is confirmed, and sending the link again. */
@@ -157,7 +123,13 @@ function EmailStatus({ account }: { account: Account }) {
   );
 }
 
-function EmailForm({ account, onSaved }: { account: Account; onSaved: (a: Account) => void }) {
+export function EmailForm({
+  account,
+  onSaved,
+}: {
+  account: Account;
+  onSaved: (a: Account) => void;
+}) {
   useTranslation();
   const [email, setEmail] = useState(account.email);
   const [error, setError] = useState<string | null>(null);
@@ -220,7 +192,7 @@ function EmailForm({ account, onSaved }: { account: Account; onSaved: (a: Accoun
   );
 }
 
-function PasswordForm() {
+export function PasswordForm() {
   useTranslation();
   const [current, setCurrent] = useState('');
   const [next, setNext] = useState('');
@@ -291,7 +263,7 @@ function PasswordForm() {
   );
 }
 
-function DeleteDialog({
+export function DeleteDialog({
   account,
   opened,
   onClose,
@@ -312,8 +284,8 @@ function DeleteDialog({
   const confirmed = username === account.username && password !== '';
   const deleted = useRef(false);
 
-  // Forget the login only once this page is gone: logged out on /account, the login page would
-  // be shown instead of the home page.
+  // Forget the login only once this page is gone: logged out on the settings, the login page
+  // would be shown instead of the home page.
   useEffect(
     () => () => {
       if (deleted.current) {
@@ -411,172 +383,5 @@ function DeleteDialog({
         </Stack>
       </form>
     </Modal>
-  );
-}
-
-/** /account: the own account, its data, and deleting it. */
-export function AccountPage() {
-  useTranslation();
-  const legal = useLegalInfo();
-  const billing = useBillingInfo();
-  const [account, setAccount] = useState<Account | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [exporting, setExporting] = useState(false);
-  const [deleting, setDeleting] = useState(false);
-
-  useEffect(() => {
-    api.account
-      .get()
-      .then(setAccount)
-      .catch((err: Error) => setError(err.message));
-  }, []);
-
-  const exportData = async () => {
-    setExporting(true);
-    try {
-      const { blob, filename } = await api.account.exportData();
-      downloadBlob(filename ?? 'brick-dnn-data.zip', blob);
-    } catch (err) {
-      notifications.show({
-        color: 'red',
-        title: i18n.t('ui.account.AccountPage.couldNotExportYourData'),
-        message: (err as Error).message,
-      });
-    } finally {
-      setExporting(false);
-    }
-  };
-
-  if (error) {
-    return (
-      <Container size="sm" py="xl">
-        <Alert color="red" icon={<StatusGlyph kind="failed" />}>
-          {error}
-        </Alert>
-      </Container>
-    );
-  }
-  if (!account) {
-    return (
-      <Center h={300}>
-        <Loader />
-      </Center>
-    );
-  }
-
-  const stored = storedSummary(account.stored);
-  const uploadDays = legal?.retention.unused_uploads_days ?? 0;
-  const accountDays = legal?.retention.inactive_accounts_days ?? 0;
-
-  return (
-    <Container size="sm" py="xl">
-      <Title order={2}>{i18n.t('ui.account.AccountPage.account')}</Title>
-      <Text c="dimmed" size="sm" mt={4}>
-        {i18n.t('ui.account.AccountPage.signedUp', {
-          date_joined: formatDate(account.date_joined),
-          value:
-            account.terms_accepted_at &&
-            i18n.t('ui.account.AccountPage.acceptedTheTermsOfUse', {
-              terms_accepted_at: formatDate(account.terms_accepted_at),
-            }),
-        })}
-      </Text>
-
-      <Stack gap="lg" mt="xl">
-        <Section title={i18n.t('ui.account.AccountPage.profile')}>
-          <EmailForm account={account} onSaved={setAccount} />
-        </Section>
-
-        <Section title={i18n.t('ui.account.AccountPage.password')}>
-          <PasswordForm />
-        </Section>
-
-        <Section title={i18n.t('ui.account.AccountPage.twoFactorAuthentication')}>
-          <TwoFactorSection
-            username={account.username}
-            state={account.two_factor}
-            onChange={(twoFactor) => setAccount({ ...account, two_factor: twoFactor })}
-          />
-        </Section>
-
-        {billing && (
-          <Section title={i18n.t('ui.account.AccountPage.planBilling')}>
-            <PlanSection info={billing} />
-          </Section>
-        )}
-
-        <Section title={i18n.t('ui.account.AccountPage.usageBudget')}>
-          <UsageSection />
-        </Section>
-
-        <Section title={i18n.t('ui.account.AccountPage.yourData')}>
-          <Stack gap="sm">
-            <Text size="sm">
-              {stored.length > 0
-                ? i18n.t('ui.account.AccountPage.besidesYourUsernameAndE')
-                : i18n.t('ui.account.AccountPage.thisServerStoresYourUsername')}
-            </Text>
-            {stored.length > 0 && (
-              <List size="sm" spacing={2}>
-                {stored.map((line) => (
-                  <List.Item key={line}>{line}</List.Item>
-                ))}
-                {account.stored.upload_bytes > 0 && (
-                  <List.Item>
-                    {i18n.t('ui.account.AccountPage.ofUploadedFiles', {
-                      upload_bytes: formatBytes(account.stored.upload_bytes),
-                    })}
-                  </List.Item>
-                )}
-              </List>
-            )}
-            {(uploadDays > 0 || accountDays > 0) && (
-              <Text size="sm" c="dimmed">
-                {uploadDays > 0 &&
-                  i18n.t('ui.account.AccountPage.uploadsAndFinishedTrainingsNobody', {
-                    uploadDays,
-                  })}
-                {accountDays > 0 &&
-                  i18n.t('ui.account.AccountPage.accountsNobodyHasLoggedIn', { accountDays })}
-              </Text>
-            )}
-            <Group justify="space-between" align="center" gap="sm">
-              <Text size="xs" c="dimmed" style={{ flex: '1 1 14rem' }}>
-                {i18n.t('ui.account.AccountPage.aZipFileWithYour')}
-              </Text>
-              <Button
-                variant="light"
-                leftSection={<IconDownload size={16} />}
-                loading={exporting}
-                onClick={exportData}
-              >
-                {i18n.t('ui.account.AccountPage.downloadMyData')}
-              </Button>
-            </Group>
-          </Stack>
-        </Section>
-
-        <Section title={i18n.t('ui.account.AccountPage.deleteAccount')} danger>
-          <Group justify="space-between" align="center" gap="sm">
-            <Text size="sm" style={{ flex: '1 1 14rem' }}>
-              {i18n.t('ui.account.AccountPage.deleteYourAccountAndEverything')}
-            </Text>
-            <Button
-              color="red"
-              variant="light"
-              leftSection={<IconTrash size={16} />}
-              onClick={() => setDeleting(true)}
-            >
-              {i18n.t('ui.account.AccountPage.deleteAccount2')}
-            </Button>
-          </Group>
-        </Section>
-      </Stack>
-
-      <LegalLinks mt="xl" />
-      {deleting && (
-        <DeleteDialog account={account} opened={deleting} onClose={() => setDeleting(false)} />
-      )}
-    </Container>
   );
 }

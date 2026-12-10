@@ -30,10 +30,10 @@ vi.mock('@/api', async (importOriginal) => {
 function renderSection(state: BillingState, info = BILLING) {
   vi.mocked(api.billing.state).mockResolvedValue(state);
   return render(
-    <MemoryRouter initialEntries={['/account']}>
+    <MemoryRouter initialEntries={['/settings/plan']}>
       <Notifications />
       <Routes>
-        <Route path="/account" element={<PlanSection info={info} />} />
+        <Route path="/settings/plan" element={<PlanSection info={info} />} />
         <Route path="/pricing" element={<p>Pricing page</p>} />
       </Routes>
     </MemoryRouter>
@@ -49,7 +49,9 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-test('the free plan: an invitation to see the plans, nothing to manage', async () => {
+// Choosing or changing the plan is the primary action of "Plan & usage" in the settings
+// (src/settings/PlanSettings.tsx): the billing part has no link to the plans of its own.
+test('the free plan: nothing to manage', async () => {
   renderSection(NO_SUBSCRIPTION);
   expect(await screen.findByText('Free plan')).toBeInTheDocument();
   expect(screen.getByText(/You are on the free plan/)).toBeInTheDocument();
@@ -57,8 +59,7 @@ test('the free plan: an invitation to see the plans, nothing to manage', async (
   expect(screen.queryByRole('button', { name: /Payment method/ })).not.toBeInTheDocument();
   expect(screen.queryByText(/customer portal/)).not.toBeInTheDocument();
   expect(screen.queryByText('Test mode')).not.toBeInTheDocument();
-  await userEvent.click(screen.getByRole('link', { name: 'See plans' }));
-  expect(await screen.findByText('Pricing page')).toBeInTheDocument();
+  expect(screen.queryByRole('link')).not.toBeInTheDocument();
 });
 
 test('an active subscription: when it renews and for how much', async () => {
@@ -66,11 +67,9 @@ test('an active subscription: when it renews and for how much', async () => {
   expect(await screen.findByText('Plus plan')).toBeInTheDocument();
   expect(screen.getByText('Active')).toBeInTheDocument();
   expect(screen.getByText('Renews on 9 December 2026 for €14 per month.')).toBeInTheDocument();
-  expect(screen.getByRole('link', { name: 'Change plan' })).toHaveAttribute('href', '/pricing');
   expect(screen.getByRole('button', { name: 'Payment method and invoices' })).toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Cancel subscription' })).toBeInTheDocument();
   expect(screen.queryByRole('button', { name: 'Continue subscription' })).not.toBeInTheDocument();
-  expect(screen.queryByRole('link', { name: 'See plans' })).not.toBeInTheDocument();
 });
 
 test('cancelling asks first and says until when the plan stays', async () => {
@@ -168,7 +167,6 @@ test('an ended subscription: back on the free plan, nothing deleted', async () =
   expect(screen.getByText(/Your Plus subscription ended on 1 November 2026/)).toBeInTheDocument();
   expect(screen.getByText(/Nothing was deleted/)).toBeInTheDocument();
   expect(screen.queryByText('Ended')).not.toBeInTheDocument();
-  expect(screen.getByRole('link', { name: 'See plans' })).toBeInTheDocument();
   // The invoices of the past are still in Paddle's portal.
   expect(screen.getByRole('button', { name: 'Payment method and invoices' })).toBeInTheDocument();
 });

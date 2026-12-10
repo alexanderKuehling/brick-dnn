@@ -73,7 +73,7 @@ export const agentsDe: AgentsPageContent = {
       },
       {
         title: 'Andere MCP-Clients, mit einem API-Token',
-        html: 'Öffnen Sie in Brick DNN das Kontomenü → <strong>API-Tokens</strong> und erstellen Sie ein Token mit vollem Zugriff oder nur Lesen und mit einer Laufzeit. Es wird nur einmal angezeigt. Clients, die entfernte Server mit Headern unterstützen, verwenden:',
+        html: 'Öffnen Sie in Brick DNN das Kontomenü → <strong>API & Agenten</strong> und erstellen Sie ein Token mit vollem Zugriff oder nur Lesen und mit einer Laufzeit. Es wird nur einmal angezeigt. Clients, die entfernte Server mit Headern unterstützen, verwenden:',
         snippet: {
           label: 'Konfiguration des MCP-Clients',
           code: JSON.stringify(
@@ -90,7 +90,7 @@ export const agentsDe: AgentsPageContent = {
             2
           ),
         },
-        after: `Verbundene Apps und Tokens stehen auf der Seite „API-Tokens“. Trennen oder Widerrufen beendet ihren Zugriff sofort. Die <a href="${REPOSITORY_URL}/blob/main/docs/mcp.md">MCP-Dokumentation</a> (englisch) listet alle Werkzeuge.`,
+        after: `Verbundene Apps und Tokens stehen in den Einstellungen unter „API & Agenten“. Trennen oder Widerrufen beendet ihren Zugriff sofort. Die <a href="${REPOSITORY_URL}/blob/main/docs/mcp.md">MCP-Dokumentation</a> (englisch) listet alle Werkzeuge.`,
       },
     ],
   },

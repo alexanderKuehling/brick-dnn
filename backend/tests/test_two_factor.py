@@ -449,7 +449,7 @@ def test_staff_can_be_required_to_use_two_factor(boss, settings, frozen_clock):
     _, response = admin_login("boss")
     assert response.status_code == 200
     assert b"The admin needs two-factor authentication" in response.content
-    assert b"/account" in response.content
+    assert b"/settings/security" in response.content
     # The web app still works for this account.
     assert login("boss")[0].get("/api/auth/account/").status_code == 200
 

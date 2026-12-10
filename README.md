@@ -464,7 +464,7 @@ brick-dnn/
 │       ├── data/            Data tab: pipeline editor, data table, analysis views
 │       ├── api/             typed API client
 │       ├── auth/            login state
-│       ├── account/         account page: e-mail, password, data export, deletion
+│       ├── account/         the account's forms: e-mail, password, two-factor, deletion
 │       ├── legal/           imprint, privacy policy, terms of use (safe Markdown)
 │       ├── i18n/            languages: English and German texts, switch, number formats
 │       └── pages/           login, sign-up, saved networks
@@ -556,7 +556,7 @@ The REST API is documented in [docs/api.md](docs/api.md), the MCP server and API
 PostgreSQL, Supabase) in [docs/database.md](docs/database.md). Running a server for other
 people: [docs/privacy.md](docs/privacy.md) explains what is stored and for how long, the
 legal pages (imprint, privacy policy, terms of use; templates in
-[deploy/legal/](deploy/legal/README.md)), the account page where users export their data or
+[deploy/legal/](deploy/legal/README.md)), the settings (`/settings`) where users export their data or
 delete their account, and the optional automatic deletion of old data. E-mail (password
 reset, confirming addresses, notices) and two-factor login: [docs/email.md](docs/email.md).
 Selling plans as

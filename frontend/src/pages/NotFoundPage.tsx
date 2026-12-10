@@ -6,7 +6,7 @@ export function NotFoundPage() {
   const { t } = useTranslation();
   return (
     <Container size="sm" py={80} ta="center">
-      <Title order={2}>{t('auth.notFound.title')}</Title>
+      <Title order={1}>{t('auth.notFound.title')}</Title>
       <Text c="dimmed" mt="sm">
         {t('auth.notFound.text')}
       </Text>
