@@ -118,7 +118,7 @@ function useOpenTarget(): OpenTarget {
           );
         break;
       case 'run':
-        navigate('/', { state: { openTraining: true, run: String(target.id) } });
+        navigate(`/runs/${encodeURIComponent(String(target.id))}`);
         break;
       case 'dataset':
         navigate('/', { state: { openTraining: true, dataset: Number(target.id) } });

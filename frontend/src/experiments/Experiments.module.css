@@ -262,6 +262,19 @@
   overflow-wrap: anywhere;
 }
 
+.stackOpen {
+  color: var(--mantine-color-text);
+  font-size: inherit;
+  line-height: inherit;
+  text-align: start;
+  overflow-wrap: anywhere;
+
+  &:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
+
 .stackFacts {
   display: flex;
   flex-wrap: wrap;

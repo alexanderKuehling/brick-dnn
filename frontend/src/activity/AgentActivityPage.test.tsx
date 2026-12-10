@@ -395,6 +395,23 @@ test('links open the network, training or dataset', async () => {
   expect(JSON.parse(localStorage.getItem('brickdnn:draft') ?? '{}').projectId).toBe(12);
 });
 
+test('a link to a training opens its results page', async () => {
+  const started = action(4, {
+    tool: 'start_training',
+    writes: true,
+    summary: 'Started training “GP 1” on dataset “houses.csv” (#3)',
+    targets: [
+      { kind: 'run', id: 'b1d6', name: 'GP 1' },
+      { kind: 'dataset', id: 3, name: 'houses.csv' },
+    ],
+  });
+  answer(page([started]));
+  const user = userEvent.setup();
+  renderPage();
+  await user.click(await screen.findByRole('button', { name: 'Open training “GP 1”' }));
+  expect(await screen.findByTestId('where')).toHaveTextContent('/runs/b1d6');
+});
+
 test('a link to a dataset opens it in the training panel', async () => {
   const user = userEvent.setup();
   renderPage();

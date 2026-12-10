@@ -199,7 +199,17 @@ function RunRows({
                         role="img"
                       />
                     )}
-                    <span className={classes.name}>{row.name}</span>
+                    {onOpen ? (
+                      // The name opens the run's results, like Open in ⋯.
+                      <UnstyledButton
+                        className={`${classes.name} ${classes.stackOpen}`}
+                        onClick={() => onOpen(row)}
+                      >
+                        {row.name}
+                      </UnstyledButton>
+                    ) : (
+                      <span className={classes.name}>{row.name}</span>
+                    )}
                     <RunBadges row={row} />
                   </div>
                   <div className={classes.stackFacts}>
