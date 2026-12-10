@@ -69,23 +69,17 @@
 
 /* ---- The card ------------------------------------------------------------------------ */
 
+/* Hovered, the card lifts (`.bd-card-action`, global.css); with its button focused it shows
+   the same line and depth, without moving. */
 .card {
   position: relative;
   display: flex;
   flex-direction: column;
   padding: var(--mantine-spacing-sm);
-  transition: transform var(--bd-t2) var(--bd-ease);
 
-  /* Hovered (or its button focused) the card is lifted: the third level, the accent's line. */
-  &[data-with-border]:is(:hover, :has(.open:focus-visible)) {
-    --paper-border-color: var(--bd-accent-line);
-    --paper-shadow: var(--bd-e3);
-  }
-
-  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
-    &:hover {
-      transform: translateY(-2px);
-    }
+  &:has(.open:focus-visible) {
+    border-color: var(--bd-accent-line);
+    box-shadow: var(--bd-e3);
   }
 }
 

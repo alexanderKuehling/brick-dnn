@@ -368,7 +368,7 @@ function Comparison({ info }: { info: BillingEnabled }) {
               aria-hidden
               style={{
                 transform: open ? 'rotate(180deg)' : undefined,
-                transition: 'transform 150ms',
+                transition: 'transform var(--bd-t2) var(--bd-ease)',
               }}
             />
           </Group>

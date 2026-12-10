@@ -175,6 +175,22 @@
   a coloured label. The content (apart from the hero's lead and the new lead words), the
   prerendered HTML and the strict Content Security Policy are unchanged; the product
   screenshots follow once the app has its new look everywhere.
+- **Calm, quick motion, the same everywhere.** The motion basics of „Atelier“: four durations
+  (120, 200, 320, 520 ms) and three curves, as CSS variables and for Mantine's transitions
+  (`src/motion.ts`). Menus and popovers grow 2 % out of the corner of their trigger and fade in
+  (200 ms), tooltips likewise (120 ms), dialogs from their centre (200 ms); the training panel and
+  other drawers come 24 px from their side instead of crossing the whole screen (320 ms), over a
+  fading scrim; everything leaves a little faster than it came. The training panel, the code
+  dialog and the dialogs that only exist while open (sharing, plans, two-factor, versions) now
+  come in on their first opening too. Toasts appear at the bottom right, clear of the editor's toolbar
+  and its Train button (on phones at the bottom), rise 8 px and fade in, and fade out where they are instead of springing in from the side and
+  folding away. The primary button rises 1 px under the pointer, primary and secondary buttons
+  give way to 98 % when pressed; the examples in the empty editor lift when hovered; rows of menus
+  and tables take their hover colour in 120 ms. In a register the stroke glides to the new
+  section and the section fades in; the progress ring of a running training grows from epoch to
+  epoch. Only transform and opacity move (plus colours and shadows of buttons). With „reduce
+  motion“ set in the system, panels, dialogs, menus and toasts appear at once, buttons change
+  only their colour, the stroke and the progress ring jump, and the loading ring stands still.
 - **Train is the main action of the editor.** It is a filled button with a play icon at the
   end of the toolbar, set apart from the other actions by a divider; *Export .py* is an
   outlined button like *Code* and *Share* (which show only their icons where the toolbar is

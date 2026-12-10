@@ -3,6 +3,7 @@ import { Alert, Loader, Modal, Stack, Tabs, Text } from '@mantine/core';
 import { useMediaQuery } from '@mantine/hooks';
 import { api, type LayerCatalog, type RunDetail } from '@/api';
 import { StatusGlyph } from '@/components/status';
+import { RegisterList } from '@/components/theme/RegisterList';
 import { i18n, useTranslation } from '@/i18n';
 import { explainApi, sampleFields } from './api';
 import { ImageExplanation } from './ImageExplanation';
@@ -245,7 +246,7 @@ export function ExplainContent({ run, ...start }: { run: RunDetail } & ExplainSt
         </Alert>
       )}
       <Tabs value={shownTab} onChange={(value) => setTab(value as TabId)} keepMounted={false}>
-        <Tabs.List>
+        <RegisterList>
           {tabs.map((t) => (
             <Tabs.Tab
               key={t.id}
@@ -256,7 +257,7 @@ export function ExplainContent({ run, ...start }: { run: RunDetail } & ExplainSt
               {t.label}
             </Tabs.Tab>
           ))}
-        </Tabs.List>
+        </RegisterList>
 
         <Tabs.Panel value="prediction" pt="md">
           <Stack gap="md">

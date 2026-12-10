@@ -21,6 +21,7 @@ import { WithoutCollab } from '@/collab/context';
 import { fullDateTime, relativeTime } from '@/collab/time';
 import { StatusGlyph } from '@/components/status';
 import { i18n, useTranslation } from '@/i18n';
+import { useOpenedAfterMount } from '@/motion';
 import { layerCount } from './labels';
 import classes from './History.module.css';
 
@@ -54,6 +55,8 @@ export function VersionPreview({
   onRestore,
   onClose,
 }: VersionPreviewProps) {
+  // Mounted when it opens: it comes in all the same (motion.ts).
+  const shown = useOpenedAfterMount(true);
   useTranslation();
   const theme = useMantineTheme();
   const phone = useMediaQuery(`(max-width: ${theme.breakpoints.sm})`);
@@ -94,7 +97,7 @@ export function VersionPreview({
 
   return (
     <Modal
-      opened
+      opened={shown}
       onClose={onClose}
       fullScreen={phone}
       size="calc(100vw - 4rem)"

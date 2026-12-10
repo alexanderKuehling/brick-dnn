@@ -65,7 +65,7 @@
 .splitPart {
   flex-basis: 0;
   min-width: 0;
-  transition: flex-grow 150ms ease;
+  transition: flex-grow var(--bd-t2) var(--bd-ease-inout);
 }
 
 .splitPart,
@@ -113,8 +113,8 @@
   padding: var(--mantine-spacing-xs) var(--mantine-spacing-sm);
   background: light-dark(var(--mantine-color-white), var(--mantine-color-dark-7));
   transition:
-    border-color 100ms ease,
-    opacity 100ms ease;
+    border-color var(--bd-t1) var(--bd-ease),
+    opacity var(--bd-t1) var(--bd-ease);
 
   &[data-status='error'] {
     border-color: light-dark(var(--mantine-color-red-4), var(--mantine-color-red-8));
@@ -157,7 +157,7 @@
 .chevron {
   flex-shrink: 0;
   color: var(--mantine-color-dimmed);
-  transition: transform 150ms ease;
+  transition: transform var(--bd-t2) var(--bd-ease);
 
   &[data-expanded] {
     transform: rotate(90deg);
@@ -195,7 +195,7 @@
   flex-direction: column;
   gap: 4px;
   margin-left: 22px;
-  transition: opacity 150ms ease;
+  transition: opacity var(--bd-t1) var(--bd-ease);
 
   &:not(:empty) {
     margin-top: 6px;

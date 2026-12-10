@@ -39,10 +39,10 @@
   box-shadow: 0 0 0 4px rgb(255 255 255 / 35%);
   pointer-events: none;
   transition:
-    top 150ms ease,
-    left 150ms ease,
-    width 150ms ease,
-    height 150ms ease;
+    top var(--bd-t2) var(--bd-ease-inout),
+    left var(--bd-t2) var(--bd-ease-inout),
+    width var(--bd-t2) var(--bd-ease-inout),
+    height var(--bd-t2) var(--bd-ease-inout);
 
   @media (prefers-reduced-motion: reduce) {
     transition: none;
@@ -57,8 +57,8 @@
   overflow-y: auto;
   pointer-events: auto;
   transition:
-    top 200ms ease,
-    left 200ms ease;
+    top var(--bd-t2) var(--bd-ease-inout),
+    left var(--bd-t2) var(--bd-ease-inout);
 
   &[data-phone] {
     width: auto;

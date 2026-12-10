@@ -37,6 +37,7 @@ import {
 } from '@/api';
 import { limitOf, UpgradeHint, type Limit } from '@/billing/LimitNotice';
 import { StatusGlyph } from '@/components/status';
+import { RegisterList } from '@/components/theme/RegisterList';
 import { UploadNotice } from '@/components/UploadNotice';
 import { UploadProgress } from '@/components/UploadProgress';
 import { useUploadProgress } from '@/components/useUploadProgress';
@@ -752,7 +753,7 @@ export function ImportDialog({
               }}
             >
               {(urlImport || hubImport) && (
-                <Tabs.List mb="md">
+                <RegisterList mb="md">
                   <Tabs.Tab value="file" disabled={busy}>
                     {i18n.t('ui.data.ImportDialog.file')}
                   </Tabs.Tab>
@@ -766,7 +767,7 @@ export function ImportDialog({
                       {i18n.t('huggingface.import.tab')}
                     </Tabs.Tab>
                   )}
-                </Tabs.List>
+                </RegisterList>
               )}
               <Tabs.Panel value="file">
                 <div

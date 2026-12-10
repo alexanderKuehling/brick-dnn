@@ -19,6 +19,7 @@ import { api, type GenerateOptions, type GraphDocument, type NetworkFamily } fro
 import { StatusGlyph } from '@/components/status';
 import { useReturnFocus } from '@/components/useReturnFocus';
 import { i18n, useTranslation } from '@/i18n';
+import { useOpenedAfterMount } from '@/motion';
 import { CodeView } from './CodeView';
 import { downloadText } from './download';
 import { semanticKey } from './graph';
@@ -51,6 +52,8 @@ export default function CodeModal({
   const { t } = useTranslation();
   const classical = family === 'classical';
   const hybrid = family === 'hybrid';
+  // Loaded and mounted when the dialog opens: it comes in all the same.
+  const shown = useOpenedAfterMount(opened);
   const [debounced] = useDebouncedValue(options, 300);
   const key = useMemo(() => semanticKey(doc), [doc]);
   const [code, setCode] = useState<string | null>(null);
@@ -83,7 +86,7 @@ export default function CodeModal({
 
   return (
     <Modal
-      opened={opened}
+      opened={shown}
       onClose={onClose}
       title={
         classical

@@ -195,7 +195,7 @@ export function EmptyCanvas({
                 onClick={() => onLoadExample(example)}
                 aria-label={t('builder.empty.startFrom', { name: example.name })}
               >
-                <Paper withBorder p="xs" radius="md" h="100%">
+                <Paper withBorder p="xs" radius="md" h="100%" className="bd-card-action">
                   <Text size="sm" fw={600} style={{ display: 'flex', gap: 6 }}>
                     <IconSchool size={16} style={{ flexShrink: 0, marginTop: 2 }} />
                     {example.name}

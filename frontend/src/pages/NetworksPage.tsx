@@ -63,6 +63,7 @@ import {
 } from '@/components/layout';
 import { layerCategories, NetworkPreview } from '@/components/NetworkPreview';
 import { EDITOR_PATH } from '@/components/RedirectToEditor';
+import { RegisterList } from '@/components/theme/RegisterList';
 import { bestRun, type Headline } from '@/experiments/headline';
 import { currentLocale, i18n, useTranslation } from '@/i18n';
 import { leaveProject } from '@/sharing/roles';
@@ -458,14 +459,14 @@ export function NetworksPage() {
           onChange={(value) => setParam('tab', value === 'shared' ? 'shared' : null)}
         >
           <div className={classes.tools}>
-            <Tabs.List className={classes.register}>
+            <RegisterList className={classes.register}>
               <Tabs.Tab value="mine" rightSection={count('mine')}>
                 {t('projects.mine')}
               </Tabs.Tab>
               <Tabs.Tab value="shared" rightSection={count('shared')}>
                 {phone ? t('projects.sharedShort') : t('projects.sharedWithMe')}
               </Tabs.Tab>
-            </Tabs.List>
+            </RegisterList>
             {/* Search and order where the tab has networks to search and order. */}
             <div className={classes.toolButtons} hidden={lists[tab]?.length === 0}>
               {phone ? (
@@ -724,7 +725,12 @@ function NetworkCard(props: NetworkProps) {
   const { project, username, best, categories, onOpen } = props;
   const titleId = useId();
   return (
-    <Paper withBorder component="article" className={classes.card} aria-labelledby={titleId}>
+    <Paper
+      withBorder
+      component="article"
+      className={`bd-card-action ${classes.card}`}
+      aria-labelledby={titleId}
+    >
       <NetworkPreview graph={project.graph} categories={categories} />
       <div className={classes.body}>
         <div className={classes.text}>
