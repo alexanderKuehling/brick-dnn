@@ -38,12 +38,13 @@
   opacity: 1;
 }
 
-/* Phones: under the canvas, above the home indicator of the screen. */
+/*
+ * Phones: under the canvas, above the home indicator of the screen. Like the toolbar it floats
+ * on the canvas's surface (Builder.module.css), the button the only thing on it.
+ */
 .bar {
   flex: none;
-  padding: 8px var(--mantine-spacing-sm) calc(8px + env(safe-area-inset-bottom));
-  border-top: 1px solid var(--mantine-color-default-border);
-  background: var(--mantine-color-body);
+  padding: var(--float, 6px) var(--float, 6px) calc(var(--float, 6px) + env(safe-area-inset-bottom));
 }
 
 .bar .label {

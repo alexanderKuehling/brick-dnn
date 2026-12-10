@@ -28,11 +28,21 @@ import type { GraphDocument } from '@/api';
 import { useTranslation } from '@/i18n';
 import { useCanvasLabels, useLabelledEdges, useLabelledNodes } from './a11y';
 import { BuilderContext, groupIssues, type BuilderContextValue } from './BuilderContext';
-import { EDGE_DEFAULTS, miniMapColor, nodeTypes, useDecoratedEdges, withEdgeStyle } from './flow';
+import {
+  CROWDED_NODES,
+  EDGE_DEFAULTS,
+  MINIMAP_NODE_RADIUS,
+  miniMapColor,
+  nodeTypes,
+  useDecoratedEdges,
+  withEdgeStyle,
+} from './flow';
 import { fromDocument, type LayerFlowNode } from './graph';
 import { Inspector } from './Inspector';
 import { useAnalysis } from './useAnalysis';
 import { useCatalog } from './useCatalog';
+import editorClasses from './Builder.module.css';
+import flowClasses from './Flow.module.css';
 
 interface NetworkViewerProps {
   doc: GraphDocument;
@@ -150,8 +160,12 @@ function Viewer({ doc, tips }: NetworkViewerProps) {
 
   return (
     <BuilderContext.Provider value={context}>
-      <Box style={{ flex: 1, display: 'flex', minHeight: 0 }}>
-        <Box ref={canvasRef} style={{ flex: 1, position: 'relative', minWidth: 0 }}>
+      <Box className={editorClasses.editor} style={{ flex: 1, minHeight: 0 }}>
+        <Box
+          ref={canvasRef}
+          className={editorClasses.canvas}
+          data-crowded={nodes.length > CROWDED_NODES || undefined}
+        >
           <ReactFlow<LayerFlowNode, Edge>
             nodes={canvasNodes}
             edges={canvasEdges}
@@ -171,24 +185,34 @@ function Viewer({ doc, tips }: NetworkViewerProps) {
           >
             <Background gap={20} />
             <Controls showInteractive={false} />
-            {mediumScreen && <MiniMap pannable zoomable nodeColor={miniMapColor(theme, specs)} />}
+            {mediumScreen && (
+              <MiniMap
+                pannable
+                zoomable
+                nodeColor={miniMapColor(theme, specs)}
+                nodeBorderRadius={MINIMAP_NODE_RADIUS}
+              />
+            )}
             <Panel position="top-right">
-              <Button
-                hiddenFrom="lg"
-                variant="default"
-                size="xs"
-                leftSection={<IconAdjustmentsHorizontal size={14} />}
-                onClick={inspector.open}
-              >
-                {t('builder.page.properties')}
-              </Button>
+              <Box hiddenFrom="lg" className={flowClasses.island}>
+                <Button
+                  variant="subtle"
+                  color="gray"
+                  size="xs"
+                  radius="sm"
+                  leftSection={<IconAdjustmentsHorizontal size={14} />}
+                  onClick={inspector.open}
+                >
+                  {t('builder.page.properties')}
+                </Button>
+              </Box>
             </Panel>
           </ReactFlow>
         </Box>
         <Box
           visibleFrom="lg"
           w={330}
-          style={{ borderLeft: '1px solid var(--mantine-color-default-border)', flexShrink: 0 }}
+          className={`${editorClasses.panel} ${editorClasses.inspector}`}
         >
           <ScrollArea h="100%">{inspectorView}</ScrollArea>
         </Box>

@@ -107,6 +107,21 @@
   (4.5:1), and focused fields get a soft halo. The landing pages' Content Security Policy allows
   fonts from the site itself (`font-src 'self'`), ready for their new look; their styles are
   unchanged for now.
+- **The editor's canvas in the new look.** The second step of „Atelier“: the canvas is a sunk
+  surface with a fine dot grid, and the layer palette, the toolbar and the properties float on it
+  as cards instead of being fenced off by lines (shared networks and earlier versions look the
+  same). Layers are raised cards with a small "brick" in their category's colour instead of a
+  tinted header, their shape sits in a chip, and their ports are rings that grow under the
+  pointer and while a connection is drawn; a selected layer, one with an error and one someone
+  else has selected each have a ring of their own. Connections bend with round corners, are
+  1.75 px in a colour with 3:1 on the canvas and turn indigo when hovered or selected; a
+  connection being drawn is dashed. The palette is a list without frames, the properties show
+  output shape and parameters as a quiet row instead of boxes, and zoom, minimap, *How data
+  flows*, *Versions* and *Comments* sit on small islands. The toolbar keeps one row where it
+  can: its actions have no frames, *Train* stays the only filled button, and where name, status
+  and icons do not fit next to each other (e.g. at 1280 px with both panels open), *Share*,
+  *Save* and *Export .py* move into the *File* menu. Networks with more than 150 layers draw them
+  with a lighter shadow.
 - **Train is the main action of the editor.** It is a filled button with a play icon at the
   end of the toolbar, set apart from the other actions by a divider; *Export .py* is an
   outlined button like *Code* and *Share* (which show only their icons where the toolbar is

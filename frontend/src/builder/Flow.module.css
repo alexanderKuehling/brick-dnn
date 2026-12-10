@@ -1,7 +1,13 @@
+/*
+ * Connections that carry something else than data keep their own pattern and colour; hovered
+ * or selected they take their darker shade and get a little wider (global.css).
+ */
+
 /* A connection that carries a kernel (from a kernel brick): dashed, in the kernel colour. */
 .kernelEdge {
   --xy-edge-stroke: var(--mantine-color-pink-5);
   --xy-edge-stroke-selected: var(--mantine-color-pink-8);
+  --edge-width-active: 2;
 
   :global(.react-flow__edge-path) {
     stroke-dasharray: 6 4;
@@ -13,6 +19,7 @@
 .estimatorEdge {
   --xy-edge-stroke: var(--mantine-color-grape-6);
   --xy-edge-stroke-selected: var(--mantine-color-grape-8);
+  --edge-width-active: 3;
 
   :global(.react-flow__edge-path) {
     stroke-dasharray: 1 5;
@@ -26,17 +33,33 @@
 .featuresEdge {
   --xy-edge-stroke: var(--mantine-color-teal-6);
   --xy-edge-stroke-selected: var(--mantine-color-teal-8);
+  --edge-width-active: 3;
 
   :global(.react-flow__edge-path) {
     stroke-width: 2.5;
   }
 
   :global(.react-flow__edge-textbg) {
-    fill: var(--mantine-color-body);
+    fill: var(--bd-sunk);
   }
 
   :global(.react-flow__edge-text) {
-    fill: var(--mantine-color-teal-7);
+    fill: var(--mantine-color-teal-text);
     font-size: 11px;
   }
+}
+
+/*
+ * Buttons over the canvas ("How data flows", history and comments, properties of a shared
+ * network) share an island, like the zoom buttons: raised, a hairline, the second level of
+ * depth (docs/design/design-concept.md, 4.1 and 6.5).
+ */
+.island {
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid light-dark(var(--bd-line), var(--bd-line-strong));
+  border-radius: 12px;
+  background: var(--bd-raised);
+  box-shadow: var(--bd-e2);
 }

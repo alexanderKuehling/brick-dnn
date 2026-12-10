@@ -75,8 +75,10 @@ import { ConflictDialog, type ConflictChoice } from './ConflictDialog';
 import { downloadText } from './download';
 import { loadDraft, saveDraft, type Draft } from './draft';
 import {
+  CROWDED_NODES,
   EDGE_DEFAULTS,
   makeEdge,
+  MINIMAP_NODE_RADIUS,
   miniMapColor,
   nodeTypes,
   useDecoratedEdges,
@@ -117,6 +119,7 @@ import { TrainBar, trainState } from './TrainButton';
 import { useAnalysis } from './useAnalysis';
 import { useCatalog } from './useCatalog';
 import { openProjectOf, useOpenProject, type OpenProject } from './useOpenProject';
+import editorClasses from './Builder.module.css';
 
 // The syntax highlighter is large, so the code preview is loaded on first use.
 const CodeModal = lazy(() => import('./CodeModal'));
@@ -1424,20 +1427,20 @@ function Builder() {
 
   return (
     <BuilderContext.Provider value={context}>
-      <Box style={{ display: 'flex', height: `calc(100dvh - ${HEADER_HEIGHT}px)` }}>
+      <Box className={editorClasses.editor} h={`calc(100dvh - ${HEADER_HEIGHT}px)`}>
         {/* Viewers cannot add layers. */}
         {!readOnly && (
           <Box
             visibleFrom="md"
             w={230}
-            style={{ borderRight: '1px solid var(--mantine-color-default-border)', flexShrink: 0 }}
+            className={`${editorClasses.panel} ${editorClasses.palette}`}
             data-tour="palette"
           >
             {paletteView}
           </Box>
         )}
 
-        <Box style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0 }}>
+        <Box className={editorClasses.main}>
           <Toolbar
             name={name}
             onNameChange={setName}
@@ -1470,7 +1473,13 @@ function Builder() {
             onOpenInspector={inspector.open}
             onShowGuide={() => (user ? setReplaying(true) : setGuideOpened(true))}
           />
-          <Box ref={canvasRef} style={{ flex: 1, position: 'relative' }} data-tour="canvas">
+          <Box
+            ref={canvasRef}
+            className={editorClasses.canvas}
+            // Big networks: layers with the cheaper first level of depth (LayerNode.module.css).
+            data-crowded={nodes.length > CROWDED_NODES || undefined}
+            data-tour="canvas"
+          >
             <ReactFlow<LayerFlowNode, Edge>
               nodes={canvasNodes}
               edges={canvasEdges}
@@ -1495,7 +1504,14 @@ function Builder() {
             >
               <Background gap={20} />
               <Controls showInteractive={!readOnly} />
-              {mediumScreen && <MiniMap pannable zoomable nodeColor={miniMapColor(theme, specs)} />}
+              {mediumScreen && (
+                <MiniMap
+                  pannable
+                  zoomable
+                  nodeColor={miniMapColor(theme, specs)}
+                  nodeBorderRadius={MINIMAP_NODE_RADIUS}
+                />
+              )}
               <Collaboration
                 projectId={projectId}
                 role={role}
@@ -1520,7 +1536,7 @@ function Builder() {
         <Box
           visibleFrom="lg"
           w={330}
-          style={{ borderLeft: '1px solid var(--mantine-color-default-border)', flexShrink: 0 }}
+          className={`${editorClasses.panel} ${editorClasses.inspector}`}
         >
           <ScrollArea h="100%">{inspectorView}</ScrollArea>
         </Box>

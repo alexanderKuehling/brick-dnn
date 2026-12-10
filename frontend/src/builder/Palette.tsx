@@ -125,18 +125,14 @@ export function Palette({ catalog, onAdd, onDrop, onDragStart }: PaletteProps) {
             <Fragment key={category}>
               {section && section !== previous && <SectionHeading section={section} />}
               <div>
-                <Text
-                  size="xs"
-                  fw={700}
-                  tt="uppercase"
-                  c="dimmed"
-                  mt="sm"
-                  mb={categoryHint(category) ? 2 : 6}
+                <div
+                  className={classes.category}
+                  data-with-hint={categoryHint(category) ? true : undefined}
                 >
                   {categoryLabel(category)}
-                </Text>
+                </div>
                 {categoryHint(category) && (
-                  <Text size="xs" c="dimmed" mb={6} lh={1.35}>
+                  <Text size="xs" c="dimmed" lh={1.35} mb={6} ml={10}>
                     {categoryHint(category)}
                   </Text>
                 )}

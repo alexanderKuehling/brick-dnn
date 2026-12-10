@@ -1,6 +1,6 @@
 import type { Edge } from '@xyflow/react';
 import { SPECS } from './classicalFixtures';
-import { decorateEdges } from './flow';
+import { decorateEdges, makeEdge } from './flow';
 import {
   compactKernel,
   connectionProblem,
@@ -173,6 +173,15 @@ describe('edges on the canvas', () => {
     // A classical model fed straight by the Input has no boundary.
     const [direct] = decorateEdges([edge('in', 'svc')], (id) => kinds[id], SPECS);
     expect(direct.className).toBeUndefined();
+  });
+
+  it('bend softly and end in a small arrow in the colour of the line', () => {
+    const made = makeEdge('in', 'fc');
+    expect(made).toMatchObject({ type: 'smoothstep', pathOptions: { borderRadius: 18 } });
+    expect(made.markerEnd).toMatchObject({ width: 14, height: 14, color: 'var(--bd-edge)' });
+    // A kernel connection gets an arrow of its own colour.
+    const [kernel] = decorateEdges([made, edge('rbf', 'sum')], (id) => types[id], SPECS).slice(1);
+    expect(kernel.markerEnd).toMatchObject({ color: 'var(--mantine-color-pink-5)' });
   });
 });
 

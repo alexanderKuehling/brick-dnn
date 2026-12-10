@@ -809,7 +809,9 @@ Fläche wird sie zum ruhigen Blickfang, ohne lauter zu werden.
 - `smoothstep` bleibt (das Raster der Zeilen braucht rechte Winkel), aber mit
   `pathOptions: { borderRadius: 18 }`: aus Schaltplan-Ecken werden weiche Bögen.
 - Strich 1,75 px in `--bd-edge`, runde Enden; Pfeilspitze 14 px in derselben Farbe.
-- Hover und Auswahl: Akzent, 2,25 px. Fokus per Tastatur: wie heute Ringfarbe, 3 px.
+- Hover und Auswahl: Farbe der Auswahl (`--app-focus-ring`: hell der Akzent, dunkel brick-3, weil
+  brick-5 auf der dunklen Fläche unter 3:1 bleibt), 2,25 px. Fokus per Tastatur: wie heute
+  Ringfarbe, 3 px.
 - Kernel-, Modell- und Feature-Verbindungen behalten ihre Muster (gestrichelt, gepunktet, breiter)
   und Farben.
 - „Daten fließen“ (Tour und laufendes Training): auf den Verbindungen des aktuellen Schritts

@@ -1,0 +1,8 @@
+/*
+ * Key figures of a layer or of the whole network (output shape, parameters, inputs, outputs):
+ * a quiet row between two hairlines instead of boxes (docs/design/design-concept.md, 6.5).
+ */
+.figures {
+  padding-block: 10px;
+  border-block: 1px solid var(--bd-line);
+}

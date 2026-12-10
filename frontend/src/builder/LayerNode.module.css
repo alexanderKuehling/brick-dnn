@@ -1,67 +1,115 @@
+/*
+ * A layer on the canvas (docs/design/design-concept.md, 6.2): a raised card without a tinted
+ * header. The category shows as a small "brick" mark next to the name, the shape as a chip on
+ * the sunk surface, the ports as rings in the category's colour. Selection, errors and the
+ * selection of others are rings of their own, so all three can be told apart.
+ */
 .node {
   --kernel-color: var(--mantine-color-pink-6);
   --estimator-color: var(--mantine-color-grape-6);
 
+  /* The halo around a selected layer (the focus ring at 18 %) and one with an error
+     (red-text at 14 %); fixed colours, since color-mix() is newer than the oldest browsers. */
+  --node-ring: var(--app-focus-ring);
+  --node-halo: light-dark(rgb(61 54 219 / 18%), rgb(133 127 232 / 18%));
+  --node-error: var(--mantine-color-red-text);
+  --node-error-halo: light-dark(rgb(173 36 36 / 14%), rgb(255 142 133 / 14%));
+
   position: relative;
   width: 220px;
-  border: 1px solid light-dark(var(--mantine-color-gray-3), var(--mantine-color-dark-4));
-  border-radius: var(--mantine-radius-md);
-  background: light-dark(var(--mantine-color-white), var(--mantine-color-dark-6));
-  box-shadow: var(--mantine-shadow-xs);
+  border: 1px solid light-dark(var(--bd-line), var(--bd-line-strong));
+  border-radius: 14px;
+  background: var(--bd-raised);
+  box-shadow: var(--bd-e2);
   font-size: var(--mantine-font-size-sm);
-  transition: box-shadow 120ms ease;
 
-  &:hover {
-    box-shadow: var(--mantine-shadow-sm);
+  /*
+   * Hover lifts the layer to the third level of depth: a second shadow fades in (only
+   * opacity is animated, docs/design/design-concept.md 7.1).
+   */
+  &::after {
+    content: '';
+    position: absolute;
+    inset: -1px;
+    z-index: -1;
+    border-radius: inherit;
+    box-shadow: var(--bd-e3);
+    opacity: 0;
+    transition: opacity var(--bd-t1) var(--bd-ease);
+    pointer-events: none;
+  }
+
+  &:hover::after {
+    opacity: 1;
   }
 
   &[data-selected] {
-    outline: 2px solid var(--mantine-primary-color-filled);
-    outline-offset: 2px;
+    border-color: var(--node-ring);
+    box-shadow:
+      0 0 0 1px var(--node-ring),
+      0 0 0 5px var(--node-halo),
+      var(--bd-e3);
   }
 
-  /* Selected by someone else (live editing); a ring around the own selection if both. */
+  /* Selected by someone else (live editing): an outline in their colour, outside the rings. */
   &[data-remote] {
     outline: 2px solid var(--remote-color);
-    outline-offset: 2px;
+    outline-offset: 3px;
   }
 
   &[data-remote][data-selected] {
-    outline-color: var(--mantine-primary-color-filled);
-    box-shadow:
-      0 0 0 4px var(--mantine-color-body),
-      0 0 0 6px var(--remote-color);
+    outline-offset: 7px;
   }
 
   &[data-error] {
-    border-color: var(--mantine-color-red-6);
+    border-color: var(--node-error);
+    box-shadow:
+      0 0 0 1px var(--node-error),
+      0 0 0 5px var(--node-error-halo),
+      var(--bd-e2);
+  }
+
+  /* A selected layer with an error: the red ring, with the halo of the selection. */
+  &[data-error][data-selected] {
+    box-shadow:
+      0 0 0 1px var(--node-error),
+      0 0 0 5px var(--node-halo),
+      var(--bd-e3);
+  }
+
+  /* Big networks: the first level of depth is cheaper to draw (BuilderPage, data-crowded). */
+  :global([data-crowded]) & {
+    box-shadow: var(--bd-e1);
+
+    &::after {
+      display: none;
+    }
   }
 }
 
 .header {
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 6px 10px;
-  border-top-left-radius: var(--mantine-radius-md);
-  border-top-right-radius: var(--mantine-radius-md);
-  border-bottom: 1px solid light-dark(var(--mantine-color-gray-2), var(--mantine-color-dark-5));
-  background: color-mix(in srgb, var(--node-color) 12%, transparent);
+  gap: 8px;
+  padding: 10px 12px 0;
 }
 
+/* The "brick": the category's colour with a darker lower edge, the logo in small. */
 .dot {
-  width: 10px;
-  height: 10px;
+  width: 14px;
+  height: 9px;
   flex-shrink: 0;
   border-radius: 3px;
   background: var(--node-color);
+  box-shadow: inset 0 -1.5px 0 rgb(0 0 0 / 18%);
 
   /* Kernels: a diamond, like their output handle. */
   &[data-kernel] {
     width: 9px;
     height: 9px;
-    margin-inline: 0.5px;
+    margin-inline: 2.5px;
     border-radius: 1px;
+    box-shadow: none;
     transform: rotate(45deg);
   }
 }
@@ -69,40 +117,94 @@
 .title {
   flex: 1;
   min-width: 0;
-  font-weight: 700;
   overflow: hidden;
+  font-size: 13.5px;
+  font-weight: 600;
+  letter-spacing: -0.005em;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.body {
-  padding: 6px 10px 8px;
+/* The type next to a layer's own name. */
+.type {
+  flex-shrink: 0;
+  color: var(--mantine-color-dimmed);
+  font-size: var(--mantine-font-size-xs);
 }
 
+/* Summary, error and footer start where the name starts (indented by the mark). */
+.body {
+  padding: 2px 12px 10px 34px;
+}
+
+.summary {
+  overflow: hidden;
+  color: var(--mantine-color-dimmed);
+  font-size: 12.5px;
+  line-height: 1.45;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.error {
+  margin-top: 4px;
+}
+
+/*
+ * The shape (a chip, aligned with the mark) and the number of parameters, which moves to a
+ * line of its own (on the right) rather than breaking the shape.
+ */
 .footer {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
-  gap: 8px;
-  margin-top: 6px;
-  font-family: var(--mantine-font-family-monospace);
-  font-size: var(--mantine-font-size-xs);
+  align-items: center;
+  gap: 4px 8px;
+  margin-top: 8px;
+  margin-left: -22px;
   color: var(--mantine-color-dimmed);
+  font-family: var(--mantine-font-family-monospace);
+  font-size: 11px;
+  line-height: 1.3;
 }
 
 .shape {
+  max-width: 100%;
+  padding: 3px 7px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  border-radius: var(--mantine-radius-xs);
+  background: var(--bd-sunk);
   color: var(--mantine-color-text);
-  font-weight: 600;
+  font-size: 11.5px;
+  font-weight: 500;
 
   &[data-kind='kernel'] {
-    color: var(--kernel-color);
+    color: var(--mantine-color-pink-text);
   }
 }
 
+.params {
+  margin-left: auto;
+  text-align: right;
+}
+
+/* Ports: rings in the category's colour around the card's surface. */
 .handle {
-  width: 12px;
-  height: 12px;
-  border: 2px solid light-dark(var(--mantine-color-white), var(--mantine-color-dark-6));
-  background: var(--node-color);
+  width: 11px;
+  height: 11px;
+  border: 2.5px solid var(--node-color);
+  background: var(--bd-raised);
+  transition: scale var(--bd-t1) var(--bd-ease);
+
+  /* Hovered, and while a connection is drawn from or to them, they grow (only `scale`, which
+     keeps React Flow's own transform that centres them on the edge). */
+  &:hover,
+  &:global(.connectingfrom),
+  &:global(.connectingto) {
+    scale: 1.35;
+  }
 
   /*
    * Kernels flow along their own connections: diamond handles in the kernel colour, drawn
@@ -115,21 +217,27 @@
     &::after {
       content: '';
       position: absolute;
-      inset: -1px;
-      border: 2px solid light-dark(var(--mantine-color-white), var(--mantine-color-dark-6));
+      inset: -2px;
+      border: 2px solid var(--bd-raised);
       border-radius: 2px;
       background: var(--kernel-color);
       transform: rotate(45deg);
     }
   }
 
-  /* Classical models flow into ensembles: ring handles in the model colour. */
+  /* Classical models flow into ensembles: a ring with a dot in the model colour. */
   &[data-kind='estimator'] {
-    border: 3px solid var(--estimator-color);
-    background: light-dark(var(--mantine-color-white), var(--mantine-color-dark-6));
+    width: 13px;
+    height: 13px;
+    border: 2.5px solid var(--estimator-color);
+    background: radial-gradient(
+      circle,
+      var(--estimator-color) 0 2px,
+      var(--bd-raised) 2.5px
+    );
   }
 
-  /* A bigger target for fingers; the dot keeps its size. */
+  /* A bigger target for fingers; the ring keeps its size. */
   @media (pointer: coarse) {
     &::before {
       content: '';
@@ -155,12 +263,12 @@
 /* The name of the person who has the layer selected, above its top left corner. */
 .remoteTag {
   position: absolute;
-  bottom: calc(100% + 4px);
+  bottom: calc(100% + 6px);
   left: -2px;
   max-width: 100%;
   padding: 1px 6px;
   overflow: hidden;
-  border-radius: var(--mantine-radius-sm);
+  border-radius: var(--mantine-radius-xs);
   background: var(--remote-color);
   color: var(--mantine-color-white);
   font-size: 11px;
