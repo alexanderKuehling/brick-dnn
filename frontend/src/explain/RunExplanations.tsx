@@ -16,7 +16,6 @@ import {
   SegmentedControl,
   Stack,
   Text,
-  ThemeIcon,
   UnstyledButton,
 } from '@mantine/core';
 import type { RunDetail } from '@/api';
@@ -191,12 +190,7 @@ function Explanations({ run }: { run: RunDetail }) {
           {i18n.t('ui.explain.RunExplanations.trainedOnRandomDemoData')}
         </Text>
         {inside(can) && (
-          <Button
-            size="compact-sm"
-            variant="light"
-            color="grape"
-            onClick={() => open({ tab: 'inside' })}
-          >
+          <Button size="compact-sm" variant="default" onClick={() => open({ tab: 'inside' })}>
             {i18n.t('ui.explain.RunExplanations.lookInsideTheNetwork')}
           </Button>
         )}
@@ -239,8 +233,7 @@ function Explanations({ run }: { run: RunDetail }) {
               : i18n.t('ui.explain.RunExplanations.seeWhatTheModelPredicts')}
         </Text>
         <Button
-          variant="light"
-          color="grape"
+          variant="default"
           leftSection={<IconSparkles size={16} />}
           onClick={() => setRequested(true)}
         >
@@ -282,9 +275,7 @@ function Explanations({ run }: { run: RunDetail }) {
     >
       <Stack gap="sm">
         <Group gap={8} wrap="nowrap">
-          <ThemeIcon variant="light" color="grape" radius="xl" size="md" aria-hidden>
-            <IconBulb size={16} />
-          </ThemeIcon>
+          <IconBulb size={18} color="var(--mantine-color-dimmed)" aria-hidden />
           <Text fw={600} id={titleId}>
             {i18n.t('ui.explain.RunExplanations.whyTheModelDecides')}
           </Text>

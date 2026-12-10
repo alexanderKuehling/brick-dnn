@@ -20,6 +20,21 @@
   "The prediction failed: PredictionError:".
 
 ### Added
+- **Every run has a results page of its own** (`/runs/<id>`), which can be reloaded,
+  bookmarked and shared with the members of its network. It shows the run's name, state and
+  facts, one main figure in large type (test accuracy, mean IoU, R² …, else the validation
+  result) with a sentence on how it was measured ("2,958 of 3,000 test samples classified
+  correctly.") and up to four further figures, the actions *Predict* (in a panel on the right),
+  the weights, and in ⋯ the script, *Load into editor* and *Delete*. Below, a register:
+  *Curves* (charts next to a card of figures; the trials of a search), *Evaluation*,
+  *Explanation*, *Files* (each download with a sentence, publishing to Hugging Face, how to use
+  the weights) and *Log*; the section is part of the address. A run that is still training
+  shows its progress and is followed live; a failed one shows its error and *Start again*,
+  which starts the same training again (network, data, settings, search). On phones the actions
+  float at the bottom and the register scrolls sideways. A run that does not exist or is not
+  shared with the user shows an empty state. The training panel leads there with *View
+  results* (the main action while a run trains), and so do the notification of a finished run
+  and the rows of *Runs*. *Explain the model* is now an ordinary secondary button.
 - **Design target for the app** in `docs/design/`: a unified wireframe (app shell, page
   templates, one primary action per view, component rules, tokens, EN/DE glossary and a
   migration plan), an HTML view of it and the UX audit it answers. `CLAUDE.md` points UI work

@@ -622,7 +622,7 @@ export function RunsPage() {
             selected={selected}
             onToggle={toggle}
             onToggleAll={toggleAll}
-            onOpen={(row) => navigate(EDITOR_PATH, { state: { openTraining: true, run: row.id } })}
+            onOpen={(row) => navigate(`/runs/${row.id}`)}
             onAnnotate={setAnnotating}
             onStar={(row) => void star(row)}
             stacked={phone}

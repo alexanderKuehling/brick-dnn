@@ -9,6 +9,8 @@ const PAGES: [pattern: string, title: () => string][] = [
   ['/data/:prepId?', () => i18n.t('nav.data')],
   ['/networks', () => i18n.t('nav.myNetworks')],
   ['/runs', () => i18n.t('nav.runs')],
+  // The page names the window after the run once it is loaded.
+  ['/runs/:id', () => i18n.t('training.page.title')],
   ['/compare/:token', () => i18n.t('a11y.titles.comparison')],
   ['/tokens', () => i18n.t('nav.apiTokens')],
   ['/activity', () => i18n.t('nav.agentActivity')],

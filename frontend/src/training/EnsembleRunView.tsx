@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
   IconArrowLeft,
+  IconArrowRight,
   IconDeviceFloppy,
   IconPlayerStop,
   IconStack2,
@@ -59,7 +60,7 @@ import {
 } from './format';
 import { PredictionPanel } from './predict/PredictionPanel';
 import { confirmDeleteRun, confirmStopRun, RunStatusLabel } from './runActions';
-import { CpuTime, cpuUsage, QueueNotice, ToggleButton } from './runParts';
+import { CpuTime, cpuUsage, followLink, QueueNotice, ToggleButton } from './runParts';
 
 interface EnsembleRunViewProps {
   run: RunDetail;
@@ -70,6 +71,13 @@ interface EnsembleRunViewProps {
   onDeleted: (id: string) => void;
   /** Opens a member's run. */
   onOpenRun?: (id: string) => void;
+  /** Opens the ensemble's results page (`/runs/:id`), see RunView. */
+  onOpenResults?: (id: string) => void;
+  /**
+   * Only the body, without its head, actions and predictions: the results page shows those
+   * itself (src/experiments/RunPage.tsx).
+   */
+  embedded?: boolean;
 }
 
 /**
@@ -84,6 +92,8 @@ export function EnsembleRunView({
   onUpdate,
   onDeleted,
   onOpenRun,
+  onOpenResults,
+  embedded = false,
 }: EnsembleRunViewProps) {
   useTranslation();
   const state = run.state;
@@ -91,9 +101,7 @@ export function EnsembleRunView({
   const combined = state?.ensemble ?? null;
   const active = isActive(run.status);
   const queued = run.status === 'queued';
-  const method = info?.method ?? combined?.method ?? 'average';
   const task = run.task ?? state?.task ?? null;
-  const by = otherStarter(run, scope);
   const [predictOpened, predict] = useDisclosure(false);
   const threshold: ThresholdProps = {
     decisionThreshold: run.decision_threshold,
@@ -107,73 +115,30 @@ export function EnsembleRunView({
   const canPredict = run.has_weights && !active && !info?.broken;
   const positive = run.plan?.class_names?.[1] ?? state?.class_names?.[1];
 
-  return (
-    <Stack gap="md">
-      <Group justify="space-between" wrap="nowrap" gap="xs">
-        <Button
-          variant="subtle"
-          color="gray"
-          size="compact-sm"
-          leftSection={<IconArrowLeft size={14} />}
-          onClick={onBack}
-        >
-          {i18n.t('ui.training.EnsembleRunView.allRuns')}
-        </Button>
-      </Group>
-
-      <div>
-        <Group gap="xs" wrap="nowrap" justify="space-between" align="flex-start">
-          <Group gap="xs" wrap="nowrap" style={{ minWidth: 0 }}>
-            <IconStack2 size={20} style={{ flexShrink: 0 }} aria-hidden />
-            <Title order={4} style={{ minWidth: 0, overflowWrap: 'anywhere' }}>
-              {run.name}
-            </Title>
-          </Group>
-          <RunStatusLabel status={run.status} run={run} size="md" />
-        </Group>
-        <Text size="xs" c="dimmed" mt={4}>
-          {[
-            i18n.t('ui.training.EnsembleRunView.ensemble'),
-            lowerCase(METHOD_LABELS[method]),
-            by && i18n.t('ui.training.DataSourcePicker.byOwner', { owner: by }),
-            runDatasetName(run.dataset),
-            run.started_via?.name &&
-              i18n.t('ui.training.EnsembleRunView.via', { name: run.started_via.name }),
-            i18n.t('ui.training.EnsembleRunView.created', { date: formatDate(run.created_at) }),
-          ]
-            .filter(Boolean)
-            .join(' · ')}
-          {cpuUsage(run) && (
-            <>
-              {' · '}
-              <CpuTime run={run} />
-            </>
-          )}
-        </Text>
-      </div>
-
-      {queued ? (
-        <QueueNotice run={run} />
-      ) : active ? (
-        <Group gap="xs" wrap="nowrap">
-          <Loader size="xs" />
-          <Text size="sm">{run.message || i18n.t('ui.training.EnsembleRunView.combining')}</Text>
-        </Group>
-      ) : run.status === 'failed' ? (
-        <Alert
-          color="red"
-          icon={<StatusGlyph kind="failed" />}
-          title={i18n.t('ui.training.EnsembleRunView.theEnsembleFailed')}
-        >
-          {run.message}
-        </Alert>
-      ) : (
-        run.message && (
-          <Text size="sm" c="dimmed">
-            {run.message}
-          </Text>
-        )
-      )}
+  const status = queued ? (
+    <QueueNotice run={run} />
+  ) : active ? (
+    <Group gap="xs" wrap="nowrap">
+      <Loader size="xs" />
+      <Text size="sm">{run.message || i18n.t('ui.training.EnsembleRunView.combining')}</Text>
+    </Group>
+  ) : run.status === 'failed' ? (
+    <Alert
+      color="red"
+      icon={<StatusGlyph kind="failed" />}
+      title={i18n.t('ui.training.EnsembleRunView.theEnsembleFailed')}
+    >
+      {run.message}
+    </Alert>
+  ) : (
+    run.message && (
+      <Text size="sm" c="dimmed">
+        {run.message}
+      </Text>
+    )
+  );
+  const body = (
+    <>
       {info?.broken && (
         <Alert
           color="yellow"
@@ -195,6 +160,60 @@ export function EnsembleRunView({
           subject={i18n.t('ui.training.EnsembleRunView.theEnsemble')}
         />
       )}
+    </>
+  );
+  if (embedded) {
+    return (
+      <Stack gap="md">
+        {status}
+        {body}
+      </Stack>
+    );
+  }
+
+  return (
+    <Stack gap="md">
+      <Group justify="space-between" wrap="nowrap" gap="xs">
+        <Button
+          variant="subtle"
+          color="gray"
+          size="compact-sm"
+          leftSection={<IconArrowLeft size={14} />}
+          onClick={onBack}
+        >
+          {i18n.t('ui.training.EnsembleRunView.allRuns')}
+        </Button>
+        {onOpenResults && (
+          <Button
+            component="a"
+            href={`/runs/${run.id}`}
+            onClick={followLink(() => onOpenResults(run.id))}
+            variant="subtle"
+            size="compact-sm"
+            rightSection={<IconArrowRight size={14} />}
+          >
+            {i18n.t('training.page.open')}
+          </Button>
+        )}
+      </Group>
+
+      <div>
+        <Group gap="xs" wrap="nowrap" justify="space-between" align="flex-start">
+          <Group gap="xs" wrap="nowrap" style={{ minWidth: 0 }}>
+            <IconStack2 size={20} style={{ flexShrink: 0 }} aria-hidden />
+            <Title order={4} style={{ minWidth: 0, overflowWrap: 'anywhere' }}>
+              {run.name}
+            </Title>
+          </Group>
+          <RunStatusLabel status={run.status} run={run} size="md" />
+        </Group>
+        <Text size="xs" c="dimmed" mt={4}>
+          <EnsembleFacts run={run} scope={scope} />
+        </Text>
+      </div>
+
+      {status}
+      {body}
 
       <Group gap="xs">
         {active && canStopRun(run, scope) && (
@@ -243,6 +262,43 @@ export function EnsembleRunView({
         </div>
       )}
     </Stack>
+  );
+}
+
+/**
+ * The facts of an ensemble in one line: how it combines its members, who made it (if someone
+ * else), the data, the app that made it, when, and its CPU time.
+ */
+export function EnsembleFacts({
+  run,
+  scope = NO_SCOPE,
+}: {
+  run: RunDetail;
+  scope?: TrainingScope;
+}) {
+  useTranslation();
+  const method = run.ensemble?.method ?? run.state?.ensemble?.method ?? 'average';
+  const by = otherStarter(run, scope);
+  return (
+    <>
+      {[
+        i18n.t('ui.training.EnsembleRunView.ensemble'),
+        lowerCase(METHOD_LABELS[method]),
+        by && i18n.t('ui.training.DataSourcePicker.byOwner', { owner: by }),
+        runDatasetName(run.dataset),
+        run.started_via?.name &&
+          i18n.t('ui.training.EnsembleRunView.via', { name: run.started_via.name }),
+        i18n.t('ui.training.EnsembleRunView.created', { date: formatDate(run.created_at) }),
+      ]
+        .filter(Boolean)
+        .join(' · ')}
+      {cpuUsage(run) && (
+        <>
+          {' · '}
+          <CpuTime run={run} />
+        </>
+      )}
+    </>
   );
 }
 

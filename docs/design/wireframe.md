@@ -102,7 +102,7 @@ lassen.
 | `/data/:prepId?` | `/data/:prepId?` | Schritt ①, unverändert. |
 | `/projects` | `/networks` | Liste „Meine Netze“, Redirect von `/projects` (mit `?tab=`). ✅ |
 | `/runs` | `/runs` | Schritt ④ als Liste, mit Filter `?network=`. |
-| – | `/runs/:id` | **neu**: Ergebnisseite eines Trainings (heute nur im Drawer). |
+| – | `/runs/:id` | **neu**: Ergebnisseite eines Trainings (seit Atelier-Schritt 10; der Abschnitt des Registers steht in `?tab=`). |
 | `/account`, `/tokens`, `/activity` | `/settings`, `/settings/agents`, `/settings/activity` | eine Einstellungsseite mit Abschnitts-Navigation, Redirects behalten. |
 | `/pricing` (EN, App) + `/de/preise/` (Landing) | eine Quelle | siehe Migrationsplan Schritt 9. |
 
@@ -255,6 +255,41 @@ Telefon:
 └──────────────────────────────┘
 ```
 
+So umgesetzt (`src/experiments/RunPage.tsx`, Atelier-Schritt 10; die Teile kommen aus
+`training/RunView.tsx`, dieselben wie im Training-Panel):
+
+- **Kopf:** Zurück-Zeile „‹ Alle Trainings von „Netz““ (`/runs?project=…`; ohne Netz „‹ Alle
+  Trainings“), Titel = Name des Trainings (eine Nummer „Training 3“ gibt es nicht), rechts
+  `StatusLabel` mit „vor 2 Std.“, darunter die Kennwerte wie im Panel: Daten · Epochen · Gerät ·
+  gestartet · Kerne · Laufzeit · CPU-Min.
+- **Hauptkennzahl** (fertig oder gestoppt): die Testkennzahl, sonst die Validierung, sonst
+  (optimistisch) das Training; 72 px (Telefon 56 px) Display, daneben ihr Name, darunter ein Satz,
+  wie sie gemessen wurde („2.958 von 3.000 Testbeispielen richtig erkannt.“; bei einer Suche
+  „Versuch 3, der beste von 16.“). Rechts bis zu vier Nebenwerte als Zeile (auf dem Telefon zwei
+  Spalten darunter), keine Kacheln. Läuft das Training, steht an ihrer Stelle der Fortschritt;
+  gestoppt und fehlgeschlagen die Notiz dazu.
+- **Aktionsleiste:** `[Vorhersagen]` `[Gewichte (.pt)]` (bzw. Modell .joblib/.zip) ⋯ mit Skript
+  (.py), In den Editor laden, Löschen. Anders als oben: Code und Laden stehen im ⋯ (eine Zeile
+  bleibt ruhig), Vergleichen und Teilen gehören zur Liste `/runs`, Hugging Face zum Abschnitt
+  „Dateien“. Läuft es: keine Hauptaktion, nur `[Stoppen]` und ⋯ (die Leiste nimmt dafür eine
+  fehlende Hauptaktion hin; auf dem Telefon füllt dann die erste Sekundär-Aktion die Leiste).
+  Fehlgeschlagen (oder gestoppt ohne Gewichte): `[Erneut starten]` startet dasselbe Training noch
+  einmal (Netz, Daten, Einstellungen, Suche; im Netz nur für Besitzer und Bearbeiter) und öffnet
+  dessen Seite, `[Fehler ansehen]` springt zum Protokoll.
+- **Vorhersagen** öffnet ein Panel rechts (480 px, Telefon Vollbild), Konzept 5.5.
+- **Register** (`RegisterList`): Verlauf · Bewertung · Erklärung · Dateien³ · Protokoll, nur was
+  das Training hat; ein klassisches Modell hat „Kennzahlen“ statt „Verlauf“. Verlauf = Kurven
+  (2/3) neben der Karte „Kennzahlen“ (1/3, Werte zwischen Haarlinien, Notiz zu den behaltenen
+  Gewichten), bei einer Suche die Versuche darüber. Dateien = die Downloads mit Namen und je
+  einem Satz, „Auf Hugging Face veröffentlichen“ im Fuß, darunter „So verwenden Sie die
+  Gewichte“ offen. Auf dem Telefon scrollt die Register-Zeile seitlich.
+- **Fehler und Rechte:** eine unbekannte oder nicht geteilte ID zeigt `EmptyState` „Training
+  nicht gefunden“ (die Server-Antwort 404 unterscheidet beides nicht); was keine ID sein kann,
+  wird gar nicht erst gefragt. Was man tun darf, entscheiden die Rolle im Netz und der Server wie
+  im Panel. Während es läuft, fragt die Seite jede Sekunde nach.
+- Ensembles: Kopf, Hauptkennzahl und Aktionsleiste wie oben, darunter ihre Teile wie im Panel
+  (Mitglieder, Vergleich, Bewertung), noch ohne Register.
+
 ### 2.3 Editor-Seite (Fläche + Seitenpanel)
 
 Desktop:
@@ -392,7 +427,7 @@ Ansicht mit „‹ Einstellungen“.
 | Netz (Editor) | Trainieren | Code, Teilen, ⋯ | Bei Problemen: „1 Problem ansehen“ (rot umrandet, nicht gefüllt); Trainieren bleibt sichtbar, ist aber deaktiviert, mit Grund im Tooltip |
 | Training (Einrichten) | Training starten (bzw. Weiter) | Abbrechen | Bei Limit: „Tarife vergleichen“ wird Hauptaktion (LimitNotice) |
 | Training (läuft) | Ergebnisse ansehen | Stoppen (Tertiär, mit Bestätigung) | – |
-| Ergebnisse (Training) | Vorhersagen | Gewichte, Code, Ins Netz laden, ⋯ | Training fehlgeschlagen: „Fehler ansehen“ + „Erneut starten“ |
+| Ergebnisse (Training) | Vorhersagen | Gewichte, ⋯ (Skript, In den Editor laden, Löschen) | Training fehlgeschlagen: „Erneut starten“ + „Fehler ansehen“; läuft noch: keine, „Stoppen“ |
 | Trainings (Liste) | Training starten (öffnet das Trainings-Panel im Editor) | Vergleich teilen (ab 1 gewählt), Spalten | Leer: „Netz öffnen und trainieren“ im Leerzustand, Kopf ohne |
 | Meine Netze | Neues Netz | Aus einem Beispiel beginnen (gestrichelte Kachel) | Leer: „Aus einem Beispiel beginnen“ im Leerzustand, „Neues Netz“ sekundär daneben |
 | Agenten-Aktivität | Einen Assistenten verbinden | – | Leer: dieselbe im Leerzustand; warten Freigaben, hat der Kopf keine |
@@ -892,6 +927,12 @@ aufnehmen, wo Bilder betroffen sind). Reihenfolge nach Wirkung pro Aufwand.
 
 8. **PR „Ergebnisseite“**: Route `/runs/:id`, `RunView` als Detailseite mit Kopf (eine Hauptkennzahl),
    Aktionsleiste und Tabs. Drawer verlinkt dorthin. `/runs` öffnet die Seite statt des Editors.
+   ✅ erledigt (Atelier-Schritt 10, siehe 2.2). Das Panel verlinkt mit „Ergebnisse ansehen“ (solange
+   das Training läuft als Hauptaktion, danach neben „Alle Trainings“), ebenso die Nachricht
+   „Training fertig“ und die Zeilen in `/runs`. „Erklären“ ist dabei eine normale Sekundär-Aktion
+   geworden (4.1, kein Lila mehr). Offen: die Agenten-Aktivität öffnet ein Training noch im Panel
+   (mit Schritt 6), die Kurven noch ohne Fläche und Marke „Beste Epoche“, die Kennzahl zählt noch
+   nicht hoch (Umsetzungsplan Schritt 14), Ensembles ohne Register.
 9. **PR „Schritt-Leiste“**: Daten · Netz · Training · Ergebnisse im App-Kopf mit Status. Netz-Umschalter
    am Netznamen. Untere Navigation auf dem Telefon. „Builder“ → „Editor“ (EN).
 10. **PR „Training als Wizard“**: SetupView in drei Schritte mit festem Fuß und Kostenzeile.

@@ -86,7 +86,12 @@ export interface TrainingController {
  */
 export function useTraining(
   loggedIn: boolean,
-  scope: TrainingScope = NO_SCOPE
+  scope: TrainingScope = NO_SCOPE,
+  /**
+   * Opens a run's results page: the notification of a run that ended leads there. Without it
+   * the notification opens the run in the panel.
+   */
+  showResults?: (id: string) => void
 ): TrainingController {
   const [status, setStatus] = useState<TrainingStatus | null>(null);
   const [statusError, setStatusError] = useState<string | null>(null);
@@ -142,6 +147,9 @@ export function useTraining(
   );
   const data = useDatasets(active, status?.max_upload_mb ?? null, setupVisible);
 
+  const showResultsRef = useRef(showResults);
+  showResultsRef.current = showResults;
+
   // ---------------------------------------------------------------- open / navigate
   const openRun = useCallback((id: string) => {
     setOpened(true);
@@ -192,7 +200,12 @@ export function useTraining(
               mt={4}
               onClick={() => {
                 notifications.hide(id);
-                openRun(run.id);
+                const show = showResultsRef.current;
+                if (show) {
+                  show(run.id);
+                } else {
+                  openRun(run.id);
+                }
               }}
             >
               {status === 'failed'

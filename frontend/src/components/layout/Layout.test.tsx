@@ -239,6 +239,25 @@ describe('ActionBar', () => {
     expect(phoneActions([], MORE)).toEqual({ icons: [], menu: MORE });
   });
 
+  it('has no filled button in a view without a primary action', () => {
+    const [weights, code] = SECONDARY;
+    inRouter(<ActionBar secondary={[weights, code]} more={MORE} />);
+    const bar = document.querySelector('[data-action-bar]')!;
+    expect(actionNames(bar)).toEqual(['Weights (.pt)', 'Code (.py)', 'More actions']);
+    expect(primaryButtons()).toEqual([]);
+  });
+
+  it('lets the first secondary action fill the bar on phones when there is no primary one', () => {
+    onPhone();
+    const [weights, code] = SECONDARY;
+    inRouter(<ActionBar sticky secondary={[weights, code]} more={MORE} />);
+    const bar = document.querySelector('[data-action-bar]')!;
+    expect(actionNames(bar)).toEqual(['Weights (.pt)', 'Code (.py)', 'More actions']);
+    // With its text, as a default button.
+    expect(screen.getByRole('link', { name: 'Weights (.pt)' })).toHaveTextContent('Weights (.pt)');
+    expect(primaryButtons()).toEqual([]);
+  });
+
   it('stays a row in the page on wide screens, also when sticky', () => {
     inRouter(<ActionBar sticky primary={PREDICT} secondary={SECONDARY} />);
     expect(screen.getByRole('link', { name: 'Weights (.pt)' })).toHaveTextContent('Weights (.pt)');

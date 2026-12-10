@@ -645,6 +645,34 @@ Diagramme bleibt); `axe-smoke` um die Seite erweitert; Wireframe-Schritt 8 abgeh
 **Bilder:** Ergebnis Klassifikation, Regression, Segmentierung, Suche, fehlgeschlagen; 1280 und
 390; EN und DE; dunkel.
 
+✅ erledigt (dieser PR, vor Schritt 9). Anders als oben oder zusätzlich:
+
+- `RunView.tsx` ist nicht in Dateien zerlegt, sondern in Teile: `useRunModel` leitet einmal ab,
+  was ein Training zeigt (Aufgabe, Fortschritt, Werte, Dateien, Downloads), `RunFacts`,
+  `metricItems`/`RunMetricTiles`, `RunCurves`, `HybridPhase`, `RunLog`, `RunUsage`,
+  `ClassicalResults`, `RunProgress` und `testSetOf` sind exportiert. Das Panel setzt sie wie
+  bisher untereinander, `src/experiments/RunPage.tsx` als Seite; `src/experiments/runKpi.ts`
+  wählt die Hauptkennzahl, ihren Satz und die Nebenwerte (`headlineMetric` aus `format.ts`).
+- Aktionsleiste: Vorhersagen · Gewichte · ⋯ (Skript, In den Editor laden, Löschen) statt Code
+  und Ins Netz laden als eigene Buttons; „Protokoll“ und „Dateien“ sind Abschnitte des Registers,
+  Hugging Face steht unter „Dateien“. `ActionBar` nimmt jetzt eine fehlende Hauptaktion hin (ein
+  laufendes Training hat keine; auf dem Telefon füllt dann die erste Sekundär-Aktion die Leiste).
+- „Vorhersagen“ ist ein Panel rechts (Konzept 5.5), kein Aufklappen unter der Leiste.
+- „Erneut starten“ legt über die bestehende API (`POST /api/training/runs/`) dasselbe Training
+  noch einmal an; `docs/api.md` ändert sich nicht.
+- „In den Editor laden“ geht nach `/app` mit dem Netz des Trainings im Navigationszustand; der
+  Editor fragt wie beim Laden eines Beispiels, wenn ein anderes Netz auf der Fläche liegt.
+- Der Abschnitt des Registers steht in der Adresse (`?tab=evaluation`), damit ein geteilter Link
+  dort aufgeht; das Fenster heißt wie das Training.
+- Verlinkt: das Panel („Ergebnisse ansehen“), die Nachricht „Training fertig“ und die Zeilen von
+  `/runs` (nur das Ziel; die Liste selbst baut Schritt 7 um). Noch nicht: die Agenten-Aktivität
+  (öffnet weiter das Panel, mit Schritt 7), `LineChart` mit Fläche und Marke „Beste Epoche“, die
+  hochzählende Kennzahl (Schritt 14), Ensembles im Register.
+- Nebenbei: „Das Modell erklären“ und die Vorschauen der Erklärungen sind normale
+  Sekundär-Buttons ohne Lila (Wireframe 4.1); Tabellen, die in einem eigenen Kasten scrollen
+  (Werte pro Epoche, Versuche, Protokoll), sind mit der Tastatur erreichbar und benannt; die
+  Kachel-Hinweise „None“, „samples“ und „validation“ sind übersetzt.
+
 ---
 
 ## 11 · Landing-Screenshots und Marken-Bilder neu — **vor Launch, nach dem letzten UI-Schritt**

@@ -229,14 +229,21 @@ function Builder() {
   const displayEdges = useDecoratedEdges(edges, nodes, specs);
   const { analysis, loading: analyzing, error: analysisError } = useAnalysis(doc);
   // Trainings of a saved network belong to it: its members see them (viewers cannot train).
-  const training = useTraining(Boolean(user), {
-    username: user?.username ?? null,
-    project: project && {
-      id: project.id,
-      role: project.role,
-      shared: Boolean(project.info?.shared),
+  // A run's results are a page of their own (/runs/:id): the panel and the notification of a
+  // run that ended lead there.
+  const showRunResults = useCallback((id: string) => navigate(`/runs/${id}`), [navigate]);
+  const training = useTraining(
+    Boolean(user),
+    {
+      username: user?.username ?? null,
+      project: project && {
+        id: project.id,
+        role: project.role,
+        shared: Boolean(project.info?.shared),
+      },
     },
-  });
+    showRunResults
+  );
   const [trainingLoaded, setTrainingLoaded] = useState(false);
   const location = useLocation();
   // "Train with this data" in the Data tab opens the training panel here, with the exported
@@ -490,6 +497,29 @@ function Builder() {
       loadDocument(example.graph, example.name, null);
     }
   }, [examples]);
+
+  // "Load into editor" on a run's results page (/runs/:id) brings the network that run trained,
+  // as an unsaved copy, after asking if another network is on the canvas. The state is cleared,
+  // so going back or reloading does not load it again.
+  useEffect(() => {
+    const state = location.state as {
+      loadNetwork?: { graph?: GraphDocument; name?: unknown };
+    } | null;
+    const request = state?.loadNetwork;
+    const graph = request?.graph;
+    if (typeof request?.name !== 'string' || !Array.isArray(graph?.nodes)) {
+      return;
+    }
+    navigate(location.pathname, { replace: true, state: null });
+    const runName = request.name;
+    const load = () => loadDocument(graph, runName, null);
+    if (seeded.current) {
+      confirmReplace(load);
+    } else {
+      seeded.current = true;
+      load();
+    }
+  }, [location.state]);
 
   // First visit: show an example so there is something to play with.
   useEffect(() => {
@@ -1600,6 +1630,7 @@ function Builder() {
             onRegister={registerToTrain}
             onShowProblems={showProblemsFromTraining}
             onLoadNetwork={loadTrainedNetwork}
+            onOpenResults={showRunResults}
             fit={datasetFit.controller}
           />
         </Suspense>

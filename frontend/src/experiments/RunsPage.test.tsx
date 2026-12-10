@@ -1,5 +1,5 @@
 import { axeViolations, render, screen, userEvent, waitFor, within } from '@test-utils';
-import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
+import { MemoryRouter, Route, Routes, useLocation, useParams } from 'react-router-dom';
 import { afterEach, beforeEach, vi } from 'vitest';
 import { api } from '@/api';
 import { PHONE_QUERY } from '@/components/layout';
@@ -163,6 +163,36 @@ describe('on a phone', () => {
       removeEventListener: vi.fn(),
       dispatchEvent: vi.fn(),
     }));
+  });
+
+  it('opens the results of a run from its name and from ⋯', async () => {
+    function Result() {
+      return <p>Results of {useParams().id}</p>;
+    }
+    const view = render(
+      <MemoryRouter initialEntries={['/runs']}>
+        <Routes>
+          <Route path="/runs" element={<RunsPage />} />
+          <Route path="/runs/:id" element={<Result />} />
+        </Routes>
+      </MemoryRouter>
+    );
+    const list = await screen.findByRole('list', { name: 'Runs' });
+    await userEvent.click(within(list).getByRole('button', { name: 'SGD 1e-2' }));
+    expect(await screen.findByText('Results of b2')).toBeInTheDocument();
+    view.unmount();
+
+    render(
+      <MemoryRouter initialEntries={['/runs']}>
+        <Routes>
+          <Route path="/runs" element={<RunsPage />} />
+          <Route path="/runs/:id" element={<Result />} />
+        </Routes>
+      </MemoryRouter>
+    );
+    await userEvent.click(await screen.findByRole('button', { name: 'Actions for “Adam 1e-3”' }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Open the results' }));
+    expect(await screen.findByText('Results of a1')).toBeInTheDocument();
   });
 
   it('stacks the runs with their status and result, and keeps selecting and starring', async () => {
@@ -662,4 +692,23 @@ describe.each(['en', 'de'] as const)('in %s', (language) => {
     expect(all).not.toBeChecked();
     expect(screen.getByText(de ? '12 Trainings' : '12 runs')).toBeInTheDocument();
   });
+});
+
+it('opens the results page of a run', async () => {
+  function Result() {
+    return <p>Results of {useParams().id}</p>;
+  }
+  render(
+    <MemoryRouter initialEntries={['/runs']}>
+      <Routes>
+        <Route path="/runs" element={<RunsPage />} />
+        <Route path="/runs/:id" element={<Result />} />
+      </Routes>
+    </MemoryRouter>
+  );
+  await tableRows();
+  await userEvent.click(
+    screen.getByRole('button', { name: `Open the results of “${ROWS[0].name}”` })
+  );
+  expect(await screen.findByText(`Results of ${ROWS[0].id}`)).toBeInTheDocument();
 });

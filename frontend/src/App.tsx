@@ -18,6 +18,7 @@ import { EDITOR_PATH, RedirectToEditor } from './components/RedirectToEditor';
 import { RequireAuth } from './components/RequireAuth';
 import { MAIN_ID, SkipLink } from './components/SkipLink';
 import { DataPage } from './data/DataPage';
+import { RunPage } from './experiments/RunPage';
 import { RunsPage } from './experiments/RunsPage';
 import { SharedComparisonPage } from './experiments/SharedComparisonPage';
 import { LocalizedMantineProvider, LocalizedModalsProvider } from './i18n/mantine';
@@ -88,6 +89,15 @@ export default function App() {
                     element={
                       <RequireAuth>
                         <RunsPage />
+                      </RequireAuth>
+                    }
+                  />
+                  {/* A training's results on a page of its own: it can be reloaded and shared. */}
+                  <Route
+                    path="/runs/:id"
+                    element={
+                      <RequireAuth>
+                        <RunPage />
                       </RequireAuth>
                     }
                   />

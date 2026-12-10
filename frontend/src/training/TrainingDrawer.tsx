@@ -76,6 +76,8 @@ export interface TrainingDrawerProps {
   onLoadNetwork: (graph: GraphDocument, name: string) => void;
   /** The builder's check against the chosen dataset and the "Adapt network" action. */
   fit?: DatasetFitController | null;
+  /** Opens a run's results page (`/runs/:id`): "View results" next to a shown run. */
+  onOpenResults?: (id: string) => void;
 }
 
 export default function TrainingDrawer(props: TrainingDrawerProps) {
@@ -165,6 +167,7 @@ function DrawerContent({
   onRegister,
   onShowProblems,
   onLoadNetwork,
+  onOpenResults,
   fit = null,
   filter,
   onFilterChange,
@@ -302,7 +305,12 @@ function DrawerContent({
           </Group>
         )}
         {training.view === 'run' && training.selectedRunId ? (
-          <SelectedRun training={training} doc={doc} onLoadNetwork={onLoadNetwork} />
+          <SelectedRun
+            training={training}
+            doc={doc}
+            onLoadNetwork={onLoadNetwork}
+            onOpenResults={onOpenResults}
+          />
         ) : (
           <HistoryView
             runs={training.runs}
@@ -327,7 +335,8 @@ function SelectedRun({
   training,
   doc,
   onLoadNetwork,
-}: Pick<TrainingDrawerProps, 'training' | 'doc' | 'onLoadNetwork'>) {
+  onOpenResults,
+}: Pick<TrainingDrawerProps, 'training' | 'doc' | 'onLoadNetwork' | 'onOpenResults'>) {
   const { t } = useTranslation();
   const { detail, detailError } = training;
   if (!detail) {
@@ -370,6 +379,7 @@ function SelectedRun({
         onDeleted={training.forgetRun}
         onLoadNetwork={onLoadNetwork}
         onOpenRun={training.openRun}
+        onOpenResults={onOpenResults}
         hub={training.status?.huggingface}
       />
     </Stack>
