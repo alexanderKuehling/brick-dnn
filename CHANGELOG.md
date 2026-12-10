@@ -2,6 +2,23 @@
 
 ## Unreleased
 
+### Fixed
+- **A click on the highlighted canvas no longer closes the tutorial opened with "?".** In a
+  replay, any click beside the card closed it, also on the part a step points at; now only the
+  close button and Escape close it.
+- **Picking an image of a segmentation run works.** On a run trained on Shapes or Cells,
+  *Pick an image* in the Explain dialog failed with "Cells is not downloaded on this server":
+  the explanations opened every built-in dataset with torchvision, but Shapes and Cells are
+  generated. The server now repeats the training's split and generates only the held-out images
+  it shows, with their masks (resized like in the training); uploaded segmentation datasets are
+  read again from their folder, which also failed before. The list shows the IoU of each image
+  (the lowest last), and the picked image appears like the run's previews: image, true mask,
+  predicted mask and overlay with IoU and pixel accuracy, above the output of every brick. The
+  run view says why saliency, Grad-CAM and occlusion are not offered for a class per pixel.
+  "Not downloaded on this server" now only appears when MNIST, Fashion-MNIST or CIFAR-10 is
+  missing; other failures say what went wrong, and explanation messages no longer start with
+  "The prediction failed: PredictionError:".
+
 ### Added
 - **Design target for the app** in `docs/design/`: a unified wireframe (app shell, page
   templates, one primary action per view, component rules, tokens, EN/DE glossary and a

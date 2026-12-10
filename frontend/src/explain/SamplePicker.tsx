@@ -53,6 +53,67 @@ function Correctness({ sample }: { sample: ListedSample }) {
   );
 }
 
+/** "54 %": the IoU of a predicted mask. */
+function iouText(value: number | null | undefined): string {
+  return value === null || value === undefined ? '–' : `${formatValue(value * 100, 2)} %`;
+}
+
+/** A validation image to pick: the model's guess under it, or for a segmentation the IoU. */
+function ImageThumb({
+  sample,
+  segmentation,
+  active,
+  onPick,
+}: {
+  sample: ListedSample;
+  segmentation: boolean;
+  active: boolean;
+  onPick: () => void;
+}) {
+  useTranslation();
+  const tooltip = segmentation
+    ? i18n.t('ui.explain.SamplePicker.iouPixelAccuracy', {
+        iou: iouText(sample.iou),
+        pixel_accuracy: iouText(sample.pixel_accuracy),
+      })
+    : i18n.t('ui.explain.SamplePicker.trueModel', {
+        label: sample.label,
+        predicted: sample.predicted,
+        value: formatValue((sample.probability ?? 0) * 100, 2),
+      });
+  const name = segmentation
+    ? i18n.t('ui.explain.SamplePicker.sampleIou', {
+        index: sample.index,
+        iou: iouText(sample.iou),
+      })
+    : i18n.t('ui.explain.SamplePicker.samplePredicted', {
+        index: sample.index,
+        label: sample.label,
+        predicted: sample.predicted,
+      });
+  return (
+    <Tooltip label={tooltip}>
+      <UnstyledButton
+        className={classes.thumb}
+        data-active={active || undefined}
+        data-wrong={sample.correct === false || undefined}
+        onClick={onPick}
+        aria-label={name}
+      >
+        <img src={sample.png} alt="" className={classes.pixelated} />
+        <Group gap={2} wrap="nowrap" justify="center">
+          <Correctness sample={sample} />
+          <Text size="10px" lh={1.2} truncate>
+            {segmentation
+              ? i18n.t('ui.explain.SamplePicker.iou', { iou: iouText(sample.iou) })
+              : sample.predicted}
+          </Text>
+        </Group>
+      </UnstyledButton>
+    </Tooltip>
+  );
+}
+
 /** Validation images (the model's guess under each), a drawing pad and an upload. */
 export function ImageSamplePicker({
   samples,
@@ -142,50 +203,31 @@ export function ImageSamplePicker({
         <>
           <div className={classes.thumbs}>
             {samples.samples.map((sample) => (
-              <Tooltip
+              <ImageThumb
                 key={sample.index}
-                label={i18n.t('ui.explain.SamplePicker.trueModel', {
-                  label: sample.label,
-                  predicted: sample.predicted,
-                  value: formatValue((sample.probability ?? 0) * 100, 2),
-                })}
-              >
-                <UnstyledButton
-                  className={classes.thumb}
-                  data-active={isPicked(picked, sample) || undefined}
-                  data-wrong={sample.correct === false || undefined}
-                  onClick={() =>
-                    onPick({ kind: 'validation', index: sample.index, label: sample.label })
-                  }
-                  aria-label={i18n.t('ui.explain.SamplePicker.samplePredicted', {
-                    index: sample.index,
-                    label: sample.label,
-                    predicted: sample.predicted,
-                  })}
-                >
-                  <img src={sample.png} alt="" className={classes.pixelated} />
-                  <Group gap={2} wrap="nowrap" justify="center">
-                    <Correctness sample={sample} />
-                    <Text size="10px" lh={1.2} truncate>
-                      {sample.predicted}
-                    </Text>
-                  </Group>
-                </UnstyledButton>
-              </Tooltip>
+                sample={sample}
+                segmentation={samples.task === 'segmentation'}
+                active={isPicked(picked, sample)}
+                onPick={() =>
+                  onPick({ kind: 'validation', index: sample.index, label: sample.label })
+                }
+              />
             ))}
           </div>
           <Text size="xs" c="dimmed">
-            {i18n.t('ui.explain.SamplePicker.withItsGuessRightWrong', {
-              value:
-                samples.source === 'training'
-                  ? i18n.t('ui.explain.SamplePicker.trainingImagesTheModelLearned')
-                  : i18n.t('ui.explain.SamplePicker.imagesTheModelDidNot', {
-                      value:
-                        samples.source === 'test'
-                          ? i18n.t('ui.explain.SamplePicker.test')
-                          : i18n.t('ui.explain.SamplePicker.validation'),
-                    }),
-            })}
+            {i18n.t(
+              samples.task === 'segmentation'
+                ? 'ui.explain.SamplePicker.withTheIouOfThe'
+                : 'ui.explain.SamplePicker.withItsGuessRightWrong',
+              {
+                value:
+                  samples.source === 'training'
+                    ? i18n.t('ui.explain.SamplePicker.trainingImagesTheModelLearned')
+                    : samples.source === 'test'
+                      ? i18n.t('ui.explain.SamplePicker.testImagesTheModelDidNot')
+                      : i18n.t('ui.explain.SamplePicker.validationImagesTheModelDidNot'),
+              }
+            )}
           </Text>
         </>
       )}

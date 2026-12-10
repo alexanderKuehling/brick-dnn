@@ -3,6 +3,11 @@ training rows of a CSV file, read again exactly as the training split them. A ru
 validation data takes its test rows instead, or, without those too, its training rows (the
 pool's ``meta["source"]`` says which: "validation", "test" or "training").
 
+Images come with their class (``labels``), or for a segmentation with their mask (``masks``,
+H×W class indices at the size of the Input, ``IGNORE_INDEX`` for ignored pixels; ``meta``
+``task`` "segmentation"). The generated built-in datasets (Shapes, Cells) are not read but
+made again by their generator, only the images the pool keeps.
+
 The training does not store its split, but it is reproducible: the same seed (the setting,
 or the one the run chose and logged), the same split functions and settings give the same
 rows. The samples are read once and kept in ``RUN_DIR/explain/pool.npz`` (small: at most
@@ -20,9 +25,15 @@ from typing import Any
 import numpy as np
 
 from ..config import TrainingConfig
-from ..datasets import BUILTIN_DATASETS, DEFAULT_DATA_ROOT, DatasetError, DatasetInfo
+from ..datasets import (
+    BUILTIN_DATASETS,
+    DEFAULT_DATA_ROOT,
+    BuiltinDataset,
+    DatasetError,
+    DatasetInfo,
+)
 from ..job import TrainingJob
-from ..reporting import TrainingError
+from ..reporting import TrainingError, short_error
 from ..state import read_state
 from ..tabular import csv_columns, csv_rows, read_split
 
@@ -118,6 +129,8 @@ def build_pool(run_dir: Path, job: TrainingJob, preprocessing: dict[str, Any]) -
             return _builtin_images(job, seed, preprocessing)
         if info.kind == "images":
             return _folder_images(job, seed, preprocessing)
+        if info.kind == "segmentation":
+            return _segmentation_folder(job, seed, preprocessing)
     except (TrainingError, DatasetError, OSError) as exc:
         raise ExplainError(NO_DATA.format(reason=_sentence(str(exc)))) from None
     raise ExplainError(NO_DATA.format(reason=f"unknown dataset kind '{info.kind}'."))
@@ -176,36 +189,42 @@ def _to_network_size(images: Any, preprocessing: dict[str, Any]) -> np.ndarray:
     return (unit.clamp(0, 1) * 255).round().to(dtype=__import__("torch").uint8).numpy()
 
 
+def _open_builtin(spec: BuiltinDataset, root: Path, train: bool) -> Any:
+    """A split of a downloaded built-in dataset (torchvision). Raises ExplainError: "not
+    downloaded" only if its files are missing, else what went wrong."""
+    from ..data import open_torchvision
+
+    try:
+        return open_torchvision(spec.id, root, train, download=False)
+    except TrainingError:
+        raise
+    except Exception as exc:
+        # torchvision: "Dataset not found [or corrupted]. You can use download=True …"
+        if isinstance(exc, RuntimeError) and "not found" in str(exc).lower():
+            reason = f"{spec.name} is not downloaded on this server."
+        else:
+            reason = f"{spec.name} cannot be read on this server ({short_error(exc)})."
+        raise ExplainError(NO_DATA.format(reason=reason)) from None
+
+
 def _builtin_images(job: TrainingJob, seed: int, preprocessing: dict[str, Any]) -> dict:
     import torch
 
-    from ..data import _as_nchw, open_torchvision
+    from ..data import _as_nchw
 
     spec = BUILTIN_DATASETS.get(job.dataset.builtin or "")
-    if spec is None:
+    if spec is None or spec.is_text:
         raise ExplainError(NO_DATA.format(reason="the built-in dataset is unknown."))
+    if spec.generated:
+        return _generated_images(job, spec, seed, preprocessing)
     root = Path(job.data_root or DEFAULT_DATA_ROOT) / spec.id
-    try:
-        train_set = open_torchvision(spec.id, root, True, download=False)
-    except TrainingError:
-        raise
-    except Exception:
-        raise ExplainError(
-            NO_DATA.format(reason=f"{spec.name} is not downloaded on this server.")
-        ) from None
+    train_set = _open_builtin(spec, root, True)
     # The validation rows come from the training split (see data.builtin_data); without
     # them the official test images (the test set) are used.
     _, val, _ = _torch_split(len(train_set.data), job.config, seed, 0.0)
     source = "validation"
     if len(val) == 0:
-        try:
-            train_set = open_torchvision(spec.id, root, False, download=False)
-        except TrainingError:
-            raise
-        except Exception:
-            raise ExplainError(
-                NO_DATA.format(reason=f"{spec.name} is not downloaded on this server.")
-            ) from None
+        train_set = _open_builtin(spec, root, False)
         val, source = torch.arange(len(train_set.data)), "test"
     rows = _pick(val.numpy(), POOL_IMAGES, seed)
     images = _as_nchw(train_set.data)[torch.as_tensor(rows)]
@@ -216,6 +235,87 @@ def _builtin_images(job: TrainingJob, seed: int, preprocessing: dict[str, Any]) 
         "rows": rows,
         "meta": _meta(source, dataset=spec.name),
     }
+
+
+def _segmentation_pool(
+    images: Any, masks: Any, rows: np.ndarray, source: str, **meta: Any
+) -> dict[str, Any]:
+    """The pool of a segmentation: images (uint8 N×C×H×W) and masks (uint8 N×H×W), both at
+    the size of the Input."""
+    return {
+        "images": np.asarray(images, dtype=np.uint8),
+        "masks": np.asarray(masks, dtype=np.uint8),
+        "rows": np.asarray(rows, dtype=np.int64),
+        "meta": _meta(source, task="segmentation", **meta),
+    }
+
+
+def _held_images(train: Any, val: Any, test: Any) -> tuple[np.ndarray, str]:
+    """The first POOL_IMAGES held-out rows of a segmentation (see :func:`_held_out`), in the
+    order of the split: the first ones are the images of the run's previews."""
+    held, source = _held_out(train, val, test)
+    if len(held) == 0:
+        raise ExplainError(NO_DATA.format(reason="the run used no images."))
+    return held[:POOL_IMAGES], source
+
+
+def _generated_images(
+    job: TrainingJob, spec: BuiltinDataset, seed: int, preprocessing: dict[str, Any]
+) -> dict:
+    """A generated built-in dataset (Shapes, Cells): nothing is downloaded. The split of the
+    training is repeated (see segdata.generated_data) and only the images the pool keeps
+    are generated again, with their masks, then resized like in the training (the masks by
+    nearest neighbour)."""
+    import torch
+
+    from ..generators import generator_for
+    from ..segdata import generated_split, resize_masks
+
+    make = generator_for(spec.id)
+    if make is None:
+        raise ExplainError(NO_DATA.format(reason=f"{spec.name} cannot be generated here."))
+    generator = torch.Generator().manual_seed(seed)
+    train, val, test = generated_split(spec, job.config, generator)
+    rows, source = _held_images(train.numpy(), val.numpy(), test.numpy())
+    made = [make.sample(int(row), spec.shape[1]) for row in rows]
+    pictures = torch.from_numpy(np.stack([picture.transpose(2, 0, 1) for picture, _ in made]))
+    masks = torch.from_numpy(np.stack([mask for _, mask in made]))
+    height, width = preprocessing["height"], preprocessing["width"]
+    return _segmentation_pool(
+        _to_network_size(pictures, preprocessing),
+        resize_masks(masks, height, width).numpy(),
+        rows,
+        source,
+        dataset=spec.name,
+    )
+
+
+def _segmentation_folder(job: TrainingJob, seed: int, preprocessing: dict[str, Any]) -> dict:
+    """An uploaded segmentation dataset: images and masks read again from its folder, split
+    like the training did (see segdata.folder_data)."""
+    import torch
+
+    from ..segdata import folder_pairs, folder_split, load_pair
+
+    if job.path is None:
+        raise ExplainError(NO_DATA.format(reason="the dataset has no files."))
+    root = Path(job.path)
+    if not root.is_dir():
+        raise ExplainError(NO_DATA.format(reason="the folder of the dataset was deleted."))
+    pairs, decoder = folder_pairs(job.dataset, root)
+    generator = torch.Generator().manual_seed(seed)
+    train, val, test = folder_split(pairs, job.dataset, job.config, generator)
+    rows, source = _held_images(
+        train.numpy(), val.numpy(), test.numpy() if test is not None else None
+    )
+    image = {k: preprocessing[k] for k in ("channels", "height", "width")}
+    loaded = [load_pair(pairs[i], image, decoder, root) for i in rows.tolist()]
+    return _segmentation_pool(
+        torch.stack([picture for picture, _ in loaded]).numpy(),
+        torch.stack([mask for _, mask in loaded]).numpy(),
+        rows,
+        source,
+    )
 
 
 def _folder_images(job: TrainingJob, seed: int, preprocessing: dict[str, Any]) -> dict:

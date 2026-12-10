@@ -601,7 +601,7 @@ cache). See [explain.md](explain.md) for what each method shows and its limits.
 
 | `method`      | For                       | Answer (compact)                                            |
 | ------------- | ------------------------- | ----------------------------------------------------------- |
-| `samples`     | all with a dataset        | Validation samples with the model's prediction, right or wrong; pick one by its `index` |
+| `samples`     | all with a dataset        | Validation samples with the model's prediction, right or wrong (segmentation: the IoU and pixel accuracy of each image); pick one by its `index` |
 | `image`       | image classifiers         | The predicted classes and three maps as coarse grids (at most 14×14, 0–1): `saliency` (SmoothGrad), `gradcam` (at `layer`, default the last Conv2d) and `occlusion` (drop of the probability) |
 | `tabular`     | models trained on a CSV   | Per feature its value and Shapley value against the mean training row (they add up to `value − base_value`); networks also `integrated_gradients`; Gaussian processes the `std` |
 | `permutation` | models trained on a CSV   | Drop of accuracy or R² on validation rows per shuffled feature, mean and std |
@@ -615,7 +615,9 @@ true, and then only while all of them together stay below 60,000 characters.
 `get_layer_activations {run_id, sample?, input?, input_scale?, node?, images?}` shows the
 output of every brick (or of one, `node`) of a neural network for one sample: its shape, mean,
 std, min, max and share of zeros, for vectors the first 32 values, for feature maps the mean
-of each of the first 16 channels. A run on demo data takes a random input.
+of each of the first 16 channels. A run on demo data takes a random input. A segmentation
+network also answers with `segmentation`: the share of each predicted class and, for a
+validation sample, the IoU, pixel accuracy and classes against its true mask.
 
 ## Activity log
 

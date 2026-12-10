@@ -105,6 +105,32 @@ def hex_rgb(color: str) -> tuple[int, int, int]:
     return int(color[1:3], 16), int(color[3:5], 16), int(color[5:7], 16)
 
 
+def class_map_rgb(
+    classes: np.ndarray, colors: list[str], ignore_color: str | None = None, ignore: int = 255
+) -> np.ndarray:
+    """A class map (H×W class indices) as an RGB picture (H×W×3 uint8): every class in its
+    colour, pixels without a class (``ignore``) in ``ignore_color`` (else black, like
+    values above the last class)."""
+    palette = np.zeros((256, 3), dtype=np.uint8)
+    palette[: len(colors)] = [hex_rgb(c) for c in colors[:256]]
+    if ignore_color is not None:
+        palette[ignore] = hex_rgb(ignore_color)
+    return palette[np.asarray(classes, dtype=np.uint8)]
+
+
+def class_map_overlay(
+    pixels: np.ndarray, classes: np.ndarray, colors: list[str], alpha: float
+) -> np.ndarray:
+    """A class map drawn over an image (H×W gray or H×W×3 uint8): every class but the
+    background (0) covers the image in its colour by ``alpha``."""
+    rgb = pixels if pixels.ndim == 3 else np.repeat(pixels[..., None], 3, axis=2)
+    classes = np.minimum(np.asarray(classes, dtype=np.int64), len(colors) - 1)
+    tint = class_map_rgb(classes, colors).astype(np.float64)
+    share = (classes > 0)[..., None] * alpha
+    blended = rgb.astype(np.float64) * (1 - share) + tint * share
+    return blended.round().clip(0, 255).astype(np.uint8)
+
+
 def normalise(values: np.ndarray, percentile: float = 99.0) -> np.ndarray:
     """Non-negative ``values`` scaled to [0, 1] by a high percentile (one hot pixel does
     not make everything else dark); all zero stays zero."""
