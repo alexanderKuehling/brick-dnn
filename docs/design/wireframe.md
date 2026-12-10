@@ -33,7 +33,7 @@ Schritt führt.
     passt), sonst leer.
   - ② **Netz** (`/app`): ✓ gültig, ● Probleme (rot, mit Anzahl).
   - ③ **Training** (`/app?panel=train` bzw. Drawer): ◌ läuft (mit „Epoche 4/30“), ✓ mindestens ein
-    fertiger Lauf.
+    fertiges Training.
   - ④ **Ergebnisse** (`/runs`, Detail `/runs/:id`): Anzahl der Trainings dieses Netzes.
   Die Leiste erklärt sich selbst, eine Tour braucht es dafür nicht.
 - **? Hilfe**: Tour starten · Erste Schritte (Checkliste) · Anleitungen ↗ · Beispiele ↗ ·
@@ -93,7 +93,7 @@ lassen.
 | `/data/:prepId?` | `/data/:prepId?` | Schritt ①, unverändert. |
 | `/projects` | `/networks` | Liste „Meine Netze“, Redirect von `/projects`. |
 | `/runs` | `/runs` | Schritt ④ als Liste, mit Filter `?network=`. |
-| – | `/runs/:id` | **neu**: Ergebnisseite eines Laufs (heute nur im Drawer). |
+| – | `/runs/:id` | **neu**: Ergebnisseite eines Trainings (heute nur im Drawer). |
 | `/account`, `/tokens`, `/activity` | `/settings`, `/settings/agents`, `/settings/activity` | eine Einstellungsseite mit Abschnitts-Navigation, Redirects behalten. |
 | `/pricing` (EN, App) + `/de/preise/` (Landing) | eine Quelle | siehe Migrationsplan Schritt 9. |
 
@@ -107,8 +107,8 @@ Hauptaktion rechts), `SectionCard`, `EmptyState`, `ActionBar`.
 
 | Vorlage | Breite (`Container`) | Ränder Desktop / Telefon | Beispiele |
 |---|---|---|---|
-| Liste | `lg` (1140 px) | `xl` / `md` | Meine Netze, Läufe, Agenten-Aktivität |
-| Detail | `xl` (1320 px) | `xl` / `md` | Lauf-Ergebnis, Vergleich, geteiltes Netz |
+| Liste | `lg` (1140 px) | `xl` / `md` | Meine Netze, Trainings, Agenten-Aktivität |
+| Detail | `xl` (1320 px) | `xl` / `md` | Trainings-Ergebnis, Vergleich, geteiltes Netz |
 | Editor | randlos | 0 | Netz-Editor, Daten-Aufbereitung |
 | Ablauf (Wizard) | `sm` (720 px) im Panel/Modal | `lg` / `md` | Training starten, Daten importieren, Tarif wechseln |
 | Einstellungen | `lg` mit Seitennavigation 220 px | `xl` / `md` | Konto, Tarif, API & Agenten |
@@ -154,7 +154,7 @@ Telefon:
 Regeln: Der Leerzustand nutzt `EmptyState` und führt zum nächsten Schritt („Noch kein Netz
 gespeichert – mit einem Beispiel beginnen“). Laden zeigt Skelett-Karten bzw. -Zeilen.
 
-### 2.2 Detailseite (Lauf-Ergebnis `/runs/:id`)
+### 2.2 Detailseite (Trainings-Ergebnis `/runs/:id`)
 
 Desktop:
 ```
@@ -319,7 +319,7 @@ Ansicht mit „‹ Einstellungen“.
 | Netz (Editor) | Trainieren | Code, Teilen, ⋯ | Bei Problemen: „1 Problem ansehen“ (rot umrandet, nicht gefüllt); Trainieren bleibt sichtbar, ist aber deaktiviert, mit Grund im Tooltip |
 | Training (Einrichten) | Training starten (bzw. Weiter) | Abbrechen | Bei Limit: „Tarife vergleichen“ wird Hauptaktion (LimitNotice) |
 | Training (läuft) | Ergebnisse ansehen | Stoppen (Tertiär, mit Bestätigung) | – |
-| Ergebnisse (Lauf) | Vorhersagen | Gewichte, Code, Ins Netz laden, ⋯ | Lauf fehlgeschlagen: „Fehler ansehen“ + „Erneut starten“ |
+| Ergebnisse (Training) | Vorhersagen | Gewichte, Code, Ins Netz laden, ⋯ | Training fehlgeschlagen: „Fehler ansehen“ + „Erneut starten“ |
 | Trainings (Liste) | Neues Training | Vergleichen (ab 2 gewählt) | Leer: „Netz öffnen und trainieren“ |
 | Meine Netze | Neues Netz | Aus Beispiel beginnen | – |
 | Einstellungen | je Abschnitt eine | – | – |
@@ -352,7 +352,7 @@ mit Spinner und „Epoche 4/30“, solange ein Training läuft, auf jeder Seite 
 
 | Muster | Wofür | Beispiele |
 |---|---|---|
-| **Seite** (eigene URL) | Alles, was man wieder aufruft, teilt oder vergleicht | Lauf-Ergebnis, Läufe, Vergleich, Einstellungen, Netze |
+| **Seite** (eigene URL) | Alles, was man wieder aufruft, teilt oder vergleicht | Trainings-Ergebnis, Trainings, Vergleich, Einstellungen, Netze |
 | **Seitenpanel** (fest, nicht modal) | Kontext zum Gegenstand im Editor, parallel zur Arbeit | Eigenschaften, Kommentare, Versionen, Palette |
 | **Drawer** (modal, seitlich) | 1. Seitenpanels auf kleinen Bildschirmen. 2. Eine Aufgabe, bei der der Editor im Blick bleiben soll | Training einrichten und Live-Fortschritt |
 | **Modal** (zentriert) | Kurze, fokussierte Entscheidung oder Eingabe, die den Ablauf unterbricht | Bestätigen, Teilen, Datei importieren, Token anlegen, Beispiel wählen |
@@ -381,7 +381,7 @@ es eine Seite.
 - Laufende Trainings zeigt die Schritt-Leiste dauerhaft, kein Toast.
 
 ### 4.5 Tabellen oder Karten
-- **Tabelle**: gleichartige Zeilen mit drei oder mehr vergleichbaren Werten (Läufe, Tokens,
+- **Tabelle**: gleichartige Zeilen mit drei oder mehr vergleichbaren Werten (Trainings, Tokens,
   Aktivität, Klassen-Metriken). Sortierbar, erste Spalte Name, letzte Spalte ⋯.
 - **Karten**: Objekte mit Vorschau oder wenigen Kennwerten (Netze, Datensätze, Tarife).
 - **Telefon**: Tabellen werden gestapelte Zeilen (Titel, zwei Kennwerte, Status-Badge, ⋯). Breite
@@ -527,7 +527,7 @@ gleichen Grautöne (das ist schon so). Neu: `data-theme` aus der App-Einstellung
 | **Aufteilung** | split | Training / Validierung / Test | „Split“ im deutschen Text |
 | **Vorhersage** | prediction | – | „Inferenz“ |
 | **Gewichte** | weights | Die Datei `.pt` | – |
-| **Exportieren** | Export | Netz als Code oder JSON aus der App bringen | für Downloads von Lauf-Dateien |
+| **Exportieren** | Export | Netz als Code oder JSON aus der App bringen | für Downloads der Dateien eines Trainings |
 | **Herunterladen** | Download | Dateien eines Trainings | – |
 | **Teilen** | Share | Personen einladen, Link | – |
 | **Versionen** | History | Gespeicherte Stände eines Netzes | „Verlauf“ (Kollision mit Trainingsverlauf) |
@@ -565,21 +565,26 @@ aufnehmen, wo Bilder betroffen sind). Reihenfolge nach Wirkung pro Aufwand.
 1. **PR „Trainieren ist die Hauptaktion“**: `builder/Toolbar.tsx`: Trainieren gefüllt, mit Text auch
    auf dem Telefon, Export sekundär. `i18n/locales/*/builder.ts`: „bereit zum Training“. Die Tour
    endet mit „Jetzt trainieren“. *Erfolg:* im Editor genau ein gefüllter Button.
+   ✅ erledigt (#144 und dieser PR: „bereit zum Training“). Offen: die Tour endet noch mit
+   „Fertig“ statt „Jetzt trainieren“.
 2. **PR „Passende Daten vorwählen“**: `training/settings.ts` + `BuilderPage.tsx`: `matchingBuiltin`
    immer anwenden, wenn keine eigene Wahl gespeichert ist. „Demodaten“ umbenennen und ans Ende.
    *Erfolg:* MNIST-Beispiel → Train → MNIST ist gewählt.
-3. **PR „Lauf gehört zu Netz“**: Drawer-Titel = Laufname. Hinweis + „Netz dieses Trainings laden“,
-   wenn Lauf und Fläche nicht zusammenpassen. Aktionsleiste (Vorhersagen · Gewichte · ⋯) direkt
+   ✅ erledigt (dieser PR): die Wahl wird je Netz gemerkt; „Zufällige Testdaten“ zuletzt.
+3. **PR „Training gehört zu Netz“**: Drawer-Titel = Name des Trainings. Hinweis + „Netz dieses
+   Trainings laden“, wenn Training und Fläche nicht zusammenpassen. Aktionsleiste (Vorhersagen · Gewichte · ⋯) direkt
    unter der Zusammenfassung in `RunView.tsx`, Löschen ins ⋯.
+   ✅ erledigt (dieser PR); auch „Stoppen“ steht in der Aktionsleiste.
 4. **PR „Telefon-Kopf“**: Registrieren statt Anmelden auf dem Telefon (`AppHeader.tsx`), Werkzeugleiste
    ohne abgeschnittene Labels (Container Query in `Toolbar.module.css`).
+   ✅ erledigt (dieser PR).
 
 ### Phase 2: Gemeinsames Gerüst (M, etwa 2 Wochen)
 
 5. **PR „Layout-Bausteine“**: `components/layout/` mit `PageShell`, `PageHeader`, `SectionCard`,
    `EmptyState`, `ActionBar`. Theme-Ergänzungen (Badge, Paper, `primaryShade`, Alert dunkel).
    Noch keine Seite umgebaut, nur Storybook-artige Tests.
-6. **PR „Listen auf die Vorlage“**: Meine Netze (`/networks`, Karten mit „Bestes Training“), Läufe,
+6. **PR „Listen auf die Vorlage“**: Meine Netze (`/networks`, Karten mit „Bestes Training“), Trainings,
    Agenten-Aktivität auf Listen-Vorlage, Leerzustände nach Regel. Redirect `/projects`.
 7. **PR „Einstellungen“**: `/settings` mit Abschnitts-Navigation. Konto, Tarif & Verbrauch (zusammengelegt),
    API & Agenten (heute `/tokens`), Aktivität. Redirects von `/account`, `/tokens`, `/activity`.
@@ -599,6 +604,13 @@ aufnehmen, wo Bilder betroffen sind). Reihenfolge nach Wirkung pro Aufwand.
 11. **PR „Wording“**: Glossar umsetzen (Schlüssel in `locales/*`), Test auf verbotene Wörter.
     Backend-Zusammenfassungen als ganze Sätze (`backend/brickdnn/data/steps/*.py`,
     `django.po`).
+    Teilweise erledigt (dieser PR): „Lauf/Läufe“ → „Training/Trainings“, „Demodaten“ →
+    „Zufällige Testdaten“, „Versionen“ statt „Verlauf“, „Schicht“ statt „Baustein“ in den
+    Erklärungen, „Aufbereitung“ statt „Pipeline“, „Free-Tarif“; Test auf „Lauf“, „Läufe“ und
+    „Demodaten“; Auffüllen und Datumsbestandteile als ganze Sätze. Offen: „Builder“ → „Editor“
+    (EN, mit Schritt 9), „Eingebaut“ → „Mitgelieferte Datensätze“, „Ihre Daten“ → „Ihre
+    Datensätze“, Panel-Titel „Modell“ → „Netz“, „Label“ → „Zielspalte“, „Datenquelle“, die
+    übrigen Schritt-Zusammenfassungen und der Rest der verbotenen Wörter im Test.
 12. **PR „Telefon-Editor“**: senkrechtes Auto-Layout unter `sm`, Mindestzoom, Bottom-Sheets.
 13. **PR „Preise aus einer Quelle“**: eine Preis-Komponente für EN und DE; „≈ N Trainings wie …“ pro
     Tarif. Landing folgt der Design-Wahl der App.
