@@ -1,0 +1,1257 @@
+diff --git a/frontend/landing/landing.css b/frontend/landing/landing.css
+index 0c135b8..c6535b7 100644
+--- a/frontend/landing/landing.css
++++ b/frontend/landing/landing.css
+@@ -1808,3 +1808,417 @@ pre code {
+     break-inside: avoid;
+   }
+ }
++
++/* ==============================================================================================
++ * PROTOTYPE of the design concept "Atelier" (not for merging as it is): the same pages on warm
++ * paper, with the display face for headlines, soft depth instead of lines, and the product next
++ * to the headline. In the end these values replace the ones above instead of overriding them.
++ * ============================================================================================ */
++
++@font-face {
++  font-family: Inter;
++  font-style: normal;
++  font-weight: 100 900;
++  font-display: swap;
++  src: url(/fonts/inter-var-latin.woff2) format('woff2');
++}
++
++@font-face {
++  font-family: Fraunces;
++  font-style: normal;
++  font-weight: 500;
++  font-display: swap;
++  src: url(/fonts/fraunces-display-500-latin.woff2) format('woff2');
++}
++
++:root {
++  --bg: #faf8f4;
++  --bg-soft: #f3f0e9;
++  --surface: #fff;
++  --tint: #f3f0e9;
++  --tint-line: #e9e5dc;
++  --text: #1c1b2e;
++  --muted: #45435a;
++  --faint: #64617a;
++  --line: #e9e5dc;
++  --line-strong: #d5d0c4;
++  --accent: #3d36db;
++  --accent-hover: #2f29c2;
++  --accent-text: #2f29c2;
++  --ok: #237133;
++  --shadow: 0 4px 8px rgb(28, 27, 46, 0.05), 0 32px 72px -16px rgb(28, 27, 46, 0.28);
++  --shadow-soft: 0 2px 4px rgb(28, 27, 46, 0.04), 0 18px 40px -12px rgb(28, 27, 46, 0.18);
++  --shadow-card: 0 1px 2px rgb(28, 27, 46, 0.05), 0 1px 1px rgb(28, 27, 46, 0.03);
++  --shadow-button:
++    inset 0 1px 0 rgb(255, 255, 255, 0.16), 0 1px 2px rgb(47, 41, 194, 0.28),
++    0 6px 14px -6px rgb(47, 41, 194, 0.42);
++  --display: Fraunces, 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif;
++  --ease: cubic-bezier(0.22, 0.8, 0.24, 1);
++}
++
++@media (prefers-color-scheme: dark) {
++  :root {
++    --bg: #111119;
++    --bg-soft: #191923;
++    --surface: #191923;
++    --tint: #0c0c13;
++    --tint-line: #313143;
++    --text: #eeedf6;
++    --muted: #c9c7d9;
++    --faint: #a19fb5;
++    --line: #313143;
++    --line-strong: #3b3b4e;
++    --accent: #4a42dc;
++    --accent-hover: #615ae0;
++    --accent-text: #a9a4f7;
++    --ok: #5fcf95;
++    --shadow: 0 4px 8px rgb(0, 0, 0, 0.4), 0 32px 72px -16px rgb(0, 0, 0, 0.8);
++    --shadow-soft: 0 2px 4px rgb(0, 0, 0, 0.4), 0 18px 40px -12px rgb(0, 0, 0, 0.7);
++    --shadow-card: 0 1px 2px rgb(0, 0, 0, 0.4);
++    --shadow-button:
++      inset 0 1px 0 rgb(255, 255, 255, 0.14), 0 1px 2px rgb(0, 0, 0, 0.5),
++      0 6px 16px -6px rgb(74, 66, 220, 0.6);
++  }
++}
++
++body {
++  -webkit-font-smoothing: antialiased;
++}
++
++h1,
++h2 {
++  font-family: var(--display);
++  font-weight: 500;
++  letter-spacing: -0.02em;
++}
++
++h1 {
++  max-width: 16ch;
++  font-size: clamp(2.375rem, 1.3rem + 3.9vw, 3.875rem);
++  line-height: 1.03;
++}
++
++h2 {
++  font-size: clamp(1.75rem, 1.35rem + 1.5vw, 2.5rem);
++  line-height: 1.1;
++}
++
++h3 {
++  letter-spacing: -0.006em;
++}
++
++/* Buttons */
++
++.button {
++  min-height: 2.875rem;
++  padding: 0 1.35rem;
++  border-radius: 10px;
++  box-shadow: var(--shadow-button);
++  transition:
++    background-color 120ms var(--ease),
++    transform 120ms var(--ease),
++    box-shadow 200ms var(--ease);
++}
++
++.button:hover {
++  transform: translateY(-1px);
++}
++
++.button:active {
++  transform: scale(0.98);
++}
++
++.button.secondary {
++  border-color: var(--line-strong);
++  background: var(--surface);
++  box-shadow: var(--shadow-card);
++}
++
++.button.secondary:hover {
++  background: var(--bg-soft);
++}
++
++.button.small {
++  min-height: 2.375rem;
++  border-radius: 10px;
++}
++
++/* Header: paper, sticky */
++
++.site-header {
++  position: sticky;
++  top: 0;
++  z-index: 5;
++  border-bottom: 1px solid var(--line);
++  background: var(--bg);
++}
++
++.sections a {
++  border-radius: 8px;
++  transition: background-color 120ms var(--ease);
++}
++
++.lang a[aria-current='page'] {
++  border-radius: 8px;
++}
++
++/* Hero: the words on the left, the product next to them */
++
++.hero {
++  overflow: hidden;
++  padding: 3rem 0 3.5rem;
++}
++
++.lead {
++  max-width: 36rem;
++  color: var(--muted);
++  font-size: 1.0625rem;
++  line-height: 1.6;
++}
++
++.facts {
++  gap: 0.55rem;
++}
++
++.facts li {
++  color: var(--text);
++  font-size: 0.9375rem;
++  font-weight: 500;
++}
++
++.facts .tick {
++  width: 1.125rem;
++  height: 1.125rem;
++  padding: 2px;
++  border: 1.25px solid var(--ok);
++  border-radius: 50%;
++  stroke: var(--ok);
++  stroke-width: 2.4;
++}
++
++.shot img,
++.frame img {
++  border: 1px solid var(--line);
++  border-radius: 16px;
++  background: var(--surface);
++}
++
++.shot img {
++  box-shadow: var(--shadow);
++}
++
++.frame img {
++  border-radius: 14px;
++  box-shadow: var(--shadow-soft);
++}
++
++.shot figcaption {
++  color: var(--faint);
++}
++
++@media (min-width: 36rem) {
++  .facts {
++    gap: 0.6rem 1.5rem;
++  }
++
++  .facts li {
++    min-height: 0;
++    padding: 0;
++    border: 0;
++    border-radius: 0;
++    background: none;
++  }
++}
++
++@media (min-width: 68rem) {
++  .hero {
++    padding: 4.5rem 0 5rem;
++  }
++
++  .hero .wrap {
++    display: grid;
++    grid-template-columns: minmax(0, 35rem) minmax(0, 1fr);
++    column-gap: 3rem;
++    align-content: center;
++  }
++
++  .hero h1 {
++    max-width: none;
++    font-size: 3.25rem;
++  }
++
++  .hero .wrap > * {
++    grid-column: 1;
++  }
++
++  .hero .shot {
++    grid-row: 1 / span 5;
++    grid-column: 2;
++    align-self: center;
++    width: 54rem;
++    margin: 0;
++  }
++
++  .hero .shot figcaption {
++    max-width: 30rem;
++  }
++}
++
++/* Sections: space and a change of paper instead of a line */
++
++main > section:not(.hero) {
++  padding: 4.5rem 0;
++  border-top: 0;
++}
++
++main > section:nth-of-type(even):not(.hero, .tinted) {
++  background: var(--surface);
++}
++
++.tinted {
++  background: var(--bg-soft);
++}
++
++@media (min-width: 48rem) {
++  main > section:not(.hero) {
++    padding: 6.5rem 0;
++  }
++}
++
++.intro {
++  color: var(--muted);
++}
++
++.steps li::before {
++  font-family: var(--display);
++  font-size: 2.5rem;
++  font-weight: 500;
++}
++
++.checks li::before {
++  width: 0.55rem;
++  height: 0.35rem;
++  border-radius: 2px;
++}
++
++.discount {
++  border: 0;
++  border-top: 1px solid var(--line-strong);
++  border-bottom: 1px solid var(--line);
++  border-radius: 0;
++  background: transparent;
++  font-weight: 500;
++}
++
++/* Pricing */
++
++.plan-card {
++  border-radius: 16px;
++  background: var(--surface);
++  box-shadow: var(--shadow-card);
++}
++
++.plan-card.recommended {
++  border: 1px solid var(--accent);
++  box-shadow:
++    0 0 0 1px var(--accent),
++    0 0 0 5px color-mix(in srgb, var(--accent) 14%, transparent),
++    var(--shadow-soft);
++}
++
++.plan-card .badge {
++  padding: 0;
++  background: none;
++  color: var(--accent-text);
++  font-size: 0.8125rem;
++}
++
++.plan-card .price strong {
++  font-family: var(--display);
++  font-size: 2.5rem;
++  font-weight: 500;
++  letter-spacing: -0.02em;
++}
++
++/* Footer */
++
++.site-footer {
++  background: var(--bg-soft);
++}
++
++@media (prefers-reduced-motion: reduce) {
++  .button {
++    transition: none;
++  }
++
++  .button:hover,
++  .button:active {
++    transform: none;
++  }
++}
++
++/* PROTOTYPE, second part: the content pages (examples, guides, pricing, info pages). */
++
++.page section h2 {
++  font-size: clamp(1.5rem, 1.3rem + 0.8vw, 1.875rem);
++}
++
++/* Small labels stay in the text face: the table of contents, kickers. */
++.toc h2 {
++  font-family: var(--font);
++  font-weight: 600;
++  letter-spacing: 0.07em;
++}
++
++.cards li {
++  border-color: var(--line);
++  border-radius: 16px;
++  background: var(--surface);
++  box-shadow: var(--shadow-card);
++  transition:
++    transform 200ms var(--ease),
++    box-shadow 200ms var(--ease);
++}
++
++.cards li:hover {
++  box-shadow: var(--shadow-soft);
++  transform: translateY(-2px);
++}
++
++.facts-list {
++  border-color: var(--line);
++  border-radius: 14px;
++  background: var(--bg-soft);
++}
++
++.diagram .scroll {
++  border-color: var(--line);
++  border-radius: 16px;
++  background: var(--bg-soft);
++}
++
++pre.code,
++pre.snippet,
++pre.copy {
++  border-color: var(--line);
++  border-radius: 14px;
++  background: var(--surface);
++  box-shadow: var(--shadow-card);
++}
++
++.table {
++  border-color: var(--line);
++  border-radius: 16px;
++  background: var(--surface);
++  box-shadow: var(--shadow-card);
++}
++
++@media (prefers-reduced-motion: reduce) {
++  .cards li {
++    transition: none;
++  }
++
++  .cards li:hover {
++    transform: none;
++  }
++}
+diff --git a/frontend/src/App.tsx b/frontend/src/App.tsx
+index 7ba1354..7b7aefd 100644
+--- a/frontend/src/App.tsx
++++ b/frontend/src/App.tsx
+@@ -2,6 +2,7 @@ import '@mantine/core/styles.css';
+ import '@mantine/notifications/styles.css';
+ import '@xyflow/react/dist/style.css';
+ import './global.css';
++import './atelier.css';
+ 
+ import { BrowserRouter, Route } from 'react-router-dom';
+ import { AppShell } from '@mantine/core';
+diff --git a/frontend/src/builder/BuilderPage.tsx b/frontend/src/builder/BuilderPage.tsx
+index 7d6d5b2..d9d3a62 100644
+--- a/frontend/src/builder/BuilderPage.tsx
++++ b/frontend/src/builder/BuilderPage.tsx
+@@ -1424,13 +1424,17 @@ function Builder() {
+ 
+   return (
+     <BuilderContext.Provider value={context}>
+-      <Box style={{ display: 'flex', height: `calc(100dvh - ${HEADER_HEIGHT}px)` }}>
++      <Box
++        className="bd-editor"
++        style={{ display: 'flex', height: `calc(100dvh - ${HEADER_HEIGHT}px)` }}
++      >
+         {/* Viewers cannot add layers. */}
+         {!readOnly && (
+           <Box
+             visibleFrom="md"
+             w={230}
+-            style={{ borderRight: '1px solid var(--mantine-color-default-border)', flexShrink: 0 }}
++            className="bd-side"
++            style={{ flexShrink: 0 }}
+             data-tour="palette"
+           >
+             {paletteView}
+@@ -1520,7 +1524,8 @@ function Builder() {
+         <Box
+           visibleFrom="lg"
+           w={330}
+-          style={{ borderLeft: '1px solid var(--mantine-color-default-border)', flexShrink: 0 }}
++          className="bd-side"
++          style={{ flexShrink: 0 }}
+         >
+           <ScrollArea h="100%">{inspectorView}</ScrollArea>
+         </Box>
+diff --git a/frontend/src/builder/LayerNode.module.css b/frontend/src/builder/LayerNode.module.css
+index 65080d7..d1f0c13 100644
+--- a/frontend/src/builder/LayerNode.module.css
++++ b/frontend/src/builder/LayerNode.module.css
+@@ -4,20 +4,25 @@
+ 
+   position: relative;
+   width: 220px;
+-  border: 1px solid light-dark(var(--mantine-color-gray-3), var(--mantine-color-dark-4));
+-  border-radius: var(--mantine-radius-md);
+-  background: light-dark(var(--mantine-color-white), var(--mantine-color-dark-6));
+-  box-shadow: var(--mantine-shadow-xs);
++  border: 1px solid light-dark(var(--bd-line), var(--bd-line-strong));
++  border-radius: 14px;
++  background: var(--bd-raised);
++  box-shadow: var(--bd-e2);
+   font-size: var(--mantine-font-size-sm);
+-  transition: box-shadow 120ms ease;
++  transition:
++    box-shadow var(--bd-t2) var(--bd-ease),
++    border-color var(--bd-t1) var(--bd-ease);
+ 
+   &:hover {
+-    box-shadow: var(--mantine-shadow-sm);
++    box-shadow: var(--bd-e3);
+   }
+ 
+   &[data-selected] {
+-    outline: 2px solid var(--mantine-primary-color-filled);
+-    outline-offset: 2px;
++    border-color: var(--app-focus-ring);
++    box-shadow:
++      0 0 0 1px var(--app-focus-ring),
++      0 0 0 5px color-mix(in srgb, var(--app-focus-ring) 18%, transparent),
++      var(--bd-e3);
+   }
+ 
+   /* Selected by someone else (live editing); a ring around the own selection if both. */
+@@ -34,27 +39,28 @@
+   }
+ 
+   &[data-error] {
+-    border-color: var(--mantine-color-red-6);
++    border-color: var(--mantine-color-red-text);
++    box-shadow:
++      0 0 0 1px var(--mantine-color-red-text),
++      0 0 0 5px color-mix(in srgb, var(--mantine-color-red-text) 14%, transparent),
++      var(--bd-e2);
+   }
+ }
+ 
+ .header {
+   display: flex;
+   align-items: center;
+-  gap: 6px;
+-  padding: 6px 10px;
+-  border-top-left-radius: var(--mantine-radius-md);
+-  border-top-right-radius: var(--mantine-radius-md);
+-  border-bottom: 1px solid light-dark(var(--mantine-color-gray-2), var(--mantine-color-dark-5));
+-  background: color-mix(in srgb, var(--node-color) 12%, transparent);
++  gap: 8px;
++  padding: 10px 12px 0;
+ }
+ 
+ .dot {
+-  width: 10px;
+-  height: 10px;
++  width: 14px;
++  height: 9px;
+   flex-shrink: 0;
+   border-radius: 3px;
+   background: var(--node-color);
++  box-shadow: inset 0 -1.5px 0 rgb(0, 0, 0, 0.16);
+ 
+   /* Kernels: a diamond, like their output handle. */
+   &[data-kernel] {
+@@ -69,29 +75,36 @@
+ .title {
+   flex: 1;
+   min-width: 0;
+-  font-weight: 700;
++  font-weight: 600;
++  letter-spacing: -0.005em;
+   overflow: hidden;
+   text-overflow: ellipsis;
+   white-space: nowrap;
+ }
+ 
+ .body {
+-  padding: 6px 10px 8px;
++  padding: 2px 12px 10px 34px;
+ }
+ 
+ .footer {
+   display: flex;
+   justify-content: space-between;
++  align-items: center;
+   gap: 8px;
+-  margin-top: 6px;
++  margin-top: 8px;
++  margin-left: -22px;
+   font-family: var(--mantine-font-family-monospace);
+-  font-size: var(--mantine-font-size-xs);
++  font-size: 11px;
+   color: var(--mantine-color-dimmed);
+ }
+ 
+ .shape {
++  padding: 3px 7px;
++  border-radius: 6px;
++  background: var(--bd-sunk);
+   color: var(--mantine-color-text);
+-  font-weight: 600;
++  font-size: 11.5px;
++  font-weight: 500;
+ 
+   &[data-kind='kernel'] {
+     color: var(--kernel-color);
+@@ -99,10 +112,15 @@
+ }
+ 
+ .handle {
+-  width: 12px;
+-  height: 12px;
+-  border: 2px solid light-dark(var(--mantine-color-white), var(--mantine-color-dark-6));
+-  background: var(--node-color);
++  width: 11px;
++  height: 11px;
++  border: 2.5px solid var(--node-color);
++  background: var(--bd-raised);
++  transition: transform var(--bd-t1) var(--bd-ease);
++
++  &:hover {
++    transform: translate(var(--handle-shift, 0), -50%) scale(1.35);
++  }
+ 
+   /*
+    * Kernels flow along their own connections: diamond handles in the kernel colour, drawn
+diff --git a/frontend/src/builder/Palette.module.css b/frontend/src/builder/Palette.module.css
+index 7e61287..4246469 100644
+--- a/frontend/src/builder/Palette.module.css
++++ b/frontend/src/builder/Palette.module.css
+@@ -3,12 +3,14 @@
+   align-items: center;
+   gap: 8px;
+   width: 100%;
+-  padding: 6px 10px;
+-  margin-bottom: 4px;
+-  border: 1px solid light-dark(var(--mantine-color-gray-3), var(--mantine-color-dark-4));
++  padding: 7px 10px;
++  margin-bottom: 1px;
++  border: 1px solid transparent;
+   border-radius: var(--mantine-radius-sm);
+-  background: light-dark(var(--mantine-color-white), var(--mantine-color-dark-6));
++  background: transparent;
+   font-size: var(--mantine-font-size-sm);
++  font-weight: 500;
++  transition: background-color var(--bd-t1) var(--bd-ease);
+   cursor: grab;
+   user-select: none;
+   -webkit-touch-callout: none;
+@@ -21,8 +23,7 @@
+   }
+ 
+   &:hover {
+-    border-color: var(--item-color);
+-    background: color-mix(in srgb, var(--item-color) 12%, transparent);
++    background: var(--bd-hover);
+   }
+ 
+   &:active {
+@@ -38,11 +39,12 @@
+ }
+ 
+ .swatch {
+-  width: 10px;
+-  height: 10px;
++  width: 14px;
++  height: 9px;
+   flex-shrink: 0;
+   border-radius: 3px;
+   background: var(--item-color);
++  box-shadow: inset 0 -1.5px 0 rgb(0, 0, 0, 0.16);
+ 
+   /* Kernels: a diamond, like their handles on the canvas. */
+   &[data-kernel] {
+@@ -58,7 +60,7 @@
+ .section {
+   margin-top: var(--mantine-spacing-md);
+   padding-top: 6px;
+-  border-top: 1px solid light-dark(var(--mantine-color-gray-3), var(--mantine-color-dark-4));
++  border-top: 1px solid var(--bd-line);
+   color: var(--mantine-color-text);
+ 
+   &:first-child {
+diff --git a/frontend/src/builder/Toolbar.tsx b/frontend/src/builder/Toolbar.tsx
+index f45dd04..cc48c9f 100644
+--- a/frontend/src/builder/Toolbar.tsx
++++ b/frontend/src/builder/Toolbar.tsx
+@@ -189,15 +189,15 @@ export function Toolbar(props: ToolbarProps) {
+       px="sm"
+       py={6}
+       gap="xs"
+-      className={classes.toolbar}
+-      style={{ borderBottom: '1px solid var(--mantine-color-default-border)' }}
++      className={`${classes.toolbar} bd-toolbar`}
+     >
+       <Group gap="xs" wrap="nowrap" style={{ minWidth: 0, flex: '1 1 auto' }}>
+         {!readOnly && (
+           <Tooltip label={t('builder.toolbar.layers')}>
+             <ActionIcon
+               hiddenFrom="md"
+-              variant="default"
++              variant="subtle"
++              color="gray"
+               size="lg"
+               onClick={props.onOpenPalette}
+               aria-label={t('builder.toolbar.showLayers')}
+@@ -212,7 +212,8 @@ export function Toolbar(props: ToolbarProps) {
+           value={name}
+           onChange={(event) => onNameChange(event.currentTarget.value)}
+           readOnly={readOnly}
+-          variant={readOnly ? 'filled' : 'default'}
++          variant={readOnly ? 'filled' : 'unstyled'}
++          className="bd-toolbar-name"
+           w={{ base: 150, sm: 210 }}
+           // On phones the name takes the free width of its row.
+           flex={{ base: '1 1 150px', sm: 'none' }}
+@@ -258,7 +259,8 @@ export function Toolbar(props: ToolbarProps) {
+         {onShare && (
+           <Tooltip label={t('builder.toolbar.inviteTooltip')}>
+             <Button
+-              variant="default"
++              variant="subtle"
++              color="gray"
+               leftSection={<IconUsersPlus size={16} />}
+               onClick={onShare}
+               visibleFrom="sm"
+@@ -271,7 +273,8 @@ export function Toolbar(props: ToolbarProps) {
+         )}
+         <Menu position="bottom-end" withinPortal>
+           <Menu.Target>
+-            <Button variant="default" rightSection={<IconChevronDown size={14} />}>
++            <Button variant="subtle"
++              color="gray" rightSection={<IconChevronDown size={14} />}>
+               {t('builder.toolbar.file')}
+             </Button>
+           </Menu.Target>
+@@ -353,7 +356,8 @@ export function Toolbar(props: ToolbarProps) {
+             label={isSaved ? t('builder.toolbar.savedTooltip') : t('builder.toolbar.saveTooltip')}
+           >
+             <ActionIcon
+-              variant="default"
++              variant="subtle"
++              color="gray"
+               size="lg"
+               loading={saving}
+               onClick={props.onSave}
+@@ -368,7 +372,8 @@ export function Toolbar(props: ToolbarProps) {
+           <>
+             <Tooltip label={t('builder.toolbar.copyTooltip')}>
+               <Button
+-                variant="default"
++                variant="subtle"
++              color="gray"
+                 leftSection={<IconCopyPlus size={16} />}
+                 onClick={onDuplicate}
+                 visibleFrom="sm"
+@@ -378,7 +383,8 @@ export function Toolbar(props: ToolbarProps) {
+             </Tooltip>
+             <Tooltip label={t('builder.toolbar.duplicate')}>
+               <ActionIcon
+-                variant="default"
++                variant="subtle"
++              color="gray"
+                 size="lg"
+                 onClick={onDuplicate}
+                 hiddenFrom="sm"
+@@ -391,7 +397,8 @@ export function Toolbar(props: ToolbarProps) {
+         )}
+         <Tooltip label={t('builder.toolbar.viewCode')}>
+           <Button
+-            variant="default"
++            variant="subtle"
++              color="gray"
+             leftSection={<IconCode size={16} />}
+             onClick={props.onShowCode}
+             visibleFrom="sm"
+@@ -404,7 +411,8 @@ export function Toolbar(props: ToolbarProps) {
+         </Tooltip>
+         <Tooltip label={t('builder.toolbar.downloadShortcut', { library })}>
+           <Button
+-            variant="default"
++            variant="subtle"
++              color="gray"
+             leftSection={<IconDownload size={16} />}
+             onClick={props.onExportPython}
+             className={classes.exportLabelled}
+@@ -417,7 +425,8 @@ export function Toolbar(props: ToolbarProps) {
+         </Tooltip>
+         <Tooltip label={t('builder.toolbar.exportTooltip', { library })}>
+           <ActionIcon
+-            variant="default"
++            variant="subtle"
++              color="gray"
+             size="lg"
+             onClick={props.onExportPython}
+             className={classes.exportIcon}
+@@ -454,7 +463,8 @@ export function Toolbar(props: ToolbarProps) {
+         <Tooltip label={i18n.t('ui.builder.Toolbar.properties')}>
+           <ActionIcon
+             hiddenFrom="lg"
+-            variant="default"
++            variant="subtle"
++              color="gray"
+             size="lg"
+             onClick={props.onOpenInspector}
+             aria-label={t('builder.toolbar.showProperties')}
+diff --git a/frontend/src/builder/flow.ts b/frontend/src/builder/flow.ts
+index 50f0002..2dbce73 100644
+--- a/frontend/src/builder/flow.ts
++++ b/frontend/src/builder/flow.ts
+@@ -13,7 +13,8 @@ export const nodeTypes = { layer: LayerNode };
+ 
+ export const EDGE_DEFAULTS = {
+   type: 'smoothstep',
+-  markerEnd: { type: MarkerType.ArrowClosed, width: 18, height: 18 },
++  pathOptions: { borderRadius: 18 },
++  markerEnd: { type: MarkerType.ArrowClosed, width: 14, height: 14, color: 'var(--bd-edge)' },
+ } as const;
+ 
+ /** The arrow of connections that carry a kernel, in the colour of the kernels. */
+diff --git a/frontend/src/components/AppHeader.tsx b/frontend/src/components/AppHeader.tsx
+index c17a2ae..65aa1e8 100644
+--- a/frontend/src/components/AppHeader.tsx
++++ b/frontend/src/components/AppHeader.tsx
+@@ -47,6 +47,7 @@ import { REPOSITORY_URL } from '@/links';
+ import { computeText } from '@/usage/UsageIndicator';
+ import { useUsage } from '@/usage/useUsage';
+ import { ColorSchemeToggle } from './ColorSchemeToggle';
++import { BottomSteps, StepBar } from './StepBarProto';
+ import { Logo } from './Logo';
+ import { EDITOR_PATH } from './RedirectToEditor';
+ 
+@@ -99,65 +100,8 @@ export function AppHeader() {
+         <UnstyledButton component={Link} to={EDITOR_PATH} aria-label={t('nav.home')}>
+           <Logo />
+         </UnstyledButton>
+-        <Group gap={4} visibleFrom="sm" component="nav" aria-label={t('a11y.mainNav')}>
+-          <Button
+-            component={Link}
+-            to={EDITOR_PATH}
+-            aria-current={navVariant(EDITOR_PATH) === 'light' ? 'page' : undefined}
+-            variant={navVariant(EDITOR_PATH)}
+-            size="compact-md"
+-            color="gray"
+-          >
+-            {t('nav.builder')}
+-          </Button>
+-          <Button
+-            component={Link}
+-            to="/data"
+-            data-tour="nav-data"
+-            variant={navVariant('/data')}
+-            aria-current={navVariant('/data') === 'light' ? 'page' : undefined}
+-            size="compact-md"
+-            color="gray"
+-          >
+-            {t('nav.data')}
+-          </Button>
+-          {user && (
+-            <Button
+-              component={Link}
+-              to="/projects"
+-              variant={navVariant('/projects')}
+-              aria-current={navVariant('/projects') === 'light' ? 'page' : undefined}
+-              size="compact-md"
+-              color="gray"
+-            >
+-              {t('nav.myNetworks')}
+-            </Button>
+-          )}
+-          {user && (
+-            <Button
+-              component={Link}
+-              to="/runs"
+-              variant={navVariant('/runs')}
+-              aria-current={navVariant('/runs') === 'light' ? 'page' : undefined}
+-              size="compact-md"
+-              color="gray"
+-            >
+-              {t('nav.runs')}
+-            </Button>
+-          )}
+-          {pricing && (
+-            <Button
+-              component={Link}
+-              to="/pricing"
+-              variant={navVariant('/pricing')}
+-              aria-current={navVariant('/pricing') === 'light' ? 'page' : undefined}
+-              size="compact-md"
+-              color="gray"
+-            >
+-              {t('nav.pricing')}
+-            </Button>
+-          )}
+-        </Group>
++        {/* PROTOTYPE (design concept): the step bar replaces the page links. */}
++        <StepBar />
+       </Group>
+ 
+       <Group gap="xs" wrap="nowrap">
+@@ -174,20 +118,23 @@ export function AppHeader() {
+             href={REPOSITORY_URL}
+             target="_blank"
+             rel="noreferrer"
+-            variant="default"
++            variant="subtle"
++            color="gray"
+             size="lg"
+             aria-label={t('nav.githubRepository')}
+             visibleFrom="sm"
++            display={user ? 'none' : undefined}
+           >
+             <IconBrandGithub size={18} />
+           </ActionIcon>
+         </Tooltip>
+-        {legal.length > 0 && (
++        {legal.length > 0 && !user && (
+           <Box visibleFrom="sm">
+             <Menu position="bottom-end" withinPortal>
+               <Menu.Target>
+                 <Tooltip label={t('nav.legalTooltip')}>
+-                  <ActionIcon variant="default" size="lg" aria-label={t('nav.legalInfo')}>
++                  <ActionIcon variant="subtle"
++            color="gray" size="lg" aria-label={t('nav.legalInfo')}>
+                     <IconInfoCircle size={18} />
+                   </ActionIcon>
+                 </Tooltip>
+@@ -209,14 +156,18 @@ export function AppHeader() {
+             </Menu>
+           </Box>
+         )}
+-        <Box visibleFrom="xs">
+-          <LanguageSwitch />
+-        </Box>
+-        <ColorSchemeToggle />
++        {!user && (
++          <Box visibleFrom="xs">
++            <LanguageSwitch />
++          </Box>
++        )}
++        {!user && <ColorSchemeToggle />}
++        <BottomSteps />
+         {/* Phones show only "Sign up" (the way in for new visitors); "Log in" is in the menu. */}
+         {ready && !user && (
+           <>
+-            <Button component={Link} to="/login" variant="default" visibleFrom="xs">
++            <Button component={Link} to="/login" variant="subtle"
++            color="gray" visibleFrom="xs">
+               {t('nav.logIn')}
+             </Button>
+             <Button component={Link} to="/register">
+@@ -228,7 +179,8 @@ export function AppHeader() {
+           <Menu position="bottom-end" withinPortal onOpen={checkActivity}>
+             <Menu.Target>
+               <Button
+-                variant="default"
++                variant="subtle"
++            color="gray"
+                 data-tour="account-menu"
+                 leftSection={
+                   <Indicator
+@@ -377,7 +329,8 @@ function PhoneMenu({
+     <Box hiddenFrom="sm">
+       <Menu position="bottom-end" withinPortal>
+         <Menu.Target>
+-          <ActionIcon variant="default" size="lg" aria-label={t('nav.pages')} data-tour="nav-menu">
++          <ActionIcon variant="subtle"
++            color="gray" size="lg" aria-label={t('nav.pages')} data-tour="nav-menu">
+             <IconMenu2 size={18} />
+           </ActionIcon>
+         </Menu.Target>
+diff --git a/frontend/src/components/ColorSchemeToggle.tsx b/frontend/src/components/ColorSchemeToggle.tsx
+index 1c74e08..9b76958 100644
+--- a/frontend/src/components/ColorSchemeToggle.tsx
++++ b/frontend/src/components/ColorSchemeToggle.tsx
+@@ -11,7 +11,8 @@ export function ColorSchemeToggle() {
+   return (
+     <Tooltip label={t(`common.colorScheme.${next}`)}>
+       <ActionIcon
+-        variant="default"
++        variant="subtle"
++        color="gray"
+         size="lg"
+         aria-label={t(`common.colorScheme.${next}`)}
+         onClick={() => setColorScheme(next)}
+diff --git a/frontend/src/data/table/DataTable.module.css b/frontend/src/data/table/DataTable.module.css
+index fe27e11..042166a 100644
+--- a/frontend/src/data/table/DataTable.module.css
++++ b/frontend/src/data/table/DataTable.module.css
+@@ -168,7 +168,6 @@
+   height: 30px;
+   padding: 0 8px;
+   border-bottom: 1px solid var(--table-border);
+-  border-right: 1px solid var(--table-border);
+   background: var(--table-bg);
+   overflow: hidden;
+   text-overflow: ellipsis;
+@@ -233,21 +232,21 @@
+   font-size: 10px;
+   font-weight: 600;
+   line-height: 16px;
++  letter-spacing: 0.08em;
+   text-transform: uppercase;
+ 
++  /* A typographic label: the common case recedes, the two rare ones carry a colour. */
+   &[data-split='train'] {
+-    background: var(--mantine-color-brick-light);
+-    color: var(--mantine-color-brick-light-color);
++    color: var(--mantine-color-dimmed);
++    font-weight: 500;
+   }
+ 
+   &[data-split='val'] {
+-    background: var(--mantine-color-orange-light);
+-    color: var(--mantine-color-orange-light-color);
++    color: var(--mantine-color-orange-text);
+   }
+ 
+   &[data-split='test'] {
+-    background: var(--mantine-color-grape-light);
+-    color: var(--mantine-color-grape-light-color);
++    color: var(--mantine-color-grape-text);
+   }
+ }
+ 
+diff --git a/frontend/src/theme.ts b/frontend/src/theme.ts
+index 12e5dab..86ac2c0 100644
+--- a/frontend/src/theme.ts
++++ b/frontend/src/theme.ts
+@@ -1,9 +1,20 @@
+ import {
++  Alert,
+   Anchor,
++  Badge,
++  Button,
++  Card,
+   createTheme,
+   Drawer,
++  Menu,
+   Modal,
+   Notification,
++  Paper,
++  Popover,
++  rem,
++  SegmentedControl,
++  Title,
++  Tooltip,
+   type CSSVariablesResolver,
+   type MantineColorsTuple,
+ } from '@mantine/core';
+@@ -22,15 +33,51 @@ const brick: MantineColorsTuple = [
+   '#1c1d9a',
+ ];
+ 
++/**
++ * "Stone": the warm neutrals of the light theme, ending in the ink of the text. Mantine draws
++ * its borders with shade 3 (the hairline), default buttons with 4 (the contour), hover and
++ * wells with 0 and 1; fields use 6, which has 3:1 on white (global.css).
++ */
++const stone: MantineColorsTuple = [
++  '#faf8f4',
++  '#f3f0e9',
++  '#eeeae2',
++  '#e9e5dc',
++  '#d5d0c4',
++  '#b7b2a8',
++  '#8f8a80',
++  '#64617a',
++  '#45435a',
++  '#1c1b2e',
++];
++
++/**
++ * "Ink": the dark theme, a blue-black instead of a neutral gray. 8 is the page, 7 a surface
++ * (Mantine's body), 6 raised (buttons, fields, layers), 9 sunk (the canvas); 4 the hairline,
++ * 3 the line of fields (3:1 on 6 and 7).
++ */
++const ink: MantineColorsTuple = [
++  '#eeedf6',
++  '#c9c7d9',
++  '#a19fb5',
++  '#77758f',
++  '#313143',
++  '#272735',
++  '#20202d',
++  '#191923',
++  '#111119',
++  '#0c0c13',
++];
++
+ /**
+  * Colours Mantine sets that are too faint for WCAG 2.2 AA (docs/accessibility.md): dimmed
+  * text has at least 4.5:1 on the page, on gray-0 panels and on light badges (Mantine's
+  * gray-6 / dark-2 have 3.3:1 and 4.0:1), and links in the dark theme 4.5:1 on dark-7 and
+  * dark-6 (brick-4 has 3.0:1).
+  */
+-export const DIMMED_LIGHT = '#555c63';
+-export const DIMMED_DARK = '#a6a6a6';
+-export const ANCHOR_DARK = '#9a95ec';
++export const DIMMED_LIGHT = '#64617a';
++export const DIMMED_DARK = '#a19fb5';
++export const ANCHOR_DARK = '#a9a4f7';
+ 
+ /**
+  * Text colours of the light theme with at least 4.5:1 on white and on the colour's own light
+@@ -53,10 +100,69 @@ export const LIGHT_INK: Record<string, string> = {
+   orange: '#a9380c',
+ };
+ 
++/** The roles of the design concept (docs/design/design-concept.md), light and dark. */
++const ROLES_LIGHT = {
++  '--bd-bg': stone[0],
++  '--bd-surface': '#ffffff',
++  '--bd-raised': '#ffffff',
++  '--bd-sunk': stone[1],
++  '--bd-hover': '#f5f2ec',
++  '--bd-line': stone[3],
++  '--bd-line-strong': stone[4],
++  '--bd-line-field': stone[6],
++  '--bd-text-2': stone[8],
++  '--bd-accent-soft': '#eeedff',
++  '--bd-accent-line': '#d2cffa',
++  '--bd-edge': '#8c8798',
++  '--bd-scrim': 'rgba(28, 27, 46, 0.32)',
++  '--bd-e1': '0 1px 2px rgba(28, 27, 46, 0.05), 0 1px 1px rgba(28, 27, 46, 0.03)',
++  '--bd-e2': '0 1px 2px rgba(28, 27, 46, 0.04), 0 8px 20px -8px rgba(28, 27, 46, 0.12)',
++  '--bd-e3': '0 2px 4px rgba(28, 27, 46, 0.04), 0 18px 40px -12px rgba(28, 27, 46, 0.18)',
++  '--bd-e4': '0 4px 8px rgba(28, 27, 46, 0.05), 0 32px 72px -16px rgba(28, 27, 46, 0.28)',
++  '--bd-btn-shadow':
++    'inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 1px 2px rgba(47, 41, 194, 0.28), 0 6px 14px -6px rgba(47, 41, 194, 0.42)',
++};
++const ROLES_DARK = {
++  '--bd-bg': ink[8],
++  '--bd-surface': ink[7],
++  '--bd-raised': ink[6],
++  '--bd-sunk': ink[9],
++  '--bd-hover': ink[5],
++  '--bd-line': '#2a2a39',
++  '--bd-line-strong': '#3b3b4e',
++  '--bd-line-field': ink[3],
++  '--bd-text-2': ink[1],
++  '--bd-accent-soft': '#23223f',
++  '--bd-accent-line': '#3a3875',
++  '--bd-edge': '#6e6c86',
++  '--bd-scrim': 'rgba(5, 5, 10, 0.56)',
++  '--bd-e1': '0 1px 2px rgba(0, 0, 0, 0.4)',
++  '--bd-e2': '0 1px 2px rgba(0, 0, 0, 0.4), 0 8px 20px -8px rgba(0, 0, 0, 0.6)',
++  '--bd-e3': '0 2px 4px rgba(0, 0, 0, 0.4), 0 18px 40px -12px rgba(0, 0, 0, 0.7)',
++  '--bd-e4': '0 4px 8px rgba(0, 0, 0, 0.4), 0 32px 72px -16px rgba(0, 0, 0, 0.8)',
++  '--bd-btn-shadow':
++    'inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 1px 2px rgba(0, 0, 0, 0.5), 0 6px 16px -6px rgba(74, 66, 220, 0.6)',
++};
++
+ export const cssVariablesResolver: CSSVariablesResolver = () => ({
+-  variables: {},
++  variables: {
++    '--bd-font-display':
++      "'Fraunces', 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif",
++    '--bd-ease': 'cubic-bezier(0.22, 0.8, 0.24, 1)',
++    '--bd-ease-in': 'cubic-bezier(0.5, 0, 0.9, 0.4)',
++    '--bd-ease-inout': 'cubic-bezier(0.6, 0, 0.2, 1)',
++    '--bd-t1': '120ms',
++    '--bd-t2': '200ms',
++    '--bd-t3': '320ms',
++    '--bd-t4': '520ms',
++    '--app-header-h': '56px',
++    '--app-toolbar-h': '52px',
++  },
+   light: {
++    ...ROLES_LIGHT,
+     '--mantine-color-dimmed': DIMMED_LIGHT,
++    '--mantine-color-placeholder': DIMMED_LIGHT,
++    '--mantine-color-default-hover': '#f5f2ec',
+     ...Object.fromEntries(
+       Object.entries(LIGHT_INK).flatMap(([color, ink]) => [
+         [`--mantine-color-${color}-text`, ink],
+@@ -64,11 +170,26 @@ export const cssVariablesResolver: CSSVariablesResolver = () => ({
+         [`--mantine-color-${color}-outline`, ink],
+       ])
+     ),
++    // Light variants: a calm tint of the colour instead of Mantine's 10 % of shade 6.
++    '--mantine-color-brick-light': '#eeedff',
++    '--mantine-color-brick-light-hover': '#e4e2ff',
++    '--mantine-color-brick-light-color': '#2f29c2',
++    '--mantine-color-brick-text': '#2f29c2',
++    '--mantine-color-anchor': '#2f29c2',
+     // Red buttons (deleting) with white text: red-8 has 4.5:1, red-6 3.3:1.
+     '--mantine-color-red-filled': 'var(--mantine-color-red-8)',
+     '--mantine-color-red-filled-hover': 'var(--mantine-color-red-9)',
+   },
+-  dark: { '--mantine-color-dimmed': DIMMED_DARK, '--mantine-color-anchor': ANCHOR_DARK },
++  dark: {
++    ...ROLES_DARK,
++    '--mantine-color-dimmed': DIMMED_DARK,
++    '--mantine-color-placeholder': DIMMED_DARK,
++    '--mantine-color-anchor': ANCHOR_DARK,
++    '--mantine-color-brick-light': '#23223f',
++    '--mantine-color-brick-light-hover': '#2b2a4d',
++    '--mantine-color-brick-light-color': ANCHOR_DARK,
++    '--mantine-color-brick-text': ANCHOR_DARK,
++  },
+ });
+ 
+ export const theme = createTheme({
+@@ -79,21 +200,58 @@ export const theme = createTheme({
+   // Filled buttons and badges get black or white text, whichever has more contrast (white on
+   // yellow or green filled badges had less than 3:1).
+   autoContrast: true,
+-  colors: { brick },
++  // Filled in the dark theme one shade lighter (white on brick-5 has 6.8:1).
++  primaryShade: { light: 6, dark: 5 },
++  colors: { brick, gray: stone, dark: ink },
++  black: stone[9],
++  white: '#ffffff',
+   defaultRadius: 'md',
++  radius: { xs: rem(6), sm: rem(8), md: rem(10), lg: rem(16), xl: rem(24) },
++  // The five levels of the concept; the values differ per colour scheme (ROLES_*).
++  shadows: {
++    xs: 'var(--bd-e1)',
++    sm: 'var(--bd-e2)',
++    md: 'var(--bd-e3)',
++    lg: 'var(--bd-e3)',
++    xl: 'var(--bd-e4)',
++  },
++  headings: {
++    fontWeight: '650',
++    sizes: {
++      h1: { fontSize: rem(30), lineHeight: '1.15' },
++      h2: { fontSize: rem(30), lineHeight: '1.15' },
++      h3: { fontSize: rem(18), lineHeight: '1.3' },
++      h4: { fontSize: rem(18), lineHeight: '1.3' },
++      h5: { fontSize: rem(15), lineHeight: '1.35', fontWeight: '600' },
++      h6: { fontSize: rem(14), lineHeight: '1.4', fontWeight: '600' },
++    },
++  },
++  other: { kpiSize: 48, headerHeight: 56, toolbarHeight: 52 },
+   fontFamily:
+     'Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif',
+   fontFamilyMonospace:
+-    'ui-monospace, "JetBrains Mono", "SFMono-Regular", Menlo, Consolas, monospace',
++    '"JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace',
+   // index.html uses viewport-fit=cover, so a screen edge can be under the iPhone notch or home
+   // indicator. Drawers and full-screen modals keep their content clear of them.
+   components: {
++    Badge: Badge.extend({ defaultProps: { tt: 'none', radius: 'xl', variant: 'light' } }),
++    Button: Button.extend({ classNames: { root: 'bd-button' } }),
++    Paper: Paper.extend({ defaultProps: { radius: 'lg' } }),
++    Card: Card.extend({ defaultProps: { radius: 'lg' } }),
++    Title: Title.extend({ defaultProps: { textWrap: 'balance' } }),
++    Menu: Menu.extend({ defaultProps: { radius: 'lg', shadow: 'md' } }),
++    Popover: Popover.extend({ defaultProps: { radius: 'lg', shadow: 'md' } }),
++    Tooltip: Tooltip.extend({ defaultProps: { radius: 'sm' } }),
++    SegmentedControl: SegmentedControl.extend({ defaultProps: { radius: 'md' } }),
++    // A tint and an edge in the colour instead of a saturated block, in both themes.
++    Alert: Alert.extend({ classNames: { root: 'bd-alert' } }),
+     // Links in text are underlined, not only coloured (WCAG 1.4.1, axe: link-in-text-block).
+     Anchor: Anchor.extend({ defaultProps: { underline: 'always' } }),
+     // Notifications are status messages: read out when the screen reader is idle, without
+     // interrupting (WCAG 4.1.3). Mantine's default is role="alert".
+     Notification: Notification.extend({ defaultProps: { role: 'status' } }),
+     Drawer: Drawer.extend({
++      defaultProps: { overlayProps: { backgroundOpacity: 0.32, color: '#1c1b2e' }, shadow: 'xl' },
+       styles: (_theme, { position = 'left' }) => ({
+         content: {
+           paddingLeft: position === 'right' ? undefined : 'env(safe-area-inset-left)',
+@@ -103,6 +261,11 @@ export const theme = createTheme({
+       }),
+     }),
+     Modal: Modal.extend({
++      defaultProps: {
++        radius: 'xl',
++        shadow: 'xl',
++        overlayProps: { backgroundOpacity: 0.32, color: '#1c1b2e' },
++      },
+       styles: (_theme, { fullScreen }) => ({
+         content: fullScreen
+           ? {
