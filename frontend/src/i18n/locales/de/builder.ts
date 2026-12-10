@@ -217,9 +217,9 @@ export const builder: Messages<typeof en> = {
     model: 'Modell',
     emptyCanvas:
       'Die Arbeitsfläche ist leer. Beginnen Sie mit einer <b>Input</b>-Schicht aus der Palette oder laden Sie ein Beispiel.',
-    valid: 'Das Netz ist gültig und bereit für den Export.',
-    problems_one: '{{count}} Problem muss vor dem Export behoben werden.',
-    problems_other: '{{count}} Probleme müssen vor dem Export behoben werden.',
+    valid: 'Das Netz ist gültig und bereit zum Training. Es lässt sich auch als Code exportieren.',
+    problems_one: '{{count}} Problem muss vor Training und Export behoben werden.',
+    problems_other: '{{count}} Probleme müssen vor Training und Export behoben werden.',
     neuralLayers: 'Neuronale Schichten (PyTorch): gelernte Merkmale',
     hybridFeatures: '{{features}} Merkmale aus {{from}}, {{params}} trainierbare Parameter',
     classicalModel: 'Klassisches Modell (scikit-learn)',

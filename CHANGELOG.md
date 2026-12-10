@@ -79,6 +79,9 @@
   training datasets made from the preparation before are listed there with *Train with this
   dataset*, which selects one without making it again. Without any data yet, the data page
   points to the editor's built-in datasets.
+- **The editor's side panel calls a valid network ready to train**, not "ready to export":
+  *The network is valid and ready to train. It can also be exported as code.* Problems need
+  fixing "before training or export" („bereit zum Training“, „vor Training und Export“).
 - **10 CPU minutes before the e-mail address is confirmed** (brickdnn.com's free plan,
   `cpu_minutes_unconfirmed`), up from 5: enough for a first real training.
 - brickdnn.com's site settings switch on two-factor authentication for staff
