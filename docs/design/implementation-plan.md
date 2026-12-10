@@ -429,7 +429,7 @@ Bewegung. Maßstab: `20`, `21`.
 - Toast: `@mantine/notifications` schiebt seine Toasts mit federnder Kurve über die ganze Breite
   herein und faltet ihre Höhe weg, in Inline-Styles; drei `!important` in
   `Notification.module.css` halten sie am Ort (nur noch das Wischen verschiebt), die 8 px Anstieg
-  sind die eigene Eigenschaft `translate`. Ort: oben rechts unter dem Kopf, Telefon unten.
+  sind die eigene Eigenschaft `translate`. Ort: unten rechts (entschieden: so bleibt „Trainieren“ frei), Telefon unten.
 - Register: der Strich ist ein eigenes Element (`RegisterList` statt `Tabs.List` in den sechs
   Registern), das per `transform` gleitet; der neue Abschnitt blendet ein, aber erst nach dem
   ersten Wechsel (nichts bewegt sich beim Laden). Ohne `RegisterList` bleibt der feste Strich.

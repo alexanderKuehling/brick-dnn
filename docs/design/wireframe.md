@@ -732,7 +732,7 @@ Werte aus dem Konzept (3.8, 7). Eine Quelle: `src/motion.ts` (Zahlen für Mantin
 | Tooltip | dasselbe aus der Mitte, 120 ms |
 | Dialog | wächst von 98 % aus der Mitte und blendet ein; Schleier blendet |
 | Drawer | 24 px von seiner Seite + Einblendung (`--bd-drawer-from`), Sheet unten von 100 %; Schleier 32 % blendet |
-| Toast | Desktop oben rechts unter dem Kopf, Telefon unten; steigt 8 px und blendet ein, blendet am Ort aus |
+| Toast | Desktop unten rechts, Telefon unten; steigt 8 px und blendet ein, blendet am Ort aus |
 | Hauptaktion | Hover −1 px und dunkler; Druck `scale(0.98)` mit eingedrücktem Schatten; Fokus der Ring |
 | Sekundär-Button | Druck `scale(0.98)` |
 | Karte als Link/Button (`.bd-card-action`) | Hover −2 px, Schatten 3, Akzent-Linie (nur die Hebung bewegt sich) |

@@ -182,8 +182,8 @@
   other drawers come 24 px from their side instead of crossing the whole screen (320 ms), over a
   fading scrim; everything leaves a little faster than it came. The training panel, the code
   dialog and the dialogs that only exist while open (sharing, plans, two-factor, versions) now
-  come in on their first opening too. Toasts appear under the header (on phones at the bottom),
-  rise 8 px and fade in, and fade out where they are instead of springing in from the side and
+  come in on their first opening too. Toasts appear at the bottom right, clear of the editor's toolbar
+  and its Train button (on phones at the bottom), rise 8 px and fade in, and fade out where they are instead of springing in from the side and
   folding away. The primary button rises 1 px under the pointer, primary and secondary buttons
   give way to 98 % when pressed; the examples in the empty editor lift when hovered; rows of menus
   and tables take their hover colour in 120 ms. In a register the stroke glides to the new
