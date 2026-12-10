@@ -31,9 +31,12 @@ of `requirements.txt`); PyTorch is not needed to prepare data, only to train on 
    text features, a missing target …), each with a button that adds the fitting step, and
    the [sanity checks](#readiness-and-sanity-checks) that point out target leakage,
    duplicates, rare classes and more.
-5. **Train with this data** creates the training dataset and opens the training panel in the
-   builder; **Export → Create training dataset** only creates it. The dataset appears under *Your data* in the training panel, marked
-   *Prepared*.
+5. **Train with this data** (in the toolbar, and in the *Readiness* view once the data is
+   ready) creates the training dataset and opens the training panel in the builder with it
+   selected; **Export → Create training dataset** only creates it. The dataset appears under
+   *Your data* in the training panel, marked *Prepared*. The *Readiness* view also lists the
+   datasets made from the preparation before: **Train with this dataset** selects one without
+   making it again.
 
 Preparations are saved automatically. Several preparations can use the same file.
 

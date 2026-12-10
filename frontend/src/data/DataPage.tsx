@@ -15,6 +15,7 @@ import {
 import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom';
 import {
   Alert,
+  Anchor,
   Badge,
   Box,
   Button,
@@ -50,6 +51,7 @@ import {
 import { useAuth } from '@/auth/AuthContext';
 import { downloadBlob } from '@/builder/download';
 import { HEADER_HEIGHT } from '@/components/AppHeader';
+import { EDITOR_PATH } from '@/components/RedirectToEditor';
 import { currentLocale, i18n, Trans, useTranslation } from '@/i18n';
 import { ShareInNetworkDialog } from '@/sharing/ShareInNetworkDialog';
 import { loadSource, saveSource } from '@/training/settings';
@@ -625,12 +627,13 @@ function Workspace({ resources, status }: WorkspaceProps) {
     }
   };
 
-  const trainWith = (dataset: Dataset) => {
+  /** Opens the training panel in the builder with the dataset selected. */
+  const trainWith = (dataset: Pick<Dataset, 'id' | 'name'> & Partial<Pick<Dataset, 'info'>>) => {
     // Remembered for a builder that is opened now; one that is open already (the
     // notification outlives this page) gets the dataset with the navigation state.
     saveSource({ ...loadSource(), tab: 'upload', upload: dataset.id });
     navigate('/', { state: { openTraining: true, dataset: dataset.id } });
-    const summary = datasetSummary(dataset);
+    const summary = dataset.info ? datasetSummary(dataset as Dataset) : '';
     notifications.show({
       color: 'green',
       title: i18n.t('ui.data.DataPage.trainingDataSelected'),
@@ -896,6 +899,9 @@ function Workspace({ resources, status }: WorkspaceProps) {
           onShowColumn={showColumn}
           onExport={() => void exportDataset('notify')}
           exporting={busy === 'export'}
+          onTrain={() => void exportDataset('train')}
+          training={busy === 'train'}
+          onTrainDataset={trainWith}
         />
       </PrepAccessContext.Provider>
     );
@@ -1026,6 +1032,13 @@ function Welcome({
             </Group>
           </Stack>
         )}
+        {/* The way on without own data: the built-in datasets are chosen in the builder. */}
+        <Text size="sm" c="dimmed" mt="lg">
+          {i18n.t('ui.data.DataPage.noDataYet')}{' '}
+          <Anchor component={Link} to={EDITOR_PATH} size="sm">
+            {i18n.t('ui.data.DataPage.startInTheBuilder')}
+          </Anchor>
+        </Text>
       </Message>
     </div>
   );
@@ -1053,6 +1066,11 @@ interface PrepContentProps {
   onShowColumn: (column: string) => void;
   onExport: () => void;
   exporting: boolean;
+  /** "Train with this data" (creates the dataset and opens the builder) and its progress. */
+  onTrain: () => void;
+  training: boolean;
+  /** Train with a dataset made from the preparation before. */
+  onTrainDataset: (dataset: DataPrep['datasets'][number]) => void;
 }
 
 function PrepContent(props: PrepContentProps) {
@@ -1273,6 +1291,10 @@ function PrepContent(props: PrepContentProps) {
             onChangeSplit={prep.changeSplit}
             onExport={props.onExport}
             exporting={props.exporting}
+            onTrain={props.onTrain}
+            training={props.training}
+            datasets={prep.prep?.datasets}
+            onTrainDataset={props.onTrainDataset}
             fixesDisabled={prep.previewing}
             exportBlocked={exportBlocked}
           />

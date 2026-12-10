@@ -18,6 +18,7 @@ import {
   preprocessingJson,
   progressLabel,
   resultText,
+  runShare,
   searchedSettings,
   searchLabel,
   weightsNote,
@@ -62,6 +63,18 @@ describe('training format', () => {
         summary({ metrics: { train_loss: 1, val_loss: 2, val_accuracy: null, val_rmse: 0.5 } })
       )
     ).toBe('validation RMSE 0.5');
+  });
+
+  it('tells how much of a running training is done', () => {
+    expect(runShare(summary({ epochs: 20, epochs_done: 9 }))).toBe(0.45);
+    // A search: finished trials and the epochs of the running one.
+    const tuning = { ...TUNING, trials: 4 };
+    expect(runShare(summary({ tuning, trials_done: 1, epochs: 10, epochs_done: 5 }))).toBe(0.375);
+    expect(runShare(summary({ tuning, trials_done: 4, epochs: 10, epochs_done: 10 }))).toBe(1);
+    // Not yet running, or fitted in one go: not known.
+    expect(runShare(summary({ status: 'preparing' }))).toBeNull();
+    expect(runShare(summary({ family: 'classical' }))).toBeNull();
+    expect(runShare(summary({ family: 'hybrid' }))).toBeNull();
   });
 
   it('prefers the test result', () => {

@@ -844,6 +844,9 @@ export const ui = {
       name: 'Name',
       notReadyForTraining: 'Not ready for training',
       notReadyForTrainingYet: 'Not ready for training yet',
+      noDataYet: 'No data of your own yet?',
+      startInTheBuilder:
+        'Build and train a model on a built-in dataset such as MNIST in the builder.',
       orStartWithATable: 'Or start with a table you imported:',
       pandasIsNotInstalledOn: 'pandas is not installed on the server.',
       pipInstallRRequirementsTxt: 'pip install -r requirements.txt',
@@ -1249,6 +1252,14 @@ export const ui = {
       validation: 'Validation',
     },
     ReadinessPanel: {
+      nextTrainAModel:
+        'Next: train a model on it. The builder opens with this data selected and fits the network to it.',
+      trainWithThisData: 'Train with this data',
+      trainWithThisDataset: 'Train with this dataset',
+      trainWithThisDatasetNamed: 'Train with this dataset: “{{name}}”, {{created}}',
+      madeBefore: 'Training datasets made from it',
+      moreDatasets_one: '+{{count}} more in the training panel under “Your data”.',
+      moreDatasets_other: '+{{count}} more in the training panel under “Your data”.',
       availableOnceItAndThe:
         '{{exportBlocked}} Available once it and the problems above are fixed.',
       availableOnceItIsFixed: '{{exportBlocked}} Available once it is fixed.',
@@ -1303,8 +1314,6 @@ export const ui = {
       split: 'Split',
       stepAdded: 'Step added',
       suggestions: 'Suggestions',
-      suggestions_one: '{{n}} suggestion',
-      suggestions_other: '{{n}} suggestions',
       target: 'Target',
       targetLeakage: 'Target leakage',
       task: 'Task',
@@ -1312,10 +1321,14 @@ export const ui = {
       theDataCannotBeUsed: 'The data cannot be used for training yet.',
       trainTestOverlap: 'Train/test overlap',
       trainValidationTest: 'train / validation / test',
-      warnings_one: '{{n}} warning',
-      warnings_other: '{{n}} warnings',
       worthALook: 'Worth a look',
-      lookAtTheNotesBelow: 'Have a look at the {{notes}} below.',
+      // "Have a look at the warning below." The notes come in the forms that follow "at".
+      lookAtTheNotesBelow: 'Have a look at {{notes}} below.',
+      theWarnings_one: 'the warning',
+      theWarnings_other: 'the {{n}} warnings',
+      theSuggestions_one: 'the suggestion',
+      theSuggestions_other: 'the {{n}} suggestions',
+      notesAnd: '{{first}} and {{second}}',
     },
     RelationshipsView: {
       aClearGapBetweenTwo:

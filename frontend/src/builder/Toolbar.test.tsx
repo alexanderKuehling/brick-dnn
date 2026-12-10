@@ -22,7 +22,7 @@ function renderToolbar(over: Partial<React.ComponentProps<typeof Toolbar>> = {})
     onShowCode: vi.fn(),
     onExportPython: vi.fn(),
     onTrain: vi.fn(),
-    trainingRun: null,
+    train: { kind: 'ready' },
     onShowSummary: vi.fn(),
     onOpenPalette: vi.fn(),
     onOpenInspector: vi.fn(),
@@ -38,6 +38,33 @@ describe('Toolbar', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Export .py' }));
     await userEvent.click(screen.getByRole('button', { name: 'Download the PyTorch script' }));
     expect(props.onExportPython).toHaveBeenCalledTimes(2);
+  });
+
+  it('makes Train the main action, apart from the secondary ones', async () => {
+    const props = renderToolbar({ train: { kind: 'chooseData' } });
+    const train = screen.getByRole('button', { name: 'Train Then choose the data' });
+    expect(train).toHaveAttribute('data-variant', 'filled');
+    expect(train).toHaveAttribute('data-tour', 'train');
+    // Exporting the code is secondary now, like Code and Share.
+    expect(screen.getByRole('button', { name: 'Export .py' })).toHaveAttribute(
+      'data-variant',
+      'default'
+    );
+    expect(screen.getByRole('button', { name: 'Code' })).toHaveAttribute('data-variant', 'default');
+    // A divider sets it apart, and nothing but the panel toggle follows it.
+    expect(train.closest('div')?.previousElementSibling).toHaveClass('mantine-Divider-root');
+    await userEvent.click(train);
+    expect(props.onTrain).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows why the network cannot be trained yet', () => {
+    renderToolbar({ train: { kind: 'problems', count: 2 } });
+    expect(screen.getByRole('button', { name: 'Train Fix 2 problems first' })).toBeDisabled();
+  });
+
+  it('shows no Train to viewers', () => {
+    renderToolbar({ readOnly: true });
+    expect(screen.queryByRole('button', { name: /Train/ })).not.toBeInTheDocument();
   });
 
   it('scrolls the file menu when the examples are longer than the screen', async () => {

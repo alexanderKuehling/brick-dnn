@@ -571,6 +571,24 @@ export function queueText(queue: RunQueue | null | undefined): string {
 }
 
 /**
+ * How much of a running training is done (0 to 1), from its finished epochs, or trials of a
+ * search; null when that cannot be told: it is not running yet, a classical model is fitted
+ * in one go, a hybrid network learns its features and then fits its model.
+ */
+export function runShare(run: RunSummary): number | null {
+  if (run.status !== 'running' || isClassicalRun(run) || isHybridRun(run)) {
+    return null;
+  }
+  const epochs = run.epochs > 0 ? Math.min(run.epochs_done, run.epochs) / run.epochs : null;
+  const trials = run.tuning && run.tuning.trials > 0 ? run.tuning.trials : null;
+  if (trials) {
+    const done = Math.min(run.trials_done, trials);
+    return Math.min(1, (done + (done < trials ? (epochs ?? 0) : 0)) / trials);
+  }
+  return epochs;
+}
+
+/**
  * Short progress text for the toolbar, e.g. "Epoch 3/10", "Trial 2/10", "Preparing", "Queued
  * #3" or "Fitting" (classical models have no epochs).
  */

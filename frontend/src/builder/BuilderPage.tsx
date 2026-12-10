@@ -108,6 +108,7 @@ import {
 import { Palette } from './Palette';
 import type { Point } from './pointerDrag';
 import { Toolbar } from './Toolbar';
+import { TrainBar, trainState } from './TrainButton';
 import { useAnalysis } from './useAnalysis';
 import { useCatalog } from './useCatalog';
 import { openProjectOf, useOpenProject, type OpenProject } from './useOpenProject';
@@ -1304,6 +1305,14 @@ function Builder() {
 
   // ---------------------------------------------------------------- render
   const presence = live.tracking ? live.presence : null;
+  // "Train" in the toolbar and on phones under the canvas. Logged out, signing in comes
+  // before choosing the data: no hint about the data then.
+  const trainingState = trainState({
+    run: training.activeRun,
+    empty: nodes.length === 0,
+    analysis,
+    dataChosen: !user || training.data.source.tab !== 'random',
+  });
   const context: BuilderContextValue = useMemo(
     () => ({
       specs,
@@ -1427,7 +1436,7 @@ function Builder() {
             onShowCode={code.open}
             onExportPython={() => void exportPython()}
             onTrain={training.open}
-            trainingRun={training.activeRun}
+            train={trainingState}
             onShowSummary={showSummary}
             onOpenPalette={palette.open}
             onOpenInspector={inspector.open}
@@ -1477,6 +1486,7 @@ function Builder() {
               )}
             </ReactFlow>
           </Box>
+          {!readOnly && <TrainBar state={trainingState} onClick={training.open} />}
         </Box>
 
         <Box

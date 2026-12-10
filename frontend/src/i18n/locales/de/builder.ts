@@ -51,8 +51,15 @@ export const builder: Messages<typeof en> = {
     showProperties: 'Eigenschaften anzeigen',
     trainTooltip: 'Dieses Netz auf dem Server trainieren (Strg+Enter)',
     trainingRun: 'Training „{{name}}“: {{progress}}',
-    trainingProgress: 'Training: {{progress}}',
+    trainingPercent: 'Training … {{percent}}',
+    trainingBusy: 'Training …',
     train: 'Trainieren',
+    trainNeedsLayers: 'Schichten hinzufügen',
+    trainNeedsFixes_one: '{{count}} Problem beheben',
+    trainNeedsFixes_other: '{{count}} Probleme beheben',
+    trainChooseData: 'Dann Daten wählen',
+    trainChooseDataTooltip:
+      'Öffnet das Trainingspanel: Wählen Sie dort einen eingebauten Datensatz oder Ihre eigenen Daten aus „Daten“ (Strg+Enter)',
   },
   palette: {
     search: 'Schichten suchen',

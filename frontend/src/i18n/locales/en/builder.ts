@@ -49,8 +49,15 @@ export const builder = {
     showProperties: 'Show properties',
     trainTooltip: 'Train this network on the server (Ctrl+Enter)',
     trainingRun: 'Training “{{name}}”: {{progress}}',
-    trainingProgress: 'Training: {{progress}}',
+    trainingPercent: 'Training… {{percent}}',
+    trainingBusy: 'Training…',
     train: 'Train',
+    trainNeedsLayers: 'Add layers first',
+    trainNeedsFixes_one: 'Fix {{count}} problem first',
+    trainNeedsFixes_other: 'Fix {{count}} problems first',
+    trainChooseData: 'Then choose the data',
+    trainChooseDataTooltip:
+      'Opens the training panel: choose a built-in dataset or your own data from “Data” there (Ctrl+Enter)',
   },
   palette: {
     search: 'Search layers',

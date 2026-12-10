@@ -57,11 +57,34 @@
 - **The coffee hint after the first training is no longer shown to paying accounts**: not on a
   paid plan, with a semester pass or on an unlimited or staff account. The footer link
   *Support this project* stays.
+- **The readiness note names its warnings and suggestions in correct German and English**:
+  „Sehen Sie sich den Vorschlag unten an.“, „… die 2 Warnungen und die 3 Vorschläge …“
+  instead of „die 1 Vorschlag“, and "the warning and the 2 suggestions" (the "and" was English
+  in German too).
+- **The toolbar of a data preparation no longer covers the name on phones.** Where the name,
+  the save state and the actions do not fit in one row (German at 390 px), the actions move to
+  a second row; a name that is too long ends in "…". The training datasets made from a
+  preparation put their *Train with this dataset* button under the name on phones instead of
+  squeezing the name to a few letters.
 - **German legal and pricing texts name the app's pages as the app does**: „Konto“ and
   „Preise“ instead of „Account“ and „Pricing“ (terms of use, privacy policy, refund policy,
   `/de/preise/`). The wording changed, not the meaning.
 
 ### Changed
+- **Train is the main action of the editor.** It is a filled button with a play icon at the
+  end of the toolbar, set apart from the other actions by a divider; *Export .py* is an
+  outlined button like *Code* and *Share* (which show only their icons below 1408 px, so that
+  *Train* keeps its place). On phones it is a full-width button under the canvas instead of an
+  icon. The button says what stands in the way or comes next: it is disabled with *Add layers
+  first* on an empty canvas and *Fix 2 problems first* while the network has problems,
+  shows *Then choose the data* while the demo data is selected, and *Training… 45%* with the
+  epoch while a training runs or *Queued #3* while it waits (a click opens that run).
+- **The data area leads on to training.** The *Readiness* view of a preparation that is ready
+  says what comes next and has *Train with this data* (it creates the training dataset and
+  opens the editor's training panel with it selected, like the button in the toolbar); the
+  training datasets made from the preparation before are listed there with *Train with this
+  dataset*, which selects one without making it again. Without any data yet, the data page
+  points to the editor's built-in datasets.
 - **10 CPU minutes before the e-mail address is confirmed** (brickdnn.com's free plan,
   `cpu_minutes_unconfirmed`), up from 5: enough for a first real training.
 - brickdnn.com's site settings switch on two-factor authentication for staff

@@ -1,7 +1,9 @@
 import { render, screen, userEvent, within } from '@test-utils';
 import { vi } from 'vitest';
 import type { Readiness } from '@/api/types';
+import { i18n } from '@/i18n';
 import { READINESS, SANITY_ISSUES } from '../fixtures';
+import { PrepAccessContext } from '../prepAccess';
 import { ReadinessPanel, type ReadinessPanelProps } from './ReadinessPanel';
 import classes from './ReadinessPanel.module.css';
 
@@ -123,6 +125,68 @@ describe('ReadinessPanel', () => {
     expect(onExport).toHaveBeenCalled();
   });
 
+  it('leads on to training ready data: the builder opens with it', async () => {
+    const onTrain = vi.fn();
+    setup(READY, false, { onTrain });
+    expect(screen.getByText(/Next: train a model on it\. The builder opens/)).toBeInTheDocument();
+    const train = screen.getByRole('button', { name: 'Train with this data' });
+    // The toolbar's "Train with this data" is the page's main button; this one is lighter.
+    expect(train).toHaveAttribute('data-variant', 'light');
+    expect(screen.getByRole('button', { name: /Create training dataset/ })).toHaveAttribute(
+      'data-variant',
+      'default'
+    );
+    await userEvent.click(train);
+    expect(onTrain).toHaveBeenCalled();
+  });
+
+  it('trains only ready data', () => {
+    setup(READINESS, false, { onTrain: vi.fn() });
+    expect(screen.getByRole('button', { name: 'Train with this data' })).toBeDisabled();
+    expect(screen.queryByText(/Next: train a model/)).not.toBeInTheDocument();
+  });
+
+  it('trains with a dataset made before, without making it again', async () => {
+    const onTrainDataset = vi.fn();
+    const datasets = [4, 3, 2, 1].map((id) => ({
+      id,
+      name: `Churn v${id}`,
+      created_at: `2026-11-0${id}T10:00:00Z`,
+    }));
+    // Also while the current steps are not ready: those datasets were.
+    setup(READINESS, false, { onTrain: vi.fn(), datasets, onTrainDataset });
+    const list = screen.getByRole('heading', {
+      name: 'Training datasets made from it',
+    }).parentElement!;
+    // The newest three; the training panel lists the others.
+    expect(within(list).getAllByRole('listitem')).toHaveLength(3);
+    expect(
+      within(list).getByText('+1 more in the training panel under “Your data”.')
+    ).toBeVisible();
+    await userEvent.click(
+      within(list).getByRole('button', { name: /^Train with this dataset: “Churn v3”/ })
+    );
+    expect(onTrainDataset).toHaveBeenCalledWith(datasets[1]);
+  });
+
+  it('offers viewers of a shared preparation no training', () => {
+    render(
+      <PrepAccessContext.Provider value={{ readOnly: true, sharedBy: 'grace' }}>
+        <ReadinessPanel
+          readiness={READY}
+          onAddStep={vi.fn()}
+          onExport={vi.fn()}
+          exporting={false}
+          onTrain={vi.fn()}
+          datasets={[{ id: 1, name: 'Churn', created_at: '2026-11-01T10:00:00Z' }]}
+          onTrainDataset={vi.fn()}
+        />
+      </PrepAccessContext.Provider>
+    );
+    expect(screen.queryByRole('button', { name: /Train/ })).not.toBeInTheDocument();
+    expect(screen.queryByText(/Next: train a model/)).not.toBeInTheDocument();
+  });
+
   it('shows the export in progress', () => {
     setup(READY, true);
     expect(screen.getByRole('button', { name: /Create training dataset/ })).toHaveAttribute(
@@ -179,10 +243,36 @@ describe('ReadinessPanel', () => {
     expect(button.querySelector('.mantine-Button-label')).toHaveClass(classes.fixLabel);
   });
 
+  it('names the notes below with the article and plural form of the language', async () => {
+    const warning = SANITY_ISSUES.find((issue) => issue.severity === 'warning')!;
+    const suggestion = SANITY_ISSUES.find((issue) => issue.severity === 'info')!;
+    const note = (issues: Readiness['issues']) => {
+      const { view } = setup({ ...READY, issues });
+      const text = screen.getByRole('alert').textContent;
+      view.unmount();
+      return text;
+    };
+    expect(note([suggestion])).toContain('Have a look at the suggestion below.');
+    expect(note([warning, suggestion, suggestion])).toContain(
+      'Have a look at the warning and the 2 suggestions below.'
+    );
+
+    await i18n.changeLanguage('de');
+    expect(note([suggestion])).toContain('Sehen Sie sich den Vorschlag unten an.');
+    expect(note([suggestion, suggestion, suggestion])).toContain(
+      'Sehen Sie sich die 3 Vorschläge unten an.'
+    );
+    expect(note([warning])).toContain('Sehen Sie sich die Warnung unten an.');
+    expect(note([warning, warning, suggestion])).toContain(
+      'Sehen Sie sich die 2 Warnungen und den Vorschlag unten an.'
+    );
+    expect(note([])).not.toContain('Sehen Sie sich');
+  });
+
   it('lists warnings and suggestions of the sanity checks with their kind and columns', () => {
     setup({ ...READY, issues: [...READY.issues, ...SANITY_ISSUES] });
     expect(
-      screen.getByText('Have a look at the 3 warnings and 4 suggestions below.')
+      screen.getByText('Have a look at the 3 warnings and the 4 suggestions below.')
     ).toBeInTheDocument();
     const warnings = screen.getByRole('heading', { name: 'Worth a look' }).parentElement!;
     const leak = within(warnings).getAllByRole('listitem')[1];

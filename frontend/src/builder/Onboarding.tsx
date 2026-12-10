@@ -75,7 +75,8 @@ export const GUIDE_STEPS: GuideStep[] = [
   makeStep('connect', [{ selector: '.react-flow__node', position: 'bottom' }]),
   makeStep('checks', [tour('status')]),
   makeStep('code', [tour('code'), tour('export'), tour('export-icon')]),
-  makeStep('train', [tour('train'), tour('train-icon')]),
+  // Phones: the bar under the canvas, so the card goes above it.
+  makeStep('train', [tour('train'), tour('train-icon', 'top')]),
 ];
 
 function visible(target: GuideTarget): boolean {
