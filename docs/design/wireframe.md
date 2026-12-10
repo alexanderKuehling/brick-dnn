@@ -580,10 +580,34 @@ Metriken von Inter und Fraunces), `body` auf `--bd-bg`, Seitentitel in der Displ
 Schatten der Buttons, Feldlinie und Fokus-Hof, Rand von Checkbox und Radio, Schatten von `Paper`
 mit Rand, Menü-Innenabstand und Schleier.
 
-Die Landing (`landing.css`) übernimmt dieselben Werte mit Schritt 4 des Umsetzungsplans (Konzept
-3.10, dort mit ihren eigenen Variablennamen); bis dahin hat sie noch die alten Grautöne und die
-Systemschrift. Ihre CSP erlaubt die Schriften schon (`font-src 'self'` in `nginx.conf`). Neu
-bleibt: `data-theme` aus der App-Einstellung (siehe Audit F2).
+Die Landing (`frontend/landing/landing.css`, alle vorgerenderten Seiten) hat seit Schritt 4 des
+Umsetzungsplans dieselben Werte (Konzept 3.10 und 11): die Farbrollen unter den Namen der Landing
+(`--bg`, `--surface`, `--raised`, `--sunk`, `--hover`, `--line`, `--line-strong`, `--muted` = Text 2,
+`--faint` = gedämpft, `--accent*`, `--ok`, `--focus`), dieselben drei Schriftdateien aus
+`src/fonts/` (`plugin.ts` setzt ihre Adressen ein; Inter und Fraunces vorab geladen, Ersatzschriften
+mit denselben Metriken wie in `global.css`), Radius 10/14/16, die Schatten-Stufen 1, 3, 4 und
+„Hauptaktion“. Die Display-Schrift trägt dort h1, h2, Preise und die Ziffern der Schritte. Wo die
+Landing über das Konzept hinaus entscheidet:
+
+- **Kopf:** klebt erst ab 54 rem oben, wo er eine Zeile ist; auf dem Telefon (zwei Zeilen) läuft er
+  mit. Die Sprachwahl ist ein Segment wie in der App (vertiefte Spur, aktive Sprache erhöht).
+- **Abschnitte** der Inhaltsseiten (Beispiel, Preise, Info-Seiten) sind wie die der Startseite und
+  der Anleitungen durch Abstand und Titel getrennt, nicht durch Haarlinien.
+- **Karten** (Beispiele, verwandte Anleitungen): die ganze Karte ist der Link ihres Titels, wie
+  schon die Karten der Anleitungen-Übersicht; Hover hebt sie 2 px mit Akzent-Linie.
+- **Tabellenköpfe** in „meta“ (Satzschreibung, gedämpft), nicht in „overline“.
+- **Diagramm der Beispiele:** Ein- und Ausgang einer Schicht liegen für alle Schichten auf derselben
+  Höhe unter der Oberkante, damit eine Reihe gerade verbunden ist; Namen über 14 Zeichen brechen
+  neben der Brick-Marke an ihren Großbuchstaben um.
+- **Dunkel:** vertieft ist auch auf der Landing `#0c0c13` (Fuß, Fakten, Diagramm, „Lehre“), also
+  dunkler als die Seite wie in der App.
+- Die Beispiel-Prompts der Agenten-Seite stehen in einer vertieften Fläche statt in einem getönten
+  Kasten mit Balken.
+- Noch nicht: das Einblenden der Abschnitte beim Scrollen (Konzept 11.5, optional) und die neuen
+  Produktbilder (Schritt 11).
+
+Ihre CSP erlaubt die Schriften (`font-src 'self'` in `nginx.conf`). Neu bleibt: `data-theme` aus
+der App-Einstellung (siehe Audit F2).
 
 ---
 
