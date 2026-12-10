@@ -571,8 +571,10 @@ one above (see [mcp.md](mcp.md#downloading-the-weights)).
 
 ### Predicting in the web app
 
-A finished or stopped run with weights has **Try the model: predict** in the run view. Everyone
-who can see the run can use it, also viewers of a shared project:
+A finished or stopped run with weights has **Predict** in the action bar under its summary,
+next to the weights download and a ⋯ menu (*Load into editor*, *Delete*); it opens the
+prediction form right there. Everyone who can see the run can use it, also viewers of a
+shared project:
 
 - **Tables** (CSV files, datasets from the Data tab): a form with one field per input column
   (numbers, a list of the known categories, a date picker for dates, true/false). **Use a
@@ -1188,8 +1190,8 @@ and generated script:
   once per fold and once more on all rows, so it takes about *folds + 1* times as long. The
   compute estimate adds up the models (times *folds + 1* for stacking).
 - **Row limit**: the strictest limit of its models applies, e.g. 2,000 training rows with a
-  Gaussian process classifier among them (`BRICKDNN_GPC_MAX_ROWS`). Demo data has as many
-  rows as the slowest model gets.
+  Gaussian process classifier among them (`BRICKDNN_GPC_MAX_ROWS`). Random test data has as
+  many rows as the slowest model gets.
 - **Results**: the run lists the models with their own scores on the validation rows (the
   training rows without them) next to the ensemble's (`state.classical.members`, each with
   `metrics`), so it shows whether the ensemble beats its best model.
