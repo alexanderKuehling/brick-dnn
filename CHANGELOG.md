@@ -128,7 +128,9 @@
   for the history of a network (not „Verlauf“, which is the course of a training), „Schicht“
   instead of „Baustein“ in the explanations, „Aufbereitung“ instead of „Pipeline“ for the
   data preparation, and „Free-Tarif“ instead of „Tarif Free“. A test keeps „Lauf“, „Läufe“
-  and „Demodaten“ out of the German texts.
+  and „Demodaten“ out of the German texts. The buttons above the list of trainings in the
+  panel (*Trainings vergleichen*, *Trainings kombinieren*) keep their labels whole; the
+  sentence beside them wraps.
 - **German results of the fill and date steps without English parts.** „81 fehlende Werte in
   2 columns with the median gefüllt.“ is now „81 fehlende Werte in 2 Spalten mit dem Median
   gefüllt.“, and *Date parts* says „2 Spalten (Jahr, Tag im Jahr) aus 1 Datumsspalte
