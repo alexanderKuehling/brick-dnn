@@ -565,6 +565,16 @@ Maßstab: `16`, `17`.
   mit „Erneut versuchen“.
 - Neu in `components/layout`: `CardSkeletons`, `RowSkeletons` (erscheinen nach 150 ms) und
   `useSearchShortcut`. `axe-smoke` prüft `/networks` und `/runs`.
+- **Nach dem Merge der Ergebnisseite (Schritt 10):** jede Zeile der Trainings führt zu
+  `/runs/:id` (Tabelle über das Symbol neben dem Namen, Telefon über den Namen und „Ergebnisse
+  öffnen“ im ⋯), ebenso Links auf Trainings in der Agenten-Aktivität.
+- **Ergebniszahlen in Inter** (Alexander nach Durchsicht, Konzept 15.8): die Hauptkennzahl der
+  Ergebnisseite (72/56 px), die Nebenwerte daneben, das beste Training auf der Netz-Karte und das
+  Ergebnis der Telefon-Zeilen stehen in Inter 600 mit Tabellenziffern statt in Fraunces; unter
+  jeder Zahl steht der Name ihrer Metrik („Testgenauigkeit“, „Mittlere IoU (Test)“, „R²
+  (Validierung)“), aus derselben Kennzahl, die die Zahl wählt (`headlineLabel` in
+  `experiments/headline.ts`, auch für `runKpi` und die Liste im Trainings-Panel). Die Preise
+  bleiben in Fraunces.
 - **Noch nicht:** die vorläufige Regel für `[data-order='2']` und `h2` mit 30 px bleiben:
   Konto und API-Token (Schritt 8), Preise, geteilter Vergleich, geteiltes Netz und 404 haben
   noch `Title order={2}` als Seitentitel (Wireframe 5.2). Der geteilte Vergleich scrollt seine
@@ -751,7 +761,8 @@ offenen Glossar-Punkte aus dem Wireframe (Schritt 11).
 ## Was Alexander entschieden hat
 
 Konzept, Abschnitt 15: alle Vorschläge angenommen (10. Dezember 2026). Serife in der App für
-Seitentitel, Dialog- und Leerzustand-Titel, Hauptkennzahl und Leitwort der Notiz; Lead im Hero
+Seitentitel, Dialog- und Leerzustand-Titel und Leitwort der Notiz (die Hauptkennzahl und alle
+Ergebniszahlen nach Durchsicht in Inter 600, mit dem Namen der Metrik darunter: 15.8); Lead im Hero
 auf zwei Sätze; vor dem Launch die Schritte 0–12; Feldlinie 3:1; Landing-Bilder nur hell;
 Telefon-Kopf für Gäste nur mit „Registrieren“; „Preise“ für Angemeldete im Konto-Menü, für Gäste
 im Hilfe-Menü, sobald der Link im Kopf entfällt.

@@ -198,13 +198,17 @@ Agenten-Aktivität:
 - **Netz-Karte**: Vorschau (`NetworkPreview`: die Schichten als Plättchen mit der Farbe ihrer
   Kategorie, in Flussrichtung zeilenweise, höchstens 24), Name, Kennwerte („12 Schichten ·
   geteilt · geändert vor 2 Std.“; bei geteilten „von maria · …“ und die Rolle als Marke),
-  rechts „Bestes Training“ (Display 22 px) oder „noch nicht trainiert“. Die ganze Karte öffnet
+  rechts das beste Training als Zahl (Inter 600, 22 px), darunter der Name der Metrik
+  („Testgenauigkeit“) und „bestes Training“, oder „noch nicht trainiert“. Die ganze Karte öffnet
   das Netz (der Button „Öffnen“ reicht über sie), ⋯ hat Teilen, Geteilte Daten, Trainings
   ansehen, Umbenennen, Duplizieren und Löschen bzw. Verlassen. Die letzte, gestrichelte Kachel
   öffnet einen Dialog mit den Beispielen.
 - **Trainings-Tabelle** in einer Karte (Konzept 4.8). Auf dem Telefon gestapelte Zeilen:
-  Auswahl, Name mit Marken, Status-Zeichen und Wort, Datensatz und Start, rechts das
-  Hauptergebnis, ⋯ mit Öffnen, Versuchen, Tags und Notiz, Markieren.
+  Auswahl, Name mit Marken (er öffnet die Ergebnisseite), Status-Zeichen und Wort, Datensatz
+  und Start, rechts das Hauptergebnis mit dem Namen seiner Metrik darunter, ⋯ mit Ergebnisse
+  öffnen, Versuchen, Tags und Notiz, Markieren. Jede Zeile führt zu `/runs/:id`, auf dem
+  Desktop über das Symbol neben dem Namen, ebenso Links auf Trainings in der
+  Agenten-Aktivität.
 - **Agenten-Aktivität**: „Live“ als Kennwert-Zeile unter dem Titel; „Warten auf Ihre Freigabe“
   als `SectionCard`; je Tag eine Karte mit den Aktionen als Zeilen, Symbole ohne getönte
   Scheibe.
@@ -220,9 +224,9 @@ Desktop:
 │                                                                            │
 │  Small CNN (MNIST) · Training 3                   ✓ Fertig  · vor 2 Std.   │
 │  MNIST · 6 Epochen · 2 Min. 22 s · 4,8 CPU-Min.                            │
-│ ┌──────────────────────────┐                                               │
-│ │  98,6 %  Test-Genauigkeit │  „98,6 % der 3000 Testbilder richtig erkannt.“│  EINE Hauptkennzahl
-│ └──────────────────────────┘                                               │
+│  98,6 %                                                                    │  EINE Hauptkennzahl (Inter 600)
+│  Testgenauigkeit      „2.958 von 3.000 Testbildern richtig erkannt.“        │  darunter der Name der Metrik
+│                                                                            │
 │  [▶ Vorhersagen]  [⤓ Gewichte (.pt)]  [Code (.py)]  [Ins Netz laden]   ⋯    │  ActionBar (1 Primär)
 │ ─────────────────────────────────────────────────────────────────────────  │
 │  Verlauf │ Bewertung │ Erklärung │ Dateien │ Protokoll                      │  Register (oder Sprungmarken)
@@ -241,9 +245,9 @@ Telefon:
 │ ‹ Trainings                ⋯ │
 │ Small CNN (MNIST) · Train. 3 │
 │ ✓ Fertig · MNIST · 2 Min.    │
-│ ┌──────────────────────────┐ │
-│ │ 98,6 %  Test-Genauigkeit │ │
-│ └──────────────────────────┘ │
+│ 98,6 %                       │
+│ Testgenauigkeit              │
+│                              │
 │ Verlauf│Bewertung│Erkl.│…  → │  scrollbares Register
 │ ┌──────────────────────────┐ │
 │ │  Kurve                   │ │
@@ -263,10 +267,12 @@ So umgesetzt (`src/experiments/RunPage.tsx`, Atelier-Schritt 10; die Teile komme
   `StatusLabel` mit „vor 2 Std.“, darunter die Kennwerte wie im Panel: Daten · Epochen · Gerät ·
   gestartet · Kerne · Laufzeit · CPU-Min.
 - **Hauptkennzahl** (fertig oder gestoppt): die Testkennzahl, sonst die Validierung, sonst
-  (optimistisch) das Training; 72 px (Telefon 56 px) Display, daneben ihr Name, darunter ein Satz,
+  (optimistisch) das Training; 72 px (Telefon 56 px) in Inter 600 mit Tabellenziffern (nicht in
+  der Display-Schrift, Konzept 15.8), darunter der Name ihrer Metrik („Testgenauigkeit“,
+  „Mittlere IoU (Test)“, „R² (Validierung)“; `experiments/headline.ts`), darunter ein Satz,
   wie sie gemessen wurde („2.958 von 3.000 Testbeispielen richtig erkannt.“; bei einer Suche
-  „Versuch 3, der beste von 16.“). Rechts bis zu vier Nebenwerte als Zeile (auf dem Telefon zwei
-  Spalten darunter), keine Kacheln. Läuft das Training, steht an ihrer Stelle der Fortschritt;
+  „Versuch 3, der beste von 16.“). Rechts bis zu vier Nebenwerte als Zeile, jede Zahl (18/600)
+  mit ihrem Namen darunter (auf dem Telefon zwei Spalten darunter), keine Kacheln. Läuft das Training, steht an ihrer Stelle der Fortschritt;
   gestoppt und fehlgeschlagen die Notiz dazu.
 - **Aktionsleiste:** `[Vorhersagen]` `[Gewichte (.pt)]` (bzw. Modell .joblib/.zip) ⋯ mit Skript
   (.py), In den Editor laden, Löschen. Anders als oben: Code und Laden stehen im ⋯ (eine Zeile
@@ -598,8 +604,11 @@ und `PageShell` rechnen sie schon ein. Feste px-Werte in `*.module.css` (heute 3
 
 Drei selbst gehostete Schriften (`src/fonts/`, Konzept 3.3 und 10): **Inter** für alles, was man
 liest und bedient; **Fraunces** (Display-Schrift, ein Schnitt mit Gewicht 500, Token
-`--bd-font-display`) nur für Seitentitel, Dialog- und Leerzustand-Titel, die Hauptkennzahl und
-das Leitwort einer Notiz; **JetBrains Mono** für Formen und Code.
+`--bd-font-display`) nur für Seitentitel, Dialog- und Leerzustand-Titel und das Leitwort einer
+Notiz; **JetBrains Mono** für Formen und Code. Ergebniszahlen (Hauptkennzahl, bestes Training,
+Ergebnis in Listen und im Panel) stehen in **Inter 600** mit Tabellenziffern, große mit leicht
+negativer Laufweite, und unter jeder Zahl steht der Name ihrer Metrik in kleiner, gedämpfter
+Schrift (Konzept 15.8).
 
 | Rolle | Element | Mantine | px |
 |---|---|---|---|
@@ -607,7 +616,8 @@ das Leitwort einer Notiz; **JetBrains Mono** für Formen und Code.
 | Dialog-, Leerzustand-Titel | Display-Schrift (`Modal` über das Theme, `EmptyState`) | `h2` | 22 |
 | Abschnitt | `Title order={2} size="h4"` | `h4` | 18 |
 | Karten-/Paneltitel | `Title order={3} size="h5"` | `h5` | 15 |
-| Hauptkennzahl | Display-Schrift, `theme.other.kpiSize` (Ergebnisseite `kpiSizeHero`) | – | 48 (72) |
+| Hauptkennzahl | Inter 600, Tabellenziffern, −0,035em; `theme.other.kpiSize` (Ergebnisseite `kpiSizeHero`), darunter der Name der Metrik (16/550, Text 2) | – | 48 (72, Telefon 56) |
+| Ergebniszahl in Karte und Liste | Inter 600, Tabellenziffern (Netz-Karte 22, Zeile 15–17), darunter der Name der Metrik (`xs`, Text 2) | – | 15–22 |
 | Fließtext App | `Text size="sm"` | `sm` | 14 |
 | Fließtext Lesen (Anleitung, Einstellungen-Erklärung) | `Text size="md"` | `md` | 16 |
 | Metadaten, Legenden | `Text size="xs" c="dimmed"` | `xs` | 12 |
