@@ -9,3 +9,15 @@
   links or other links to Claude sessions — in commit messages, PR titles and descriptions,
   comments, code or docs.
 - Write commit messages and PR descriptions as plain project history: what changed and why.
+
+## UI and design
+
+- Every change to the app's UI follows [`docs/design/wireframe.md`](docs/design/wireframe.md):
+  its app shell, page templates, one primary action per view, component rules, tokens and the
+  EN/DE glossary (German says „Training/Trainings“, not „Lauf/Läufe“). If a change has to depart
+  from it, say so in the PR and update the wireframe in the same PR.
+- New UI work comes from the wireframe's migration plan (section 7) where it can; mark steps that
+  are done there.
+- UI changes get before/after screenshots (phone 390 px and desktop 1280 px, EN and DE where text
+  matters) that Alexander sees before the PR is merged.
+
