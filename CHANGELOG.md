@@ -23,7 +23,7 @@
 - **Every run has a results page of its own** (`/runs/<id>`), which can be reloaded,
   bookmarked and shared with the members of its network. It shows the run's name, state and
   facts, one main figure in large type (test accuracy, mean IoU, R² …, else the validation
-  result) with a sentence on how it was measured ("2,958 of 3,000 test samples classified
+  result) with the name of its metric under it and a sentence on how it was measured ("2,958 of 3,000 test samples classified
   correctly.") and up to four further figures, the actions *Predict* (in a panel on the right),
   the weights, and in ⋯ the script, *Load into editor* and *Delete*. Below, a register:
   *Curves* (charts next to a card of figures; the trials of a search), *Evaluation*,
@@ -219,10 +219,19 @@
   opens the training panel in the editor; the filters sit in one row above the table, which is a
   card with fine lines and the selected runs marked at their left edge, and *Compare* is a card
   below. On phones the runs are stacked rows with their status and result instead of a table that
-  scrolls sideways, and the filters and the order are in a sheet. *Agent activity*: the requests
-  waiting for approval are a white card instead of a yellow box, every day is a card of rows, and
-  the actions show plain icons instead of tinted discs; *Connect an assistant* is the primary
-  action.
+  scrolls sideways, and the filters and the order are in a sheet. Every run in the list, and
+  every link to a training in the agent activity, opens its results page. *Agent activity*: the
+  requests waiting for approval are a white card instead of a yellow box, every day is a card of
+  rows, and the actions show plain icons instead of tinted discs; *Connect an assistant* is the
+  primary action.
+- **Results as plain figures with their metric.** The result of a run is set in Inter (semibold,
+  with figures of equal width) instead of the serif face of the titles: the main figure of a
+  results page, the figures next to it, the best run on a network's card and the result in the
+  lists of runs. Under every result stands the name of its metric, in English and German („Test
+  accuracy“, „Mean IoU (test)“, „R² (validation)“, „Validation loss“; „Testgenauigkeit“,
+  „Mittlere IoU (Test)“, „R² (Validierung)“, „Validierungsverlust“), the same names in the
+  training panel's list of runs. The serif face stays for titles and the lead word of a note,
+  and for the prices.
 - **Train is the main action of the editor.** It is a filled button with a play icon at the
   end of the toolbar, set apart from the other actions by a divider; *Export .py* is an
   outlined button like *Code* and *Share* (which show only their icons where the toolbar is

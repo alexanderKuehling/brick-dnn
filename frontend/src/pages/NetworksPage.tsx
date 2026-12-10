@@ -651,6 +651,10 @@ function BestTraining({
       <span className={classes.bestValue} aria-hidden>
         {headline.text}
       </span>
+      {/* Under the figure the name of its metric, and that it is the best run. */}
+      <span className={classes.bestMetric} aria-hidden>
+        {headline.label}
+      </span>
       {!compact && (
         <span className={classes.bestLabel} aria-hidden>
           {t('projects.best')}

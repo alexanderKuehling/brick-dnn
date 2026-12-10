@@ -1,9 +1,9 @@
 /*
  * The results page of a training (design concept 5.5, image 15): the main figure on the paper
- * in the display face (72 px, `theme.other.kpiSizeHero`; 56 px on phones), its name in 18/550,
- * a sentence below in text 2; quieter figures on the right (label "meta", value 16/600); the
- * action bar; the register and its content, the curves taking two thirds next to the card of
- * figures.
+ * in Inter 600 with tabular figures (72 px, `theme.other.kpiSizeHero`; 56 px on phones), the
+ * name of its metric under it in 16/550, a sentence below in text 2; quieter figures on the
+ * right (value 18/600, its name in "meta" under it); the action bar; the register and its
+ * content, the curves taking two thirds next to the card of figures.
  */
 .progress {
   max-width: 44rem;
@@ -22,29 +22,31 @@
   min-width: 0;
 }
 
+/* The figure, and the name of its metric under it. */
 .kpiLine {
   display: flex;
-  flex-wrap: wrap;
-  gap: 2px 14px;
-  align-items: baseline;
+  flex-direction: column;
+  gap: 6px;
+  align-items: flex-start;
   margin: 0;
 }
 
+/* Figures are Inter, not the display face (owner's decision, design concept 15.8). */
 .kpiValue {
   color: var(--mantine-color-text);
-  font-family: var(--bd-font-display);
+  font-family: var(--mantine-font-family);
   font-size: var(--kpi-hero, 72px);
-  font-variant-numeric: lining-nums;
-  font-weight: 500;
-  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  letter-spacing: -0.035em;
   line-height: 1;
 }
 
 .kpiLabel {
-  color: var(--mantine-color-text);
-  font-size: 18px;
+  color: var(--bd-text-2);
+  font-size: 16px;
   font-weight: 550;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.006em;
   line-height: 1.3;
 }
 
@@ -57,7 +59,7 @@
   text-wrap: pretty;
 }
 
-/* The quieter figures: a row of names and numbers, no tiles. */
+/* The quieter figures: a row of numbers with their names under them, no tiles. */
 .figures {
   display: flex;
   flex-wrap: wrap;
@@ -66,9 +68,12 @@
 }
 
 .figure {
+  display: flex;
+  flex-direction: column-reverse;
   min-width: 0;
 
   dt {
+    margin-top: 2px;
     color: var(--mantine-color-dimmed);
     font-size: var(--mantine-font-size-xs);
     font-weight: 500;
@@ -76,12 +81,13 @@
   }
 
   dd {
-    margin: 2px 0 0;
+    margin: 0;
     color: var(--mantine-color-text);
-    font-size: 16px;
+    font-size: 18px;
     font-variant-numeric: tabular-nums;
     font-weight: 600;
-    line-height: 1.35;
+    letter-spacing: -0.01em;
+    line-height: 1.3;
   }
 }
 

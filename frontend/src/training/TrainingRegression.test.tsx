@@ -129,7 +129,7 @@ describe('Regression runs of neural networks', () => {
       />
     );
     expect(screen.getByText('0.796')).toBeInTheDocument();
-    expect(screen.getByText('test R²')).toBeInTheDocument();
+    expect(screen.getByText('R² (test)')).toBeInTheDocument();
   });
 
   it('know whether a run reports the R²', () => {

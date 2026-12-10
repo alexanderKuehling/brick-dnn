@@ -57,6 +57,21 @@ export const experiments = {
     name: 'Name',
     best: 'Best first: {{metric}}',
   },
+  /** The name under a run's result figure (experiments/headline.ts). */
+  headline: {
+    test_accuracy: 'Test accuracy',
+    test_iou: 'Mean IoU (test)',
+    test_r2: 'R² (test)',
+    test_rmse: 'RMSE (test)',
+    test_loss: 'Test loss',
+    val_accuracy: 'Validation accuracy',
+    val_iou: 'Mean IoU (validation)',
+    val_r2: 'R² (validation)',
+    val_rmse: 'RMSE (validation)',
+    val_loss: 'Validation loss',
+    train_accuracy: 'Training accuracy (optimistic)',
+    train_loss: 'Training loss (optimistic)',
+  },
   columns: {
     choose: 'Columns',
     reset: 'Back to the default columns',

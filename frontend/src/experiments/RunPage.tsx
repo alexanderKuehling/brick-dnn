@@ -357,8 +357,9 @@ function ConnectionNote({ error }: { error: string | null }) {
 }
 
 /**
- * The main figure on the paper (no card): 72 px in the display face with its name, a sentence
- * on how it was measured below, and up to four quieter figures on the right.
+ * The main figure on the paper (no card): 72 px in Inter 600 with tabular figures, the name of
+ * its metric under it, a sentence on how it was measured below, and up to four quieter figures
+ * on the right, each with its name under the number.
  */
 function MainFigure({ kpi, figures }: { kpi: Kpi; figures: MetricItem[] }) {
   const theme = useMantineTheme();
@@ -375,6 +376,7 @@ function MainFigure({ kpi, figures }: { kpi: Kpi; figures: MetricItem[] }) {
         <p className={classes.kpiSentence}>{kpi.sentence}</p>
       </div>
       {figures.length > 0 && (
+        // Name before number for screen readers (dt, dd); on screen the name is under it.
         <dl className={classes.figures}>
           {figures.map((item) => (
             <div key={item.key} className={classes.figure}>

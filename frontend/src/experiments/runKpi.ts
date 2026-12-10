@@ -13,11 +13,12 @@ import {
   headlineMetric,
 } from '@/training/format';
 import { metricItems, testSetOf, type MetricItem, type RunModel } from '@/training/RunView';
+import { headlineKey, headlineLabel } from './headline';
 
 export interface Kpi {
   /** "98.6%" */
   value: string;
-  /** "Test accuracy" */
+  /** The metric it is, under the figure: "Test accuracy", "R² (validation)". */
   label: string;
   /** How it was measured: "2,958 of 3,000 test samples classified correctly." */
   sentence: string;
@@ -28,6 +29,12 @@ const isNumber = (value: unknown): value is number => typeof value === 'number';
 /** "test accuracy" → "Test accuracy" (the German labels start with a capital already). */
 function capitalized(text: string): string {
   return text.charAt(0).toLocaleUpperCase(currentLocale()) + text.slice(1);
+}
+
+/** The name of the main figure's metric, as every result figure is named (headline.ts). */
+function kpiLabel(metrics: RunDetail['metrics'], fallback: string): string {
+  const key = headlineKey(metrics);
+  return key ? headlineLabel(key) : capitalized(fallback);
 }
 
 /**
@@ -88,7 +95,7 @@ export function runKpi(run: RunDetail): Kpi | null {
       total: trials,
     })}`;
   }
-  return { value, label: capitalized(name), sentence };
+  return { value, label: kpiLabel(metrics, name), sentence };
 }
 
 /** The values of `metricItems` one by one (the R² next to an RMSE becomes a value of its own). */

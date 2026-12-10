@@ -208,7 +208,7 @@ describe('on a phone', () => {
     const first = within(list).getByRole('listitem', { name: 'Adam 1e-3' });
     expect(within(first).getByText('Completed')).toBeInTheDocument();
     expect(within(first).getByText('89.0%')).toBeInTheDocument(); // test accuracy
-    expect(within(first).getByText('Accuracy · test')).toBeInTheDocument();
+    expect(within(first).getByText('Test accuracy')).toBeInTheDocument();
     const search = within(list).getByRole('listitem', { name: 'Search' });
     expect(within(search).getByText('Running')).toBeInTheDocument();
 
@@ -239,9 +239,7 @@ describe('on a phone', () => {
       )
     );
     await userEvent.click(within(sheet).getByRole('combobox', { name: 'Order' }));
-    await userEvent.click(
-      await screen.findByRole('option', { name: 'Best first: Accuracy · test' })
-    );
+    await userEvent.click(await screen.findByRole('option', { name: 'Best first: Test accuracy' }));
     await waitFor(() =>
       expect(api.training.runs.table).toHaveBeenLastCalledWith(
         expect.objectContaining({ sort: 'metric:test_accuracy', order: 'desc' }),

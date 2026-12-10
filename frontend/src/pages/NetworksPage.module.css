@@ -114,32 +114,53 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* The best training: the number in the display face, "best training" under it. */
+/*
+ * The best training: the number in Inter 600 with tabular figures (figures are not in the
+ * display face, design concept 15.8), the name of its metric under it in text 2, and
+ * "best run" dimmed; on a phone the number and the metric.
+ */
 .best {
   display: flex;
   flex: none;
   flex-direction: column;
   align-items: flex-end;
+  max-width: 9.5rem;
   margin: 0;
   text-align: right;
+
+  &[data-compact] {
+    max-width: 7.5rem;
+  }
 }
 
 .bestValue {
-  font-family: var(--bd-font-display);
   font-size: 22px;
   font-variant-numeric: tabular-nums;
-  font-weight: 500;
-  letter-spacing: -0.015em;
-  line-height: 1;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.05;
   white-space: nowrap;
 
   .best[data-compact] & {
-    font-size: 20px;
+    font-size: 17px;
+    letter-spacing: -0.01em;
+  }
+}
+
+.bestMetric {
+  margin-top: 4px;
+  color: var(--bd-text-2);
+  font-size: var(--mantine-font-size-xs);
+  font-weight: 500;
+  line-height: 1.3;
+
+  .best[data-compact] & {
+    margin-top: 2px;
+    font-size: 11px;
   }
 }
 
 .bestLabel {
-  margin-top: 4px;
   color: var(--mantine-color-dimmed);
   font-size: var(--mantine-font-size-xs);
   line-height: 1.3;

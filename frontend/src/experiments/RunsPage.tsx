@@ -49,9 +49,9 @@ import { i18n, useTranslation } from '@/i18n';
 import { isActive, STATUS_LABELS } from '@/training/format';
 import { AnnotateDialog } from './AnnotateDialog';
 import { ColumnPicker } from './ColumnPicker';
-import { availableColumns, lowerIsBetter, metricLabel, shownColumns } from './columns';
+import { availableColumns, lowerIsBetter, shownColumns } from './columns';
 import { CompareView } from './CompareView';
-import { headlineKey } from './headline';
+import { headlineKey, headlineLabel } from './headline';
 import { RunsTable } from './RunsTable';
 import { ShareComparisonDialog } from './ShareComparisonDialog';
 import classes from './Experiments.module.css';
@@ -97,7 +97,7 @@ function phoneSorts(rows: RunRow[]): { value: string; label: string }[] {
       ? [
           {
             value: `metric:${key}:${lowerIsBetter(key) ? 'asc' : 'desc'}`,
-            label: i18n.t('experiments.sort.best', { metric: metricLabel(key) }),
+            label: i18n.t('experiments.sort.best', { metric: headlineLabel(key) }),
           },
         ]
       : []),

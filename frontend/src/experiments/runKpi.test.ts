@@ -58,7 +58,7 @@ describe('the main figure of a run', () => {
       metrics: { ...run.metrics!, test_r2: 0.87, test_rmse: 1.2, test_loss: 1.44 },
       state: { ...run.state!, test_size: 120 },
     });
-    expect(kpi?.label).toBe('Test R²');
+    expect(kpi?.label).toBe('R² (test)');
     expect(kpi?.sentence).toBe('Measured once on 120 test samples, after the training.');
   });
 

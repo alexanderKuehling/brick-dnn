@@ -1,10 +1,15 @@
 /**
  * The one number that tells most about a run, and the best run of several (the best training
- * of a network on „My networks“, the figure in a row of the trainings list on a phone). The
- * same order as `headlineMetric` in training/format.ts: a test result before a validation
- * result; accuracy, mean IoU or R² before an error or a loss.
+ * of a network on „My networks“, the figure in a row of the runs list on a phone, the main
+ * figure of a results page). The same order as `headlineMetric` in training/format.ts: a test
+ * result before a validation result; accuracy, mean IoU or R² before an error or a loss; the
+ * training result (optimistic) only without either.
+ *
+ * Every figure is shown with the name of its metric under it („Testgenauigkeit“, „R²
+ * (Validierung)“; design concept 15.8): `headlineLabel`.
  */
-import { formatMetricOf, lowerIsBetter, metricLabel } from './columns';
+import { i18n } from '@/i18n';
+import { formatMetricOf, lowerIsBetter } from './columns';
 
 /** Metric keys from the most to the least telling. */
 export const HEADLINE_KEYS = [
@@ -18,7 +23,11 @@ export const HEADLINE_KEYS = [
   'val_r2',
   'val_rmse',
   'val_loss',
+  'train_accuracy',
+  'train_loss',
 ] as const;
+
+export type HeadlineKey = (typeof HEADLINE_KEYS)[number];
 
 type Metrics = object | null | undefined;
 
@@ -28,22 +37,27 @@ function valueOf(metrics: Metrics, key: string): number | null {
 }
 
 /** The most telling metric a run has, or null. */
-export function headlineKey(metrics: Metrics): string | null {
+export function headlineKey(metrics: Metrics): HeadlineKey | null {
   return HEADLINE_KEYS.find((key) => valueOf(metrics, key) !== null) ?? null;
+}
+
+/** The name of a headline metric, as it stands under its figure: "Test accuracy". */
+export function headlineLabel(key: HeadlineKey): string {
+  return i18n.t(`experiments.headline.${key}`);
 }
 
 export interface Headline {
   /** e.g. `test_accuracy`. */
-  key: string;
+  key: HeadlineKey;
   value: number;
   /** "98.6%" in the language of the app. */
   text: string;
-  /** "Accuracy · test". */
+  /** "Test accuracy", "Mean IoU (test)". */
   label: string;
 }
 
-function headlineOf(key: string, value: number): Headline {
-  return { key, value, text: formatMetricOf(key, value), label: metricLabel(key) };
+function headlineOf(key: HeadlineKey, value: number): Headline {
+  return { key, value, text: formatMetricOf(key, value), label: headlineLabel(key) };
 }
 
 /** The headline number of one run. */

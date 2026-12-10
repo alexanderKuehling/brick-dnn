@@ -193,7 +193,10 @@ describe('NetworksPage', () => {
     const mine = await screen.findByRole('article', { name: 'Small CNN' });
     // The best test accuracy of the finished runs (not the failed one, not a validation one).
     expect(await within(mine).findByText('98.6%')).toBeInTheDocument();
-    expect(within(mine).getByText('Best run: 98.6% Accuracy · test')).toBeInTheDocument();
+    expect(within(mine).getByText('Best run: 98.6% Test accuracy')).toBeInTheDocument();
+    // The figure is not in the display face, and the name of its metric stands under it.
+    const figure = within(mine).getByText('98.6%');
+    expect(figure.nextElementSibling).toHaveTextContent('Test accuracy');
     const other = screen.getByRole('article', { name: 'Tabular regression' });
     expect(within(other).getByText('not trained yet')).toBeInTheDocument();
 
@@ -201,6 +204,7 @@ describe('NetworksPage', () => {
     // For an error, the lowest one.
     const editing = screen.getByRole('article', { name: 'Residual CNN' });
     expect(within(editing).getByText('3.1')).toBeInTheDocument();
+    expect(within(editing).getByText('RMSE (validation)')).toBeInTheDocument();
   });
 
   it('leaves the best run out while the runs are not known', async () => {

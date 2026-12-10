@@ -19,6 +19,7 @@ import type { RunDetail, RunSummary } from '@/api';
 import { StatusGlyph } from '@/components/status';
 import { CompareLink } from '@/experiments/CompareLink';
 import { ElsewhereBadge } from '@/experiments/ElsewhereBadge';
+import { headlineKey, headlineLabel } from '@/experiments/headline';
 import { i18n, useTranslation } from '@/i18n';
 import {
   canDeleteRun,
@@ -93,8 +94,10 @@ function headline(run: RunSummary): [string, string] | null {
   if (isActive(run.status)) {
     return [progressLabel(run), i18n.t('ui.training.HistoryView.inProgress')];
   }
+  // The figure, and under it the name of its metric as on every result (headline.ts).
   const result = headlineMetric(run.metrics);
-  return result ? [result[0], result[1].replace('validation', 'val.')] : null;
+  const key = headlineKey(run.metrics);
+  return result ? [result[0], key ? headlineLabel(key) : result[1]] : null;
 }
 
 export function HistoryView({

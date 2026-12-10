@@ -404,9 +404,9 @@ describe('Segmentation runs', () => {
       />
     );
     expect(screen.getByText('77.8%')).toBeInTheDocument();
-    expect(screen.getByText('test mean IoU')).toBeInTheDocument();
+    expect(screen.getByText('Mean IoU (test)')).toBeInTheDocument();
     expect(screen.getByText('78.2%')).toBeInTheDocument();
-    expect(screen.getByText('val. mean IoU')).toBeInTheDocument();
+    expect(screen.getByText('Mean IoU (validation)')).toBeInTheDocument();
   });
 });
 
