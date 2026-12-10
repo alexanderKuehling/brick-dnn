@@ -97,6 +97,11 @@ export function checkPageHtml(page: PageMeta, html: string): string[] {
       ([, type]) => type !== 'application/ld+json'
     );
     need(scripts.length === (page.kind === 'home' ? 1 : 0), 'no other script');
+    // Inter and Fraunces arrive with the stylesheet, not after it (layout.ts, fontPreloads).
+    const preloads = html.match(
+      /<link rel="preload" href="\/[^"]+\.woff2" as="font" type="font\/woff2" crossorigin>/g
+    );
+    need(preloads?.length === 2, 'the preloads of its two fonts');
   }
   return [...new Set(problems)];
 }
@@ -147,6 +152,16 @@ export function checkDist(
         const path = entry.trim().split(' ')[0];
         if (!existsSync(join(dir, path))) {
           problems.push(`${page.path}: ${path} is missing`);
+        }
+      }
+    }
+    // And the files its stylesheet refers to (the fonts).
+    for (const [, sheet] of html.matchAll(/<link rel="stylesheet" href="(\/[^"]+\.css)">/g)) {
+      const file = join(dir, sheet);
+      const css = existsSync(file) ? readFileSync(file, 'utf8') : '';
+      for (const [, path] of css.matchAll(/url\('?(\/[^')]+)'?\)/g)) {
+        if (!existsSync(join(dir, path))) {
+          problems.push(`${sheet}: ${path} is missing`);
         }
       }
     }

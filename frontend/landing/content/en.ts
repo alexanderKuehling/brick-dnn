@@ -59,7 +59,7 @@ export const en: LandingContent = {
   },
   hero: {
     title: 'See every shape. Keep the code.',
-    lead: 'Build neural networks from bricks and read the PyTorch code they become. Brick DNN is a deep-learning lab in the browser, made for courses: students connect layers on a canvas, see the shape of every tensor and the parameters of every layer, and leave with a PyTorch or scikit-learn script they can read. Small and medium models train on a server in Switzerland; the exported code runs anywhere.',
+    lead: 'Build neural networks from bricks and read the PyTorch code they become. Brick DNN is a deep-learning lab in the browser, made for courses: students see the shape of every tensor and leave with a PyTorch or scikit-learn script they can read.',
     primary: 'Open the editor',
     secondary: 'Pricing',
     facts: [

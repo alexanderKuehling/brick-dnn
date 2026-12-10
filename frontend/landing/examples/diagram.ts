@@ -1,8 +1,10 @@
 /**
  * The diagram of an example: an inline SVG made at build time, laid out like the example in the
- * editor (the positions of the graph, layers as boxes, connections from right to left). Its
- * colours are classes of landing.css, so it follows the light and dark scheme and needs no
- * inline styles (the pages' Content-Security-Policy allows none).
+ * editor (the positions of the graph, connections from left to right) and drawn like its canvas
+ * (docs/design/design-concept.md, 6.2 and 6.3): a layer is a card with the "brick" of its
+ * category before its name and its output shape in a chip, connections run at right angles
+ * with round corners. Its colours are classes of landing.css, so it follows the light and dark
+ * scheme and needs no inline styles (the pages' Content-Security-Policy allows none).
  */
 import type { ExampleData, ExampleEdge, ExampleNode } from './data.ts';
 
@@ -21,8 +23,21 @@ const WIDTH = 220;
 const LINE = 26;
 const PAD = 14;
 /** A layer's box: its title lines, the output and possibly the parameters. */
-const TITLE_FONT = 22;
+const TITLE_FONT = 20;
 const TEXT_FONT = 19;
+/** The corners of a layer's card (8 px on the page) and of its shape chip. */
+const RADIUS = 13;
+const CHIP_RADIUS = 7;
+/** The "brick" before the name: its place, its size and the space to the name. */
+const MARK = { x: 14, width: 20.5, height: 13.5, gap: 8 };
+const TEXT_X = MARK.x + MARK.width + MARK.gap;
+/** JetBrains Mono's advance (0.6 em), for the width of the chip around a shape. */
+const MONO_ADVANCE = 0.6;
+const CHIP_PAD = 8;
+/** The space between the name and the chip below it. */
+const CHIP_GAP = 6;
+/** The round corners of connections, as on the canvas (React Flow's borderRadius). */
+const EDGE_RADIUS = 18;
 /** Rendered at this share of the editor's size (14 px titles); wider diagrams scroll. */
 export const DIAGRAM_SCALE = 0.62;
 /** Corridors of connections that go around boxes keep this distance from them. */
@@ -65,8 +80,11 @@ export function outputText(
   return node.output_shape ? formatShape(node.output_shape) : labels.classes;
 }
 
-/** Splits a long type name at its capitals (`HistGradientBoostingClassifier` → 2 lines). */
-export function titleLines(type: string, maxChars = 16): string[] {
+/**
+ * Splits a long type name at its capitals (`HistGradientBoostingClassifier` → 3 lines), so
+ * that it fits next to the brick (`ExpSineSquared`, 14 characters, is the widest that does).
+ */
+export function titleLines(type: string, maxChars = 14): string[] {
   if (type.length <= maxChars) {
     return [type];
   }
@@ -101,15 +119,22 @@ function boxes(example: ExampleData, labels: DiagramLabels): Box[] {
           : labels.hyperparameters(node.num_params)
       );
     }
-    const height = PAD * 2 + (title.length + lines.length) * LINE - 4;
+    const height = PAD * 2 + (title.length + lines.length) * LINE + CHIP_GAP - 4;
     return { node, x: node.position.x, y: node.position.y, height, title, lines };
   });
 }
 
+/**
+ * Where a single connection leaves or enters a layer: at the same height below its top for
+ * all layers (between its name and its chip), so that a row of layers is joined by straight
+ * lines whatever their heights.
+ */
+const PORT_Y = PAD + TITLE_FONT + 7;
+
 /** The y of the connection into `box` for its `index`th of `count` incoming connections. */
 function entryY(box: Box, index: number, count: number): number {
   if (count <= 1) {
-    return box.y + box.height / 2;
+    return box.y + PORT_Y;
   }
   return box.y + box.height * (0.3 + (0.45 * index) / (count - 1));
 }
@@ -149,6 +174,35 @@ function laneBetween(
   return (pick[0] + pick[1]) / 2;
 }
 
+/** A number for the SVG: at most one decimal. */
+function fmt(value: number): number {
+  return Math.round(value * 10) / 10;
+}
+
+/**
+ * A path through `points` (each segment horizontal or vertical) with its corners rounded,
+ * each by at most `radius` and half of the shorter segment next to it.
+ */
+export function roundedPath(points: [number, number][], radius = EDGE_RADIUS): string {
+  const at = points.filter(
+    ([x, y], index) => index === 0 || x !== points[index - 1][0] || y !== points[index - 1][1]
+  );
+  let d = `M${fmt(at[0][0])} ${fmt(at[0][1])}`;
+  for (let index = 1; index < at.length - 1; index++) {
+    const [px, py] = at[index - 1];
+    const [x, y] = at[index];
+    const [nx, ny] = at[index + 1];
+    const r = Math.min(radius, Math.hypot(x - px, y - py) / 2, Math.hypot(nx - x, ny - y) / 2);
+    const inX = x - Math.sign(x - px) * r;
+    const inY = y - Math.sign(y - py) * r;
+    const outX = x + Math.sign(nx - x) * r;
+    const outY = y + Math.sign(ny - y) * r;
+    d += `L${fmt(inX)} ${fmt(inY)}Q${fmt(x)} ${fmt(y)} ${fmt(outX)} ${fmt(outY)}`;
+  }
+  const [lx, ly] = at[at.length - 1];
+  return `${d}L${fmt(lx)} ${fmt(ly)}`;
+}
+
 function edgePath(
   source: Box,
   target: Box,
@@ -169,15 +223,21 @@ function edgePath(
       b.y + b.height > Math.min(y1, y2) - 4
   );
   if (x2 - x1 >= GAP * 2 && !between.length) {
-    // Forward and free: a curve like the editor's.
-    const bend = Math.max(GAP * 2, (x2 - x1) / 2);
-    return {
-      d: `M${x1} ${y1}C${x1 + bend} ${y1} ${x2 - bend} ${y2} ${x2} ${y2}`,
-      points: [
-        [x1, y1],
-        [x2, y2],
-      ],
-    };
+    // Forward and free: a step halfway between the two, as on the canvas.
+    const middle = (x1 + x2) / 2;
+    const points: [number, number][] =
+      Math.abs(y2 - y1) < 1
+        ? [
+            [x1, y1],
+            [x2, y2],
+          ]
+        : [
+            [x1, y1],
+            [middle, y1],
+            [middle, y2],
+            [x2, y2],
+          ];
+    return { d: roundedPath(points), points };
   }
   // Around the boxes: out to the right, along a free corridor, in from the left.
   let lane: number;
@@ -204,7 +264,7 @@ function edgePath(
     [into, y2],
     [x2, y2],
   ];
-  return { d: `M${points.map(([x, y]) => `${x} ${y}`).join('L')}`, points };
+  return { d: roundedPath(points), points };
 }
 
 /**
@@ -246,7 +306,7 @@ export function diagramSvg(
     const source = byId.get(edge.source)!;
     const target = byId.get(edge.target)!;
     const list = incoming.get(edge.target)!;
-    const y1 = source.y + source.height / 2;
+    const y1 = source.y + PORT_Y;
     const y2 = entryY(target, list.indexOf(edge), list.length);
     const { d, points } = edgePath(source, target, y1, y2, all, lanes);
     for (const [x, y] of points) {
@@ -263,26 +323,52 @@ export function diagramSvg(
 
   const nodes = all.map((box) => {
     const cat = box.node.category.toLowerCase().replace(/[^a-z]+/g, '-');
-    const lines: string[] = [];
+    const parts: string[] = [
+      `<rect class="box" x="${box.x}" y="${box.y}" width="${WIDTH}" height="${box.height}" rx="${RADIUS}"/>`,
+    ];
     let y = box.y + PAD + TITLE_FONT - 2;
+    // The brick, centred on the first line of the name; a diamond for kernels (as their ports).
+    const markY = y - TITLE_FONT * 0.36 - MARK.height / 2;
+    if (box.node.output_kind === 'kernel') {
+      const size = MARK.height * 0.8;
+      const cx = box.x + MARK.x + MARK.width / 2;
+      const cy = markY + MARK.height / 2;
+      parts.push(
+        `<rect class="brick" x="${fmt(cx - size / 2)}" y="${fmt(cy - size / 2)}" width="${fmt(size)}" height="${fmt(size)}" rx="1.5" transform="rotate(45 ${fmt(cx)} ${fmt(cy)})"/>`
+      );
+    } else {
+      parts.push(
+        `<rect class="brick" x="${box.x + MARK.x}" y="${fmt(markY)}" width="${MARK.width}" height="${MARK.height}" rx="4"/>`
+      );
+    }
     for (const line of box.title) {
-      lines.push(
-        `<text class="title" x="${box.x + 18}" y="${y}" font-size="${TITLE_FONT}">${escapeXml(line)}</text>`
+      parts.push(
+        `<text class="title" x="${box.x + TEXT_X}" y="${y}" font-size="${TITLE_FONT}">${escapeXml(line)}</text>`
       );
       y += LINE;
     }
+    y += CHIP_GAP;
     for (const [index, line] of box.lines.entries()) {
-      lines.push(
-        `<text class="${index === 0 ? 'shape' : 'meta'}" x="${box.x + 18}" y="${y}" font-size="${TEXT_FONT}">${escapeXml(line)}</text>`
-      );
+      if (index === 0) {
+        // The output in a chip, under the brick: its width from the monospaced face.
+        const width = line.length * TEXT_FONT * MONO_ADVANCE + CHIP_PAD * 2;
+        parts.push(
+          `<rect class="chip" x="${box.x + MARK.x}" y="${y - 19}" width="${fmt(width)}" height="26" rx="${CHIP_RADIUS}"/>`,
+          `<text class="shape" x="${box.x + MARK.x + CHIP_PAD}" y="${y}" font-size="${TEXT_FONT}">${escapeXml(line)}</text>`
+        );
+      } else {
+        parts.push(
+          `<text class="meta" x="${box.x + MARK.x}" y="${y}" font-size="${TEXT_FONT}">${escapeXml(line)}</text>`
+        );
+      }
       y += LINE;
     }
-    return `<g class="node cat-${cat}"><rect class="box" x="${box.x}" y="${box.y}" width="${WIDTH}" height="${box.height}" rx="10"/><rect class="stripe" x="${box.x}" y="${box.y}" width="7" height="${box.height}" rx="3"/>${lines.join('')}</g>`;
+    return `<g class="node cat-${cat}">${parts.join('')}</g>`;
   });
 
   const svgWidth = Math.round(width * DIAGRAM_SCALE);
   const svgHeight = Math.round(height * DIAGRAM_SCALE);
-  const svg = `<svg class="network" xmlns="http://www.w3.org/2000/svg" viewBox="${minX} ${minY} ${width} ${height}" width="${svgWidth}" height="${svgHeight}" role="img" aria-labelledby="${idPrefix}-title ${idPrefix}-desc"><title id="${idPrefix}-title">${escapeXml(title)}</title><desc id="${idPrefix}-desc">${escapeXml(description)}</desc><defs><marker id="${idPrefix}-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="arrow" d="M0 0L10 5L0 10z"/></marker></defs>${paths.join('')}${nodes.join('')}</svg>`;
+  const svg = `<svg class="network" xmlns="http://www.w3.org/2000/svg" viewBox="${minX} ${minY} ${width} ${height}" width="${svgWidth}" height="${svgHeight}" role="img" aria-labelledby="${idPrefix}-title ${idPrefix}-desc"><title id="${idPrefix}-title">${escapeXml(title)}</title><desc id="${idPrefix}-desc">${escapeXml(description)}</desc><defs><marker id="${idPrefix}-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="arrow" d="M0 0L10 5L0 10z"/></marker></defs>${paths.join('')}${nodes.join('')}</svg>`;
   return { svg, width: svgWidth, height: svgHeight };
 }
 

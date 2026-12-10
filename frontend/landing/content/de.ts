@@ -60,7 +60,7 @@ export const de: LandingContent = {
   },
   hero: {
     title: 'Jede Form im Blick. Der Code gehört Ihnen.',
-    lead: 'Neuronale Netze aus Bausteinen bauen und als lesbaren PyTorch-Code mitnehmen. Brick DNN ist ein Deep-Learning-Praktikum im Browser, gemacht für Lehrveranstaltungen: Studierende verbinden Schichten auf einer Arbeitsfläche, sehen die Form jedes Tensors und die Parameter jeder Schicht und nehmen ein lesbares Skript für PyTorch oder scikit-learn mit. Kleine und mittlere Modelle trainieren auf einem Server in der Schweiz; der exportierte Code läuft überall.',
+    lead: 'Neuronale Netze aus Bausteinen bauen und als lesbaren PyTorch-Code mitnehmen. Brick DNN ist ein Deep-Learning-Praktikum im Browser, gemacht für Lehrveranstaltungen: Studierende sehen die Form jedes Tensors und nehmen ein lesbares Skript für PyTorch oder scikit-learn mit.',
     primary: 'Editor öffnen',
     secondary: 'Preise',
     facts: [

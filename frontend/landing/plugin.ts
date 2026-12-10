@@ -5,8 +5,8 @@
  * from app.html.
  *
  * - Build: index.html (the app's page) is written as app.html; the static pages, their
- *   stylesheet and images (hashed, under assets/), robots.txt, sitemap.xml and llms.txt are
- *   added, and so are the app's pages with their text in them (appPages.ts: app.html with
+ *   stylesheet, fonts and images (hashed, under assets/), robots.txt, sitemap.xml and llms.txt
+ *   are added, and so are the app's pages with their text in them (appPages.ts: app.html with
  *   /pricing or a legal page in it, under prerendered/). The result is checked (check.ts): a
  *   broken page fails the build.
  * - `vite` (development) and `vite preview` serve the same addresses as nginx.conf does in
@@ -36,10 +36,17 @@ import {
 import { EDITOR_PARAM, EDITOR_PATH, SECURITY_TXT_PATH, SITE_URL, type Lang } from './site.ts';
 
 const CSS_FILE = join(import.meta.dirname, 'landing.css');
-/** Where development serves the stylesheet and images (the build hashes them instead). */
+/** The app's self-hosted fonts (src/fonts/, docs/design/design-concept.md section 10). */
+export const FONT_DIR = join(import.meta.dirname, '..', 'src', 'fonts');
+/** The fonts every page needs for its first screen (preloaded): Inter and Fraunces. */
+export const PRELOADED_FONTS = ['inter-var-latin.woff2', 'fraunces-display-500-latin.woff2'];
+/** Where development serves the stylesheet, fonts and images (the build hashes them instead). */
 const DEV_PREFIX = '/@landing/';
 
-/** Comments and needless white space out of the stylesheet (it has no strings or url()). */
+/**
+ * Comments and needless white space out of the stylesheet. Its only strings are font names
+ * and the url() of its fonts, which have no white space or characters it touches.
+ */
 export function minifyCss(css: string): string {
   return css
     .replace(/\/\*[\s\S]*?\*\//g, '')
@@ -52,10 +59,24 @@ export function minifyCss(css: string): string {
     .trim();
 }
 
+/**
+ * The stylesheet with the address of each font it names: `url('inter-var-latin.woff2')` in
+ * landing.css is a file of src/fonts/, which `url` gives its address (hashed in the build).
+ */
+export function landingCss(
+  url: (name: string, data: Buffer) => string,
+  css = readFileSync(CSS_FILE, 'utf8')
+): string {
+  return css.replace(
+    /url\('([\w.-]+\.woff2)'\)/g,
+    (_, name: string) => `url('${url(name, readFileSync(join(FONT_DIR, name)))}')`
+  );
+}
+
 function assets(lang: Lang, url: (name: string, data: Buffer | string) => string): Assets {
   const og = readImage(OG_IMAGE);
   const logo = readImage(LOGO);
-  const css = readFileSync(CSS_FILE, 'utf8');
+  const css = landingCss(url);
   const images: Assets['images'] = {};
   for (const id of new Set([...shotIds(CONTENT[lang]), ...contentShotIds(lang)])) {
     images[id] = {
@@ -68,6 +89,7 @@ function assets(lang: Lang, url: (name: string, data: Buffer | string) => string
   }
   return {
     css: url('landing.css', css),
+    fonts: PRELOADED_FONTS.map((name) => url(name, readFileSync(join(FONT_DIR, name)))),
     favicon: '/favicon.svg',
     logo: { src: url(LOGO, logo.data), ...logo.size },
     images,
@@ -87,11 +109,13 @@ const CONTENT_TYPES: Record<string, string> = {
   jpg: 'image/jpeg',
   png: 'image/png',
   webp: 'image/webp',
+  woff2: 'font/woff2',
 };
 
 function send(res: ServerResponse, type: string, body: string | Buffer): void {
   res.statusCode = 200;
-  res.setHeader('Content-Type', type.startsWith('image/') ? type : `${type}; charset=utf-8`);
+  const binary = type.startsWith('image/') || type.startsWith('font/');
+  res.setHeader('Content-Type', binary ? type : `${type}; charset=utf-8`);
   res.setHeader('Cache-Control', 'no-cache');
   res.end(body);
 }
@@ -160,9 +184,12 @@ export function landingPages(): Plugin {
         if (path.startsWith(DEV_PREFIX)) {
           const name = path.slice(DEV_PREFIX.length);
           const extension = name.split('.').pop() ?? '';
-          const file = name === 'landing.css' ? CSS_FILE : join(IMAGE_DIR, name);
           try {
-            send(res, CONTENT_TYPES[extension] ?? 'application/octet-stream', readFileSync(file));
+            const body =
+              name === 'landing.css'
+                ? landingCss((font) => `${DEV_PREFIX}${font}`)
+                : readFileSync(join(extension === 'woff2' ? FONT_DIR : IMAGE_DIR, name));
+            send(res, CONTENT_TYPES[extension] ?? 'application/octet-stream', body);
           } catch {
             next();
           }
