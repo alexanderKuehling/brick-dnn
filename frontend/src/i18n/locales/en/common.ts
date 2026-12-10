@@ -39,6 +39,7 @@ export const common = {
   unknown: 'Unknown',
   learnMore: 'Learn more',
   moreOptions: 'More options',
+  moreActions: 'More actions',
   you: 'you',
   language: {
     label: 'Language',

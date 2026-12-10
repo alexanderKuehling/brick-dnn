@@ -84,15 +84,14 @@
 }
 
 /*
- * Where toasts appear (wireframe 4.4; App.tsx): on the desktop at the top right under the
- * header, on phones at the bottom, above the bar at the bottom of the screen (the editor's
- * Train bar today, the navigation later), so that they never cover its action.
+ * Where toasts appear (wireframe 4.4; App.tsx): at the bottom right, so that they never cover
+ * the header or the editor's toolbar with its Train button; on phones at the bottom, above the
+ * bar at the bottom of the screen (the editor's Train bar today, the navigation later).
  */
-.container[data-position='top-right'] {
-  top: calc(var(--app-header-h) + var(--mantine-spacing-sm));
+.container[data-position='bottom-right'] {
+  bottom: calc(var(--mantine-spacing-md) + env(safe-area-inset-bottom));
 
   @media (max-width: $mantine-breakpoint-sm) {
-    top: auto;
     bottom: calc(72px + env(safe-area-inset-bottom));
   }
 }

@@ -78,12 +78,7 @@ export function CombineDialog({ opened, runs, project, onClose, onCreated }: Com
     <Modal
       opened={opened}
       onClose={onClose}
-      title={
-        <Group gap="xs">
-          <IconStack2 size={18} />
-          <Text fw={600}>{i18n.t('ui.training.CombineDialog.combineIntoAnEnsemble')}</Text>
-        </Group>
-      }
+      title={i18n.t('ui.training.CombineDialog.combineIntoAnEnsemble')}
       size="lg"
     >
       <Stack gap="sm">

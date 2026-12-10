@@ -104,13 +104,16 @@ export function VersionPreview({
       padding={0}
       title={
         <Stack gap={0}>
+          {/* The name in the dialog's display face, the details in the interface face. */}
           <Group gap="xs">
-            <Text fw={700}>{title}</Text>
+            <span>{title}</span>
             {current && (
-              <Badge size="sm">{i18n.t('ui.history.VersionPreview.currentVersion')}</Badge>
+              <Badge size="sm" ff="text">
+                {i18n.t('ui.history.VersionPreview.currentVersion')}
+              </Badge>
             )}
           </Group>
-          <Text size="xs" c="dimmed" title={fullDateTime(entry.updated_at)}>
+          <Text size="xs" c="dimmed" ff="text" title={fullDateTime(entry.updated_at)}>
             {meta.join(' · ')}
           </Text>
         </Stack>

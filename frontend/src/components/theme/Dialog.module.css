@@ -1,0 +1,14 @@
+/*
+ * Dialog (Mantine's Modal, and so every confirmation of @mantine/modals, through the theme;
+ * docs/design/design-concept.md, 4.10): the title in the display face, 22 px, like the title of
+ * an empty state. Elements in a title inherit it; small details next to the name (a date, a
+ * tag) set the interface face themselves.
+ */
+.title {
+  font-family: var(--bd-font-display);
+  font-size: 22px;
+  font-weight: 500;
+  letter-spacing: -0.012em;
+  line-height: 1.2;
+  text-wrap: balance;
+}

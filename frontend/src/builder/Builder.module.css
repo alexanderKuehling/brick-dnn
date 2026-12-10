@@ -1,18 +1,14 @@
 /*
  * The editor (docs/design/design-concept.md, 6.1 and 6.5): the canvas is the sunk surface, and
  * the palette, the toolbar and the properties float on it as cards, 10 px from the edges
- * (6 px on phones), instead of being fenced off by lines. Shared networks and earlier versions
- * (NetworkViewer) look the same.
+ * (6 px on phones; `--app-float` in global.css), instead of being fenced off by lines. Shared
+ * networks and earlier versions (NetworkViewer) look the same.
  */
 .editor {
-  --float: 10px;
+  --float: var(--app-float);
 
   display: flex;
   background: var(--bd-sunk);
-
-  @media (max-width: 47.99em) {
-    --float: 6px;
-  }
 }
 
 /* The column of toolbar, canvas and (phones) the Train bar. */

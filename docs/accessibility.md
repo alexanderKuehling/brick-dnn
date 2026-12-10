@@ -54,7 +54,8 @@ npx vitest run src/a11y src/builder/BuilderKeyboard.test.tsx   # axe and keyboar
   pages in Chromium in English and German, light and dark, logged out and (with
   `A11Y_USER`/`A11Y_PASSWORD`) logged in: login, sign-up, forgotten password, editor, training
   panel, a finished run, Data tab, my networks, account, API tokens, agent activity, pricing,
-  the legal pages and 404. It needs Playwright with Chromium, which is not a dependency:
+  the legal pages and 404, and with `npm run dev` the page of layout building blocks
+  (`/__layout`). It needs Playwright with Chromium, which is not a dependency:
 
   ```bash
   npm install -g playwright && npx playwright install chromium   # once
@@ -76,7 +77,8 @@ combinations), almost all of them contrast. Fixed:
 
 - **Contrast** (`src/theme.ts`): dimmed text (Mantine's gray-6, 3.3:1) is darker in the light
   theme and lighter in the dark one; coloured text, outline buttons and light badges use a
-  darker shade per colour (e.g. green "Valid" badge 3.8:1 → 5.3:1); red buttons use red-8;
+  darker shade per colour (e.g. green "Valid" badge 3.8:1 → 5.3:1); red buttons use red-8
+  (since December 2026 also in the dark theme, where red-5 had 2.8:1 with white text);
   filled badges pick black or white text (`autoContrast`); links in the dark theme 4.5:1.
 - **Links in text are underlined** (Anchor default), not told apart by colour alone.
 - **Focus** is visible everywhere with at least 3:1 in both themes (Mantine's ring had 1.6:1

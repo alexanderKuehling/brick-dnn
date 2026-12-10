@@ -471,6 +471,35 @@ Stil (Konzept 5.2). Noch keine Seite umgebaut.
 
 **Bilder:** die Demo-Route 1280 und 390, hell und dunkel. Maßstab: `10` (unten rechts), `16`.
 
+✅ erledigt (dieser PR). Anders als oben oder zusätzlich:
+
+- **Dialog-Titel in der Display-Schrift** (Konzept 4.10, aus Schritt 1 hierher verschoben): das
+  Theme gibt jedem `Modal` (und damit jeder Bestätigung von `@mantine/modals`) den Titel in
+  Fraunces 22 px (`components/theme/Dialog.module.css`). „Zu einem Ensemble kombinieren“ verliert
+  das Symbol neben dem Titel; in der Vorschau einer Version bleiben Datum und Marke in Inter.
+  Dabei gefunden: rote Buttons (Löschen bestätigen) hatten im Dunkeln Mantines red-5 mit
+  2,8:1; sie sind jetzt wie im Hellen red-8.
+- `PageShell` lässt oben auf dem Telefon 20 statt 32 px (der Kopf ist dort schon nah); den Platz
+  für eine schwebende `ActionBar` findet es über `:has([data-action-bar='sticky'])`.
+- `PageHeader` legt seine Hauptaktion auf dem Telefon selbst in eine schwebende `ActionBar`
+  (Wireframe 2.1, „Hauptaktion in der Aktionsleiste“); eine Seite mit eigener `ActionBar` gibt
+  dem Kopf keine.
+- `ActionBar` nimmt Aktionen als Daten (`PageAction`), damit dieselbe Aktion Button, Symbol-
+  Button oder Eintrag im ⋯ sein kann. Auf dem Telefon ist jede Leiste einzeilig (Primär füllt
+  die Breite, höchstens zwei Symbol-Buttons), `sticky` schwebt zusätzlich. Schatten Stufe 2
+  wie in Konzept 3.6 und Wireframe 5.5 (die Tabelle in Konzept 5.2 nennt 3). Das ⋯ hat keinen
+  Fokus-Platzhalter von Mantine (axe: `aria-required-children`, sobald ein Menü offen ist), und
+  „Löschen“ steht in der Textfarbe der Fehler statt in red-6 (3,3:1 auf Weiß). Beides gilt für
+  die übrigen Menüs der App noch nicht (`Menu.Item color="red"`): ein Punkt für Schritt 12.
+- `SectionCard` und `EmptyState` setzen ihre Überschriften als `h2`/`h3` selbst, nicht über
+  `Title`; so greift die vorläufige Regel für `[data-order='2']` (bleibt bis 7/8) nicht.
+- Neu in `global.css`: `--app-section-gap`, `--app-action-bar-h` und die Öffnung
+  `--app-bottom-nav-h` für Schritt 9. Der Editor nimmt seinen Abstand zum Rand jetzt aus
+  `--app-float` (gleiche Pixel). `theme.ts`: `PAGE_WIDTHS` und `other.pageWidths`.
+- `/__layout` (nur mit `npm run dev`; der Build lässt die Seite weg) zeigt alle Bausteine und
+  schaltet zwischen den vier Vorlagen um; `axe-smoke` prüft sie mit. Die Beispieltexte stehen
+  in der Seite selbst, nicht in den Übersetzungen.
+
 ---
 
 ## 7 · Listen auf die Vorlage (Wireframe-Schritt 6) — **vor Launch**

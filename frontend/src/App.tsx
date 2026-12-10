@@ -3,6 +3,7 @@ import '@mantine/notifications/styles.css';
 import '@xyflow/react/dist/style.css';
 import './global.css';
 
+import { lazy, Suspense } from 'react';
 import { BrowserRouter, Route } from 'react-router-dom';
 import { AppShell } from '@mantine/core';
 import { Notifications } from '@mantine/notifications';
@@ -35,14 +36,23 @@ import { SharedNetworkPage } from './sharing/SharedNetworkPage';
 import { ApiTokensPage } from './tokens/ApiTokensPage';
 import toastClasses from './components/theme/Notification.module.css';
 
+/**
+ * Every layout building block on one page (components/layout), during development only: the
+ * build replaces `import.meta.env.DEV` with false and leaves the page out.
+ */
+const LayoutDemo = import.meta.env.DEV
+  ? lazy(() => import('./components/layout/LayoutDemo').then((m) => ({ default: m.LayoutDemo })))
+  : null;
+
 export default function App() {
   return (
     <LocalizedMantineProvider defaultColorScheme="auto">
       <LocalizedModalsProvider>
-        {/* Toasts: top right under the header, on phones at the bottom; they close after 4 s
-            (wireframe 4.4) and rise and fade in 200 ms (Notification.module.css). */}
+        {/* Toasts: at the bottom right, clear of the editor's toolbar and its Train button; on
+            phones at the bottom above the bar there. They close after 4 s (wireframe 4.4) and
+            rise and fade in 200 ms (Notification.module.css). */}
         <Notifications
-          position="top-right"
+          position="bottom-right"
           autoClose={4000}
           transitionDuration={DURATION.t2}
           classNames={{ root: toastClasses.container, notification: toastClasses.motion }}
@@ -139,6 +149,16 @@ export default function App() {
                       </RequireAuth>
                     }
                   />
+                  {LayoutDemo && (
+                    <Route
+                      path="/__layout"
+                      element={
+                        <Suspense fallback={null}>
+                          <LayoutDemo />
+                        </Suspense>
+                      }
+                    />
+                  )}
                   <Route path="*" element={<NotFoundPage />} />
                 </MonitoredRoutes>
               </AppShell.Main>
