@@ -165,6 +165,12 @@ class Dataset(models.Model):
     prepared_from = models.ForeignKey(
         DataPrep, on_delete=models.SET_NULL, null=True, blank=True, related_name="datasets"
     )
+    # Made from a preparation: a hash of everything that decides its files (steps, settings,
+    # the versions of the data sources, see data_service.export_fingerprint). Exporting the
+    # preparation again with nothing changed returns this dataset instead of writing the
+    # same files once more. Empty for uploads and for exports made before it was stored:
+    # those are never reused.
+    fingerprint = models.CharField(max_length=64, null=True, blank=True, db_index=True)
     # Projects whose members may train on it.
     projects = models.ManyToManyField("Project", blank=True, related_name="datasets")
     created_at = models.DateTimeField(auto_now_add=True)

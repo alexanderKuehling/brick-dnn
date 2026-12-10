@@ -1125,10 +1125,19 @@ def export_training_dataset(request: Request, args: dict[str, Any]) -> Any:
     _require_training()
     _check_text(args)
     prep = _data_prep(request, args, edit=True)
-    if not ScopedRateThrottle().allow_request(request, _UploadScope()):
-        raise ToolError("Too many datasets were created recently. Try again later.")
+    force = args.get("force")
+    if force is not None and not isinstance(force, bool):
+        raise ToolError("'force' must be true or false.")
+
+    def count_new_dataset() -> None:
+        # Only a new dataset counts as an upload, not the unchanged one made before.
+        if not ScopedRateThrottle().allow_request(request, _UploadScope()):
+            raise ToolError("Too many datasets were created recently. Try again later.")
+
     try:
-        dataset = data.export_dataset(prep, args.get("name"))
+        result = data.export_or_reuse(
+            prep, args.get("name"), force=bool(force), before_new=count_new_dataset
+        )
     except data.DataInputError as exc:
         message = str(exc)
         if exc.issues:
@@ -1138,7 +1147,7 @@ def export_training_dataset(request: Request, args: dict[str, Any]) -> Any:
                 "preview_data_prep lists the problems with their fixes (apply_readiness_fix)."
             )
         raise ToolError(message) from None
-    return data_answers.export_answer(dataset, request.user)
+    return data_answers.export_answer(result.dataset, request.user, reused=result.reused)
 
 
 def delete_data_prep(request: Request, args: dict[str, Any]) -> Any:
@@ -2023,7 +2032,9 @@ TOOLS: dict[str, Tool] = {
             "split of the preparation. Returns the dataset reference for check_training and "
             "start_training, the task, the target, the feature columns in order (what "
             "predict takes) and the class names. Data that is not ready is refused with the "
-            "errors that remain.",
+            "errors that remain. If neither the steps and settings nor the data changed "
+            "since a dataset was made from the preparation, that one is returned (reused: "
+            "true, under its name) instead of a copy; force true makes a new one anyway.",
             export_training_dataset,
             {
                 "id": {"type": "integer", "description": "Preparation id"},
@@ -2031,6 +2042,10 @@ TOOLS: dict[str, Tool] = {
                     "type": "string",
                     "maxLength": 120,
                     "description": "Dataset name (default: the preparation's)",
+                },
+                "force": {
+                    "type": "boolean",
+                    "description": "Default: false (reuse the unchanged dataset made before)",
                 },
             },
             ("id",),

@@ -90,6 +90,20 @@
   training datasets made from the preparation before are listed there with *Train with this
   dataset*, which selects one without making it again. Without any data yet, the data page
   points to the editor's built-in datasets.
+- **Unchanged data is not exported twice.** Every click on *Train with this data* or *Create
+  training dataset* used to store a new training dataset, even when neither the preparation
+  nor its tables had changed. A dataset made from a preparation now stores a fingerprint of
+  everything that decides its files (the steps and their settings, target, task and split
+  settings, the tables read with their import, name and stored files, the version of Brick
+  DNN). If the owner of the preparation has a dataset made from it with the same fingerprint
+  and its files, that one is used: *Using the dataset from Dec 10, 2026, 9:30 AM — nothing
+  changed since*, with **Export again** for a new one all the same. It takes no storage and
+  does not count as an upload, and members of a project the preparation is shared in get the
+  owner's dataset. `POST /api/data/preps/<id>/export/` answers `200` with `reused: true` then
+  (`201`, `reused: false` for a new one) and takes `force`; the MCP tool
+  `export_training_dataset` says `reused` with a `note` and takes `force` as well. Datasets
+  made before (they have no fingerprint), deleted ones and those whose files are missing are
+  never reused. Migration `0029_dataset_fingerprint` adds the nullable column.
 - **10 CPU minutes before the e-mail address is confirmed** (brickdnn.com's free plan,
   `cpu_minutes_unconfirmed`), up from 5: enough for a first real training.
 - brickdnn.com's site settings switch on two-factor authentication for staff

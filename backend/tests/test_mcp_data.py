@@ -19,7 +19,14 @@ from rest_framework.throttling import ScopedRateThrottle
 
 from brick_dnn_core import mcp_data
 from brick_dnn_core.mcp import TOOLS
-from brick_dnn_core.models import DataPrep, Dataset, DataSource, Project, ProjectMember
+from brick_dnn_core.models import (
+    AgentAction,
+    DataPrep,
+    Dataset,
+    DataSource,
+    Project,
+    ProjectMember,
+)
 from brickdnn.training import torch_installed
 
 from .helpers import chain
@@ -857,9 +864,80 @@ def test_export_needs_training_and_counts_as_an_upload(
     assert "Training is disabled" in error_of(ada, "export_training_dataset", id=prep_id)
     settings.TRAINING_ENABLED = True
     monkeypatch.setitem(ScopedRateThrottle.THROTTLE_RATES, "uploads", "2/hour")  # 1 import
-    ok(ada, "export_training_dataset", id=prep_id)
-    assert "Too many" in error_of(ada, "export_training_dataset", id=prep_id)
+    assert ok(ada, "export_training_dataset", id=prep_id)["reused"] is False
+    # The unchanged dataset made before is no upload; a new one is.
+    assert ok(ada, "export_training_dataset", id=prep_id)["reused"] is True
+    assert "Too many" in error_of(ada, "export_training_dataset", id=prep_id, force=True)
     assert Dataset.objects.count() == 1
+
+
+def test_export_reuses_the_unchanged_dataset(ada, prep, training_dir):
+    prep_id = ready(ada, prep)
+    first = ok(ada, "export_training_dataset", id=prep_id)
+    assert first["reused"] is False and "note" not in first
+
+    # Nothing changed: the same dataset (under its name), and the answer says so.
+    again = ok(ada, "export_training_dataset", id=prep_id, name="Sales again")
+    assert again["reused"] is True
+    assert again["reference"] == first["reference"] and again["dataset"]["name"] == "sales"
+    assert "Nothing changed since" in again["note"] and "force true" in again["note"]
+    assert again["features"] == first["features"] and again["split"] == first["split"]
+    assert Dataset.objects.count() == 1
+
+    # force makes a new one; so does a change of the settings.
+    forced = ok(ada, "export_training_dataset", id=prep_id, force=True)
+    assert forced["reused"] is False and forced["reference"] != first["reference"]
+    ok(ada, "update_data_prep", id=prep_id, split={"seed": 7})
+    changed = ok(ada, "export_training_dataset", id=prep_id)
+    assert changed["reused"] is False
+    # A step removed and added again by its fix is the same step: the same data.
+    steps = ok(ada, "get_data_prep", id=prep_id)["steps"]
+    ok(ada, "update_data_prep", id=prep_id, remove_steps=[steps[-1]["id"]])
+    ok(ada, "apply_readiness_fix", id=prep_id, fix_id="all")
+    assert ok(ada, "get_data_prep", id=prep_id)["steps"] == steps
+    assert ok(ada, "export_training_dataset", id=prep_id)["reference"] == changed["reference"]
+    assert Dataset.objects.count() == 3
+    assert "'force'" in error_of(ada, "export_training_dataset", id=prep_id, force="yes")
+
+    # The activity log tells a reused dataset from a new one.
+    summaries = list(
+        AgentAction.objects.filter(tool="export_training_dataset")
+        .order_by("pk")
+        .values_list("summary", flat=True)
+    )
+    assert [s.split(" data preparation")[0] for s in summaries] == [
+        "Created a training dataset from",
+        "Reused the unchanged training dataset of",
+        "Created a training dataset from",
+        "Created a training dataset from",
+        "Reused the unchanged training dataset of",
+        "Could not create a training dataset from",  # force="yes"
+    ]
+
+
+def test_exports_of_a_shared_preparation_are_reused_by_everybody(team, mcps, training_dir):
+    project, users = team
+    ada, bob = mcps["ada"], mcps["bob"]
+    source = imported(ada)
+    prep_id = created(ada, source["id"], target="sales")["preparation"]["id"]
+    ok(ada, "apply_readiness_fix", id=prep_id, fix_id="all")
+    first = ok(ada, "export_training_dataset", id=prep_id)
+    assert first["dataset"]["shared_in"] == []
+
+    # Shared in the project later: bob, an editor, gets ada's dataset, now shared there.
+    DataPrep.objects.get(pk=prep_id).projects.add(project)
+    exported = ok(bob, "export_training_dataset", id=prep_id)
+    assert exported["reused"] is True and exported["reference"] == first["reference"]
+    assert exported["dataset"]["owner"] == "ada" and exported["dataset"]["mine"] is False
+    assert exported["dataset"]["shared_in"] == [{"id": project.pk, "name": "Shared"}]
+
+    # bob's own preparation of the same file is another one: never ada's dataset.
+    own = imported(bob)
+    bobs = created(bob, own["id"], target="sales")["preparation"]["id"]
+    ok(bob, "apply_readiness_fix", id=bobs, fix_id="all")
+    mine = ok(bob, "export_training_dataset", id=bobs)
+    assert mine["reused"] is False and mine["dataset"]["owner"] == "bob"
+    assert Dataset.objects.filter(owner=users["ada"]).count() == 1
 
 
 def test_downloads(ada, prep):

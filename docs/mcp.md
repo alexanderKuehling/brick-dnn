@@ -133,7 +133,7 @@ Locally the URL is `http://localhost:8000/api/mcp/` (`make backend`) or
 | `create_data_prep`      | full   |             | Start a preparation: target, task, split, first steps            |
 | `update_data_prep`      | full   | yes         | Change steps (replace, add, edit, move, remove) and settings (owner, editors) |
 | `apply_readiness_fix`   | full   |             | Add the step that fixes a readiness issue (`fix_id`, or `all`)  |
-| `export_training_dataset` | full |             | Turn a ready preparation into a training dataset (owner, editors) |
+| `export_training_dataset` | full |             | Turn a ready preparation into a training dataset (owner, editors); unchanged since the last one: that one (`reused`, `force` for a new one) |
 | `delete_data_prep`      | full   | yes         | Delete a preparation (owner only)                               |
 | `check_training`        | read   |             | Does a network fit a dataset (optionally with the settings)? With `fixes` for the Input and last layer, the estimated CPU time, whether the budgets allow it and how long the run would wait in the queue |
 | `get_usage`             | read   |             | This month's usage, the plan and its limits, what is left (also of your token's or app's budget), when it resets |
@@ -458,7 +458,11 @@ limits and validation as the web app; changes show up in the web app right away.
    settings fails in the report with the reason and the columns it saw; `list_prep_steps`
    explains every step type.
 4. **Export:** `export_training_dataset` turns the ready preparation into a training dataset
-   and returns its `reference`, the task, the target and the feature columns in order.
+   and returns its `reference`, the task, the target and the feature columns in order. If
+   neither the steps and settings nor the data changed since a dataset was made from the
+   preparation, that one is returned with `reused: true` and a `note` (no copy is stored, and
+   it does not count as an upload); `force: true` makes a new one anyway. The name of a reused
+   dataset stays as it was.
 5. **Train and predict:** `check_training` and `start_training` with the `reference`; `predict`
    with `input_format: "raw"` takes rows in the columns of the imported table (a new date, a
    store name …) and prepares them on the server with the values the preparation learned from

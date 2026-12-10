@@ -388,6 +388,7 @@ def _datasets(user) -> list[dict[str, Any]]:
             "size_bytes": dataset.size_bytes,
             "info": dataset.info,
             "prepared_from": dataset.prepared_from_id,
+            "fingerprint": dataset.fingerprint,
             "shared_in_projects": _project_ids(dataset),
             "created_at": dataset.created_at,
             "last_used_at": dataset.last_used_at,

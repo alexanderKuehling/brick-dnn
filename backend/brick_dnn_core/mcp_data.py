@@ -989,8 +989,9 @@ def sample_rows_arg(value: Any, default: int = DEFAULT_SAMPLE_ROWS) -> int:
 # --------------------------------------------------------------------------- #
 
 
-def export_answer(dataset, user) -> dict[str, Any]:
-    """An exported training dataset with what training and predictions need to know."""
+def export_answer(dataset, user, *, reused: bool = False) -> dict[str, Any]:
+    """An exported training dataset with what training and predictions need to know;
+    ``reused``: the one made before, as nothing changed since (no new dataset)."""
     from .serializers import DatasetSerializer
 
     serialized = dict(DatasetSerializer(dataset, context={"user": user}).data)
@@ -1002,9 +1003,10 @@ def export_answer(dataset, user) -> dict[str, Any]:
     split = info.get("predefined_split") or [None, None, None]
     outputs = len(classes) if classes else 1
     task = "classification" if classes else "regression"
-    return {
+    answer: dict[str, Any] = {
         "dataset": serialized,
         "reference": {"kind": "upload", "id": dataset.pk},
+        "reused": reused,
         "task": task,
         "target": target,
         "features": _capped(features, 200),
@@ -1019,6 +1021,13 @@ def export_answer(dataset, user) -> dict[str, Any]:
             "preview_data_prep), not the raw columns of the file."
         ),
     }
+    if reused:
+        answer["note"] = (
+            "Nothing changed since this dataset was made from the preparation "
+            f"({dataset.created_at:%Y-%m-%d %H:%M} UTC): it is returned instead of a copy, no "
+            "new dataset was created. force true exports it again."
+        )
+    return answer
 
 
 # --------------------------------------------------------------------------- #
