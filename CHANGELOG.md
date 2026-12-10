@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Fixed
+- **A click on the highlighted canvas no longer closes the tutorial opened with "?".** In a
+  replay, any click beside the card closed it, also on the part a step points at; now only the
+  close button and Escape close it.
+
 ### Added
 - **Design target for the app** in `docs/design/`: a unified wireframe (app shell, page
   templates, one primary action per view, component rules, tokens, EN/DE glossary and a
