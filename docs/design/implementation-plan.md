@@ -369,10 +369,17 @@ Startseite, ein Beispiel, eine Anleitung. Maßstab: `12` und `22`.
 - Was das Konzept offenlässt, steht in `wireframe.md` 5.6 (Kopf klebt erst ab 54 rem, Abschnitte
   der Inhaltsseiten ohne Linien, Karten als ein Link, Tabellenköpfe in „meta“, Prompts der
   Agenten-Seite in einer vertieften Fläche, vertieft dunkel `#0c0c13`).
-- App-Seiten mit vorgerendertem Text: ohne JavaScript Titel und Preise in Fraunces, „Empfohlen“
-  als Wort, der empfohlene Tarif mit dem Auswahlring (`global.css`, `.prerendered`). Mit
-  JavaScript zeigen `/pricing`, die Rechtstexte und 404 die App; an ihnen ändert dieser Schritt
-  nichts.
+- **Zeichensprache aus Schritt 3** (auf Alexanders Wunsch im selben PR, `wireframe.md` 5.6):
+  `frontend/landing/signs.ts` schreibt Zeichen, Notiz und Marke als HTML mit den Formen von
+  `StatusGlyph`. Ring mit Haken vor den Fakten des Hero und vor allem, was ein Tarif enthält;
+  Notizen mit Leitwort für Rabatt, die Herkunft der Beispiel-Seiten, das Drucken des Preisblatts
+  und die Rechtstexte ohne JavaScript (neue Leitwörter EN und DE in `content/common.ts`); Marken
+  für das Thema einer Anleitung und „Empfohlen“; die Zeile über Seitentiteln als gedämpfte
+  Meta-Zeile. Tabs gibt es auf der Landing nicht.
+- App-Seiten mit vorgerendertem Text: ohne JavaScript Titel, Preise und Leitwörter in Fraunces,
+  „Empfohlen“ als Marke, der empfohlene Tarif mit dem Auswahlring (`global.css`,
+  `.prerendered`). Mit JavaScript zeigen `/pricing`, die Rechtstexte und 404 die App; an ihnen
+  ändert dieser Schritt nichts.
 - **Gemessen:** `npm test`, `npm run build`; axe-core (WCAG 2.0–2.2 A/AA) auf 19 Seiten
   (Startseite, Beispiele, zwei Beispiele, Anleitungen, zwei Anleitungen, Agents, Lehre, Über,
   Sicherheit, Preise, Angebote; EN und DE), hell und dunkel: kein Befund. Mit der CSP aus

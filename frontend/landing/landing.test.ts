@@ -63,6 +63,7 @@ import {
   shotIds,
   type Assets,
 } from './render.ts';
+import { sign } from './signs.ts';
 import {
   ABOUT_PATHS,
   AGENTS_PATHS,
@@ -80,6 +81,7 @@ import {
   inlineScriptHash,
   OFFERS_PATHS,
   ONE_LINER,
+  PAGE_PATHS,
   PLANS,
   PRICING_PATHS,
   pricingPath,
@@ -939,6 +941,101 @@ describe.each(PAGES.map((page) => [page.path, page] as const))('content page %s'
     for (const element of doc.querySelectorAll('[src], link[href]')) {
       const url = element.getAttribute('src') ?? element.getAttribute('href')!;
       expect(url.startsWith('/') || url.startsWith('https://brickdnn.com/'), url).toBe(true);
+    }
+  });
+});
+
+describe('the typography of the app on the static pages (signs.ts)', () => {
+  const pages = new Map([
+    ...LANGS.map((lang) => [PAGE_PATHS[lang], renderPage(lang, ASSETS)] as const),
+    ...RENDERED,
+  ]);
+  const docs = [...pages].map(([path, html]) => [path, parse(html)] as const);
+
+  test('the signs are the shapes of StatusGlyph, hidden from screen readers', () => {
+    const glyph = readFileSync(join(FRONTEND, 'src/components/status/StatusGlyph.tsx'), 'utf8');
+    for (const kind of ['done', 'info', 'warning', 'failed'] as const) {
+      for (const [, d] of sign(kind).matchAll(/ d="([^"]+)"/g)) {
+        expect(glyph, `${kind}: ${d}`).toContain(`d="${d}"`);
+      }
+    }
+    let count = 0;
+    for (const [path, doc] of docs) {
+      for (const svg of doc.querySelectorAll('svg.sign')) {
+        count++;
+        expect(svg.getAttribute('aria-hidden'), path).toBe('true');
+        expect(svg.getAttribute('focusable'), path).toBe('false');
+        expect(['done', 'info', 'warning', 'failed']).toContain(svg.getAttribute('data-kind'));
+      }
+    }
+    expect(count).toBeGreaterThan(60);
+  });
+
+  test('hints are notes: a sign, a lead word ending in a full stop, the text, one link at most', () => {
+    const notes = docs.flatMap(([path, doc]) =>
+      [...doc.querySelectorAll('.note-aside')].map((element) => [path, element] as const)
+    );
+    for (const [path, element] of notes) {
+      expect(element.querySelectorAll(':scope > svg.sign'), path).toHaveLength(1);
+      const lead = element.querySelector('.note-text > .note-lead')!.textContent!;
+      expect(lead, path).toMatch(/^\p{Lu}[^.]*\.$/u);
+      expect(element.querySelector('.note-text')!.textContent!.length).toBeGreaterThan(
+        lead.length + 20
+      );
+      expect(element.querySelectorAll('a').length, path).toBeLessThanOrEqual(1);
+      expect(element.getAttribute('data-kind'), path).not.toBe('failed');
+    }
+    const at = (path: string) => notes.filter(([where]) => where === path).map(([, e]) => e);
+    for (const lang of LANGS) {
+      const t = COMMON[lang].notes;
+      // The discount on the start page and on the page for lecturers.
+      for (const path of [PAGE_PATHS[lang], TEACHING_PATHS[lang]]) {
+        const discount = at(path).find((element) => element.classList.contains('discount'))!;
+        expect(discount.querySelector('.note-lead')!.textContent).toBe(t.discount);
+      }
+      expect(at(EXAMPLES_PATHS[lang])[0].querySelector('.note-lead')!.textContent).toBe(
+        t.goodToKnow
+      );
+      expect(at(OFFERS_PATHS[lang])[0].querySelector('.note-lead')!.textContent).toBe(t.tip);
+    }
+    expect(at('/imprint')[0].querySelector('.note-lead')!.textContent).toBe(COMMON.en.notes.note);
+    // No hint is left as a plain paragraph of its own.
+    for (const [path, doc] of docs) {
+      expect(
+        doc.querySelectorAll('main p.note, main p.discount:not(.note-aside)'),
+        path
+      ).toHaveLength(0);
+    }
+  });
+
+  test('plans: what they include after the sign of "done", "Recommended" as a tag', () => {
+    for (const path of [PRICING_PATHS.de, PRICING_PATHS.en]) {
+      const doc = parse(pages.get(path)!);
+      for (const card of doc.querySelectorAll('.plan-card')) {
+        const items = [...card.querySelectorAll('ul.included > li')];
+        expect(items.length, path).toBeGreaterThanOrEqual(4);
+        for (const item of items) {
+          expect(item.querySelector('svg.sign[data-kind="done"]'), path).not.toBeNull();
+        }
+      }
+      const recommended = doc.querySelectorAll('.plan-card.recommended h3 .tag');
+      expect(recommended, path).toHaveLength(1);
+      expect(doc.querySelectorAll('.badge'), path).toHaveLength(0);
+    }
+  });
+
+  test('the topic of a guide is a tag; nothing else on the pages is a coloured label', () => {
+    for (const lang of LANGS) {
+      const doc = parse(pages.get(GUIDES_PATHS[lang])!);
+      const topics = [...doc.querySelectorAll('.guide-card .kicker > .tag')].map(
+        (element) => element.textContent
+      );
+      expect(topics).toEqual(
+        GUIDE_COPY[lang].guides.flatMap((entry) => (entry.topic ? [entry.topic] : []))
+      );
+    }
+    for (const [path, doc] of docs) {
+      expect(doc.querySelectorAll('.badge, .pill'), path).toHaveLength(0);
     }
   });
 });

@@ -57,7 +57,8 @@
  * The colour roles (design concept 3.1): page, surface (cards and every other section),
  * raised (secondary buttons, the layers of a diagram), sunk (wells, the diagram's canvas, the
  * footer), hover; hairline, contour; text, text 2 (--muted, running text), dimmed (--faint,
- * captions and meta data); the accent of the primary action and of links; the sign of "done".
+ * captions and meta data); the accent of the primary action and of links; the signs of
+ * "done", a warning and an error.
  */
 :root {
   color-scheme: light dark;
@@ -78,6 +79,8 @@
   --accent-line: #d2cffa;
   --on-accent: #fff;
   --ok: #237133;
+  --warn: #a15300;
+  --error: #ad2424;
   --focus: #3d36db;
   --halo: rgb(61, 54, 219, 0.18);
   --edge: #8c8798;
@@ -120,6 +123,8 @@
     --accent-text: #a9a4f7;
     --accent-line: #3a3875;
     --ok: #5fcf95;
+    --warn: #f0b95a;
+    --error: #ff8e85;
     --focus: #857fe8;
     --halo: rgb(133, 127, 232, 0.18);
     --edge: #6e6c86;
@@ -491,20 +496,9 @@ ol {
   line-height: 1.4;
 }
 
+/* The sign sits on the middle of the first line. */
 .facts .tick {
-  flex: none;
-  width: 1.125rem;
-  height: 1.125rem;
-  margin-top: 0.05rem;
-  fill: none;
-  stroke: var(--ok);
-  stroke-width: 1.25;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-.facts .tick path {
-  stroke-width: 1.5;
+  margin-top: calc(0.7em - 0.5rem);
 }
 
 @media (min-width: 36rem) {
@@ -807,14 +801,108 @@ h2 + .faq {
   max-width: 48rem;
 }
 
-/* An aside between two lines, like the app's notes: no box, no coloured bar. */
-.discount {
+/*
+ * The app's typographic signs (signs.ts; design concept 4.4–4.6, wireframe 4.7).
+ *
+ * The sign of a state: a fine ring with a mark, 16 px, next to the word that says it; the colour
+ * is in the sign only.
+ */
+.sign {
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+  overflow: visible;
+  color: var(--faint);
+}
+
+.sign[data-kind='done'] {
+  color: var(--ok);
+}
+
+.sign[data-kind='info'] {
+  color: var(--muted);
+}
+
+.sign[data-kind='warning'] {
+  color: var(--warn);
+}
+
+.sign[data-kind='failed'] {
+  color: var(--error);
+}
+
+/*
+ * A note: an aside between two hairlines (the upper one the contour), no box, no fill. The sign,
+ * a lead word in the display face, one or two sentences in secondary text. Red only for errors.
+ */
+.note-aside {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
   max-width: 48rem;
-  margin-top: 2rem;
-  padding: 0.85rem 0;
+  margin: 2rem 0 0;
+  padding: 0.75rem 0 0.8rem;
   border-top: 1px solid var(--line-strong);
   border-bottom: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 0.9375rem;
+  line-height: 1.55;
+}
+
+.note-aside .sign {
+  margin-top: calc(0.775em - 0.5rem);
+}
+
+.note-lead {
+  margin-right: 0.3rem;
+  color: var(--text);
+  font-family: var(--display);
+  font-size: 1.0625rem;
   font-weight: 500;
+  letter-spacing: -0.005em;
+}
+
+.note-aside[data-kind='failed'] {
+  border-top-color: var(--error);
+}
+
+.note-aside[data-kind='failed'] .note-lead {
+  color: var(--error);
+}
+
+/* A tag: a fine contour inside, no fill, for a category, a label or a role. */
+.tag {
+  display: inline-flex;
+  align-items: center;
+  height: 1.375rem;
+  padding: 0 0.45rem;
+  border-radius: 6px;
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+  color: var(--muted);
+  font-family: var(--font);
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0;
+  line-height: 1;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+
+/* What a plan includes: each line after the sign of "done" instead of a bullet. */
+.checks.included li {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  padding-left: 0;
+  line-height: 1.5;
+}
+
+.checks.included li::before {
+  display: none;
+}
+
+.included .sign {
+  margin-top: calc(0.75em - 0.5rem);
 }
 
 /* Tables: in a card, with lines between the rows only and a quiet head. */
@@ -1042,11 +1130,12 @@ tbody th {
   line-height: 1.08;
 }
 
+/* Where a page belongs, as a line of meta data above its title (no colour: it is no link). */
 .kicker {
   margin-bottom: 0.75rem;
-  color: var(--accent-text);
+  color: var(--faint);
   font-size: 0.875rem;
-  font-weight: 600;
+  font-weight: 550;
 }
 
 .byline {
@@ -1131,15 +1220,13 @@ ol.numbered li::marker {
   margin-bottom: 1.5rem;
 }
 
-.page .note,
 .muted {
   color: var(--muted);
 }
 
-.page > .wrap > .note {
+.page-note {
   max-width: 46rem;
   margin-top: 3rem;
-  font-size: 0.9375rem;
 }
 
 .page .table {
@@ -1185,16 +1272,9 @@ ol.numbered li::marker {
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   font-size: 1.125rem;
-}
-
-.plan-card .badge {
-  color: var(--accent-text);
-  font-size: 0.8125rem;
-  font-weight: 600;
-  letter-spacing: 0;
 }
 
 .plan-card .price {
@@ -1594,8 +1674,8 @@ ol.numbered li::marker {
 }
 
 .guide-card .kicker {
-  margin-bottom: 0.4rem;
-  font-size: 0.8125rem;
+  margin-bottom: 0.7rem;
+  line-height: 1;
 }
 
 .guide-card h2 {

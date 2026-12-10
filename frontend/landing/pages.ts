@@ -69,6 +69,7 @@ import {
   type Chrome,
   type Crumb,
 } from './layout.ts';
+import { includedList, note, tag } from './signs.ts';
 import {
   ABOUT_PATHS,
   absolute,
@@ -675,7 +676,7 @@ ${gallery.groups
     )
   )
   .join('\n')}
-<p class="note">${gallery.note}</p>`;
+${note(COMMON[lang].notes.goodToKnow, gallery.note, { extraClass: 'page-note' })}`;
   const graph = [
     webPage(page, 'CollectionPage', {
       mainEntity: {
@@ -864,7 +865,7 @@ function guideOverview(entries: Guide[], lang: Lang): string {
   return `<ul class="guide-grid">${entries
     .map(
       (entry, index) =>
-        `<li class="${classes(index)}"><div class="art-panel">${guideArt(entry.id)}</div><div class="text">${entry.topic ? `<p class="kicker">${escapeHtml(entry.topic)}</p>` : ''}<h2><a href="${guidePath(lang, entry)}">${escapeHtml(entry.short ?? entry.h1)}</a></h2><p class="summary">${entry.summary}</p><p class="foot"><span>${escapeHtml(t.readingTime(readingMinutes(entry)))}</span><span class="go" aria-hidden="true">${escapeHtml(t.read)}</span></p></div></li>`
+        `<li class="${classes(index)}"><div class="art-panel">${guideArt(entry.id)}</div><div class="text">${entry.topic ? `<p class="kicker">${tag(entry.topic)}</p>` : ''}<h2><a href="${guidePath(lang, entry)}">${escapeHtml(entry.short ?? entry.h1)}</a></h2><p class="summary">${entry.summary}</p><p class="foot"><span>${escapeHtml(t.readingTime(readingMinutes(entry)))}</span><span class="go" aria-hidden="true">${escapeHtml(t.read)}</span></p></div></li>`
     )
     .join('\n')}</ul>`;
 }
@@ -922,9 +923,9 @@ export function pricingParts(page: PageMeta): { main: string; graph: object[] } 
     const card = c.plans.card(plan);
     const marked = plan.key === recommended;
     return `<li class="plan-card${marked ? ' recommended' : ''}">
-<h3>${escapeHtml(plan.name)}${marked ? ` <span class="badge">${escapeHtml(c.plans.recommended)}</span>` : ''}</h3>
+<h3>${escapeHtml(plan.name)}${marked ? ` ${tag(c.plans.recommended)}` : ''}</h3>
 <p class="price"><strong>${escapeHtml(card.price)}</strong> ${escapeHtml(card.per)}</p>${card.yearly ? `\n<p class="yearly">${escapeHtml(card.yearly)}</p>` : ''}
-<ul class="checks">${card.facts.map((fact) => `<li>${escapeHtml(fact)}</li>`).join('')}</ul>${card.pass ? `\n<p class="pass">${escapeHtml(card.pass)}</p>` : ''}
+${includedList(card.facts.map(escapeHtml))}${card.pass ? `\n<p class="pass">${escapeHtml(card.pass)}</p>` : ''}
 </li>`;
   }).join('\n');
   const plans = `<ul class="plan-cards">
@@ -1017,7 +1018,7 @@ ${rows}
 </table>
 </div>
 ${c.sections.map((part) => section(part.id, part.title, `<div class="prose">${part.html}</div>`)).join('\n')}
-<p class="note print-hint">${escapeHtml(c.print)}</p>
+${note(COMMON[lang].notes.tip, escapeHtml(c.print), { extraClass: 'page-note print-hint' })}
 </article>`;
   const graph = [
     webPage(page, 'WebPage', { about: { '@id': SOFTWARE_ID } }),

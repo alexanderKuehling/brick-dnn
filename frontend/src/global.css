@@ -188,20 +188,58 @@ body {
   margin: 0.5rem 0;
 }
 
-/* As on the landing pages: titles and prices in the display face, "Recommended" as a word. */
+/*
+ * As on the landing pages: titles, prices and the lead of a note in the display face; what a
+ * plan includes after the sign of "done"; "Recommended" as an outline tag; the note between
+ * two hairlines.
+ */
 .prerendered h1,
 .prerendered h2,
-.prerendered .plan-card .price strong {
+.prerendered .plan-card .price strong,
+.prerendered .note-lead {
   font-family: Fraunces, 'Fraunces Fallback', Georgia, serif;
   font-weight: 500;
   letter-spacing: -0.02em;
 }
 
-.prerendered .plan-card .badge {
+.prerendered .included {
+  padding: 0;
+  list-style: none;
+}
+
+.prerendered .included li,
+.prerendered .note-aside {
+  display: flex;
+  gap: 0.5rem;
+  align-items: flex-start;
+}
+
+.prerendered .included svg,
+.prerendered .note-aside svg {
+  flex: none;
+  margin-top: 0.2rem;
+}
+
+.prerendered .included svg {
+  color: #237133;
+}
+
+.prerendered .note-aside {
+  padding: 0.6rem 0;
+  border-top: 1px solid #d5d0c4;
+  border-bottom: 1px solid #e9e5dc;
+  color: #45435a;
+}
+
+.prerendered .tag {
   margin-left: 0.5rem;
-  color: #2f29c2;
-  font-size: 0.8125rem;
-  font-weight: 600;
+  padding: 0.1rem 0.4rem;
+  border-radius: 6px;
+  box-shadow: inset 0 0 0 1px #d5d0c4;
+  color: #45435a;
+  font-size: 0.75rem;
+  font-weight: 500;
+  vertical-align: middle;
 }
 
 .prerendered .plan-card.recommended {

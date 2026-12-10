@@ -3,6 +3,7 @@
  * brickdnn.com), die Bedingungen aus den Nutzungsbedingungen und der Erstattungsregel
  * (deploy/sites/brickdnn.com/legal/) und aus docs/billing.md. Gebucht wird auf /pricing in der App.
  */
+import { includedList } from '../signs.ts';
 import {
   ABOUT_PATHS,
   CONTACT_EMAIL,
@@ -105,7 +106,7 @@ const deliverables = paid
       plan.key === SEMESTER_PASS.plan
         ? `Auch als Semesterpass: ${SEMESTER_PASS.months} Monate für ${euro(SEMESTER_PASS.price)}, einmalig bezahlt.`
         : '';
-    return `<h3>${plan.name}: ${euro(plan.price)} im Monat${yearly}</h3><ul class="checks">${items.map((item) => `<li>${item}</li>`).join('')}</ul>${pass ? `<p>${pass}</p>` : ''}`;
+    return `<h3>${plan.name}: ${euro(plan.price)} im Monat${yearly}</h3>${includedList(items)}${pass ? `<p>${pass}</p>` : ''}`;
   })
   .join('');
 

@@ -18,6 +18,7 @@ import {
 } from './jsonld.ts';
 import { alternateLinks, fontPreloads, siteFooter, siteHeader, type Chrome } from './layout.ts';
 import { allPages, llmsSections } from './pages.ts';
+import { note, sign } from './signs.ts';
 import {
   absolute,
   AGENTS_PATHS,
@@ -139,12 +140,8 @@ ${fontPreloads(assets.fonts)}
 </head>`;
 }
 
-/**
- * The sign in front of each fact under the hero's buttons: a ring with a check, the app's sign
- * for "done" (src/components/status), coloured by landing.css.
- */
-const TICK =
-  '<svg class="tick" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.4"/><path d="m5.2 8.2 1.9 1.9 3.8-4.1"/></svg>';
+/** The sign in front of each fact under the hero's buttons: the app's sign for "done". */
+const TICK = sign('done', 'tick');
 
 function section(id: string, title: string, body: string, extraClass = ''): string {
   const cls = extraClass ? ` class="${extraClass}"` : '';
@@ -256,7 +253,7 @@ ${section(
   'teaching',
   c.teaching.title,
   `<ul class="checks">${c.teaching.items.map((item) => `<li>${escapeHtml(item)}</li>`).join('\n')}</ul>
-<p class="discount">${c.teaching.discount}</p>
+${note(COMMON[c.lang].notes.discount, c.teaching.discount, { extraClass: 'discount' })}
 <p class="more"><a href="${TEACHING_PATHS[c.lang]}">${escapeHtml(COMMON[c.lang].nav.teachingMore)}</a></p>`,
   'tinted'
 )}

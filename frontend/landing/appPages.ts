@@ -19,6 +19,7 @@
  * hides it until then (`.prerendered` in src/global.css), so people see the app as before;
  * readers without JavaScript and CSS get the plain HTML.
  */
+import { COMMON } from './content/common.ts';
 import { en } from './content/en.ts';
 import { pricingEn } from './content/pricing.en.ts';
 import { escapeHtml, type Assets } from './html.ts';
@@ -33,6 +34,7 @@ import {
   webPage,
   type PageMeta,
 } from './pages.ts';
+import { note } from './signs.ts';
 import { APP_PAGES, PRICING_PATHS } from './site.ts';
 
 export const LEGAL_PAGES = ['imprint', 'privacy', 'terms', 'refund', 'accessibility'] as const;
@@ -112,7 +114,7 @@ function legalParts(page: PageMeta): { main: string; graph: object[] } {
   const id = page.id as LegalPageId;
   const crumbs: Crumb[] = [homeCrumb('en'), { name: en.footer.legal[id], path: page.path }];
   const main = `${breadcrumbs('en', crumbs)}
-<p class="note">${escapeHtml(en.footer.legalNote)}</p>
+${note(COMMON.en.notes.note, escapeHtml(en.footer.legalNote))}
 ${legalInclude(id)}`;
   return { main, graph: [webPage(page, 'WebPage'), breadcrumbList(crumbs)] };
 }

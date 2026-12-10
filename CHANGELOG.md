@@ -153,7 +153,14 @@
   selection and prices are in the display face. The diagram of an example is drawn like the
   editor's canvas: cards with the brick of their category, shapes in chips, connections at
   right angles with round corners on a dotted surface. Example and guide cards are one link
-  each and lift under the pointer; the header stays at the top on wide screens. Content, the
+  each and lift under the pointer; the header stays at the top on wide screens. The pages speak
+  the app's typographic language too: what a plan includes and the facts under the start page's
+  buttons stand after the ring sign of "done"; the discount for teaching and research, the note
+  on where the example pages come from, the printing tip of the price sheet and the note on the
+  translated legal texts are notes between two hairlines with a lead word („Discount.“, „Good to
+  know.“, „Tip.“; German „Rabatt.“, „Gut zu wissen.“, „Tipp.“); the topic of a guide and
+  „Recommended“ are outline tags, and the line above a page title is quiet meta data instead of
+  a coloured label. The content (apart from the hero's lead and the new lead words), the
   prerendered HTML and the strict Content Security Policy are unchanged; the product
   screenshots follow once the app has its new look everywhere.
 - **Train is the main action of the editor.** It is a filled button with a play icon at the

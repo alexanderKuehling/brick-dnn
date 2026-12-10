@@ -3,6 +3,7 @@
  * (/de/ueber/) und Sicherheit (/de/sicherheit/). Dieselben Aussagen wie in info.en.ts, jede
  * durch das Repository gedeckt (site.ts, deploy/sites/brickdnn.com/legal/, SECURITY.md, docs/).
  */
+import { note } from '../signs.ts';
 import {
   absolute,
   BADGE_PATHS,
@@ -65,7 +66,7 @@ const teaching: InfoPage = {
       id: 'rabatt',
       title: 'Tarife für Lehrveranstaltungen',
       html: `<div class="prose"><p>Bauen und Exportieren kosten nichts, und der kostenlose Tarif reicht für kleine Trainings. Für größere gibt es <a href="${PRICING_DE_PATH}">kostenpflichtige Tarife</a>, auch als Semesterpass.</p></div>
-<p class="discount">Für Lehre und Forschung gibt es auf Anfrage einen Rabatt: ${mail}.</p>`,
+${note('Rabatt.', `Für Lehre und Forschung gibt es auf Anfrage einen Rabatt: ${mail}.`, { extraClass: 'discount' })}`,
     },
     {
       id: 'zitieren',

@@ -632,8 +632,27 @@ Umsetzungsplans dieselben Werte (Konzept 3.10 und 11): die Farbrollen unter den 
 `--faint` = gedämpft, `--accent*`, `--ok`, `--focus`), dieselben drei Schriftdateien aus
 `src/fonts/` (`plugin.ts` setzt ihre Adressen ein; Inter und Fraunces vorab geladen, Ersatzschriften
 mit denselben Metriken wie in `global.css`), Radius 10/14/16, die Schatten-Stufen 1, 3, 4 und
-„Hauptaktion“. Die Display-Schrift trägt dort h1, h2, Preise und die Ziffern der Schritte. Wo die
-Landing über das Konzept hinaus entscheidet:
+„Hauptaktion“. Die Display-Schrift trägt dort h1, h2, Preise und die Ziffern der Schritte.
+
+Die Zeichensprache aus 4.7 gilt auf der Landing genauso, als HTML und CSS ohne React
+(`frontend/landing/signs.ts`; die Formen sind die von `StatusGlyph`, ein Test vergleicht sie):
+
+- **Zeichen und Wort:** die Fakten unter den Buttons der Startseite und alles, was ein Tarif
+  enthält (Tarif-Karten und Leistungen je Tarif auf `/de/preise/`, ohne JavaScript auch auf
+  `/pricing`), stehen hinter
+  dem Ring mit Haken in Erfolg statt hinter Pillen oder Aufzählungszeichen. Andere Listen behalten
+  die kleine Brick-Marke.
+- **Notiz:** jeder Hinweis ist eine Randbemerkung zwischen zwei Haarlinien mit Zeichen „Hinweis“
+  und Leitwort in der Display-Schrift: der Rabatt für Lehre und Forschung („Rabatt.“ /
+  „Discount.“; Startseite, Lehre), die Herkunft der Beispiel-Seiten („Gut zu wissen.“), das
+  Drucken des Preisblatts („Tipp.“), die Übersetzung der Rechtstexte ohne JavaScript („Note.“).
+  Rot nur bei echten Fehlern; die Landing hat keine.
+- **Marke:** nur das Thema einer Anleitung auf ihrer Karte und „Empfohlen“ am empfohlenen Tarif
+  (wie in der App). Die Zeile über einem Seitentitel („Beispiele · PyTorch“, „Für Lehrende“) ist
+  eine gedämpfte Meta-Zeile, kein farbiges Etikett.
+- **Register und Segment:** Die Landing hat keine Tabs; die Sprachwahl ist ein Segment.
+
+Wo die Landing über das Konzept hinaus entscheidet:
 
 - **Kopf:** klebt erst ab 54 rem oben, wo er eine Zeile ist; auf dem Telefon (zwei Zeilen) läuft er
   mit. Die Sprachwahl ist ein Segment wie in der App (vertiefte Spur, aktive Sprache erhöht).
