@@ -1,4 +1,13 @@
 /*
+ * The toolbar fits its buttons to the room it has, which the window, the side panels and the
+ * comments or history panel decide together: labels give way to icons (each keeps a tooltip
+ * and its name for screen readers) before anything is cut off. "Train" always keeps its label.
+ */
+.toolbar {
+  container: builder-toolbar / inline-size;
+}
+
+/*
  * "Export .py" with its label, and as an icon on the narrowest phones (below 384px), where
  * the buttons next to it (File, live status, Properties) take the rest of the row.
  */
@@ -15,31 +24,48 @@
 }
 
 /*
- * Share and Code as icons up to wide screens (88em), where the side panels leave the toolbar
- * too little width for their labels next to "Train"; the guide's "?" is in the File menu too
- * and makes room where both side panels are open.
+ * Share and Code as icons where name, status and all the labelled actions do not fit in one
+ * row (about 1240px of toolbar in German).
  */
-.compact {
-  @media (max-width: 87.99em) {
+@container builder-toolbar (max-width: 77.49rem) {
+  .compact {
     width: 36px;
     padding-inline: 0;
   }
-}
 
-.compactSection {
-  @media (max-width: 87.99em) {
+  .compactSection {
     margin-inline-end: 0;
   }
-}
 
-.compactLabel {
-  @media (max-width: 87.99em) {
+  .compactLabel {
     display: none;
   }
 }
 
-.guideButton {
-  @media (min-width: 75em) and (max-width: 87.99em) {
+/* The guide's "?" is in the File menu too: it makes room first. */
+@container builder-toolbar (max-width: 62.49rem) {
+  .guideButton {
     display: none;
+  }
+}
+
+/*
+ * "Export .py" as an icon where even the actions alone would not fit in one row next to each
+ * other, e.g. with the comments open on a laptop (phones: see above).
+ */
+@media (min-width: 48em) {
+  @container builder-toolbar (max-width: 44.99rem) {
+    .exportCompact {
+      width: 36px;
+      padding-inline: 0;
+    }
+
+    .exportCompactSection {
+      margin-inline-end: 0;
+    }
+
+    .exportCompactLabel {
+      display: none;
+    }
   }
 }

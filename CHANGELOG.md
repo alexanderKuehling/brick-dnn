@@ -106,6 +106,13 @@
   and *Delete* (still with its confirmation); *Stop* of a running training moved there too.
   The other files (script, preprocessing, explanations, Hugging Face) stay under *Model and
   files*.
+- **The editor's toolbar fits its buttons to the room it has**, not to the window: it is a
+  container query now, so the side panels and the comments or history panel count. Where the
+  labels do not fit, *Share* and *Code* become icons first, then the guide's *?* gives way (it
+  is in the *File* menu too), then *Export .py* becomes an icon; each keeps its tooltip and
+  name for screen readers, and *Train* always keeps its label. The toolbar takes at most two
+  rows (it took three in German at some widths) and no label is cut off, in English and
+  German, with or without the comments.
 - **10 CPU minutes before the e-mail address is confirmed** (brickdnn.com's free plan,
   `cpu_minutes_unconfirmed`), up from 5: enough for a first real training.
 - brickdnn.com's site settings switch on two-factor authentication for staff
