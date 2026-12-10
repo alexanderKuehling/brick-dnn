@@ -25,6 +25,7 @@ import { api, setTokens, type TwoFactorSetup, type TwoFactorState } from '@/api'
 import { downloadText } from '@/builder/download';
 import { StatusGlyph, StatusLabel } from '@/components/status';
 import { i18n, useTranslation } from '@/i18n';
+import { useOpenedAfterMount } from '@/motion';
 import { formatDate } from '@/training/format';
 import { fieldError } from './fieldError';
 import { QrCode } from './QrCode';
@@ -104,6 +105,8 @@ function SetupDialog({
   onClose: () => void;
   onEnabled: (state: TwoFactorState) => void;
 }) {
+  // Mounted when it opens: it comes in all the same (motion.ts).
+  const shown = useOpenedAfterMount(true);
   useTranslation();
   const [password, setPassword] = useState('');
   const [setup, setSetup] = useState<TwoFactorSetup | null>(null);
@@ -261,7 +264,7 @@ function SetupDialog({
 
   return (
     <Modal
-      opened
+      opened={shown}
       onClose={onClose}
       title={i18n.t('ui.account.TwoFactorSection.turnOnTwoFactorAuthentication')}
       closeOnClickOutside={false}
@@ -285,6 +288,8 @@ function ConfirmDialog({
   onClose: () => void;
   onChanged: (state: TwoFactorState) => void;
 }) {
+  // Mounted when it opens: it comes in all the same (motion.ts).
+  const shown = useOpenedAfterMount(true);
   useTranslation();
   const [password, setPassword] = useState('');
   const [code, setCode] = useState('');
@@ -321,7 +326,7 @@ function ConfirmDialog({
       ? i18n.t('ui.account.TwoFactorSection.turnOffTwoFactorAuthentication')
       : i18n.t('ui.account.TwoFactorSection.newRecoveryCodes2');
   return (
-    <Modal opened onClose={onClose} title={title} closeOnClickOutside={!busy && !codes}>
+    <Modal opened={shown} onClose={onClose} title={title} closeOnClickOutside={!busy && !codes}>
       {codes ? (
         <Stack gap="sm">
           <Text size="sm">{i18n.t('ui.account.TwoFactorSection.yourOldRecoveryCodesNo')}</Text>

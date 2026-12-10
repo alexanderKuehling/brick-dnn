@@ -99,7 +99,10 @@ combinations), almost all of them contrast. Fixed:
   training panel is mounted open the first time, so Mantine did not return the focus; it now
   goes back to the button that opened them.
 - **Reduced motion**: Mantine's transitions and the app's animations are off with
-  `prefers-reduced-motion: reduce`, and the canvas zooms without animation.
+  `prefers-reduced-motion: reduce`, and the canvas zooms without animation. Panels, dialogs,
+  menus and toasts then appear at once, buttons and cards that would rise or give way only
+  change their colour, the stroke of a register and the progress ring jump, and the loading
+  ring stands still (`src/motion.ts`, design concept 7.4).
 - **Line charts** (training curves): the x axis name and "no value" are translated.
 - **Target size** of the footer's legal links (24 px).
 - **The runs page** ([experiments.md](experiments.md)): sortable column headers are buttons

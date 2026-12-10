@@ -121,7 +121,7 @@
   flex: 1;
   min-height: 0;
   overflow: auto;
-  transition: opacity 120ms ease;
+  transition: opacity var(--bd-t1) var(--bd-ease);
 
   &[data-stale] {
     opacity: 0.6;
@@ -272,8 +272,8 @@
   border-radius: var(--mantine-radius-md);
   text-align: center;
   transition:
-    border-color 100ms ease,
-    background-color 100ms ease;
+    border-color var(--bd-t1) var(--bd-ease),
+    background-color var(--bd-t1) var(--bd-ease);
 
   &[data-active] {
     border-color: var(--mantine-primary-color-filled);

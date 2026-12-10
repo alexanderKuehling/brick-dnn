@@ -20,6 +20,14 @@ import {
   type CSSVariablesResolver,
   type MantineColorsTuple,
 } from '@mantine/core';
+import {
+  DRAWER_FROM,
+  DURATION,
+  growIn,
+  MOTION_VARIABLES,
+  slideIn,
+  transitionProps,
+} from './motion';
 import noteClasses from './components/theme/Note.module.css';
 import toastClasses from './components/theme/Notification.module.css';
 import tabsClasses from './components/theme/Tabs.module.css';
@@ -135,8 +143,9 @@ function inkVariables(inks: Record<string, string>): Record<string, string> {
  * The colour roles of the design concept (docs/design/design-concept.md, 3.1 and 3.6) as
  * `--bd-*` variables, light and dark: page, surface, raised, sunk, hover, the three lines,
  * secondary text, the soft accent, the canvas's connections, the scrim behind dialogs and the
- * five levels of depth. `--mantine-color-body` stays the surface (white / ink 7); only the
- * page (`body`, global.css) is paper.
+ * five levels of depth, with the primary action's own shadow (raised and pressed).
+ * `--mantine-color-body` stays the surface (white / ink 7); only the page (`body`, global.css)
+ * is paper.
  */
 const ROLES_LIGHT = {
   '--bd-bg': stone[0],
@@ -159,6 +168,8 @@ const ROLES_LIGHT = {
   '--bd-e4': '0 4px 8px rgb(28 27 46 / 5%), 0 32px 72px -16px rgb(28 27 46 / 28%)',
   '--bd-btn-shadow':
     'inset 0 1px 0 rgb(255 255 255 / 16%), 0 1px 2px rgb(47 41 194 / 28%), 0 6px 14px -6px rgb(47 41 194 / 42%)',
+  // Pressed, the primary action sinks into the page: its shadow turns inward.
+  '--bd-btn-shadow-pressed': 'inset 0 1px 2px rgb(28 27 46 / 32%), 0 1px 1px rgb(47 41 194 / 20%)',
 };
 const ROLES_DARK = {
   '--bd-bg': ink[8],
@@ -181,6 +192,7 @@ const ROLES_DARK = {
   '--bd-e4': '0 4px 8px rgb(0 0 0 / 40%), 0 32px 72px -16px rgb(0 0 0 / 80%)',
   '--bd-btn-shadow':
     'inset 0 1px 0 rgb(255 255 255 / 14%), 0 1px 2px rgb(0 0 0 / 50%), 0 6px 16px -6px rgb(74 66 220 / 60%)',
+  '--bd-btn-shadow-pressed': 'inset 0 1px 2px rgb(0 0 0 / 45%), 0 1px 1px rgb(0 0 0 / 40%)',
 };
 
 export const cssVariablesResolver: CSSVariablesResolver = () => ({
@@ -188,13 +200,8 @@ export const cssVariablesResolver: CSSVariablesResolver = () => ({
     // The display face for page titles (global.css); one token, so it can be swapped.
     '--bd-font-display':
       "Fraunces, 'Fraunces Fallback', 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif",
-    '--bd-ease': 'cubic-bezier(0.22, 0.8, 0.24, 1)',
-    '--bd-ease-in': 'cubic-bezier(0.5, 0, 0.9, 0.4)',
-    '--bd-ease-inout': 'cubic-bezier(0.6, 0, 0.2, 1)',
-    '--bd-t1': '120ms',
-    '--bd-t2': '200ms',
-    '--bd-t3': '320ms',
-    '--bd-t4': '520ms',
+    // Durations and curves of all motion (motion.ts).
+    ...MOTION_VARIABLES,
     '--app-header-h': '56px',
     '--app-toolbar-h': '52px',
   },
@@ -247,6 +254,7 @@ const REGISTER = {
   list: tabsClasses.list,
   tab: tabsClasses.tab,
   tabSection: tabsClasses.tabSection,
+  panel: tabsClasses.panel,
 };
 const NOTE = {
   wrapper: noteClasses.wrapper,
@@ -263,6 +271,9 @@ const TOAST = {
   title: toastClasses.title,
   description: toastClasses.description,
 };
+
+/** Drawers and the sheet: 320 ms in, 220 ms out (motion.ts). */
+const DRAWER_TRANSITION = transitionProps(slideIn, DURATION.t3);
 
 /** The inner edge of a drawer is rounded; one that fills the screen keeps square corners. */
 const DRAWER_INNER_EDGE = {
@@ -345,10 +356,33 @@ export const theme = createTheme({
     Paper: Paper.extend({ defaultProps: { radius: 'lg' } }),
     Card: Card.extend({ defaultProps: { radius: 'lg', withBorder: true } }),
     Title: Title.extend({ defaultProps: { textWrap: 'balance' } }),
-    Menu: Menu.extend({ defaultProps: { radius: 'lg', shadow: 'md' } }),
-    Popover: Popover.extend({ defaultProps: { radius: 'lg', shadow: 'md' } }),
-    Tooltip: Tooltip.extend({ defaultProps: { radius: 'sm' } }),
-    SegmentedControl: SegmentedControl.extend({ defaultProps: { radius: 'md' } }),
+    // Menus, popovers and tooltips grow 2 % out of the corner of their trigger and fade in
+    // (design concept 7.2); they leave a little faster than they came (motion.ts).
+    Menu: Menu.extend({
+      defaultProps: {
+        radius: 'lg',
+        shadow: 'md',
+        transitionProps: transitionProps(growIn, DURATION.t2),
+      },
+    }),
+    Popover: Popover.extend({
+      defaultProps: {
+        radius: 'lg',
+        shadow: 'md',
+        transitionProps: transitionProps(growIn, DURATION.t2),
+      },
+    }),
+    Tooltip: Tooltip.extend({
+      defaultProps: { radius: 'sm', transitionProps: transitionProps(growIn, DURATION.t1) },
+    }),
+    // The thumb glides to the chosen segment: a movement, so the in-out curve.
+    SegmentedControl: SegmentedControl.extend({
+      defaultProps: {
+        radius: 'md',
+        transitionDuration: DURATION.t2,
+        transitionTimingFunction: 'var(--bd-ease-inout)',
+      },
+    }),
     // A badge is a tag: a fine outline without fill, in sentence case (design concept 4.5).
     // States are StatusLabels and facts a line of text, so few badges are left.
     Badge: Badge.extend({
@@ -386,10 +420,13 @@ export const theme = createTheme({
     }),
     // index.html uses viewport-fit=cover, so a screen edge can be under the iPhone notch or home
     // indicator. Drawers and full-screen modals keep their content clear of them.
+    // A drawer comes 24 px from its side and fades in, the sheet (bottom) comes up from the
+    // edge, over a scrim that fades (design concept 7.2; the distance is `--bd-drawer-from`).
     Drawer: Drawer.extend({
-      defaultProps: { shadow: 'xl' },
+      defaultProps: { shadow: 'xl', transitionProps: DRAWER_TRANSITION },
       styles: (_theme, { position = 'left', size }) => ({
         content: {
+          '--bd-drawer-from': DRAWER_FROM[position],
           paddingLeft: position === 'right' ? undefined : 'env(safe-area-inset-left)',
           paddingRight: position === 'left' ? undefined : 'env(safe-area-inset-right)',
           paddingBottom: 'env(safe-area-inset-bottom)',
@@ -397,8 +434,16 @@ export const theme = createTheme({
         },
       }),
     }),
+    // Drawer.Root (the training panel) takes its props from its own entry; the styles above
+    // apply to it too.
+    DrawerRoot: { defaultProps: { transitionProps: DRAWER_TRANSITION } },
+    // A dialog grows 2 % from its centre and fades in.
     Modal: Modal.extend({
-      defaultProps: { radius: 'xl', shadow: 'xl' },
+      defaultProps: {
+        radius: 'xl',
+        shadow: 'xl',
+        transitionProps: transitionProps(growIn, DURATION.t2),
+      },
       styles: (_theme, { fullScreen }) => ({
         content: fullScreen
           ? {

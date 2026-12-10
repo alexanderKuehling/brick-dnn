@@ -49,6 +49,7 @@ import { downloadBlob } from '@/builder/download';
 import { HEADER_HEIGHT } from '@/components/AppHeader';
 import { EDITOR_PATH } from '@/components/RedirectToEditor';
 import { StatusGlyph } from '@/components/status';
+import { RegisterList } from '@/components/theme/RegisterList';
 import { currentLocale, i18n, Trans, useTranslation } from '@/i18n';
 import { ShareInNetworkDialog } from '@/sharing/ShareInNetworkDialog';
 import { formatDate } from '@/training/format';
@@ -1259,7 +1260,7 @@ function PrepContent(props: PrepContentProps) {
       className={classes.tabs}
     >
       <div className={classes.tabBar}>
-        <Tabs.List className={classes.tabList}>
+        <RegisterList className={classes.tabList}>
           {!split && (
             <Tabs.Tab value="steps" rightSection={String(prep.steps.length)}>
               {i18n.t('ui.data.DataPage.steps')}
@@ -1290,7 +1291,7 @@ function PrepContent(props: PrepContentProps) {
           >
             {i18n.t('ui.data.DataPage.readiness')}
           </Tabs.Tab>
-        </Tabs.List>
+        </RegisterList>
         <PreviewStatus prep={prep} />
       </div>
 

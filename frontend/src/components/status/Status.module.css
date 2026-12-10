@@ -54,7 +54,19 @@
   }
 }
 
-/* Without a known progress the arc turns: the loading ring (it stands still with less motion). */
+/*
+ * A known progress: the arc grows to the next epoch in 320 ms (design concept 7.3). It is the
+ * one SVG property that moves besides the canvas's lines: a thin arc of 16 px. With less motion
+ * it jumps (global.css).
+ */
+.arc {
+  transition: stroke-dashoffset var(--bd-t3) var(--bd-ease);
+}
+
+/*
+ * Without a known progress the arc turns: the loading ring, the one thing that moves without
+ * end (its 1.1 s are one turn, not a transition). It stands still with less motion.
+ */
 .spin {
   transform-box: view-box;
   transform-origin: 50% 50%;

@@ -82,3 +82,37 @@
   font-size: 13.5px;
   line-height: 1.45;
 }
+
+/*
+ * Where toasts appear (wireframe 4.4; App.tsx): on the desktop at the top right under the
+ * header, on phones at the bottom, above the bar at the bottom of the screen (the editor's
+ * Train bar today, the navigation later), so that they never cover its action.
+ */
+.container[data-position='top-right'] {
+  top: calc(var(--app-header-h) + var(--mantine-spacing-sm));
+
+  @media (max-width: $mantine-breakpoint-sm) {
+    top: auto;
+    bottom: calc(72px + env(safe-area-inset-bottom));
+  }
+}
+
+/*
+ * How they come and go (design concept 7.2): a toast rises 8 px and fades in, and fades out where
+ * it is. @mantine/notifications moves them in from the side of the screen with a springing curve
+ * and folds their height away, in inline styles that only !important overrides: the transform
+ * keeps only the offset of a swipe, the height stays, the curve is ours. The rise is the
+ * separate `translate` property, which adds to the transform.
+ */
+.motion {
+  max-height: none !important;
+  transform: translate3d(var(--notifications-swipe-offset, 0), 0, 0) !important;
+  transition-timing-function: var(--bd-ease) !important;
+  animation: toast-rise var(--bd-t2) var(--bd-ease);
+}
+
+@keyframes toast-rise {
+  from {
+    translate: 0 8px;
+  }
+}

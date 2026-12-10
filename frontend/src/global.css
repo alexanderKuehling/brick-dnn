@@ -78,9 +78,18 @@ body {
 /*
  * Buttons: the primary action (filled, primary colour; theme.ts) lifts itself off the page with
  * a shadow in its own colour; secondary buttons with the faintest level.
+ *
+ * Their answer (design concept 4.1, 7.3), in 120 ms: hovered, the primary action rises 1 px and
+ * darkens; pressed, primary and secondary buttons give way to 98 % (the primary one with its
+ * shadow pressed in); focused, the ring (below). Colour and shadow change with them, as the only
+ * properties besides transform and opacity that move. With less motion only the colours change.
  */
 .bd-button {
   letter-spacing: -0.003em;
+  transition:
+    background-color var(--bd-t1) var(--bd-ease),
+    box-shadow var(--bd-t1) var(--bd-ease),
+    transform var(--bd-t1) var(--bd-ease);
 }
 
 .bd-button-primary:not([data-disabled], :disabled) {
@@ -89,6 +98,53 @@ body {
 
 .bd-button[data-variant='default']:not([data-disabled], :disabled) {
   box-shadow: var(--bd-e1);
+}
+
+.bd-button-primary:active:not([data-disabled], :disabled, [data-loading]) {
+  box-shadow: var(--bd-btn-shadow-pressed);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @media (hover: hover) {
+    .bd-button-primary:hover:not([data-disabled], :disabled, [data-loading]) {
+      transform: translateY(-1px);
+    }
+  }
+
+  /* In place of Mantine's 1 px nudge (`mantine-active`). */
+  .bd-button:is([data-variant='filled'], [data-variant='default']):active:not(
+      [data-disabled],
+      :disabled,
+      [data-loading]
+    ) {
+    transform: scale(0.98);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bd-button.mantine-active:active {
+    transform: none;
+  }
+}
+
+/*
+ * A card that is one link or button as a whole (the examples in the empty editor; the network
+ * cards later): hovered, it rises 2 px, with the third level of depth and the accent's line
+ * (design concept 4.7, 7.3). Only the rise moves; depth and line change at once.
+ */
+.bd-card-action {
+  transition: transform var(--bd-t2) var(--bd-ease);
+
+  &:hover {
+    border-color: var(--bd-accent-line);
+    box-shadow: var(--bd-e3);
+  }
+
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    &:hover {
+      transform: translateY(-2px);
+    }
+  }
 }
 
 /*
@@ -121,8 +177,53 @@ body {
   padding: 6px;
 }
 
+/* Rows of menus and tables take their hover surface in 120 ms (design concept 7.3). */
+.mantine-Menu-item,
+.mantine-Table-tr {
+  transition: background-color var(--bd-t1) var(--bd-ease);
+}
+
 .mantine-Menu-item {
   border-radius: var(--mantine-radius-sm);
+}
+
+/*
+ * Menus and popovers grow out of the side of their trigger they are placed on, from its corner
+ * where they are aligned with one (motion.ts, `growIn`; Mantine names the placement in
+ * data-position). Tooltips, small as they are, grow from their centre.
+ */
+.mantine-Popover-dropdown {
+  &[data-position^='bottom'] {
+    transform-origin: top center;
+  }
+
+  &[data-position^='top'] {
+    transform-origin: bottom center;
+  }
+
+  &[data-position^='left'] {
+    transform-origin: center right;
+  }
+
+  &[data-position^='right'] {
+    transform-origin: center left;
+  }
+
+  &[data-position='bottom-start'] {
+    transform-origin: top left;
+  }
+
+  &[data-position='bottom-end'] {
+    transform-origin: top right;
+  }
+
+  &[data-position='top-start'] {
+    transform-origin: bottom left;
+  }
+
+  &[data-position='top-end'] {
+    transform-origin: bottom right;
+  }
 }
 
 /* Behind dialogs and drawers a scrim of ink instead of 60 % black; the editor stays visible. */
@@ -549,7 +650,12 @@ body {
   outline: none;
 }
 
-/* Less motion when the system asks for it (WCAG 2.3.3): no animations and transitions. */
+/*
+ * Less motion when the system asks for it (WCAG 2.3.3): no animations and transitions; what
+ * would move appears or changes at once (Mantine's transitions too: `respectReducedMotion`).
+ * What would only move (a button's rise, a card's lift) is left out above; the loading ring
+ * stands still, a progress arc jumps from epoch to epoch.
+ */
 @media (prefers-reduced-motion: reduce) {
   *,
   ::before,

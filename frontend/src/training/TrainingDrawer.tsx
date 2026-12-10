@@ -27,8 +27,10 @@ import {
 import { useMediaQuery } from '@mantine/hooks';
 import type { Analysis, GraphDocument } from '@/api';
 import { StatusGlyph } from '@/components/status';
+import { RegisterList } from '@/components/theme/RegisterList';
 import { useReturnFocusOnClose } from '@/components/useReturnFocus';
 import { i18n, Trans, useTranslation } from '@/i18n';
+import { useOpenedAfterMount } from '@/motion';
 import { canTrain, otherStarter, trainingProject, type RunFilter } from './access';
 import { canStartTraining, trainingFamily, unavailableReason, type Family } from './classical';
 import { HistoryView } from './HistoryView';
@@ -93,10 +95,12 @@ export default function TrainingDrawer(props: TrainingDrawerProps) {
     writeWide(!wide);
   };
   const shownRun = training.view === 'run' && props.loggedIn ? training.detail : null;
+  // The panel is loaded when it is first opened: it comes in then too.
+  const opened = useOpenedAfterMount(training.opened);
 
   return (
     <Drawer.Root
-      opened={training.opened}
+      opened={opened}
       onClose={training.close}
       position="right"
       size={phone || wide ? '100%' : 560}
@@ -238,7 +242,7 @@ function DrawerContent({
       onChange={(value) => (value === 'setup' ? training.showSetup() : training.showHistory())}
       keepMounted={false}
     >
-      <Tabs.List mb="md">
+      <RegisterList mb="md">
         {trainable && <Tabs.Tab value="setup">{t('training.drawer.newTraining')}</Tabs.Tab>}
         <Tabs.Tab
           value="runs"
@@ -247,7 +251,7 @@ function DrawerContent({
         >
           {t('training.drawer.runs')}
         </Tabs.Tab>
-      </Tabs.List>
+      </RegisterList>
 
       <Tabs.Panel value="setup">
         {/* Without PyTorch (scikit-learn for classical models) no new training can start,

@@ -12,7 +12,7 @@ function shape(kind: StatusKind, progress?: number): string {
     .map((element) =>
       [
         element.tagName,
-        ...['d', 'r', 'cy', 'width', 'stroke-dasharray', 'fill'].map(
+        ...['d', 'r', 'cy', 'width', 'stroke-dasharray', 'stroke-dashoffset', 'fill'].map(
           (name) => element.getAttribute(name) ?? ''
         ),
       ].join(' ')
@@ -40,10 +40,13 @@ describe('StatusGlyph', () => {
     const arc = (progress?: number) => {
       const { container, unmount } = render(<StatusGlyph kind="running" progress={progress} />);
       const circles = container.querySelectorAll('circle');
-      const dash = circles[circles.length - 1].getAttribute('stroke-dasharray')!;
+      const circle = circles[circles.length - 1];
+      // A dash as long as the ring, pushed back by what is still to do.
+      const ring = Number(circle.getAttribute('stroke-dasharray')!.split(' ')[0]);
+      const rest = Number(circle.getAttribute('stroke-dashoffset'));
       const turning = container.querySelector('g')!.getAttribute('class');
       unmount();
-      return { length: Number(dash.split(' ')[0]), turning };
+      return { length: ring - rest, turning };
     };
     const quarter = arc(0.25);
     const most = arc(0.9);

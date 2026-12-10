@@ -4,6 +4,7 @@ import { notifications } from '@mantine/notifications';
 import { api, type Project, type ProjectDataKind, type ProjectRef } from '@/api';
 import { StatusGlyph } from '@/components/status';
 import { i18n, useTranslation } from '@/i18n';
+import { useOpenedAfterMount } from '@/motion';
 import { ROLE_LABELS } from './roles';
 import classes from './Sharing.module.css';
 
@@ -31,6 +32,8 @@ export function ShareInNetworkDialog({
   onChange,
   datasets = [],
 }: ShareInNetworkDialogProps) {
+  // Mounted when it opens: it comes in all the same (motion.ts).
+  const shown = useOpenedAfterMount(true);
   useTranslation();
   const [projects, setProjects] = useState<Project[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -90,7 +93,7 @@ export function ShareInNetworkDialog({
 
   return (
     <Modal
-      opened
+      opened={shown}
       onClose={onClose}
       title={i18n.t('ui.sharing.ShareInNetworkDialog.shareInANetwork', { name: item.name })}
     >

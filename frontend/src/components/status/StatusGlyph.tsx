@@ -100,18 +100,22 @@ function Marks({ kind, share }: { kind: StatusKind; share: number | null }) {
         </>
       );
     case 'running': {
-      // A little of the arc shows from the start, so that it reads as "begun".
+      // A little of the arc shows from the start, so that it reads as "begun". The arc is a
+      // dash as long as the ring, pushed back by what is still to do: so it can grow smoothly
+      // from one epoch to the next (Status.module.css).
       const arc = RING * Math.min(1, Math.max(0.04, share ?? 0.25));
       return (
         <>
           <circle cx="8" cy="8" r="6.4" className={classes.track} />
           <g className={share === null ? classes.spin : undefined}>
             <circle
+              className={share === null ? undefined : classes.arc}
               cx="8"
               cy="8"
               r="6.4"
               strokeWidth="1.6"
-              strokeDasharray={`${arc.toFixed(2)} ${RING.toFixed(2)}`}
+              strokeDasharray={`${RING.toFixed(2)} ${RING.toFixed(2)}`}
+              strokeDashoffset={(RING - arc).toFixed(2)}
               transform="rotate(-90 8 8)"
             />
           </g>

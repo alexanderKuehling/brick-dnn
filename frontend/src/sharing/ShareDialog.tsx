@@ -31,8 +31,10 @@ import {
 } from '@/api';
 import { useAuth } from '@/auth/AuthContext';
 import { StatusGlyph } from '@/components/status';
+import { RegisterList } from '@/components/theme/RegisterList';
 import { useReturnFocus } from '@/components/useReturnFocus';
 import { i18n, useTranslation } from '@/i18n';
+import { useOpenedAfterMount } from '@/motion';
 import { BadgeSnippet } from './BadgeSnippet';
 import { ProjectDataPanel } from './ProjectDataPanel';
 import { MEMBER_ROLE_OPTIONS, ROLE_LABELS, shareUrl } from './roles';
@@ -83,6 +85,8 @@ export function ShareDialog({
   onLeave,
   initialTab = 'people',
 }: ShareDialogProps) {
+  // Mounted when it opens: it comes in all the same (motion.ts).
+  const shown = useOpenedAfterMount(true);
   // Removed when it closes: the focus goes back to the Share button.
   useReturnFocus();
   useTranslation();
@@ -225,7 +229,7 @@ export function ShareDialog({
 
   return (
     <Modal
-      opened
+      opened={shown}
       onClose={onClose}
       title={i18n.t('ui.sharing.ShareDialog.share', { name: project.name })}
       size="lg"
@@ -235,10 +239,10 @@ export function ShareDialog({
         onChange={(value) => value && setTab(value as ShareTab)}
         keepMounted={false}
       >
-        <Tabs.List mb="md">
+        <RegisterList mb="md">
           <Tabs.Tab value="people">{i18n.t('ui.sharing.ShareDialog.people')}</Tabs.Tab>
           <Tabs.Tab value="data">{i18n.t('ui.sharing.ShareDialog.data')}</Tabs.Tab>
-        </Tabs.List>
+        </RegisterList>
         <Tabs.Panel value="people">
           {isOwner && (
             <form

@@ -1,8 +1,8 @@
 .card {
   padding: var(--mantine-spacing-xs) var(--mantine-spacing-sm);
   transition:
-    border-color 100ms ease,
-    background-color 100ms ease;
+    border-color var(--bd-t1) var(--bd-ease),
+    background-color var(--bd-t1) var(--bd-ease);
 
   &[data-checked] {
     border-color: var(--mantine-primary-color-filled);
