@@ -1,19 +1,20 @@
 import { useMemo, useState } from 'react';
 import {
   Alert,
+  Box,
   Group,
   MultiSelect,
   SegmentedControl,
   Select,
   Stack,
   Switch,
-  Tabs,
   Text,
 } from '@mantine/core';
 import type { ComparisonOptions, RunCurve, RunRow } from '@/api';
 import { OverlayChart } from '@/components/charts/OverlayChart';
 import { ParallelCoordinates, type ParallelAxis } from '@/components/charts/ParallelCoordinates';
 import { ScatterPlot } from '@/components/charts/ScatterPlot';
+import { StatusGlyph } from '@/components/status';
 import { useTranslation } from '@/i18n';
 import { availableColumns, type Column } from './columns';
 import {
@@ -70,7 +71,7 @@ export function CompareView({
   error,
 }: CompareViewProps) {
   const { t } = useTranslation();
-  const [tab, setTab] = useState<string | null>('curves');
+  const [tab, setTab] = useState('curves');
   const [scope, setScope] = useState<'selected' | 'all'>('selected');
   const xAxis: XAxis = options.x_axis ?? 'epoch';
   const smoothing = options.smoothing ?? 0;
@@ -204,175 +205,198 @@ export function CompareView({
   }
 
   return (
-    <Tabs value={tab} onChange={setTab} keepMounted={false}>
-      <Tabs.List>
-        <Tabs.Tab value="curves">{t('experiments.compare.curves')}</Tabs.Tab>
-        <Tabs.Tab value="scatter">{t('experiments.compare.scatter')}</Tabs.Tab>
-        <Tabs.Tab value="parallel">{t('experiments.compare.parallel')}</Tabs.Tab>
-      </Tabs.List>
+    <div>
+      {/* Three views of the same runs: a segment, not a register. */}
+      <SegmentedControl
+        value={tab}
+        onChange={setTab}
+        data={[
+          { value: 'curves', label: t('experiments.compare.curves') },
+          { value: 'scatter', label: t('experiments.compare.scatter') },
+          { value: 'parallel', label: t('experiments.compare.parallel') },
+        ]}
+      />
 
-      <Tabs.Panel value="curves" pt="md">
-        <Stack gap="lg">
-          {error && <Alert color="red">{error}</Alert>}
-          {curveRows.length < rows.length && (
-            <Text size="xs" c="dimmed">
-              {t('experiments.curves.firstOnly', {
-                shown: curveRows.length,
-                total: rows.length,
-              })}
-            </Text>
-          )}
-          {tasks && (
-            <Alert color="yellow" title={t('experiments.curves.tasksDifferTitle')}>
-              {t('experiments.curves.tasksDiffer')}
-            </Alert>
-          )}
-          {losses && (
-            <Alert color="yellow" title={t('experiments.curves.lossesDifferTitle')}>
-              {t('experiments.curves.lossesDiffer', { losses: losses.join(', ') })}
-            </Alert>
-          )}
-          <OverlayChart
-            title={t('experiments.curves.loss')}
-            subtitle={t('experiments.curves.lossSubtitle')}
-            series={lossSeries}
-            xLabel={xLabel}
-            yLabel={curveLabel(lossKind)}
-            formatX={formatX}
-            yBounds={[0, Infinity]}
-            controls={
-              <Group gap="sm" wrap="wrap">
-                <SegmentedControl
-                  size="xs"
-                  aria-label={t('experiments.curves.whichLoss')}
-                  data={[
-                    { value: 'val_loss', label: t('experiments.curves.validation') },
-                    { value: 'train_loss', label: t('experiments.curves.training') },
-                  ]}
-                  value={lossKind}
-                  onChange={(value) => setLossKind(value as 'val_loss' | 'train_loss')}
-                />
-                {curveControls}
-              </Group>
-            }
-            table={() =>
-              overlayTable(lossSeries, xLabel, formatX, (v) => formatCurveValue(lossKind, v))
-            }
-            caption={smoothing > 0 ? t('experiments.curves.smoothedNote') : undefined}
-          />
-          {metric && (
+      {tab === 'curves' && (
+        <Box pt="md">
+          <Stack gap="lg">
+            {error && (
+              <Alert icon={<StatusGlyph kind="failed" />} color="red">
+                {error}
+              </Alert>
+            )}
+            {curveRows.length < rows.length && (
+              <Text size="xs" c="dimmed">
+                {t('experiments.curves.firstOnly', {
+                  shown: curveRows.length,
+                  total: rows.length,
+                })}
+              </Text>
+            )}
+            {tasks && (
+              <Alert
+                icon={<StatusGlyph kind="warning" />}
+                color="yellow"
+                title={t('experiments.curves.tasksDifferTitle')}
+              >
+                {t('experiments.curves.tasksDiffer')}
+              </Alert>
+            )}
+            {losses && (
+              <Alert
+                icon={<StatusGlyph kind="warning" />}
+                color="yellow"
+                title={t('experiments.curves.lossesDifferTitle')}
+              >
+                {t('experiments.curves.lossesDiffer', { losses: losses.join(', ') })}
+              </Alert>
+            )}
             <OverlayChart
-              title={curveLabel(metric)}
-              series={metricSeries}
+              title={t('experiments.curves.loss')}
+              subtitle={t('experiments.curves.lossSubtitle')}
+              series={lossSeries}
               xLabel={xLabel}
-              yLabel={curveLabel(metric)}
+              yLabel={curveLabel(lossKind)}
               formatX={formatX}
-              formatY={(v) => formatCurveValue(metric, v)}
-              yBounds={percentLike ? [0, 1] : undefined}
+              yBounds={[0, Infinity]}
               controls={
-                <Select
-                  size="xs"
-                  w={200}
-                  aria-label={t('experiments.curves.metric')}
-                  data={metrics.map((key) => ({ value: key, label: curveLabel(key) }))}
-                  value={metric}
-                  onChange={(value) => value && set({ metric: value })}
-                  allowDeselect={false}
-                />
+                <Group gap="sm" wrap="wrap">
+                  <SegmentedControl
+                    size="xs"
+                    aria-label={t('experiments.curves.whichLoss')}
+                    data={[
+                      { value: 'val_loss', label: t('experiments.curves.validation') },
+                      { value: 'train_loss', label: t('experiments.curves.training') },
+                    ]}
+                    value={lossKind}
+                    onChange={(value) => setLossKind(value as 'val_loss' | 'train_loss')}
+                  />
+                  {curveControls}
+                </Group>
               }
               table={() =>
-                overlayTable(metricSeries, xLabel, formatX, (v) => formatCurveValue(metric, v))
+                overlayTable(lossSeries, xLabel, formatX, (v) => formatCurveValue(lossKind, v))
               }
+              caption={smoothing > 0 ? t('experiments.curves.smoothedNote') : undefined}
             />
-          )}
-        </Stack>
-      </Tabs.Panel>
-
-      <Tabs.Panel value="scatter" pt="md">
-        <Stack gap="sm">
-          <Group gap="sm" wrap="wrap" align="flex-end">
-            <Select
-              size="xs"
-              w={220}
-              label={t('experiments.scatter.x')}
-              data={columnOptions(candidates)}
-              value={scatterX?.id ?? null}
-              onChange={(value) => value && set({ scatter_x: value })}
-              allowDeselect={false}
-            />
-            <Select
-              size="xs"
-              w={220}
-              label={t('experiments.scatter.y')}
-              data={columnOptions(candidates)}
-              value={scatterY?.id ?? null}
-              onChange={(value) => value && set({ scatter_y: value })}
-              allowDeselect={false}
-            />
-            {allRows && (
-              <SegmentedControl
-                size="xs"
-                aria-label={t('experiments.scatter.which')}
-                data={[
-                  { value: 'selected', label: t('experiments.scatter.selected') },
-                  { value: 'all', label: t('experiments.scatter.all') },
-                ]}
-                value={scope}
-                onChange={(value) => setScope(value as 'selected' | 'all')}
+            {metric && (
+              <OverlayChart
+                title={curveLabel(metric)}
+                series={metricSeries}
+                xLabel={xLabel}
+                yLabel={curveLabel(metric)}
+                formatX={formatX}
+                formatY={(v) => formatCurveValue(metric, v)}
+                yBounds={percentLike ? [0, 1] : undefined}
+                controls={
+                  <Select
+                    size="xs"
+                    w={200}
+                    aria-label={t('experiments.curves.metric')}
+                    data={metrics.map((key) => ({ value: key, label: curveLabel(key) }))}
+                    value={metric}
+                    onChange={(value) => value && set({ metric: value })}
+                    allowDeselect={false}
+                  />
+                }
+                table={() =>
+                  overlayTable(metricSeries, xLabel, formatX, (v) => formatCurveValue(metric, v))
+                }
               />
             )}
-          </Group>
-          {scatterX && scatterY && points.length > 0 ? (
-            <ScatterPlot
-              title={t('experiments.scatter.title', { y: scatterY.label, x: scatterX.label })}
-              subtitle={
-                logX
-                  ? t('experiments.scatter.logSubtitle', { count: points.length })
-                  : t('experiments.scatter.subtitle', { count: points.length })
-              }
-              x={points.map((p) => (logX ? Math.log10(p.x) : p.x))}
-              y={points.map((p) => p.y)}
-              xLabel={
-                logX ? t('experiments.scatter.logOf', { label: scatterX.label }) : scatterX.label
-              }
-              yLabel={scatterY.label}
-              formatX={(v) =>
-                logX
-                  ? scatterX.text(withValue(points[0].row, scatterX, 10 ** v))
-                  : scatterX.text(withValue(points[0].row, scatterX, v))
-              }
-              formatY={(v) => scatterY.text(withValue(points[0].row, scatterY, v))}
-              pointLabel={(i) => points[i].row.name}
-              trend={points.length >= 3}
-            />
-          ) : (
-            <Text size="sm" c="dimmed">
-              {t('experiments.scatter.nothing')}
-            </Text>
-          )}
-        </Stack>
-      </Tabs.Panel>
+          </Stack>
+        </Box>
+      )}
 
-      <Tabs.Panel value="parallel" pt="md">
-        <Stack gap="sm">
-          <MultiSelect
-            size="xs"
-            label={t('experiments.parallel.axes')}
-            data={columnOptions(parallelAvailable)}
-            value={chosenAxes.map((c) => c.id)}
-            onChange={setAxisIds}
-            maxValues={8}
-            searchable
-          />
-          <ParallelCoordinates
-            title={t('experiments.parallel.title')}
-            subtitle={t('experiments.parallel.subtitle')}
-            axes={parallelAxes}
-            items={rows.map((row) => ({ key: row.id, label: row.name }))}
-          />
-        </Stack>
-      </Tabs.Panel>
-    </Tabs>
+      {tab === 'scatter' && (
+        <Box pt="md">
+          <Stack gap="sm">
+            <Group gap="sm" wrap="wrap" align="flex-end">
+              <Select
+                size="xs"
+                w={220}
+                label={t('experiments.scatter.x')}
+                data={columnOptions(candidates)}
+                value={scatterX?.id ?? null}
+                onChange={(value) => value && set({ scatter_x: value })}
+                allowDeselect={false}
+              />
+              <Select
+                size="xs"
+                w={220}
+                label={t('experiments.scatter.y')}
+                data={columnOptions(candidates)}
+                value={scatterY?.id ?? null}
+                onChange={(value) => value && set({ scatter_y: value })}
+                allowDeselect={false}
+              />
+              {allRows && (
+                <SegmentedControl
+                  size="xs"
+                  aria-label={t('experiments.scatter.which')}
+                  data={[
+                    { value: 'selected', label: t('experiments.scatter.selected') },
+                    { value: 'all', label: t('experiments.scatter.all') },
+                  ]}
+                  value={scope}
+                  onChange={(value) => setScope(value as 'selected' | 'all')}
+                />
+              )}
+            </Group>
+            {scatterX && scatterY && points.length > 0 ? (
+              <ScatterPlot
+                title={t('experiments.scatter.title', { y: scatterY.label, x: scatterX.label })}
+                subtitle={
+                  logX
+                    ? t('experiments.scatter.logSubtitle', { count: points.length })
+                    : t('experiments.scatter.subtitle', { count: points.length })
+                }
+                x={points.map((p) => (logX ? Math.log10(p.x) : p.x))}
+                y={points.map((p) => p.y)}
+                xLabel={
+                  logX ? t('experiments.scatter.logOf', { label: scatterX.label }) : scatterX.label
+                }
+                yLabel={scatterY.label}
+                formatX={(v) =>
+                  logX
+                    ? scatterX.text(withValue(points[0].row, scatterX, 10 ** v))
+                    : scatterX.text(withValue(points[0].row, scatterX, v))
+                }
+                formatY={(v) => scatterY.text(withValue(points[0].row, scatterY, v))}
+                pointLabel={(i) => points[i].row.name}
+                trend={points.length >= 3}
+              />
+            ) : (
+              <Text size="sm" c="dimmed">
+                {t('experiments.scatter.nothing')}
+              </Text>
+            )}
+          </Stack>
+        </Box>
+      )}
+
+      {tab === 'parallel' && (
+        <Box pt="md">
+          <Stack gap="sm">
+            <MultiSelect
+              size="xs"
+              label={t('experiments.parallel.axes')}
+              data={columnOptions(parallelAvailable)}
+              value={chosenAxes.map((c) => c.id)}
+              onChange={setAxisIds}
+              maxValues={8}
+              searchable
+            />
+            <ParallelCoordinates
+              title={t('experiments.parallel.title')}
+              subtitle={t('experiments.parallel.subtitle')}
+              axes={parallelAxes}
+              items={rows.map((row) => ({ key: row.id, label: row.name }))}
+            />
+          </Stack>
+        </Box>
+      )}
+    </div>
   );
 }
 

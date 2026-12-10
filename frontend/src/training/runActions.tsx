@@ -1,23 +1,43 @@
-import { Badge, Loader, Text } from '@mantine/core';
+import { Text } from '@mantine/core';
 import { modals } from '@mantine/modals';
 import { notifications } from '@mantine/notifications';
 import { api, ApiError, type RunDetail, type RunStatus, type RunSummary } from '@/api';
+import { StatusLabel } from '@/components/status';
 import { i18n } from '@/i18n';
 import { isClassicalRun, isHybridRun } from './classical';
-import { isActive, STATUS_COLORS, STATUS_LABELS } from './format';
+import { isActive, progressLabel, runShare, STATUS_KINDS, STATUS_LABELS } from './format';
 
-export function StatusBadge({ status }: { status: RunStatus }) {
-  const color = STATUS_COLORS[status];
+/**
+ * A run's state as a sign and a word ("✓ Completed", "◔ Running Epoch 4/30"). A running run
+ * draws its progress as the arc of the ring; without one (starting, preparing, fitting) the
+ * arc turns.
+ */
+export function RunStatusLabel({
+  status,
+  run,
+  progress,
+  detail,
+  size,
+}: {
+  status: RunStatus;
+  /** A running run: its share done and its progress ("Epoch 4/30") from it. */
+  run?: RunSummary;
+  progress?: number | null;
+  detail?: string | null;
+  size?: 'sm' | 'md';
+}) {
+  const running = status === 'running';
+  const share = progress ?? (running && run ? runShare(run) : null);
+  const text = detail ?? (running && run ? progressLabel(run) : null);
   return (
-    <Badge
-      color={color}
-      variant="light"
-      tt="none"
-      style={{ flexShrink: 0 }}
-      leftSection={isActive(status) ? <Loader size={10} color={color} /> : undefined}
+    <StatusLabel
+      kind={STATUS_KINDS[status]}
+      progress={running ? share : null}
+      detail={text && text !== STATUS_LABELS[status] ? text : undefined}
+      size={size}
     >
       {STATUS_LABELS[status]}
-    </Badge>
+    </StatusLabel>
   );
 }
 

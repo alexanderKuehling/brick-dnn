@@ -28,7 +28,7 @@ export const projects: Messages<typeof en> = {
   roles: { owner: 'Eigentümer', editor: 'Darf bearbeiten', viewer: 'Darf ansehen' },
   layers_one: '{{count}} Schicht',
   layers_other: '{{count}} Schichten',
-  shared: 'Geteilt',
+  shared: 'geteilt',
   updated: 'Aktualisiert {{date}}',
   updatedBy: 'Aktualisiert {{date}} von {{user}}',
   openInBuilder: 'Im Editor öffnen',

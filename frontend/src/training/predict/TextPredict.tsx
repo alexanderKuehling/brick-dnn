@@ -5,6 +5,7 @@ import type { Prediction, PredictionForm, PredictionResult } from '@/api';
 import { currentLocale, i18n, useTranslation } from '@/i18n';
 import { Messages, ResultCard } from './PredictionResults';
 import { isProblem, predictAll, type PredictionProblem } from './requests';
+import classes from './TextPredict.module.css';
 
 /** The words a network read, as small badges; words it does not know show as `<unk>`. */
 export function TokenList({ tokens }: { tokens: string[] }) {
@@ -15,10 +16,9 @@ export function TokenList({ tokens }: { tokens: string[] }) {
           // Tokens repeat, so their position is part of the key.
           key={`${index}-${token}`}
           size="sm"
-          radius="sm"
-          variant={token === '<unk>' ? 'filled' : 'light'}
-          color={token === '<unk>' ? 'orange' : 'gray'}
-          tt="none"
+          // Words it does not know stand out by a dashed outline and colour.
+          data-unknown={token === '<unk>' || undefined}
+          className={classes.token}
         >
           {token}
         </Badge>

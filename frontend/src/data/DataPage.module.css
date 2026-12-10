@@ -75,34 +75,34 @@
   min-height: 0;
 }
 
+/*
+ * The register of the page's views hangs from a line across the whole bar (the preview's
+ * state on its right). The list scrolls sideways on narrow screens, which clips what sticks
+ * out of it: it reaches up over the bar's line (so the active stroke lies on it inside the
+ * scrolling box) and has room around the tabs for their focus ring.
+ */
 .tabBar {
   display: flex;
   align-items: center;
   gap: var(--mantine-spacing-xs);
-  padding-inline: var(--mantine-spacing-xs) var(--mantine-spacing-md);
-  border-bottom: 1px solid var(--mantine-color-default-border);
+  margin: 10px var(--mantine-spacing-md) 0;
+  border-top: 1px solid var(--bd-line-strong);
 }
 
-.tabList {
+.tabBar .tabList {
   flex-wrap: nowrap;
   min-width: 0;
+  margin: -4px -4px 0;
+  padding: 4px;
+  border-top: 0;
   overflow-x: auto;
   scrollbar-width: none;
-
-  &::before {
-    display: none;
-  }
 }
 
-/* On phones the tabs drop their icons, so all four fit. */
-.tab {
-  @media (max-width: $mantine-breakpoint-xs) {
-    padding-inline: 12px;
-
-    & > [data-position='left'] {
-      display: none;
-    }
-  }
+/* Problems of the readiness: the superscript count in the colour of errors. */
+.problemCount {
+  color: var(--mantine-color-red-text);
+  font-weight: 600;
 }
 
 .notices {

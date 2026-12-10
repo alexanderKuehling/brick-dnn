@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { IconAlertCircle, IconCheck } from '@tabler/icons-react';
+import { IconCheck } from '@tabler/icons-react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   Alert,
@@ -18,6 +18,7 @@ import {
 import { notifications } from '@mantine/notifications';
 import { api, ApiError, type OAuthRequest, type OAuthRequestError } from '@/api';
 import { useAuth } from '@/auth/AuthContext';
+import { StatusGlyph } from '@/components/status';
 import { i18n, Trans, useTranslation } from '@/i18n';
 import { AuthLayout } from '@/pages/AuthLayout';
 import { urlHost } from './url';
@@ -148,7 +149,7 @@ export function AuthorizePage() {
     return (
       <AuthLayout title={i18n.t('ui.oauth.AuthorizePage.thisSignInLinkIs')}>
         <Stack>
-          <Alert color="red" icon={<IconAlertCircle size={18} />}>
+          <Alert color="red" icon={<StatusGlyph kind="failed" />}>
             {state.description || i18n.t('ui.oauth.AuthorizePage.theAppSentASign')}
           </Alert>
           <Text size="sm">{i18n.t('ui.oauth.AuthorizePage.goBackToTheApp')}</Text>
@@ -164,7 +165,7 @@ export function AuthorizePage() {
     return (
       <AuthLayout title={i18n.t('ui.oauth.AuthorizePage.couldNotCheckTheSign')}>
         <Stack>
-          <Alert color="red" icon={<IconAlertCircle size={18} />}>
+          <Alert color="red" icon={<StatusGlyph kind="failed" />}>
             {state.message}
           </Alert>
           <Button

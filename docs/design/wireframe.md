@@ -76,7 +76,7 @@ Schritt führt.
 │ [Tarife vergleichen]         │  nur ab 80 % oder im Free-Tarif
 ├──────────────────────────────┤
 │ Einstellungen                │  /settings
-│ API & Agenten          2 ●   │  /settings/agents (wartende Freigaben als Badge)
+│ API & Agenten     2 warten   │  /settings/agents (wartende Freigaben als Zahl in Akzent-Text)
 │ Agenten-Aktivität  vor 5 Min.│  /settings/activity
 ├──────────────────────────────┤
 │ Sprache    [EN | DE]         │
@@ -126,7 +126,7 @@ Desktop:
 │  Meine Netze                                          [+ Neues Netz]   │  PageHeader (h1 + 1 Primär)
 │  Ihre gespeicherten Netze und die, die mit Ihnen geteilt sind.         │
 │                                                                        │
-│  [Meine 2] [Mit mir geteilt 0]     🔍 Suchen…     [Filter ▾] [Sort ▾]   │  Tabs + Werkzeuge
+│  [Meine 2] [Mit mir geteilt 0]     🔍 Suchen…     [Filter ▾] [Sort ▾]   │  Register + Werkzeuge
 │  ────────────────────────────────────────────────────────────────────  │
 │  ┌──────────────────────┐ ┌──────────────────────┐ ┌────────────────┐  │
 │  │ ⬡ Small CNN (MNIST)  │ │ ⬡ Residual block     │ │ ⬡ …            │  │  Karten (Objekte mit Vorschau)
@@ -172,7 +172,7 @@ Desktop:
 │ └──────────────────────────┘                                               │
 │  [▶ Vorhersagen]  [⤓ Gewichte (.pt)]  [Code (.py)]  [Ins Netz laden]   ⋯    │  ActionBar (1 Primär)
 │ ─────────────────────────────────────────────────────────────────────────  │
-│  Verlauf │ Bewertung │ Erklärung │ Dateien │ Protokoll                      │  Tabs (oder Sprungmarken)
+│  Verlauf │ Bewertung │ Erklärung │ Dateien │ Protokoll                      │  Register (oder Sprungmarken)
 │ ┌──────────────────────────────────────────┐ ┌───────────────────────────┐ │
 │ │ Loss / Accuracy pro Epoche               │ │ Kennzahlen                │ │  Inhalt 2/3 + Seitenspalte 1/3
 │ │  ╲___                                     │ │ Val-Acc 97,7 % · Loss …   │ │
@@ -191,7 +191,7 @@ Telefon:
 │ ┌──────────────────────────┐ │
 │ │ 98,6 %  Test-Genauigkeit │ │
 │ └──────────────────────────┘ │
-│ Verlauf│Bewertung│Erkl.│…  → │  scrollbare Tabs
+│ Verlauf│Bewertung│Erkl.│…  → │  scrollbares Register
 │ ┌──────────────────────────┐ │
 │ │  Kurve                   │ │
 │ └──────────────────────────┘ │
@@ -232,6 +232,9 @@ Desktop:
   Daten fließen“ und Versionen/Kommentare sind „Inseln“ (erhöht, Haarlinie, Radius 12).
 - Unter `lg` wird das rechte Panel zum Drawer rechts (Desktop) bzw. Bottom-Sheet (Telefon),
   unter `md` die Palette zum Drawer links.
+- Die Panel-Tabs sind ein **Segment** (`SegmentedControl`: vertiefte Spur, erhöhter Daumen), kein
+  Register: es sind Ansichten desselben Panels (heute Versionen · Kommentare). Register (4.7)
+  bleiben den Abschnitten einer Seite (Konzept 4.3, Abweichung 2).
 - Die Werkzeugleiste ist eine Container-Query-Komponente: wird sie zu schmal, werden zuerst
   „Code“, „Teilen“ und „Speichern“ zu Symbolen und dann ins ⋯ verschoben. „Trainieren“ behält
   immer seinen Text. Bis der Netzname mit der Schritt-Leiste in den Kopf wandert, ist das ⋯ das
@@ -384,9 +387,11 @@ es eine Seite.
   optional ein Link „Wie geht das?“ (Anleitung). Immer zum nächsten Schritt im Ablauf.
 - **Laden**: Skelette für Listen, Karten und Tabellen. Ein Loader im Button bei Aktionen. Ein
   ganzseitiger Loader nur unter 1 s, danach mit Text („Lade Trainings …“).
-- **Fehler**: `Alert color="red"` inline, wo der Fehler entstand: Klartext („Der Server hat nicht
-  geantwortet.“), eine Aktion („Erneut versuchen“), technische Details eingeklappt („Details: HTTP
-  500 …“). Eine gemeinsame Funktion `friendlyError()` bildet API-Fehler auf Texte ab.
+- **Fehler**: eine **Notiz** (4.7) inline, wo der Fehler entstand (`Alert color="red"`, das Theme
+  macht sie zur Notiz): Leitwort („Keine Antwort.“), Klartext („Der Server hat nicht
+  geantwortet.“), eine Aktion als Sekundär-Button („Erneut versuchen“), technische Details
+  eingeklappt („Details: HTTP 500 …“). Rot nur bei echten Fehlern. Eine gemeinsame Funktion
+  `friendlyError()` bildet API-Fehler auf Texte ab.
 - **Feldfehler**: am Feld (`error`-Prop), nicht als Notification.
 
 ### 4.4 Benachrichtigungen
@@ -396,12 +401,16 @@ es eine Seite.
 - Ort: Desktop oben rechts unter dem Kopf, Telefon unten über der Navigation.
 - Keine Toasts für Fehler, die eine Entscheidung brauchen, die gehören inline.
 - Laufende Trainings zeigt die Schritt-Leiste dauerhaft, kein Toast.
+- Aussehen (Konzept 4.6): ein kleines Blatt, erhöht, Haarlinie, Radius 10, Schatten 3; statt
+  Mantines farbigem Balken das Zeichen des Zustands (4.7) ohne Kreisfläche, aus der Farbe der
+  Benachrichtigung (grün fertig, rot fehlgeschlagen, gelb/orange Warnung, grau gestoppt, sonst
+  Hinweis); Titel 600, Text in Text 2; die Aktion als unterstrichener Link.
 
 ### 4.5 Tabellen oder Karten
 - **Tabelle**: gleichartige Zeilen mit drei oder mehr vergleichbaren Werten (Trainings, Tokens,
   Aktivität, Klassen-Metriken). Sortierbar, erste Spalte Name, letzte Spalte ⋯.
 - **Karten**: Objekte mit Vorschau oder wenigen Kennwerten (Netze, Datensätze, Tarife).
-- **Telefon**: Tabellen werden gestapelte Zeilen (Titel, zwei Kennwerte, Status-Badge, ⋯). Breite
+- **Telefon**: Tabellen werden gestapelte Zeilen (Titel, zwei Kennwerte, Status, ⋯). Breite
   Daten-Tabellen (Aufbereitung) dürfen seitlich scrollen, mit fester erster Spalte.
 
 ### 4.6 Formulare
@@ -415,16 +424,51 @@ es eine Seite.
 - Speichern: automatisch, wo es geht (Aufbereitung, Netz bei Live), sonst ein Button pro Formular,
   aktiv erst bei Änderung.
 
-### 4.7 Status-Badges
-Satzschreibung (`tt: 'none'` im Theme), Pille (`radius="xl"`), feste Farben:
+### 4.7 Status, Marken, Register, Notizen
 
-| Status | Farbe | Symbol |
-|---|---|---|
-| Wartet | `yellow` | ◷ |
-| Läuft | `blue` | Spinner |
-| Fertig | `green` | ✓ |
-| Fehlgeschlagen | `red` | ! |
-| Gestoppt | `gray` | ■ |
+Typografie statt Behälter (Konzept 4.3–4.6, Abweichungen 1–3; Bild `11b`). Farbe steckt nur im
+Zeichen und bleibt echtem Zustand vorbehalten.
+
+**Status** (`StatusLabel`, `components/status`): ein Ring-Zeichen (16 px, Strich 1,25 px,
+`StatusGlyph`, `aria-hidden`) und ein **Wort** (12,5 px, 550, Textfarbe). Keine Pille, keine
+Fläche. Das Wort ist immer da, die Formen unterscheiden sich auch ohne Farbe (WCAG 1.4.1).
+
+| Status | Zeichen | Farbe des Zeichens | Wort |
+|---|---|---|---|
+| Wartet | gepunkteter Ring mit Uhrzeigern | gedämpft | Textfarbe |
+| Läuft | Ring mit Fortschrittsbogen (Anteil der Epochen), ohne Fortschritt dreht er sich | Akzent-Text | Textfarbe, dahinter „Epoche 4/30“ gedämpft |
+| Fertig / Gültig / Bereit | Ring mit Haken | Erfolg | Textfarbe |
+| Fehlgeschlagen / Problem | Ring mit Ausrufezeichen | Fehler | **Fehler** |
+| Gestoppt | Ring mit Quadrat | gedämpft | Textfarbe |
+| Hinweis | Ring mit „i“ | Text 2 | – |
+| Warnung | Dreieck mit Ausrufezeichen | Warnung | – |
+
+Trainings (Liste, Panel, Tabelle, Ergebnis), die Werkzeugleiste („Gültig · 421,6 Tsd.
+Parameter“ als Button), die Schritte der Aufbereitung („OK“), Live-Bearbeitung, Konto
+(„Bestätigt“, Zwei-Faktor), Freigaben und Agenten-Aktivität nutzen es; „Trainieren“ trägt den
+Fortschrittsring im Button.
+
+**Kennwerte** („12 Schichten · geteilt“) sind eine Textzeile in „meta“, getrennt mit „ · “.
+**Marke** (`Badge`, Theme-Standard `variant="outline"`, `color="gray"`, `radius="xs"`): 20 px,
+Radius 6, 1 px Kontur innen, keine Fläche, 11,5 px in Text 2; nur wo ein Umriss etwas leistet
+(Rolle, Tarif, Label, Filter, Prüfung); `size="lg"` (26 px, Radius 8) für Filter. Zähler als Zahl
+in Akzent-Text („2 warten“), keine Pille. Train/Val/Test in der Datentabelle: Versalien ohne
+Fläche, „Train“ gedämpft, „Val“ orange, „Test“ lila.
+
+**Register** (`Tabs`, Theme-Standard): die Abschnitte einer Seite oder eines Dialogs als ruhiger
+Text an einer Linie (1 px Kontur **über** der Reihe), Einträge 14/500 gedämpft, Abstand 26 px,
+aktiv in Textfarbe mit einem 2-px-Strich in Tinte auf der Linie, so breit wie das Wort; keine
+Symbole; Zähler als kleine Hochzahl (11/500, gedämpft; Probleme in Fehlerfarbe). Tastatur wie
+Mantine (Pfeile). **Segment** (`SegmentedControl`): Ansichten innerhalb eines Panels oder
+Abschnitts (Versionen · Kommentare, Kurven · Einstellungen · Parallele Koordinaten, die
+MCP-Clients).
+
+**Notiz** (`Alert`, Theme-Standard): eine Randbemerkung zwischen zwei Haarlinien (oben Kontur,
+unten Haarlinie), keine Fläche, kein Kasten. Zeichen (`icon={<StatusGlyph …/>}`) · Leitwort
+(`title`) in der Display-Schrift 15,5 px · ein Satz in Text 2 (13,5 px) · höchstens eine Aktion:
+unterstrichener Link, bei Fehlern ein Sekundär-Button. Fehler (`color="red"`): obere Linie und
+Leitwort in Fehlerfarbe, `role="alert"` bleibt. Wo kein `title` gesetzt ist, steht der Satz ohne
+Leitwort; neue Notizen bekommen eines („Bereit.“, „Fertig.“, „Anderes Netz.“).
 
 ---
 
@@ -499,7 +543,7 @@ bekommen alle Komponenten die neuen Töne. Die Rollen sind CSS-Variablen `--bd-*
 | Erfolg | `LIGHT_INK.green` #237133 | `DARK_INK.green` #5fcf95 | Status „Fertig“, „Bereit“ |
 | Warnung | `LIGHT_INK.yellow` #a15300 | `DARK_INK.yellow` #f0b95a | Limits nahe |
 | Fehler / Gefahr | `red` (`red-8` filled, Text #ad2424) | `DARK_INK.red` #ff8e85 | Fehler, Löschen |
-| Info / läuft | `blue` (#165a9a) | `DARK_INK.blue` #7db8f2 | Status „Läuft“, Hinweise |
+| Info | `blue` (#165a9a) | `DARK_INK.blue` #7db8f2 | nur Diagramme und Verweise; „Läuft“ nutzt den Akzent-Text, Hinweise Text 2 |
 | Schleier hinter Dialog, Drawer | Tinte 32 % | `#05050a` 56 % | `--bd-scrim` |
 | Schicht-Kategorien | `CATEGORY_COLORS` (bleibt) | dto. | nur auf Fläche und Palette |
 | Diagramme | `--chart-*` (bleibt; Fläche = `--mantine-color-body`) | dto. | nur in Diagrammen |
@@ -510,10 +554,9 @@ Fokus-Hof der Felder `--bd-focus-halo`) und die Kontraste stehen im Konzept (3.1
 
 `grape` (Lila) nur noch als Kategorie-Farbe („Classical models“), nicht für Aktionen.
 
-**Dunkel:** Alerts und ausgewählte Elemente bekommen eine dezente Tönung statt Vollfläche, z. B.
-`--alert-bg: color-mix(in srgb, var(--mantine-color-{c}-filled) 14%, var(--mantine-color-body))`
-plus 3-px-Rand links in der Farbe. Ausgewählte Tabellenzeilen: `brick` mit 12 % und
-Rand.
+**Dunkel:** keine satten Flächen. Status sind Zeichen (4.7), Hinweise und Fehler Notizen ohne
+Fläche (statt der früher vorgeschlagenen Tönung mit 3-px-Rand, Konzept Abweichung 3), Auswahl
+ist Akzent hell (`#23223f`) mit Akzent-Linie.
 
 ### 5.4 Radius
 
@@ -567,13 +610,16 @@ components: {
   Menu / Popover: { radius: 'lg', shadow: 'md' }, Tooltip: { radius: 'sm' },
   SegmentedControl: { radius: 'md' }, Modal: { radius: 'xl', shadow: 'xl' },
   Drawer: { shadow: 'xl' } + Innenkante Radius 24 (nicht bei voller Breite),
-  Notification: { role: 'status', withBorder: true },
+  Badge: { tt: 'none', variant: 'outline', color: 'gray', radius: 'xs' } + Tag.module.css,
+  Tabs: classNames Tabs.module.css (Register; nicht für andere Varianten oder senkrecht),
+  Alert: classNames Note.module.css (Notiz; `color="red"` zusätzlich die Fehler-Klasse),
+  Notification: { role: 'status', withBorder: true } + Notification.module.css (Zeichen je Farbe),
 },
 ```
 
 `Button` bekommt keinen Standard für `size`: die Rollen und Größen aus 4.1 setzt jede Stelle.
-`Badge` (Umriss-Marke statt Pille), `Tabs` (Register) und `Alert` (Notiz) folgen mit Schritt 3 des
-Umsetzungsplans zum Konzept; bis dahin gelten 4.7 und die Mantine-Standards.
+Die Module der Theme-Komponenten liegen in `src/components/theme/`; `StatusGlyph` und
+`StatusLabel` in `src/components/status/` (4.7).
 
 In `global.css`: die Schriften (`@font-face`, `font-display: swap`, Ersatzschriften mit den
 Metriken von Inter und Fraunces), `body` auf `--bd-bg`, Seitentitel in der Display-Schrift,
@@ -668,7 +714,8 @@ aufnehmen, wo Bilder betroffen sind). Reihenfolge nach Wirkung pro Aufwand.
    `EmptyState`, `ActionBar`. Theme-Ergänzungen (Badge, Paper, `primaryShade`, Alert dunkel).
    Noch keine Seite umgebaut, nur Storybook-artige Tests.
    Teilweise vorgezogen (Konzept „Atelier“, Schritt 1): `primaryShade`, `Paper`, `Card`, Radius,
-   Schatten, Schriften. `Badge` und `Alert` kommen mit Atelier-Schritt 3.
+   Schatten, Schriften. ✅ `Badge` (Marke), `Tabs` (Register), `Alert` (Notiz) und
+   `StatusLabel` mit Atelier-Schritt 3; offen sind die Layout-Bausteine selbst.
 6. **PR „Listen auf die Vorlage“**: Meine Netze (`/networks`, Karten mit „Bestes Training“), Trainings,
    Agenten-Aktivität auf Listen-Vorlage, Leerzustände nach Regel. Redirect `/projects`.
 7. **PR „Einstellungen“**: `/settings` mit Abschnitts-Navigation. Konto, Tarif & Verbrauch (zusammengelegt),
@@ -701,7 +748,8 @@ aufnehmen, wo Bilder betroffen sind). Reihenfolge nach Wirkung pro Aufwand.
     Tarif. Landing folgt der Design-Wahl der App.
 14. **PR „Dunkler Modus“**: dezente Alerts und Auswahlen, Primär `brick-5`.
     Teilweise erledigt (Konzept „Atelier“, Schritt 1): Primär `brick-5`, Tinte statt Grau, ruhigere
-    Status-Farben (`DARK_INK`), Auswahl-Fläche `#23223f`. Offen: Alerts (Atelier-Schritt 3).
+    Status-Farben (`DARK_INK`), Auswahl-Fläche `#23223f`. ✅ Alerts als Notizen ohne Fläche
+    (Atelier-Schritt 3).
 
 **Zuerst umbauen:** Editor-Werkzeugleiste und Training-Panel (Phase 1), weil dort neue Leute
 ankommen. Danach die Listen (einfach, viel Wiederverwendung) und zuletzt der große Umbau mit

@@ -5,8 +5,9 @@
  * training is (it opens that run then).
  */
 import { IconPlayerPlay } from '@tabler/icons-react';
-import { Box, Button, Loader, Tooltip } from '@mantine/core';
+import { Box, Button, Tooltip } from '@mantine/core';
 import type { Analysis, RunSummary } from '@/api/types';
+import { StatusGlyph } from '@/components/status';
 import { currentLocale, useTranslation } from '@/i18n';
 import { progressLabel, queueText, runShare } from '@/training/format';
 import classes from './TrainButton.module.css';
@@ -109,7 +110,6 @@ interface TrainButtonProps {
 export function TrainButton({ state, onClick, fullWidth = false, tour }: TrainButtonProps) {
   const { t } = useTranslation();
   const { label, detail, tooltip } = useTrainTexts(state);
-  const running = state.kind === 'running';
   // No layers or problems: not yet. The reason is on the button itself (tooltips are not
   // shown for disabled buttons, nor on phones).
   const blocked = state.kind === 'empty' || state.kind === 'problems';
@@ -120,7 +120,20 @@ export function TrainButton({ state, onClick, fullWidth = false, tour }: TrainBu
       disabled={blocked}
       fullWidth={fullWidth}
       size={fullWidth ? 'md' : 'sm'}
-      leftSection={running ? <Loader size={16} color="white" /> : <IconPlayerPlay size={18} />}
+      leftSection={
+        state.kind === 'running' ? (
+          // The sign of the run in the button's colour: its progress as an arc (turning while
+          // it starts or fits), or the clock while it waits in the queue.
+          <StatusGlyph
+            kind={state.run.status === 'queued' ? 'waiting' : 'running'}
+            progress={runShare(state.run)}
+            size={18}
+            inverse
+          />
+        ) : (
+          <IconPlayerPlay size={18} />
+        )
+      }
       className={classes.button}
       data-two-lines={detail ? true : undefined}
       data-tour={tour}

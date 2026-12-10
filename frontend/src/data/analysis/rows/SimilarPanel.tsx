@@ -1,6 +1,7 @@
 import { Alert, Anchor, Group, Loader, Paper, SimpleGrid, Stack, Table, Text } from '@mantine/core';
 import type { PairColumn, RowAnalysis, SimilarRow, SimilarRows } from '@/api/types';
 import { formatNumber } from '@/components/charts/format';
+import { StatusGlyph } from '@/components/status';
 import { i18n, useTranslation } from '@/i18n';
 import { rowName } from './rowsData';
 import classes from './RowsView.module.css';
@@ -70,7 +71,7 @@ export function SimilarPanel({
           {loading && <Loader size={14} />}
         </Group>
         {error && (
-          <Alert color="red" p="xs">
+          <Alert icon={<StatusGlyph kind="failed" />} color="red">
             <Text size="sm">{error}</Text>
           </Alert>
         )}

@@ -1,16 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import {
-  IconAlertCircle,
-  IconAlertTriangle,
-  IconCircleCheck,
-  IconDownload,
-  IconMailQuestion,
-  IconTrash,
-} from '@tabler/icons-react';
+import { IconDownload, IconTrash } from '@tabler/icons-react';
 import { useNavigate } from 'react-router-dom';
 import {
   Alert,
-  Badge,
   Button,
   Center,
   Container,
@@ -31,6 +23,7 @@ import { useAuth } from '@/auth/AuthContext';
 import { PlanSection } from '@/billing/PlanSection';
 import { useBillingInfo } from '@/billing/useBillingInfo';
 import { downloadBlob } from '@/builder/download';
+import { StatusGlyph, StatusLabel } from '@/components/status';
 import { currentLocale, i18n, useTranslation } from '@/i18n';
 import { LegalLinks } from '@/legal/LegalLinks';
 import { useLegalInfo } from '@/legal/useLegalInfo';
@@ -113,9 +106,7 @@ function EmailStatus({ account }: { account: Account }) {
   if (account.email_verified) {
     return (
       <Group gap={6}>
-        <Badge color="green" variant="light" leftSection={<IconCircleCheck size={12} />}>
-          {i18n.t('ui.account.AccountPage.confirmed')}
-        </Badge>
+        <StatusLabel kind="done">{i18n.t('ui.account.AccountPage.confirmed')}</StatusLabel>
         {account.email_verified_at && (
           <Text size="xs" c="dimmed">
             {formatDate(account.email_verified_at)}
@@ -145,7 +136,7 @@ function EmailStatus({ account }: { account: Account }) {
   return (
     <Alert
       color="yellow"
-      icon={<IconMailQuestion size={18} />}
+      icon={<StatusGlyph kind="warning" />}
       title={i18n.t('ui.account.AccountPage.notConfirmedYet')}
     >
       <Stack gap="xs">
@@ -198,7 +189,7 @@ function EmailForm({ account, onSaved }: { account: Account; onSaved: (a: Accoun
     <form onSubmit={save}>
       <Stack gap="sm">
         {!account.email && (
-          <Alert color="yellow" icon={<IconAlertTriangle size={18} />}>
+          <Alert color="yellow" icon={<StatusGlyph kind="warning" />}>
             {i18n.t('ui.account.AccountPage.yourAccountHasNoE')}
             {account.email_sending && i18n.t('ui.account.AccountPage.andYouCanResetA')}.
           </Alert>
@@ -266,7 +257,7 @@ function PasswordForm() {
     <form onSubmit={save}>
       <Stack gap="sm">
         {errors.other && (
-          <Alert color="red" icon={<IconAlertCircle size={18} />}>
+          <Alert color="red" icon={<StatusGlyph kind="failed" />}>
             {errors.other}
           </Alert>
         )}
@@ -378,7 +369,7 @@ function DeleteDialog({
           </List>
           <Text size="sm">{i18n.t('ui.account.AccountPage.networksOfOtherPeopleYou')}</Text>
           {errors.other && (
-            <Alert color="red" icon={<IconAlertCircle size={18} />}>
+            <Alert color="red" icon={<StatusGlyph kind="failed" />}>
               {errors.other}
             </Alert>
           )}
@@ -459,7 +450,7 @@ export function AccountPage() {
   if (error) {
     return (
       <Container size="sm" py="xl">
-        <Alert color="red" icon={<IconAlertCircle size={18} />}>
+        <Alert color="red" icon={<StatusGlyph kind="failed" />}>
           {error}
         </Alert>
       </Container>

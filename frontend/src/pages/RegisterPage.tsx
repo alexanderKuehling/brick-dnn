@@ -1,5 +1,4 @@
 import { useRef, useState } from 'react';
-import { IconAlertCircle } from '@tabler/icons-react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import {
   Alert,
@@ -13,6 +12,7 @@ import {
 } from '@mantine/core';
 import { fieldError } from '@/account/fieldError';
 import { useAuth } from '@/auth/AuthContext';
+import { StatusGlyph } from '@/components/status';
 import { Trans, useTranslation } from '@/i18n';
 import { useLegalInfo } from '@/legal/useLegalInfo';
 import { AuthLayout } from './AuthLayout';
@@ -87,7 +87,7 @@ export function RegisterPage() {
             {t('auth.register.intro')}
           </Text>
           {error && (
-            <Alert color="red" icon={<IconAlertCircle size={18} />}>
+            <Alert color="red" icon={<StatusGlyph kind="failed" />}>
               {error}
             </Alert>
           )}

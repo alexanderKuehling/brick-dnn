@@ -310,9 +310,9 @@ it('draws the curves of the first 10 selected runs, the other charts take all', 
   expect(screen.getByText('12 runs · 12 selected')).toBeInTheDocument();
 
   // The scatter plot and the parallel coordinates: all twelve.
-  await userEvent.click(screen.getByRole('tab', { name: 'Settings vs. result' }));
+  await userEvent.click(screen.getByRole('radio', { name: 'Settings vs. result' }));
   expect(await screen.findByText(/^12 runs with both values/)).toBeInTheDocument();
-  await userEvent.click(screen.getByRole('tab', { name: 'Parallel coordinates' }));
+  await userEvent.click(screen.getByRole('radio', { name: 'Parallel coordinates' }));
   expect(
     await screen.findByRole('slider', { name: /Settings and results: use the arrow keys/ })
   ).toHaveAttribute('aria-valuemax', '12');
@@ -337,12 +337,12 @@ it('plots a setting against a result, and parallel coordinates', async () => {
   for (const name of ['Adam 1e-3', 'SGD 1e-2', 'Focal']) {
     await userEvent.click(screen.getByRole('checkbox', { name: `Compare “${name}”` }));
   }
-  await userEvent.click(screen.getByRole('tab', { name: 'Settings vs. result' }));
+  await userEvent.click(screen.getByRole('radio', { name: 'Settings vs. result' }));
   expect(await screen.findByText('Loss · val. against Learning rate')).toBeInTheDocument();
   expect(
     screen.getByText(/3 runs with both values; the horizontal axis is logarithmic/)
   ).toBeInTheDocument();
-  await userEvent.click(screen.getByRole('tab', { name: 'Parallel coordinates' }));
+  await userEvent.click(screen.getByRole('radio', { name: 'Parallel coordinates' }));
   const parallel = await screen.findByRole('slider', {
     name: /Settings and results: use the arrow keys/,
   });

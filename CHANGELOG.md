@@ -107,6 +107,24 @@
   (4.5:1), and focused fields get a soft halo. The landing pages' Content Security Policy allows
   fonts from the site itself (`font-src 'self'`), ready for their new look; their styles are
   unchanged for now.
+- **Status, tabs, hints and toasts in type instead of coloured boxes.** The second visible step of
+  „Atelier“: a state is a fine ring sign and a word (`StatusLabel`): waiting is a dotted clock,
+  running an arc that grows with the epochs (and turns while a run starts or a model is fitted),
+  completed a check, failed an exclamation mark in red, stopped a square. The shapes differ, so
+  the states read without colour too; trainings in the panel, on *Trainings* and in a result,
+  the editor's „Valid · 421.6k parameters“, the steps of a preparation, live editing, the
+  account and the agent activity use it, and *Train* carries the progress ring. Tabs are a
+  register: quiet text hanging from a line, the active one marked with a short ink stroke, counts
+  as small superscripts, no icons; views inside a panel or section (history and comments, the
+  comparison's charts, the MCP clients) are a segmented control. Alerts are notes: an aside
+  between two hairlines with a sign and a lead word in the serif face, no tinted box; only real
+  errors are red. The readiness of a preparation lists its problems, warnings and suggestions
+  the same way. Toasts are a small sheet with the sign of their state instead of a coloured bar,
+  their action an underlined link. Badges are a fine outline tag for roles, plans and labels;
+  facts like „3 layers · shared“ are a line of text; Train/Val/Test in the data table are type
+  without a fill, and the table has no vertical lines. A few notes got a lead word („Ready.“,
+  „Not ready yet.“, „Done.“, „Stopped.“; German „Bereit.“, „Noch nicht bereit.“, „Fertig.“,
+  „Gestoppt.“).
 - **The editor's canvas in the new look.** The second step of „Atelier“: the canvas is a sunk
   surface with a fine dot grid, and the layer palette, the toolbar and the properties float on it
   as cards instead of being fenced off by lines (shared networks and earlier versions look the

@@ -12,6 +12,7 @@ import {
   Text,
 } from '@mantine/core';
 import type { MemberPredictions, Prediction, PredictionResult } from '@/api';
+import { StatusGlyph } from '@/components/status';
 import { i18n, useTranslation } from '@/i18n';
 import { formatProbability, formatValue } from './rows';
 
@@ -283,7 +284,12 @@ export function Messages({
     return null;
   }
   return (
-    <Alert color={color} variant="light" title={title} p="xs">
+    <Alert
+      color={color}
+      variant="light"
+      title={title}
+      icon={<StatusGlyph kind={color === 'red' ? 'failed' : 'warning'} />}
+    >
       {messages.length === 1 ? (
         <Text size="sm">{messages[0]}</Text>
       ) : (

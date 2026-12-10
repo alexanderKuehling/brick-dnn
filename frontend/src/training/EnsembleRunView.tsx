@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
-  IconAlertTriangle,
   IconArrowLeft,
   IconDeviceFloppy,
   IconPlayerStop,
@@ -10,7 +9,6 @@ import {
 import {
   Alert,
   Anchor,
-  Badge,
   Button,
   Collapse,
   Group,
@@ -32,6 +30,7 @@ import {
   type GraphDocument,
   type RunDetail,
 } from '@/api';
+import { StatusGlyph, StatusLabel } from '@/components/status';
 import { currentLocale, i18n, lowerCase, useTranslation } from '@/i18n';
 import {
   canDeleteRun,
@@ -59,7 +58,7 @@ import {
   runDatasetName,
 } from './format';
 import { PredictionPanel } from './predict/PredictionPanel';
-import { confirmDeleteRun, confirmStopRun, StatusBadge } from './runActions';
+import { confirmDeleteRun, confirmStopRun, RunStatusLabel } from './runActions';
 import { CpuTime, cpuUsage, QueueNotice, ToggleButton } from './runParts';
 
 interface EnsembleRunViewProps {
@@ -130,7 +129,7 @@ export function EnsembleRunView({
               {run.name}
             </Title>
           </Group>
-          <StatusBadge status={run.status} />
+          <RunStatusLabel status={run.status} run={run} size="md" />
         </Group>
         <Text size="xs" c="dimmed" mt={4}>
           {[
@@ -163,7 +162,7 @@ export function EnsembleRunView({
       ) : run.status === 'failed' ? (
         <Alert
           color="red"
-          icon={<IconAlertTriangle size={18} />}
+          icon={<StatusGlyph kind="failed" />}
           title={i18n.t('ui.training.EnsembleRunView.theEnsembleFailed')}
         >
           {run.message}
@@ -178,7 +177,7 @@ export function EnsembleRunView({
       {info?.broken && (
         <Alert
           color="yellow"
-          icon={<IconAlertTriangle size={18} />}
+          icon={<StatusGlyph kind="warning" />}
           title={i18n.t('ui.training.EnsembleRunView.aMemberIsGone')}
         >
           {info.broken}
@@ -338,9 +337,9 @@ function Members({
                   <Text size="sm">{member.name}</Text>
                 )}
                 {member.deleted && (
-                  <Badge color="red" variant="light" tt="none" ml={6}>
+                  <StatusLabel kind="failed" style={{ marginInlineStart: 6 }}>
                     {i18n.t('ui.training.EnsembleRunView.deleted')}
-                  </Badge>
+                  </StatusLabel>
                 )}
               </Table.Td>
               <Table.Td>

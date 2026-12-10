@@ -1,14 +1,6 @@
 import { useCallback, useEffect, useId, useMemo, useState } from 'react';
-import {
-  IconAlertTriangle,
-  IconCircleCheck,
-  IconHourglassHigh,
-  IconInfoCircle,
-  IconPlayerPlay,
-  IconUsers,
-  IconWand,
-} from '@tabler/icons-react';
-import { Alert, Button, Group, List, Loader, Paper, Stack, Text } from '@mantine/core';
+import { IconHourglassHigh, IconPlayerPlay, IconUsers, IconWand } from '@tabler/icons-react';
+import { Alert, Anchor, Button, Group, List, Loader, Paper, Stack, Text } from '@mantine/core';
 import { modals } from '@mantine/modals';
 import { notifications } from '@mantine/notifications';
 import {
@@ -23,6 +15,7 @@ import {
   type TrainingStatus,
 } from '@/api';
 import { LimitNotice, limitOf, limitTitle, type Limit } from '@/billing/LimitNotice';
+import { StatusGlyph } from '@/components/status';
 import { i18n, useTranslation } from '@/i18n';
 import { AccountLink, CostEstimate } from '@/usage/CostEstimate';
 import { UsageIndicator } from '@/usage/UsageIndicator';
@@ -360,32 +353,43 @@ export function SetupView({
   return (
     <Stack gap="xl">
       {empty && (
-        <Alert color="gray" icon={<IconInfoCircle size={18} />}>
+        <Alert color="gray" icon={<StatusGlyph kind="info" />}>
           {t('training.setup.empty')}
         </Alert>
       )}
       {!empty && analysis && !analysis.valid && (
         <Alert
           color="red"
-          icon={<IconAlertTriangle size={18} />}
+          icon={<StatusGlyph kind="failed" />}
           title={t('builder.page.hasProblems')}
         >
           <Text size="sm">{t('training.setup.fixFirst')}</Text>
-          <Button size="compact-sm" variant="light" color="red" mt="xs" onClick={onShowProblems}>
+          <Button size="compact-sm" variant="default" mt="xs" onClick={onShowProblems}>
             {t('training.setup.showProblems')}
           </Button>
         </Alert>
       )}
       {blockedByActive && activeRun && (
-        <Alert color="blue" icon={<Loader size={16} />} title={t('training.setup.running')}>
+        <Alert
+          color="blue"
+          icon={<StatusGlyph kind="running" />}
+          title={t('training.setup.running')}
+        >
           <Text size="sm">
             {activeRunBy
               ? t('training.setup.stillTrainingBy', { name: activeRun.name, user: activeRunBy })
               : t('training.setup.stillTraining', { name: activeRun.name })}
           </Text>
-          <Button size="compact-sm" variant="light" mt="xs" onClick={() => onOpenRun(activeRun.id)}>
+          <Anchor
+            component="button"
+            type="button"
+            size="sm"
+            fw={550}
+            mt={4}
+            onClick={() => onOpenRun(activeRun.id)}
+          >
             {t('training.setup.showIt')}
-          </Button>
+          </Anchor>
         </Alert>
       )}
 
@@ -454,7 +458,7 @@ export function SetupView({
       {startError && (
         <Alert
           color={startError.busy ? 'yellow' : 'red'}
-          icon={<IconAlertTriangle size={18} />}
+          icon={<StatusGlyph kind={startError.busy ? 'warning' : 'failed'} />}
           title={
             (startError.limit && limitTitle(startError.limit)) ??
             (startError.busy
@@ -540,7 +544,7 @@ function QueueHint({ queue }: { queue: QueuePreview | null }) {
     return (
       <Alert
         color="yellow"
-        icon={<IconAlertTriangle size={18} />}
+        icon={<StatusGlyph kind="warning" />}
         title={t('training.setup.noWorker')}
       >
         <Text size="sm">{t('training.setup.noWorkerText')}</Text>
@@ -586,7 +590,7 @@ function CheckResult({ result, loading, error, datasetName, canAdapt, onAdapt }:
     return (
       <Alert
         color="red"
-        icon={<IconAlertTriangle size={18} />}
+        icon={<StatusGlyph kind="failed" />}
         title={t('training.setup.cannotCheck')}
       >
         {error}
@@ -606,7 +610,7 @@ function CheckResult({ result, loading, error, datasetName, canAdapt, onAdapt }:
   return (
     <Stack gap="xs" style={{ opacity: loading ? 0.6 : 1, transition: 'opacity 150ms' }}>
       {result.errors.length > 0 && (
-        <Alert color="red" icon={<IconAlertTriangle size={18} />} title={t('training.setup.noFit')}>
+        <Alert color="red" icon={<StatusGlyph kind="failed" />} title={t('training.setup.noFit')}>
           <List styles={WRAPPING_LIST} size="sm" spacing={4}>
             {result.errors.map((message) => (
               <List.Item key={message}>{message}</List.Item>
@@ -615,7 +619,7 @@ function CheckResult({ result, loading, error, datasetName, canAdapt, onAdapt }:
         </Alert>
       )}
       {result.ok && result.plan && (
-        <Alert color="green" icon={<IconCircleCheck size={18} />} title={t('training.setup.ready')}>
+        <Alert color="green" icon={<StatusGlyph kind="done" />} title={t('training.setup.ready')}>
           <Text size="sm">{result.plan.summary}</Text>
           {result.plan.notes.length > 0 && (
             <List styles={WRAPPING_LIST} size="xs" c="dimmed" mt={4} spacing={2}>
@@ -627,7 +631,7 @@ function CheckResult({ result, loading, error, datasetName, canAdapt, onAdapt }:
         </Alert>
       )}
       {result.warnings.map((message) => (
-        <Alert key={message} color="yellow" icon={<IconInfoCircle size={18} />}>
+        <Alert key={message} color="yellow" icon={<StatusGlyph kind="info" />}>
           {message}
         </Alert>
       ))}

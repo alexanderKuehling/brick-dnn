@@ -1,0 +1,105 @@
+/*
+ * Status: a ring sign and a word (docs/design/design-concept.md, 4.4). The colour is in the
+ * sign; the word keeps the text colour, except for errors. Running uses the accent, waiting and
+ * stopped are dimmed, a hint is secondary text; yellow is kept for warnings.
+ */
+.glyph {
+  flex: none;
+  overflow: visible;
+  vertical-align: -0.2em;
+  color: var(--mantine-color-dimmed);
+
+  &[data-kind='done'] {
+    color: var(--mantine-color-green-text);
+  }
+
+  &[data-kind='failed'] {
+    color: var(--mantine-color-red-text);
+  }
+
+  &[data-kind='warning'] {
+    color: var(--mantine-color-yellow-text);
+  }
+
+  &[data-kind='running'] {
+    color: var(--mantine-color-anchor);
+  }
+
+  &[data-kind='info'] {
+    color: var(--bd-text-2);
+  }
+
+  /* On a filled button: in the colour of its text. */
+  &[data-inverse] {
+    color: inherit;
+  }
+}
+
+/* The hands of the clock (waiting) are a little darker than its dotted ring. */
+.hands {
+  stroke: var(--bd-text-2);
+
+  .glyph[data-inverse] & {
+    stroke: currentcolor;
+  }
+}
+
+/* Running: the whole ring as a quiet track behind the arc. */
+.track {
+  stroke: var(--bd-line-strong);
+
+  .glyph[data-inverse] & {
+    stroke: currentcolor;
+    opacity: 0.35;
+  }
+}
+
+/* Without a known progress the arc turns: the loading ring (it stands still with less motion). */
+.spin {
+  transform-box: view-box;
+  transform-origin: 50% 50%;
+  animation: status-spin 1.1s linear infinite;
+}
+
+@keyframes status-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.label {
+  display: inline-flex;
+  flex-shrink: 0;
+  gap: 6px;
+  align-items: center;
+  max-width: 100%;
+  color: var(--mantine-color-text);
+  vertical-align: middle;
+  font-size: 12.5px;
+  font-weight: 550;
+  line-height: 1.3;
+  white-space: nowrap;
+
+  &[data-kind='failed'] {
+    color: var(--mantine-color-red-text);
+  }
+
+  &[data-size='md'] {
+    gap: 7px;
+    font-size: 13.5px;
+  }
+}
+
+.word {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.detail {
+  overflow: hidden;
+  color: var(--mantine-color-dimmed);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 450;
+  text-overflow: ellipsis;
+}

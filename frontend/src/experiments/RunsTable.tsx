@@ -27,8 +27,9 @@ import {
   VisuallyHidden,
 } from '@mantine/core';
 import { api, type RunDetail, type RunRow } from '@/api';
+import { StatusGlyph } from '@/components/status';
 import { useTranslation } from '@/i18n';
-import { StatusBadge } from '@/training/runActions';
+import { RunStatusLabel } from '@/training/runActions';
 import { TrialsTable } from '@/training/RunView';
 import type { Column } from './columns';
 import { ElsewhereBadge } from './ElsewhereBadge';
@@ -52,24 +53,29 @@ export interface RunsTableProps {
   label: string;
 }
 
-/** The badges after a run's name: ensemble, search. */
+/** The tags after a run's name: ensemble, search. */
 export function RunBadges({ row }: { row: RunRow }) {
   const { t } = useTranslation();
   return (
     <>
       {row.external && <ElsewhereBadge external={row.external} />}
-      {row.family === 'ensemble' && (
-        <Badge size="xs" variant="outline" color="grape" tt="none">
-          {t('experiments.family.ensemble')}
-        </Badge>
-      )}
+      {row.family === 'ensemble' && <Badge size="xs">{t('experiments.family.ensemble')}</Badge>}
       {row.search && (
-        <Badge size="xs" variant="outline" color="cyan" tt="none">
-          {t('experiments.table.search', { count: row.trials_done })}
-        </Badge>
+        <Badge size="xs">{t('experiments.table.search', { count: row.trials_done })}</Badge>
       )}
     </>
   );
+}
+
+/** A running row's epochs as the arc of its sign and "4/30" after the word. */
+function rowProgress(row: RunRow): { progress?: number; detail?: string } {
+  if (row.status !== 'running' || row.family !== 'neural' || row.search || !row.epochs) {
+    return {};
+  }
+  return {
+    progress: Math.min(row.epochs_done, row.epochs) / row.epochs,
+    detail: `${Math.min(row.epochs_done + 1, row.epochs)}/${row.epochs}`,
+  };
 }
 
 /** The trials of a search, loaded when its row is expanded. */
@@ -90,7 +96,11 @@ function TrialsOfRun({ row }: { row: RunRow }) {
     return () => controller.abort();
   }, [row.id]);
   if (error) {
-    return <Alert color="red">{error}</Alert>;
+    return (
+      <Alert icon={<StatusGlyph kind="failed" />} color="red">
+        {error}
+      </Alert>
+    );
   }
   if (!run) {
     return (
@@ -324,11 +334,11 @@ export function RunsTable({
                   {columns.map((column) => (
                     <Table.Td key={column.id} ta={column.numeric ? 'right' : 'left'}>
                       {column.id === 'status' ? (
-                        <StatusBadge status={row.status} />
+                        <RunStatusLabel status={row.status} {...rowProgress(row)} />
                       ) : column.id === 'tags' ? (
                         <Group gap={4} wrap="nowrap">
                           {(row.tags ?? []).map((tag) => (
-                            <Badge key={tag} size="xs" variant="light" color="gray" tt="none">
+                            <Badge key={tag} size="xs">
                               {tag}
                             </Badge>
                           ))}

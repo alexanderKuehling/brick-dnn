@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Alert, Loader, Modal, Stack, Tabs, Text } from '@mantine/core';
 import { useMediaQuery } from '@mantine/hooks';
 import { api, type LayerCatalog, type RunDetail } from '@/api';
+import { StatusGlyph } from '@/components/status';
 import { i18n, useTranslation } from '@/i18n';
 import { explainApi, sampleFields } from './api';
 import { ImageExplanation } from './ImageExplanation';
@@ -191,17 +192,25 @@ export function ExplainContent({ run, ...start }: { run: RunDetail } & ExplainSt
   };
 
   if (error) {
-    return <Alert color="red">{error}</Alert>;
+    return (
+      <Alert icon={<StatusGlyph kind="failed" />} color="red">
+        {error}
+      </Alert>
+    );
   }
   if (!methods) {
     return <Loader size="sm" />;
   }
   if (methods.unavailable) {
-    return <Alert color="yellow">{methods.unavailable}</Alert>;
+    return (
+      <Alert icon={<StatusGlyph kind="warning" />} color="yellow">
+        {methods.unavailable}
+      </Alert>
+    );
   }
   if (!shownTab) {
     return (
-      <Alert color="yellow">
+      <Alert icon={<StatusGlyph kind="warning" />} color="yellow">
         {methods.methods.find((m) => m.reason)?.reason ??
           i18n.t('ui.explain.ExplainModal.nothingCanBeExplainedFor')}
       </Alert>
@@ -231,7 +240,7 @@ export function ExplainContent({ run, ...start }: { run: RunDetail } & ExplainSt
   return (
     <Stack gap="md">
       {methods.demo && (
-        <Alert variant="light" color="yellow">
+        <Alert icon={<StatusGlyph kind="warning" />} variant="light" color="yellow">
           {i18n.t('ui.explain.ExplainModal.trainedOnRandomDemoData')}
         </Alert>
       )}

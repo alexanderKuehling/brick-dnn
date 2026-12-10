@@ -28,6 +28,7 @@ import {
   type ProjectRole,
 } from '@/api';
 import { useAuth } from '@/auth/AuthContext';
+import { StatusGlyph } from '@/components/status';
 import { prepRole } from '@/data/prepAccess';
 import { i18n, useTranslation } from '@/i18n';
 import { isOwnDataset } from '@/training/access';
@@ -185,7 +186,11 @@ export function ProjectDataPanel({ project }: ProjectDataPanelProps) {
     project.role === 'owner' || (user !== null && item.owner === user.username);
 
   if (loadError) {
-    return <Alert color="red">{loadError}</Alert>;
+    return (
+      <Alert icon={<StatusGlyph kind="failed" />} color="red">
+        {loadError}
+      </Alert>
+    );
   }
   if (!data) {
     return (

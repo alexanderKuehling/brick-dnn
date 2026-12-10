@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import { IconAlertCircle } from '@tabler/icons-react';
 import { Link } from 'react-router-dom';
 import {
   Alert,
@@ -16,6 +15,7 @@ import {
 } from '@mantine/core';
 import { api, type Plan, type Usage } from '@/api';
 import { planIncludes, planLimits } from '@/billing/format';
+import { StatusGlyph } from '@/components/status';
 import { i18n, Trans, useTranslation } from '@/i18n';
 import { formatBytes } from '@/training/format';
 import { BudgetEditor } from './BudgetEditor';
@@ -118,11 +118,7 @@ function PlanInfo({ usage }: { usage: Usage }) {
             {price}
           </Text>
         )}
-        {unlimited && (
-          <Badge variant="light" color="green">
-            {i18n.t('ui.usage.UsageSection.unlimited')}
-          </Badge>
-        )}
+        {unlimited && <Badge>{i18n.t('ui.usage.UsageSection.unlimited')}</Badge>}
       </Group>
       <Text size="xs" c="dimmed" mt={2}>
         {unlimited ? i18n.t('ui.usage.UsageSection.noLimitsApplyToYour') : planLimits(plan)}
@@ -251,7 +247,7 @@ export function UsageSection() {
 
   if (error) {
     return (
-      <Alert color="red" icon={<IconAlertCircle size={18} />}>
+      <Alert color="red" icon={<StatusGlyph kind="failed" />}>
         {error}
       </Alert>
     );

@@ -1,13 +1,5 @@
 import { useEffect, useState } from 'react';
-import {
-  IconCheck,
-  IconCopy,
-  IconDatabase,
-  IconLogout,
-  IconRefresh,
-  IconUsers,
-  IconX,
-} from '@tabler/icons-react';
+import { IconCheck, IconCopy, IconLogout, IconRefresh, IconX } from '@tabler/icons-react';
 import {
   ActionIcon,
   Alert,
@@ -38,6 +30,7 @@ import {
   type UserRef,
 } from '@/api';
 import { useAuth } from '@/auth/AuthContext';
+import { StatusGlyph } from '@/components/status';
 import { useReturnFocus } from '@/components/useReturnFocus';
 import { i18n, useTranslation } from '@/i18n';
 import { BadgeSnippet } from './BadgeSnippet';
@@ -243,12 +236,8 @@ export function ShareDialog({
         keepMounted={false}
       >
         <Tabs.List mb="md">
-          <Tabs.Tab value="people" leftSection={<IconUsers size={14} />}>
-            {i18n.t('ui.sharing.ShareDialog.people')}
-          </Tabs.Tab>
-          <Tabs.Tab value="data" leftSection={<IconDatabase size={14} />}>
-            {i18n.t('ui.sharing.ShareDialog.data')}
-          </Tabs.Tab>
+          <Tabs.Tab value="people">{i18n.t('ui.sharing.ShareDialog.people')}</Tabs.Tab>
+          <Tabs.Tab value="data">{i18n.t('ui.sharing.ShareDialog.data')}</Tabs.Tab>
         </Tabs.List>
         <Tabs.Panel value="people">
           {isOwner && (
@@ -293,7 +282,11 @@ export function ShareDialog({
           <Text fw={600} size="sm" mt={isOwner ? 'lg' : 0} mb={4} id="share-people">
             {i18n.t('ui.sharing.ShareDialog.peopleWithAccess')}
           </Text>
-          {loadError && <Alert color="red">{loadError}</Alert>}
+          {loadError && (
+            <Alert icon={<StatusGlyph kind="failed" />} color="red">
+              {loadError}
+            </Alert>
+          )}
           {!members && !loadError && (
             <Center h={80}>
               <Loader size="sm" />

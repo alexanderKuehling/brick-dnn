@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Alert, Button, Center, Checkbox, Group, Loader, Modal, Switch, Text } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
 import { api, type Project, type ProjectDataKind, type ProjectRef } from '@/api';
+import { StatusGlyph } from '@/components/status';
 import { i18n, useTranslation } from '@/i18n';
 import { ROLE_LABELS } from './roles';
 import classes from './Sharing.module.css';
@@ -114,7 +115,11 @@ export function ShareInNetworkDialog({
           onChange={(event) => setWithDatasets(event.currentTarget.checked)}
         />
       )}
-      {loadError && <Alert color="red">{loadError}</Alert>}
+      {loadError && (
+        <Alert icon={<StatusGlyph kind="failed" />} color="red">
+          {loadError}
+        </Alert>
+      )}
       {!projects && !loadError && (
         <Center h={80}>
           <Loader size="sm" />

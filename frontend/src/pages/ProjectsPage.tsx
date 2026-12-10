@@ -5,13 +5,11 @@ import {
   IconDots,
   IconEdit,
   IconEye,
-  IconFolder,
   IconFolderOpen,
   IconLogout,
   IconPencil,
   IconPlus,
   IconTrash,
-  IconUsers,
   IconUsersPlus,
 } from '@tabler/icons-react';
 import { useSearchParams } from 'react-router-dom';
@@ -38,6 +36,7 @@ import { api, type Project } from '@/api';
 import { useAuth } from '@/auth/AuthContext';
 import { projectDraft } from '@/builder/draft';
 import { useOpenInBuilder } from '@/builder/useOpenInBuilder';
+import { StatusGlyph } from '@/components/status';
 import { currentLocale, useTranslation } from '@/i18n';
 import { leaveProject } from '@/sharing/roles';
 import { ShareDialog, type ShareTab } from '@/sharing/ShareDialog';
@@ -204,12 +203,8 @@ export function ProjectsPage() {
     );
   };
 
-  const count = (value: Tab) =>
-    lists[value] && (
-      <Badge size="sm" variant="light" color="gray" circle={lists[value].length < 10}>
-        {lists[value].length}
-      </Badge>
-    );
+  // The register shows the count as a small superscript after the name.
+  const count = (value: Tab) => lists[value] && String(lists[value].length);
 
   return (
     <Container size="lg" py="xl">
@@ -220,7 +215,11 @@ export function ProjectsPage() {
         </Button>
       </Group>
 
-      {error && <Alert color="red">{error}</Alert>}
+      {error && (
+        <Alert icon={<StatusGlyph kind="failed" />} color="red">
+          {error}
+        </Alert>
+      )}
       {!projects && !error && (
         <Center h={200}>
           <Loader />
@@ -235,18 +234,10 @@ export function ProjectsPage() {
           }
         >
           <Tabs.List>
-            <Tabs.Tab
-              value="mine"
-              leftSection={<IconFolder size={16} />}
-              rightSection={count('mine')}
-            >
+            <Tabs.Tab value="mine" rightSection={count('mine')}>
               {t('projects.mine')}
             </Tabs.Tab>
-            <Tabs.Tab
-              value="shared"
-              leftSection={<IconUsers size={16} />}
-              rightSection={count('shared')}
-            >
+            <Tabs.Tab value="shared" rightSection={count('shared')}>
               {t('projects.sharedWithMe')}
             </Tabs.Tab>
           </Tabs.List>
@@ -344,25 +335,23 @@ function ProjectCard({ project, username, ...actions }: ProjectCardProps) {
           {t('projects.by', { user: project.owner.username })}
         </Text>
       )}
+      {/* The role is a tag; the facts are a line of text ("12 layers · shared"). */}
       <Group gap="xs" mt="xs">
         {!isOwner && (
           <Badge
-            variant="light"
-            color={project.role === 'editor' ? 'brick' : 'gray'}
             leftSection={project.role === 'editor' ? <IconEdit size={12} /> : <IconEye size={12} />}
-            tt="none"
           >
             {t(`projects.roles.${project.role}`)}
           </Badge>
         )}
-        <Badge variant="light" color={isOwner ? undefined : 'gray'}>
-          {t('projects.layers', { count: project.num_layers })}
-        </Badge>
-        {isOwner && project.shared && (
-          <Badge variant="outline" leftSection={<IconUsers size={12} />} tt="none">
-            {t('projects.shared')}
-          </Badge>
-        )}
+        <Text size="xs" c="dimmed">
+          {[
+            t('projects.layers', { count: project.num_layers }),
+            isOwner && project.shared && t('projects.shared'),
+          ]
+            .filter(Boolean)
+            .join(' · ')}
+        </Text>
       </Group>
       <Text size="xs" c="dimmed" mt="sm">
         {changedBy

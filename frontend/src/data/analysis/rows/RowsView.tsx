@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { IconAlertTriangle, IconInfoCircle } from '@tabler/icons-react';
 import {
   Alert,
   Button,
@@ -23,6 +22,7 @@ import type {
 } from '@/api/types';
 import { formatCount, formatNumber, formatPercent } from '@/components/charts/format';
 import { StatTile } from '@/components/charts/StatTile';
+import { StatusGlyph } from '@/components/status';
 import { i18n, useTranslation } from '@/i18n';
 import { usePrepAccess } from '../../prepAccess';
 import { PairsView } from './PairsView';
@@ -331,7 +331,7 @@ export function RowsView({
         {error ? (
           <Alert
             color="red"
-            icon={<IconAlertTriangle size={18} />}
+            icon={<StatusGlyph kind="failed" />}
             title={i18n.t('ui.data.RowsView.cannotAnalyseTheRows')}
           >
             <Text size="sm">{error}</Text>
@@ -386,12 +386,12 @@ export function RowsView({
       </Text>
       {featureControl}
       {error && (
-        <Alert color="red" p="xs">
+        <Alert icon={<StatusGlyph kind="failed" />} color="red">
           <Text size="sm">{error}</Text>
         </Alert>
       )}
       {analysis.sampled && (
-        <Alert color="blue" p="xs" icon={<IconInfoCircle size={16} />}>
+        <Alert color="blue" icon={<StatusGlyph kind="info" />}>
           <Text size="sm">
             {i18n.t('ui.data.RowsView.aRandomSampleOfOf', {
               analysed: formatCount(analysis.analysed),

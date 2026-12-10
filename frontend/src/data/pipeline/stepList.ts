@@ -1,5 +1,6 @@
 /** Editing the step list: moving, duplicating, removing, and the status shown per step. */
 import type { PipelineStep, StepCatalog, StepReport } from '@/api/types';
+import type { StatusKind } from '@/components/status';
 import { i18n } from '@/i18n';
 import { newStepId, stepSpec, stepStage } from '../steps';
 
@@ -105,14 +106,17 @@ export const STATUS_LABELS: Record<StepDisplayStatus, string> = {
   },
 };
 
-/** Quiet when all is well: only a failed step gets a colour, so it stands out in a long list. */
-export const STATUS_COLORS: Record<StepDisplayStatus, string> = {
-  ok: 'gray',
-  error: 'red',
-  skipped: 'gray',
-  disabled: 'gray',
-  not_run: 'gray',
-  waiting: 'gray',
+/**
+ * The sign of each status (components/status). Quiet when all is well: only a failed step is
+ * red, so it stands out in a long list.
+ */
+export const STATUS_KINDS: Record<StepDisplayStatus, StatusKind> = {
+  ok: 'done',
+  error: 'failed',
+  skipped: 'stopped',
+  disabled: 'stopped',
+  not_run: 'stopped',
+  waiting: 'waiting',
 };
 
 export const STATUS_HINTS: Record<StepDisplayStatus, string> = {

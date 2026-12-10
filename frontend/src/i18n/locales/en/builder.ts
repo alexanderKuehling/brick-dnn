@@ -206,7 +206,9 @@ export const builder = {
     model: 'Model',
     emptyCanvas:
       'The canvas is empty. Start with an <b>Input</b> layer from the palette or load an example.',
+    validLead: 'Ready.',
     valid: 'The network is valid and ready to train. It can also be exported as code.',
+    problemsLead: 'Not ready yet.',
     problems_one: '{{count}} problem needs fixing before training or export.',
     problems_other: '{{count}} problems need fixing before training or export.',
     neuralLayers: 'Neural layers (PyTorch): learned features',

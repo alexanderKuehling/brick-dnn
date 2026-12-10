@@ -1,42 +1,43 @@
 import { useEffect, useState } from 'react';
-import { IconAlertCircle, IconAlertTriangle, IconExternalLink } from '@tabler/icons-react';
+import { IconExternalLink } from '@tabler/icons-react';
 import { Link } from 'react-router-dom';
 import { Alert, Badge, Button, Group, Loader, Modal, Stack, Text } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
 import { api, type BillingEnabled, type BillingState, type BillingSubscription } from '@/api';
+import { StatusGlyph, StatusLabel, type StatusKind } from '@/components/status';
 import { i18n, useTranslation } from '@/i18n';
 import { formatDay, priceFor } from './format';
 
-const STATUS: Record<string, { label: string; color: string }> = {
+const STATUS: Record<string, { label: string; kind: StatusKind }> = {
   active: {
     get label() {
       return i18n.t('ui.billing.PlanSection.active');
     },
-    color: 'green',
+    kind: 'done',
   },
   trialing: {
     get label() {
       return i18n.t('ui.billing.PlanSection.trial');
     },
-    color: 'green',
+    kind: 'done',
   },
   past_due: {
     get label() {
       return i18n.t('ui.billing.PlanSection.paymentFailed');
     },
-    color: 'red',
+    kind: 'failed',
   },
   paused: {
     get label() {
       return i18n.t('ui.billing.PlanSection.paused');
     },
-    color: 'yellow',
+    kind: 'warning',
   },
   canceled: {
     get label() {
       return i18n.t('ui.billing.PlanSection.ended');
     },
-    color: 'gray',
+    kind: 'stopped',
   },
 };
 
@@ -145,7 +146,7 @@ function CancelDialog({
           })}
         </Text>
         {error && (
-          <Alert color="red" icon={<IconAlertCircle size={18} />}>
+          <Alert color="red" icon={<StatusGlyph kind="failed" />}>
             {error}
           </Alert>
         )}
@@ -181,7 +182,7 @@ export function PlanSection({ info }: { info: BillingEnabled }) {
 
   if (error) {
     return (
-      <Alert color="red" icon={<IconAlertCircle size={18} />}>
+      <Alert color="red" icon={<StatusGlyph kind="failed" />}>
         {error}
       </Alert>
     );
@@ -225,14 +226,12 @@ export function PlanSection({ info }: { info: BillingEnabled }) {
             : i18n.t('ui.billing.PlanSection.plan', { name: plan.name })}
         </Text>
         {subscription && badge && subscription.status !== 'canceled' && (
-          <Badge variant="light" color={subscription.ends_at ? 'yellow' : badge.color}>
+          <StatusLabel kind={subscription.ends_at ? 'stopped' : badge.kind}>
             {subscription.ends_at ? i18n.t('ui.billing.PlanSection.cancelled') : badge.label}
-          </Badge>
+          </StatusLabel>
         )}
         {info.environment === 'sandbox' && (
-          <Badge variant="outline" color="yellow">
-            {i18n.t('ui.billing.PlanSection.testMode')}
-          </Badge>
+          <Badge>{i18n.t('ui.billing.PlanSection.testMode')}</Badge>
         )}
       </Group>
 
@@ -242,7 +241,7 @@ export function PlanSection({ info }: { info: BillingEnabled }) {
         </Text>
       ) : subscription ? (
         warn ? (
-          <Alert color="red" icon={<IconAlertTriangle size={18} />}>
+          <Alert color="red" icon={<StatusGlyph kind="failed" />}>
             {nextStep(subscription, price)}
           </Alert>
         ) : (

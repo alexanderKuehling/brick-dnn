@@ -25,12 +25,12 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   ActionIcon,
   Avatar,
-  Badge,
   Box,
   Button,
   Group,
   Indicator,
   Menu,
+  Text,
   Tooltip,
   UnstyledButton,
   VisuallyHidden,
@@ -288,9 +288,9 @@ export function AppHeader() {
                 leftSection={<IconActivity size={16} />}
                 rightSection={
                   pending > 0 ? (
-                    <Badge size="sm" color="yellow" variant="filled">
+                    <Text span size="xs" fw={600} c="var(--mantine-color-anchor)">
                       {t('nav.waiting', { count: pending })}
-                    </Badge>
+                    </Text>
                   ) : (
                     <RecentActivity at={latestActivity} />
                   )

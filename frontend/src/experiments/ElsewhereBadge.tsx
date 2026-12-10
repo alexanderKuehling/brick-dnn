@@ -18,9 +18,6 @@ export function ElsewhereBadge({ external }: { external: ExternalRunInfo }) {
     >
       <Badge
         size="xs"
-        variant="outline"
-        color="teal"
-        tt="none"
         leftSection={<IconWorldUpload size={10} aria-hidden />}
         style={{ flexShrink: 0 }}
       >

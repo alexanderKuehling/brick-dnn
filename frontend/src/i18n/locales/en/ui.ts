@@ -2885,6 +2885,8 @@ export const ui = {
       modelsOfTheEnsemble: 'Models of the ensemble',
       newInputsNeedTheSame:
         '. New inputs need the same preprocessing as the training data; its values are also in the preprocessing download (.json).',
+      leadDone: 'Done.',
+      leadStopped: 'Stopped.',
       newTraining: 'New training',
       noValidationData: 'no validation data',
       notMeasuredTheTrainingDid: 'Not measured: the training did not finish.',

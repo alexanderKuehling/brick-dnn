@@ -1,9 +1,9 @@
 import { useState } from 'react';
-import { IconAlertCircle } from '@tabler/icons-react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { Alert, Anchor, Button, Group, PasswordInput, Stack, Text, TextInput } from '@mantine/core';
 import { ApiError } from '@/api';
 import { useAuth, useLoginWithCode } from '@/auth/AuthContext';
+import { StatusGlyph } from '@/components/status';
 import { Trans, useTranslation } from '@/i18n';
 import { AuthLayout } from './AuthLayout';
 
@@ -59,7 +59,7 @@ function CodeStep({
           {recovery ? t('auth.login.enterRecovery') : t('auth.login.enterCode')}
         </Text>
         {error && (
-          <Alert color="red" icon={<IconAlertCircle size={18} />}>
+          <Alert color="red" icon={<StatusGlyph kind="failed" />}>
             {error}
           </Alert>
         )}
@@ -174,7 +174,7 @@ export function LoginPage() {
       <form onSubmit={onSubmit}>
         <Stack>
           {error && (
-            <Alert color="red" icon={<IconAlertCircle size={18} />}>
+            <Alert color="red" icon={<StatusGlyph kind="failed" />}>
               {error}
             </Alert>
           )}
