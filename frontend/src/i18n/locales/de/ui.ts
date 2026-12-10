@@ -176,6 +176,8 @@ export const ui: Messages<typeof en> = {
       agentActivity: 'Agenten-Aktivität',
       allTokensAndApps: 'Alle Token und Apps',
       connectAnAssistant: 'Einen Assistenten verbinden',
+      couldNotLoad: 'Die Aktivität konnte nicht geladen werden',
+      loading: 'Die Aktivität wird geladen',
       entriesAreKept_one: ' Einträge werden {{count}} Tag lang aufbewahrt.',
       entriesAreKept_other: ' Einträge werden {{count}} Tage lang aufbewahrt.',
       errorsOnly: 'Nur Fehler',

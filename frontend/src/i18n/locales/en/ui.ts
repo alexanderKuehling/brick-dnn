@@ -166,6 +166,8 @@ export const ui = {
       agentActivity: 'Agent activity',
       allTokensAndApps: 'All tokens and apps',
       connectAnAssistant: 'Connect an assistant',
+      couldNotLoad: 'Could not load the activity',
+      loading: 'Loading the activity',
       entriesAreKept_one: ' Entries are kept for {{count}} day.',
       entriesAreKept_other: ' Entries are kept for {{count}} days.',
       errorsOnly: 'Errors only',

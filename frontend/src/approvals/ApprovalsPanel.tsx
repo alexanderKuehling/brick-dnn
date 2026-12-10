@@ -10,23 +10,13 @@ import {
   IconTrash,
   IconX,
 } from '@tabler/icons-react';
-import {
-  Anchor,
-  Badge,
-  Button,
-  Group,
-  Paper,
-  Stack,
-  Text,
-  Textarea,
-  ThemeIcon,
-  Title,
-} from '@mantine/core';
+import { Anchor, Badge, Button, Group, Stack, Text, Textarea } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
 import type { OpenTarget } from '@/activity/ActivityItem';
 import { summaryParts, TARGET_LABELS, unnamedTargets } from '@/activity/format';
 import { api, type AgentTarget, type ApprovalCategory, type ApprovalRequest } from '@/api';
 import { relativeTime } from '@/collab/time';
+import { SectionCard } from '@/components/layout';
 import { StatusGlyph } from '@/components/status';
 import { i18n, lowerCase, useTranslation } from '@/i18n';
 import { formatCpu } from '@/usage/format';
@@ -187,17 +177,16 @@ function ApprovalCard({
   };
 
   return (
-    <Paper component="li" withBorder p="md" className={classes.card} aria-labelledby={titleId}>
+    <li className={classes.card} aria-labelledby={titleId}>
       <Group gap="sm" align="flex-start" wrap="nowrap">
-        <ThemeIcon
-          variant="light"
-          color={approval.category === 'deleting' ? 'red' : 'yellow'}
-          radius="xl"
-          size={34}
+        {/* What is asked, as a plain sign (no tinted disc); deleting in the colour of errors. */}
+        <span
+          className={classes.icon}
+          data-danger={approval.category === 'deleting' || undefined}
           aria-hidden
         >
           <CategoryIcon size={18} />
-        </ThemeIcon>
+        </span>
         <div className={classes.main} id={titleId}>
           <Summary approval={approval} onOpen={onOpen} />
           <Group gap={8} mt={4} wrap="wrap">
@@ -269,7 +258,7 @@ function ApprovalCard({
           <>
             <Button
               variant="default"
-              size="xs"
+              size="sm"
               onClick={() => setDenying(false)}
               disabled={busy !== null}
             >
@@ -277,8 +266,8 @@ function ApprovalCard({
             </Button>
             <Button
               color="red"
-              size="xs"
-              leftSection={<IconX size={14} />}
+              size="sm"
+              leftSection={<IconX size={16} />}
               loading={busy === 'deny'}
               disabled={busy === 'approve'}
               onClick={() => void decide('deny')}
@@ -290,8 +279,8 @@ function ApprovalCard({
           <>
             <Button
               variant="default"
-              size="xs"
-              leftSection={<IconX size={14} />}
+              size="sm"
+              leftSection={<IconX size={16} />}
               onClick={() => setDenying(true)}
               disabled={busy !== null}
               aria-label={i18n.t('ui.approvals.ApprovalsPanel.deny3', {
@@ -302,8 +291,8 @@ function ApprovalCard({
             </Button>
             <Button
               color="green"
-              size="xs"
-              leftSection={<IconCheck size={14} />}
+              size="sm"
+              leftSection={<IconCheck size={16} />}
               loading={busy === 'approve'}
               onClick={() => void decide('approve')}
               aria-label={i18n.t('ui.approvals.ApprovalsPanel.approve2', {
@@ -315,7 +304,7 @@ function ApprovalCard({
           </>
         )}
       </Group>
-    </Paper>
+    </li>
   );
 }
 
@@ -338,20 +327,24 @@ export function ApprovalsPanel({
   if (approvals.length === 0) {
     return null;
   }
+  // A section of the page (design concept 4.7): a white card, the waiting sign in its title,
+  // the count as a number in the accent's text colour; the requests as rows between hairlines.
   return (
-    <section className={classes.panel} aria-labelledby="approvals-title">
-      <Group gap="xs" mb="xs">
-        <StatusGlyph kind="waiting" size={18} />
-        <Title order={3} size="h4" id="approvals-title">
+    <SectionCard
+      className={classes.panel}
+      title={
+        <span className={classes.title}>
+          <StatusGlyph kind="waiting" size={18} />
           {i18n.t('ui.approvals.ApprovalsPanel.waitingForYourApproval')}
-        </Title>
+        </span>
+      }
+      description={i18n.t('ui.approvals.ApprovalsPanel.approvingDoesItRightAway')}
+      action={
         <Text span size="sm" fw={600} c="var(--mantine-color-anchor)">
           {i18n.t('ui.approvals.ApprovalsPanel.waiting', { count: approvals.length })}
         </Text>
-      </Group>
-      <Text size="sm" c="dimmed" mb="sm">
-        {i18n.t('ui.approvals.ApprovalsPanel.approvingDoesItRightAway')}
-      </Text>
+      }
+    >
       <ul className={classes.list}>
         {approvals.map((approval) => (
           <ApprovalCard
@@ -363,6 +356,6 @@ export function ApprovalsPanel({
           />
         ))}
       </ul>
-    </section>
+    </SectionCard>
   );
 }

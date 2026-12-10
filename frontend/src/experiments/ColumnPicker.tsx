@@ -30,7 +30,7 @@ export function ColumnPicker({
   return (
     <Popover position="bottom-end" shadow="md" width={320} trapFocus>
       <Popover.Target>
-        <Button variant="default" size="xs" leftSection={<IconColumns size={14} />}>
+        <Button variant="default" size="sm" leftSection={<IconColumns size={16} />}>
           {t('experiments.columns.choose')}
         </Button>
       </Popover.Target>

@@ -1,15 +1,19 @@
+/*
+ * Waiting for your approval (design concept 4.7): a section card on the page instead of a
+ * tinted box; the requests are rows between hairlines, each with the plain sign of what it
+ * asks for.
+ */
 .panel {
-  margin-top: var(--mantine-spacing-lg);
-  padding: var(--mantine-spacing-md);
-  background: light-dark(var(--mantine-color-yellow-0), rgb(250 176 5 / 8%));
-  border: 1px solid light-dark(var(--mantine-color-yellow-3), var(--mantine-color-yellow-9));
-  border-radius: var(--mantine-radius-md);
+  margin-bottom: var(--app-section-gap);
+}
+
+.title {
+  display: inline-flex;
+  gap: var(--mantine-spacing-xs);
+  align-items: center;
 }
 
 .list {
-  display: flex;
-  flex-direction: column;
-  gap: var(--mantine-spacing-sm);
   padding: 0;
   margin: 0;
   list-style: none;
@@ -17,6 +21,30 @@
 
 .card {
   min-width: 0;
+  padding-block: var(--mantine-spacing-md);
+
+  &:first-child {
+    padding-top: 0;
+  }
+
+  &:last-child {
+    padding-bottom: 0;
+  }
+
+  & + & {
+    border-top: 1px solid var(--bd-line);
+  }
+}
+
+.icon {
+  display: flex;
+  flex: none;
+  margin-top: 1px;
+  color: var(--bd-text-2);
+
+  &[data-danger] {
+    color: var(--mantine-color-red-text);
+  }
 }
 
 .main {

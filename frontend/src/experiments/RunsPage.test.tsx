@@ -1,10 +1,22 @@
 import { axeViolations, render, screen, userEvent, waitFor, within } from '@test-utils';
-import { MemoryRouter } from 'react-router-dom';
-import { beforeEach, vi } from 'vitest';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
+import { afterEach, beforeEach, vi } from 'vitest';
 import { api } from '@/api';
+import { PHONE_QUERY } from '@/components/layout';
 import { i18n } from '@/i18n';
 import { curve, ROWS, table } from './fixtures';
 import { RunsPage } from './RunsPage';
+
+/** Filled buttons in the primary colour (theme.ts): the primary actions on the screen. */
+function primaryButtons() {
+  return [...document.querySelectorAll('.bd-button-primary')];
+}
+
+/** Where a navigation went, with its state. */
+function Where() {
+  const location = useLocation();
+  return <p>{`${location.pathname} ${JSON.stringify(location.state)}`}</p>;
+}
 
 vi.mock('@/api', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/api')>();
@@ -77,6 +89,139 @@ it('lists the runs with their settings and results, and sorts on the server', as
       expect.anything()
     )
   );
+});
+
+it('has a page head with one primary action, which starts a training in the editor', async () => {
+  render(
+    <MemoryRouter initialEntries={['/runs']}>
+      <Routes>
+        <Route path="/runs" element={<RunsPage />} />
+        <Route path="/app" element={<Where />} />
+      </Routes>
+    </MemoryRouter>
+  );
+  await tableRows();
+  expect(screen.getByRole('heading', { level: 1, name: 'Runs' })).toBeInTheDocument();
+  expect(screen.getByRole('heading', { level: 2, name: 'Compare' })).toBeInTheDocument();
+  expect(primaryButtons()).toHaveLength(1);
+  await userEvent.click(screen.getByRole('button', { name: 'Start training' }));
+  expect(await screen.findByText('/app {"openTraining":true}')).toBeInTheDocument();
+});
+
+it('leads to the editor while there is no run yet', async () => {
+  vi.mocked(api.training.runs.table).mockResolvedValue(table([]));
+  renderPage();
+  expect(await screen.findByRole('heading', { level: 2, name: 'No runs yet' })).toBeVisible();
+  expect(primaryButtons()).toHaveLength(1);
+  expect(primaryButtons()[0]).toHaveTextContent('Open a network and train');
+  // Nothing to filter or compare yet.
+  expect(screen.queryByRole('search')).not.toBeInTheDocument();
+  expect(screen.queryByRole('heading', { name: 'Compare' })).not.toBeInTheDocument();
+});
+
+it('says when no run matches the filters, and resets them', async () => {
+  vi.mocked(api.training.runs.table).mockResolvedValue(table([]));
+  renderPage('/runs?status=failed&sort=name&order=asc');
+  expect(await screen.findByText('No run matches these filters.')).toBeInTheDocument();
+  await userEvent.click(screen.getByRole('button', { name: 'Reset the filters' }));
+  await waitFor(() =>
+    expect(api.training.runs.table).toHaveBeenLastCalledWith(
+      expect.objectContaining({ status: undefined, sort: 'name', order: 'asc' }),
+      expect.anything()
+    )
+  );
+});
+
+it('goes to the search with "/"', async () => {
+  renderPage();
+  await tableRows();
+  await userEvent.keyboard('/');
+  expect(screen.getByRole('textbox', { name: 'Search' })).toHaveFocus();
+});
+
+describe('on a phone', () => {
+  beforeEach(() => {
+    vi.mocked(window.matchMedia).mockImplementation((query: string) => ({
+      matches: query === PHONE_QUERY,
+      media: query,
+      onchange: null,
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      dispatchEvent: vi.fn(),
+    }));
+  });
+  afterEach(() => {
+    vi.mocked(window.matchMedia).mockImplementation((query: string) => ({
+      matches: false,
+      media: query,
+      onchange: null,
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      dispatchEvent: vi.fn(),
+    }));
+  });
+
+  it('stacks the runs with their status and result, and keeps selecting and starring', async () => {
+    vi.mocked(api.training.runs.annotate).mockResolvedValue({
+      id: 'a1',
+      tags: ['baseline'],
+      note: '',
+      starred: true,
+    });
+    renderPage();
+    const list = await screen.findByRole('list', { name: 'Runs' });
+    expect(screen.queryByRole('table')).not.toBeInTheDocument();
+    const first = within(list).getByRole('listitem', { name: 'Adam 1e-3' });
+    expect(within(first).getByText('Completed')).toBeInTheDocument();
+    expect(within(first).getByText('89.0%')).toBeInTheDocument(); // test accuracy
+    expect(within(first).getByText('Accuracy · test')).toBeInTheDocument();
+    const search = within(list).getByRole('listitem', { name: 'Search' });
+    expect(within(search).getByText('Running')).toBeInTheDocument();
+
+    await userEvent.click(within(first).getByRole('checkbox', { name: 'Compare “Adam 1e-3”' }));
+    expect(first).toHaveAttribute('data-selected');
+    expect(screen.getByText('4 runs · 1 selected')).toBeInTheDocument();
+
+    await userEvent.click(within(first).getByRole('button', { name: 'Actions for “Adam 1e-3”' }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Star' }));
+    expect(api.training.runs.annotate).toHaveBeenCalledWith('a1', { starred: true });
+    // The floating bar holds the page's primary action.
+    expect(document.querySelector('[data-action-bar="sticky"]')).toHaveTextContent(
+      'Start training'
+    );
+  });
+
+  it('filters and orders in a sheet', async () => {
+    renderPage();
+    await screen.findByRole('list', { name: 'Runs' });
+    expect(screen.queryByRole('combobox', { name: 'Status' })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Filters and order' }));
+    const sheet = await screen.findByRole('dialog', { name: 'Filter the runs' });
+    await userEvent.click(within(sheet).getByRole('checkbox', { name: 'Only my runs' }));
+    await waitFor(() =>
+      expect(api.training.runs.table).toHaveBeenLastCalledWith(
+        expect.objectContaining({ mine: true }),
+        expect.anything()
+      )
+    );
+    await userEvent.click(within(sheet).getByRole('combobox', { name: 'Order' }));
+    await userEvent.click(
+      await screen.findByRole('option', { name: 'Best first: Accuracy · test' })
+    );
+    await waitFor(() =>
+      expect(api.training.runs.table).toHaveBeenLastCalledWith(
+        expect.objectContaining({ sort: 'metric:test_accuracy', order: 'desc' }),
+        expect.anything()
+      )
+    );
+    expect(
+      screen.getByRole('button', { name: 'Filters and order, 1 filter set' })
+    ).toBeInTheDocument();
+  });
 });
 
 it('filters by tag and starred runs, and searches', async () => {

@@ -1,6 +1,102 @@
-/* The runs page, its table and the shared comparison. */
+/*
+ * The runs page, its table and the shared comparison (design concept 4.8, 5.3): the table in a
+ * card with only horizontal hairlines, its head in "meta", numbers in tabular figures, the
+ * selected rows in the soft accent with the accent at their left edge; on phones stacked rows.
+ */
+
+/* ---- Filters: one row above the table (on phones the search and a sheet) --------------- */
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--mantine-spacing-sm);
+  align-items: flex-end;
+
+  @media (max-width: 47.99em) {
+    flex-wrap: nowrap;
+    align-items: center;
+  }
+}
+
+/* The fields share the width of the row; the two checkboxes follow where there is room. */
+.search {
+  flex: 1.4 1 11rem;
+  min-width: 10rem;
+
+  @media (max-width: 47.99em) {
+    flex: 1;
+    min-width: 0;
+  }
+}
+
+.key {
+  font-size: 11px;
+  line-height: 1;
+}
+
+.filterWide {
+  flex: 1.2 1 9rem;
+  min-width: 8rem;
+}
+
+.filterNarrow {
+  flex: 1 1 7.5rem;
+  min-width: 7rem;
+}
+
+.checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--mantine-spacing-xs) var(--mantine-spacing-md);
+  align-items: center;
+  min-height: 36px;
+}
+
+.indicator {
+  flex: none;
+}
+
+/* The sheet of filters on a phone: one column. */
+.sheet {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-sm);
+
+  .filterWide,
+  .filterNarrow {
+    flex: none;
+    min-width: 0;
+  }
+}
+
+/* ---- The table and what is above it ---------------------------------------------------- */
+
+.results {
+  margin-top: var(--mantine-spacing-lg);
+}
+
+.tableTools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--mantine-spacing-xs) var(--mantine-spacing-md);
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--mantine-spacing-sm);
+}
+
+.tableButtons {
+  margin-inline-start: auto;
+}
+
+.tableCard {
+  overflow: hidden;
+}
 
 .table {
+  --table-border-color: var(--bd-line);
+  --table-hover-color: var(--bd-hover);
+
+  font-size: 13.5px;
   font-variant-numeric: tabular-nums;
 
   /* Cells keep their content on one line; the table scrolls sideways instead. */
@@ -9,14 +105,31 @@
     white-space: nowrap;
   }
 
+  /* The head in "meta": 12/550, dimmed, no bar. */
+  & th {
+    padding-block: 10px;
+    color: var(--mantine-color-dimmed);
+    font-size: var(--mantine-font-size-xs);
+    font-weight: 550;
+  }
+
+  & tbody tr:last-child td {
+    border-bottom: 0;
+  }
+
   /* Badges and names at their full width, not cut off by a narrow column. */
   & td > *,
   & td :global(.mantine-Badge-root) {
     min-width: max-content;
   }
 
+  /* Selected for comparing: the soft accent (60 % on the surface), 3 px of accent at the left. */
   & tr[data-selected] td {
-    background-color: var(--mantine-primary-color-light);
+    background-color: light-dark(#f4f3ff, #1f1e36);
+  }
+
+  & tr[data-selected] td:first-child {
+    box-shadow: inset 3px 0 0 var(--mantine-primary-color-filled);
   }
 }
 
@@ -25,9 +138,19 @@
 }
 
 .sortButton {
-  font-weight: 600;
+  color: inherit;
+  font-size: inherit;
+  font-weight: inherit;
   white-space: nowrap;
   border-radius: var(--mantine-radius-xs);
+
+  [aria-sort] & {
+    color: var(--mantine-color-text);
+  }
+
+  &:hover {
+    color: var(--mantine-color-text);
+  }
 
   &:focus-visible {
     outline: 2px solid var(--mantine-primary-color-filled);
@@ -43,6 +166,10 @@
   min-width: 180px;
 }
 
+.name {
+  font-weight: 600;
+}
+
 .cell {
   white-space: nowrap;
 }
@@ -53,20 +180,126 @@
 }
 
 .starStatic {
+  flex: none;
   color: var(--mantine-color-yellow-filled);
 }
 
-.filters {
+.noMatch {
   display: flex;
-  flex-wrap: wrap;
-  gap: var(--mantine-spacing-xs);
-  align-items: flex-end;
+  flex-direction: column;
+  gap: 6px;
+  align-items: center;
+  padding: var(--mantine-spacing-xl) 0;
+  text-align: center;
 }
 
+/* The comparison below the runs: a section card. */
+.compareCard {
+  margin-top: var(--app-section-gap);
+}
+
+/* The comparison of a shared link (SharedComparisonPage). */
 .compare {
   padding: var(--mantine-spacing-md);
   border: 1px solid var(--mantine-color-default-border);
   border-radius: var(--mantine-radius-md);
+}
+
+/* ---- Phones: stacked rows ------------------------------------------------------------ */
+
+.stackCard {
+  overflow: hidden;
+}
+
+.stack {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.stackRow {
+  padding: var(--mantine-spacing-sm) var(--mantine-spacing-sm) var(--mantine-spacing-sm)
+    var(--mantine-spacing-md);
+
+  & + & {
+    border-top: 1px solid var(--bd-line);
+  }
+
+  &[data-selected] {
+    background-color: light-dark(#f4f3ff, #1f1e36);
+    box-shadow: inset 3px 0 0 var(--mantine-primary-color-filled);
+  }
+}
+
+.stackMain {
+  display: flex;
+  gap: var(--mantine-spacing-sm);
+  align-items: center;
+}
+
+.stackCheck {
+  flex: none;
+}
+
+.stackText {
+  flex: 1;
+  min-width: 0;
+}
+
+.stackName {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 6px;
+  align-items: center;
+  font-size: var(--mantine-font-size-sm);
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.stackFacts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px var(--mantine-spacing-xs);
+  align-items: center;
+  margin-top: 4px;
+  color: var(--mantine-color-dimmed);
+  font-size: var(--mantine-font-size-xs);
+  line-height: 1.4;
+}
+
+.stackResult {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: flex-end;
+  max-width: 6.5rem;
+  text-align: right;
+}
+
+.stackValue {
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.stackLabel {
+  color: var(--mantine-color-dimmed);
+  font-size: 11px;
+  line-height: 1.3;
+}
+
+.stackNote {
+  margin: 6px 0 0;
+  padding-inline-start: calc(20px + var(--mantine-spacing-sm));
+  color: var(--bd-text-2);
+  font-size: var(--mantine-font-size-xs);
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.stackTrials {
+  margin-top: var(--mantine-spacing-xs);
 }
 
 .snippet {
