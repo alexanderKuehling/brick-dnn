@@ -165,3 +165,24 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* A segmentation of the picked image: image, masks and overlay side by side (like the run's
+   previews), each at most 170px wide. */
+.masks {
+  max-width: calc(var(--parts, 4) * 170px);
+}
+
+.maskRow {
+  display: grid;
+  grid-template-columns: repeat(var(--parts, 4), minmax(0, 1fr));
+  gap: 6px;
+}
+
+.maskImage {
+  display: block;
+  width: 100%;
+  height: auto;
+  background: light-dark(var(--mantine-color-gray-1), var(--mantine-color-dark-7));
+  border-radius: 2px;
+  image-rendering: pixelated;
+}

@@ -99,13 +99,23 @@ export interface ListedSample {
   /** Regression. */
   value?: number | null;
   predicted_value?: number | null;
+  /** Segmentation: how well the predicted mask fits the true one. */
+  iou?: number | null;
+  pixel_accuracy?: number | null;
+  /** Segmentation: the classes in the true or the predicted mask. */
+  classes?: number[];
 }
 
 export interface SamplesAnswer extends Answer {
   kind: 'image' | 'tabular';
+  /** A segmentation network (a class for every pixel): the samples carry their IoU. */
+  task?: 'segmentation';
   source: SampleSource;
   total: number;
   pool_accuracy?: number;
+  pool_iou?: number | null;
+  pool_pixel_accuracy?: number | null;
+  class_names?: string[];
   columns?: string[];
   target?: string | null;
   samples: ListedSample[];
@@ -224,11 +234,33 @@ export interface NodeActivation {
   view: ActivationView;
 }
 
+/**
+ * What a segmentation network predicts for one image, like the run's previews: the predicted
+ * mask and the prediction over the image; for an image of the run's data also its true mask,
+ * the IoU, the pixel accuracy and the classes in either mask.
+ */
+export interface MaskView {
+  class_names: string[];
+  colors: string[];
+  prediction: string;
+  overlay: string;
+  /** The share of the pixels of each predicted class, largest first. */
+  predicted_classes: { index: number; class: string; share: number | null }[];
+  truth?: string;
+  /** Set if some pixels of the true mask have no class. */
+  ignore_color?: string;
+  iou?: number | null;
+  pixel_accuracy?: number | null;
+  classes?: number[];
+}
+
 export interface ActivationsAnswer extends Answer {
   kind: 'image' | 'tabular' | 'demo';
   sample: SampleInfo;
   image?: string;
   prediction?: Prediction;
+  /** Segmentation networks: the masks of the image. */
+  segmentation?: MaskView;
   nodes: NodeActivation[];
 }
 

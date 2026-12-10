@@ -14,6 +14,7 @@ import {
 import { MiniHistogram } from '@/components/charts/MiniHistogram';
 import { i18n, Trans, useTranslation } from '@/i18n';
 import { formatShape, formatValue, percent } from './format';
+import { MaskView } from './MaskView';
 import { METHOD_TEXT } from './texts';
 import type {
   ActivationsAnswer,
@@ -237,6 +238,9 @@ export function InsideView({ activations, weights, descriptions }: InsideProps) 
                 </>
               )}
             </Text>
+          )}
+          {activations.segmentation && (
+            <MaskView view={activations.segmentation} image={activations.image} />
           )}
           <SimpleGrid
             cols={{ base: 1, sm: 2 }}

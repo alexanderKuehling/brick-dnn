@@ -155,7 +155,9 @@ def compact_activations(answer: dict[str, Any], images: bool = False) -> dict[st
             entry["png"] = view.get("png")
         nodes.append(entry)
     compact = {
-        k: v for k, v in answer.items() if k in ("run", "kind", "sample", "prediction", "notes")
+        k: v
+        for k, v in answer.items()
+        if k in ("run", "kind", "sample", "prediction", "segmentation", "notes")
     }
     compact["nodes"] = nodes
     return _strip_images(compact, images)
@@ -207,8 +209,9 @@ TOOLS["explain_prediction"] = Tool(
     "Explain a trained model",
     "Explain what a trained model of a finished run does (computed on the server like a "
     "prediction, it uses compute; repeated questions are answered from a cache). Methods: "
-    "'samples' lists validation samples with the model's predictions (pick one by its "
-    "number); 'image' (image networks, one sample): the predicted classes, a saliency map "
+    "'samples' lists validation samples with the model's predictions (segmentation: the "
+    "IoU of each image; pick one by its number); 'image' (image classifiers, one sample): the "
+    "predicted classes, a saliency map "
     "(SmoothGrad: which pixels change the score most), Grad-CAM (where the last convolution, or "
     "'layer', sees evidence for the class) and occlusion (how much the probability drops when "
     "a patch is covered), each as a coarse grid of 0–1; 'tabular' (CSV models, one sample): "
@@ -236,7 +239,8 @@ TOOLS["get_layer_activations"] = Tool(
     "shape, mean, std, min, max and the share of zeros; for vectors the first values, for "
     "feature maps the mean of each of the first 16 channels. Like a prediction it runs on "
     "the server and uses compute. A run on demo data takes a random input without "
-    "sample or input.",
+    "sample or input. A segmentation network also gets its predicted mask: the share of each "
+    "class and, for a validation sample, the IoU and pixel accuracy against the true mask.",
     get_layer_activations,
     {**SAMPLE_PROPERTIES, "node": {"type": "string", "description": "Only this brick (its id)"}},
     ("run_id",),
