@@ -17,6 +17,10 @@ The target picture for the app's UI and how to get there. Written in German (Dec
 - [`implementation-plan.md`](implementation-plan.md) – the concept in PR-sized steps, with files,
   acceptance criteria and screenshots for each.
 
+The app's fonts (Inter, Fraunces, JetBrains Mono; SIL Open Font License) are checked in under
+`frontend/src/fonts/`; `frontend/scripts/fontbuild.py` makes them again from the fontsource
+packages (its docstring has the commands).
+
 Decisions taken since: German uses „Training/Trainings“ instead of „Lauf/Läufe“. The decisions
 of the concept's section 15 are taken as proposed: the serif face only for page titles, dialog
 and empty-state titles, the main figure and the lead word of a note; the landing page's hero lead

@@ -6,6 +6,10 @@ wird nur umgehängt statt neu gebaut. Die Befunde dazu stehen in [`ux-audit-2026
 Wireframes zum Durchblättern (hell/dunkel, Desktop und Telefon nebeneinander) ist
 [`wireframe.html`](wireframe.html).
 
+Das Aussehen (Farben, Schriften, Radius, Tiefe, Bewegung) legt das Design-Konzept „Atelier“ fest
+([`design-concept.md`](design-concept.md)); es baut auf diesem Wireframe auf. Wo es davon
+abweicht (dort Abschnitt 13), ist dieses Dokument nachgezogen.
+
 **Leitidee:** Ein sichtbarer Weg, **Daten → Netz → Training → Ergebnisse → Nutzen
 (Vorhersagen/Export)**, und auf jeder Ansicht genau **eine** Hauptaktion, die zum nächsten
 Schritt führt.
@@ -413,8 +417,8 @@ Satzschreibung (`tt: 'none'` im Theme), Pille (`radius="xl"`), feste Farben:
 
 ## 5. Tokens (Mantine-Theme)
 
-Mantine-Standardwerte bleiben die Grundlage. Neu sind die **Verwendungsregeln** und einige
-Theme-Einträge in `src/theme.ts`.
+Mantine-Standardwerte bleiben die Grundlage. Neu sind die **Verwendungsregeln** und die
+Theme-Einträge in `src/theme.ts`; die Werte kommen aus dem Design-Konzept (Abschnitt 3).
 
 ### 5.1 Abstände (`theme.spacing`, Mantine-Standard)
 
@@ -427,38 +431,69 @@ Theme-Einträge in `src/theme.ts`.
 | `xl` | 32 | Abstand zwischen Seitenabschnitten, Seitenrand Desktop |
 
 Neu (CSS-Variablen in `cssVariablesResolver`): `--app-page-pad` (md → xl ab `sm`),
-`--app-section-gap` (xl), `--app-toolbar-h` (48 px), `--app-header-h` (56 px). Feste px-Werte in
-`*.module.css` (heute 397) schrittweise durch `var(--mantine-spacing-*)` ersetzen.
+`--app-section-gap` (xl), `--app-toolbar-h` (52 px, die schwebende Leiste des Konzepts),
+`--app-header-h` (56 px); die beiden Höhen stehen schon im Theme, die übrigen kommen mit den
+Layout-Bausteinen (Schritt 5). Feste px-Werte in `*.module.css` (heute 397) schrittweise durch
+`var(--mantine-spacing-*)` ersetzen.
 
-### 5.2 Schrift (`theme.fontSizes`, `theme.headings`)
+### 5.2 Schrift (`theme.fontFamily`, `theme.headings`)
+
+Drei selbst gehostete Schriften (`src/fonts/`, Konzept 3.3 und 10): **Inter** für alles, was man
+liest und bedient; **Fraunces** (Display-Schrift, ein Schnitt mit Gewicht 500, Token
+`--bd-font-display`) nur für Seitentitel, Dialog- und Leerzustand-Titel, die Hauptkennzahl und
+das Leitwort einer Notiz; **JetBrains Mono** für Formen und Code.
 
 | Rolle | Element | Mantine | px |
 |---|---|---|---|
-| Seitentitel | `Title order={1} size="h2"` | `h2` | 26 |
+| Seitentitel | `Title order={1}`, Display-Schrift (`global.css`) | `h1` | 30 (Telefon 26) |
+| Dialog-, Leerzustand-Titel | Display-Schrift | – | 22 |
 | Abschnitt | `Title order={2} size="h4"` | `h4` | 18 |
-| Karten-/Paneltitel | `Title order={3} size="h5"` | `h5` | 16 |
-| Hauptkennzahl | `Text fz={32} fw={700}` (neu: `theme.other.kpi`) | – | 32 |
+| Karten-/Paneltitel | `Title order={3} size="h5"` | `h5` | 15 |
+| Hauptkennzahl | Display-Schrift, `theme.other.kpiSize` (Ergebnisseite `kpiSizeHero`) | – | 48 (72) |
 | Fließtext App | `Text size="sm"` | `sm` | 14 |
 | Fließtext Lesen (Anleitung, Einstellungen-Erklärung) | `Text size="md"` | `md` | 16 |
 | Metadaten, Legenden | `Text size="xs" c="dimmed"` | `xs` | 12 |
 | Code, Formen | `ff="monospace"` `size="xs"` bis `sm` | – | 12–14 |
 
 Regel: `xs` nur für Metadaten unter einem Wert, nicht für Erklärsätze. Ab Ebene 4 keine
-Überschrift, sondern fetter Text.
+Überschrift, sondern fetter Text. Überschriften in Inter haben das Gewicht 650 (`h5`, `h6`: 600).
+
+Übergang: Bis `PageHeader` da ist (Schritt 5), sind die Seitentitel `Title order={2}`. So lange
+setzt `global.css` auch `h2`-Titel in die Display-Schrift, und `h2` hat wie `h1` 30 px;
+Abschnittstitel bleiben bis dahin `order={3}`.
 
 ### 5.3 Farben und Rollen
 
-| Rolle | Hell | Dunkel | Mantine |
+Warmes Papier statt Weiß, Tinte statt Schwarz, ein blauschwarzes Dunkel statt neutralem Grau
+(Konzept 3.1, 3.2). Zwei eigene Skalen ersetzen Mantines `gray` („Stein“) und `dark` („Tinte“), so
+bekommen alle Komponenten die neuen Töne. Die Rollen sind CSS-Variablen `--bd-*`
+(`cssVariablesResolver` in `src/theme.ts`).
+
+| Rolle | Hell | Dunkel | Mantine / CSS |
 |---|---|---|---|
-| Primär / Akzent | `brick-6` #3d36db | `brick-5` #4a42dc (gefüllt), Text `ANCHOR_DARK` | `primaryColor: 'brick'`, neu: `primaryShade: { light: 6, dark: 5 }` |
-| Erfolg | `green` (`LIGHT_INK.green`) | `green` | Status „Fertig“, „Bereit“ |
-| Warnung | `yellow` (`LIGHT_INK.yellow`) | `yellow` | Hinweise, Limits nahe |
-| Fehler / Gefahr | `red` (`red-8` filled) | `red` | Fehler, Löschen |
-| Info / läuft | `blue` | `blue` | Status „Läuft“, Hinweise |
-| Neutral-Flächen | `gray-0` Panel, `white` Seite | `dark-7` Seite, `dark-6` Panel | `--mantine-color-body`, `default` |
-| Linien | `--mantine-color-default-border` | dto. | – |
+| Seite | `#faf8f4` | `#111119` | `--bd-bg` (`body`) |
+| Fläche: Karten, Kopf, Panels | `#ffffff` | `#191923` | `--bd-surface` = `--mantine-color-body` |
+| Erhöht: Menüs, Dialoge, Felder (dunkel) | `#ffffff` | `#20202d` | `--bd-raised` |
+| Vertieft: Arbeitsfläche, Code, Spuren | `#f3f0e9` | `#0c0c13` | `--bd-sunk` |
+| Hover | `#f5f2ec` | `#272735` | `--bd-hover`, `--mantine-color-default-hover` |
+| Haarlinie (dekorativ) | `#e9e5dc` | `#313143` | `--bd-line` (`gray-3` / `dark-4`) |
+| Kontur: Sekundär-Buttons | `#d5d0c4` | `#3b3b4e` | `--bd-line-strong`, `--mantine-color-default-border` |
+| Feldlinie (≥ 3:1) | `#8f8a80` | `#77758f` | `--bd-line-field`: Felder, Checkbox, Radio |
+| Text / Text 2 / gedämpft | `#1c1b2e` / `#45435a` / `#64617a` | `#eeedf6` / `#c9c7d9` / `#a19fb5` | `--mantine-color-text` / `--bd-text-2` / `--mantine-color-dimmed` |
+| Primär / Akzent | `brick-6` #3d36db | `brick-5` #4a42dc | `primaryShade: { light: 6, dark: 5 }` |
+| Akzent-Text, Links | `brick-7` #2f29c2 | `ANCHOR_DARK` #a9a4f7 | `--mantine-color-anchor` |
+| Akzent hell: Auswahl | `#eeedff` | `#23223f` | `--bd-accent-soft`, `brick-light` |
+| Erfolg | `LIGHT_INK.green` #237133 | `DARK_INK.green` #5fcf95 | Status „Fertig“, „Bereit“ |
+| Warnung | `LIGHT_INK.yellow` #a15300 | `DARK_INK.yellow` #f0b95a | Limits nahe |
+| Fehler / Gefahr | `red` (`red-8` filled, Text #ad2424) | `DARK_INK.red` #ff8e85 | Fehler, Löschen |
+| Info / läuft | `blue` (#165a9a) | `DARK_INK.blue` #7db8f2 | Status „Läuft“, Hinweise |
+| Schleier hinter Dialog, Drawer | Tinte 32 % | `#05050a` 56 % | `--bd-scrim` |
 | Schicht-Kategorien | `CATEGORY_COLORS` (bleibt) | dto. | nur auf Fläche und Palette |
-| Diagramme | `--chart-*` (bleibt) | dto. | nur in Diagrammen |
+| Diagramme | `--chart-*` (bleibt; Fläche = `--mantine-color-body`) | dto. | nur in Diagrammen |
+
+Weitere Rollen (Verbindungen auf der Fläche `--bd-edge`, Akzent-Linie `--bd-accent-line`,
+Fokus-Hof der Felder `--bd-focus-halo`) und die Kontraste stehen im Konzept (3.1, 9) und in
+[`../accessibility.md`](../accessibility.md).
 
 `grape` (Lila) nur noch als Kategorie-Farbe („Classical models“), nicht für Aktionen.
 
@@ -469,38 +504,73 @@ Rand.
 
 ### 5.4 Radius
 
+`theme.radius`, `defaultRadius: 'md'` (Konzept 3.5). Verschachtelt: innerer Radius = äußerer
+minus Abstand.
+
 | Token | px | Verwendung |
 |---|---|---|
-| `sm` | 4 | Code-Chips, Tabellenzellen-Badges |
-| `md` (`defaultRadius`) | 8 | Buttons, Felder, Karten, Knoten |
-| `lg` | 16 | Modals, Drawer-Ecken (Telefon-Sheet oben) |
-| `xl` | 32 | Pillen: Badges, Status, Avatare |
+| `xs` | 6 | Form-Chips, Inline-Code, Marken |
+| `sm` | 8 | Menüeinträge, Tooltips, Zeilen der Palette |
+| `md` (`defaultRadius`) | 10 | Buttons, Felder, Segment, Toast |
+| `lg` | 16 | Karten, Panels, Menüs, Popover (Standard von `Paper`, `Card`, `Menu`, `Popover`) |
+| `xl` | 24 | Dialoge, Drawer (Innenkante), Telefon-Sheet (oben) |
+| Pille | 999 | Schritt-Leiste, Meter, Avatare |
+| Knoten | 14 | nur die Schicht auf der Fläche |
 
 ### 5.5 Höhe / Schatten
 
+Tiefe statt Rahmen (Konzept 3.6): fünf leise Stufen, als Variablen, weil sie im Dunkeln anders
+sind (`--bd-e1` … `--bd-e4`; `theme.shadows` verweist darauf). Im Dunkeln trägt vor allem die
+Helligkeit der Fläche die Tiefe.
+
 | Ebene | Mantine | Verwendung |
 |---|---|---|
-| 0 | kein Schatten, `withBorder` | Karten, Panels (flach mit Rand) |
-| 1 | `shadow="xs"` | schwebende Elemente auf der Fläche (Leer-Karte, „Wie die Daten fließen“) |
-| 2 | `shadow="md"` | Menüs, Popover, Tooltips |
-| 3 | `shadow="xl"` | Modals, Drawer, Bottom-Sheet |
+| 0 | – | Tabellen in Karten, Wells, Notiz |
+| 1 | `xs` | Karten (`Paper`/`Card` mit Rand bekommen ihn von selbst), Sekundär-Buttons |
+| 2 | `sm` | Knoten, schwebende Leisten und Panels, Aktionsleiste |
+| 3 | `md`, `lg` | Menüs, Popover, Toast, angehobene Karte |
+| 4 | `xl` | Modals, Drawer, Bottom-Sheet, gezogene Schicht |
+| Hauptaktion | `--bd-btn-shadow` | nur der gefüllte Button in der Primärfarbe |
 
-### 5.6 Theme-Ergänzungen (Vorschlag für `src/theme.ts`)
+### 5.6 Theme-Ergänzungen (`src/theme.ts`)
+
+So steht es im Theme (Konzept 3.9):
 
 ```ts
 primaryShade: { light: 6, dark: 5 },
+colors: { brick, gray: stone, dark: ink },
+black: '#1c1b2e',
+radius: { xs: 6, sm: 8, md: 10, lg: 16, xl: 24 },
+shadows: { xs: 'var(--bd-e1)', sm: 'var(--bd-e2)', md: 'var(--bd-e3)', lg: 'var(--bd-e3)', xl: 'var(--bd-e4)' },
+fontFamily: 'Inter, "Inter Fallback", …', fontFamilyMonospace: '"JetBrains Mono", …',
+headings: { fontWeight: '650', sizes: { h1: 30, h2: 30 /* bis PageHeader */, h3: 18, h4: 18, h5: 15, h6: 14 } },
+other: { kpiSize: 48, kpiSizeHero: 72, headerHeight: 56, toolbarHeight: 52 },
 components: {
-  Badge: Badge.extend({ defaultProps: { tt: 'none', radius: 'xl', variant: 'light' } }),
-  Paper: Paper.extend({ defaultProps: { withBorder: true, radius: 'md' } }),
-  Button: Button.extend({ defaultProps: { size: 'sm' } }),
+  Button: Button.extend({ classNames: /* bd-button, bd-button-primary */ }),
+  ActionIcon: ActionIcon.extend({ defaultProps: { variant: 'subtle', color: 'gray' } }),
+  Paper: Paper.extend({ defaultProps: { radius: 'lg' } }),
+  Card: Card.extend({ defaultProps: { radius: 'lg', withBorder: true } }),
   Title: Title.extend({ defaultProps: { textWrap: 'balance' } }),
-  // Alert im Dunkeln dezent (über cssVariablesResolver.dark oder Alert.extend({ vars }))
+  Menu / Popover: { radius: 'lg', shadow: 'md' }, Tooltip: { radius: 'sm' },
+  SegmentedControl: { radius: 'md' }, Modal: { radius: 'xl', shadow: 'xl' },
+  Drawer: { shadow: 'xl' } + Innenkante Radius 24 (nicht bei voller Breite),
+  Notification: { role: 'status', withBorder: true },
 },
-other: { kpiSize: 32, headerHeight: 56, toolbarHeight: 48 },
 ```
 
-Die Landing (`landing.css`) übernimmt dieselben Werte: `--accent` = `brick-6`, Radius 8/16, die
-gleichen Grautöne (das ist schon so). Neu: `data-theme` aus der App-Einstellung (siehe Audit F2).
+`Button` bekommt keinen Standard für `size`: die Rollen und Größen aus 4.1 setzt jede Stelle.
+`Badge` (Umriss-Marke statt Pille), `Tabs` (Register) und `Alert` (Notiz) folgen mit Schritt 3 des
+Umsetzungsplans zum Konzept; bis dahin gelten 4.7 und die Mantine-Standards.
+
+In `global.css`: die Schriften (`@font-face`, `font-display: swap`, Ersatzschriften mit den
+Metriken von Inter und Fraunces), `body` auf `--bd-bg`, Seitentitel in der Display-Schrift,
+Schatten der Buttons, Feldlinie und Fokus-Hof, Rand von Checkbox und Radio, Schatten von `Paper`
+mit Rand, Menü-Innenabstand und Schleier.
+
+Die Landing (`landing.css`) übernimmt dieselben Werte mit Schritt 4 des Umsetzungsplans (Konzept
+3.10, dort mit ihren eigenen Variablennamen); bis dahin hat sie noch die alten Grautöne und die
+Systemschrift. Ihre CSP erlaubt die Schriften schon (`font-src 'self'` in `nginx.conf`). Neu
+bleibt: `data-theme` aus der App-Einstellung (siehe Audit F2).
 
 ---
 
@@ -584,6 +654,8 @@ aufnehmen, wo Bilder betroffen sind). Reihenfolge nach Wirkung pro Aufwand.
 5. **PR „Layout-Bausteine“**: `components/layout/` mit `PageShell`, `PageHeader`, `SectionCard`,
    `EmptyState`, `ActionBar`. Theme-Ergänzungen (Badge, Paper, `primaryShade`, Alert dunkel).
    Noch keine Seite umgebaut, nur Storybook-artige Tests.
+   Teilweise vorgezogen (Konzept „Atelier“, Schritt 1): `primaryShade`, `Paper`, `Card`, Radius,
+   Schatten, Schriften. `Badge` und `Alert` kommen mit Atelier-Schritt 3.
 6. **PR „Listen auf die Vorlage“**: Meine Netze (`/networks`, Karten mit „Bestes Training“), Trainings,
    Agenten-Aktivität auf Listen-Vorlage, Leerzustände nach Regel. Redirect `/projects`.
 7. **PR „Einstellungen“**: `/settings` mit Abschnitts-Navigation. Konto, Tarif & Verbrauch (zusammengelegt),
@@ -615,6 +687,8 @@ aufnehmen, wo Bilder betroffen sind). Reihenfolge nach Wirkung pro Aufwand.
 13. **PR „Preise aus einer Quelle“**: eine Preis-Komponente für EN und DE; „≈ N Trainings wie …“ pro
     Tarif. Landing folgt der Design-Wahl der App.
 14. **PR „Dunkler Modus“**: dezente Alerts und Auswahlen, Primär `brick-5`.
+    Teilweise erledigt (Konzept „Atelier“, Schritt 1): Primär `brick-5`, Tinte statt Grau, ruhigere
+    Status-Farben (`DARK_INK`), Auswahl-Fläche `#23223f`. Offen: Alerts (Atelier-Schritt 3).
 
 **Zuerst umbauen:** Editor-Werkzeugleiste und Training-Panel (Phase 1), weil dort neue Leute
 ankommen. Danach die Listen (einfach, viel Wiederverwendung) und zuletzt der große Umbau mit
