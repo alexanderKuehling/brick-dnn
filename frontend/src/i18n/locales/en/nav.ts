@@ -11,11 +11,8 @@ export const nav = {
   logIn: 'Log in',
   signUp: 'Sign up',
   userWaiting: '{{user}}, {{count}} waiting for your approval',
-  dataPreparation: 'Data preparation',
-  apiTokens: 'API tokens',
   waiting: '{{count}} waiting',
   agentActivity: 'Agent activity',
-  account: 'Account',
   logOut: 'Log out',
   /** The way through the app (docs/design/wireframe.md, 1.1), as links with their state. */
   steps: {

@@ -13,11 +13,8 @@ export const nav: Messages<typeof en> = {
   logIn: 'Anmelden',
   signUp: 'Registrieren',
   userWaiting: '{{user}}, {{count}} warten auf Ihre Freigabe',
-  dataPreparation: 'Datenaufbereitung',
-  apiTokens: 'API-Token',
   waiting: '{{count}} warten',
   agentActivity: 'Agenten-Aktivität',
-  account: 'Konto',
   logOut: 'Abmelden',
   steps: {
     label: 'Schritte',
