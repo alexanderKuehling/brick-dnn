@@ -56,7 +56,13 @@
   flex: none;
 }
 
-/* The sheet of filters on a phone: one column. */
+/* The sheet of filters on a phone: as high as its content, at most 90 % of the screen. */
+.sheetContent {
+  height: auto;
+  max-height: 90dvh;
+}
+
+/* Its fields in one column. */
 .sheet {
   display: flex;
   flex-direction: column;

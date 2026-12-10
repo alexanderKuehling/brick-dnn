@@ -259,6 +259,28 @@ describe('NetworksPage', () => {
     expect(screen.getAllByRole('article')).toHaveLength(2);
   });
 
+  it('keeps the search in the address, and starts with the one there', async () => {
+    function Where() {
+      return <p data-testid="where">{useLocation().search}</p>;
+    }
+    render(
+      <MemoryRouter initialEntries={['/networks?q=small']}>
+        <ModalsProvider>
+          <NetworksPage />
+          <Where />
+        </ModalsProvider>
+      </MemoryRouter>
+    );
+    expect(await screen.findByRole('article', { name: 'Small CNN' })).toBeInTheDocument();
+    expect(screen.queryByRole('article', { name: 'Tabular regression' })).not.toBeInTheDocument();
+    const search = screen.getByRole('textbox', { name: 'Search networks' });
+    expect(search).toHaveValue('small');
+    await userEvent.clear(search);
+    await userEvent.type(search, 'tab');
+    expect(screen.getByRole('article', { name: 'Tabular regression' })).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByTestId('where')).toHaveTextContent('?q=tab'));
+  });
+
   it('only offers deleting to the owner and leaving to members', async () => {
     renderPage();
     let menu = await openMenu('Small CNN');

@@ -43,6 +43,7 @@ import {
   UnstyledButton,
   VisuallyHidden,
 } from '@mantine/core';
+import { useDebouncedValue } from '@mantine/hooks';
 import { modals } from '@mantine/modals';
 import { notifications } from '@mantine/notifications';
 import { api, type Example, type Project, type RunSummary } from '@/api';
@@ -131,7 +132,10 @@ export function NetworksPage() {
   const tab: Tab = searchParams.get('tab') === 'shared' ? 'shared' : 'mine';
   const sortParam = searchParams.get('sort') as Sort | null;
   const sort: Sort = sortParam && SORTS.includes(sortParam) ? sortParam : 'updated';
-  const query = searchParams.get('q') ?? '';
+  // The search filters as one types; the address follows a moment later (for the way back),
+  // since a field that waits for the address loses keys typed quickly.
+  const [query, setQuery] = useState(() => searchParams.get('q') ?? '');
+  const [savedQuery] = useDebouncedValue(query, 300);
   const [projects, setProjects] = useState<Project[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [runs, setRuns] = useState<RunSummary[] | null>(null);
@@ -162,6 +166,24 @@ export function NetworksPage() {
       .catch(() => undefined);
     return () => controller.abort();
   }, []);
+  const addressQuery = searchParams.get('q') ?? '';
+  useEffect(() => {
+    const saved = savedQuery.trim();
+    if (addressQuery !== saved) {
+      setSearchParams(
+        (current) => {
+          const next = new URLSearchParams(current);
+          if (saved) {
+            next.set('q', saved);
+          } else {
+            next.delete('q');
+          }
+          return next;
+        },
+        { replace: true }
+      );
+    }
+  }, [savedQuery, addressQuery, setSearchParams]);
   const best = useMemo(() => (runs ? bestTrainings(runs) : null), [runs]);
   const trained = useMemo(
     () => new Set((runs ?? []).map((run) => run.project).filter((id) => id !== null)),
@@ -355,7 +377,7 @@ export function NetworksPage() {
           <Text c="dimmed" size="sm">
             {t('projects.noMatch', { query: query.trim() })}
           </Text>
-          <Button variant="subtle" size="compact-sm" onClick={() => setParam('q', null)}>
+          <Button variant="subtle" size="compact-sm" onClick={() => setQuery('')}>
             {t('projects.clearSearch')}
           </Button>
         </div>
@@ -405,7 +427,7 @@ export function NetworksPage() {
             size="sm"
             aria-label={t('projects.clearSearch')}
             onClick={() => {
-              setParam('q', null);
+              setQuery('');
               search.current?.focus();
             }}
           />
@@ -414,11 +436,11 @@ export function NetworksPage() {
         )
       }
       value={query}
-      onChange={(event) => setParam('q', event.currentTarget.value || null)}
+      onChange={(event) => setQuery(event.currentTarget.value)}
       onKeyDown={(event) => {
         if (event.key === 'Escape' && query) {
           event.stopPropagation();
-          setParam('q', null);
+          setQuery('');
         }
       }}
     />
@@ -835,7 +857,9 @@ function ExamplePicker({
                 />
                 <span className={classes.exampleBody}>
                   <span className={classes.exampleName}>{example.name}</span>
-                  <span className={classes.exampleDescription}>{example.description}</span>
+                  <Text component="span" lineClamp={3} className={classes.exampleDescription}>
+                    {example.description}
+                  </Text>
                 </span>
               </Link>
             </li>

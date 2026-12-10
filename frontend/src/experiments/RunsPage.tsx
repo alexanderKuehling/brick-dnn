@@ -483,8 +483,8 @@ export function RunsPage() {
         opened={filtersOpen}
         onClose={() => setFiltersOpen(false)}
         position="bottom"
-        size="auto"
         title={t('experiments.filters.label')}
+        classNames={{ content: classes.sheetContent }}
       >
         <div className={classes.sheet}>
           <Select
