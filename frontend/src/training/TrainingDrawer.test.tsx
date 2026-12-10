@@ -526,6 +526,10 @@ describe('TrainingDrawer', () => {
     const props = renderDrawer({
       training: controller({ view: 'run', selectedRunId: run.id, detail: run }),
     });
+    // The panel is titled with the run; it trained another network than the open one.
+    expect(screen.getByRole('heading', { name: 'Run “Small CNN”' })).toBeInTheDocument();
+    const hint = screen.getByTestId('other-network');
+    expect(hint).toHaveTextContent('Not the network on the canvas');
     expect(screen.queryByRole('button', { name: /Stop/ })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Weights \(\.pt\)/ })).toBeInTheDocument();
     expect(screen.queryByText(/Weights from epoch/)).not.toBeInTheDocument();
@@ -534,8 +538,42 @@ describe('TrainingDrawer', () => {
     await userEvent.click(screen.getByRole('button', { name: 'How to use the weights' }));
     expect(screen.getByText(/load_state_dict/)).toBeInTheDocument();
 
-    await userEvent.click(screen.getByRole('button', { name: 'Load into editor' }));
+    await userEvent.click(within(hint).getByRole('button', { name: 'Load this run’s network' }));
     expect(props.onLoadNetwork).toHaveBeenCalledWith(run.graph, 'Small CNN');
+    // Also in the menu of the run's actions.
+    await userEvent.click(screen.getByRole('button', { name: 'More actions' }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Load into editor' }));
+    expect(props.onLoadNetwork).toHaveBeenCalledTimes(2);
+  });
+
+  it('has the actions of a finished run under its summary, Predict first', async () => {
+    const run = detail({ status: 'completed', has_weights: true, project: 5 });
+    renderDrawer({
+      training: controller({
+        view: 'run',
+        selectedRunId: run.id,
+        detail: run,
+        scope: { username: 'ada', project: { id: 5, role: 'owner', shared: false } },
+      }),
+      doc: { ...DOC, nodes: DOC.nodes.slice(0, 1), edges: [] },
+    });
+    // Of the open (saved) network, but an older version of it.
+    expect(screen.getByTestId('other-network')).toHaveTextContent(
+      'The network has changed since this run'
+    );
+    const predict = screen.getByRole('button', { name: 'Predict' });
+    const weights = screen.getByRole('button', { name: /Weights \(\.pt\)/ });
+    expect(predict.compareDocumentPosition(weights)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    // Right under the summary, before the results.
+    expect(weights.compareDocumentPosition(screen.getByText('Training loss'))).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING
+    );
+    // It opens the prediction form right there (PredictionPanel.test.tsx).
+    expect(predict).toHaveAttribute('aria-expanded', 'false');
+    // Delete is in the menu, never next to the downloads.
+    expect(screen.queryByRole('button', { name: 'Delete' })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'More actions' }));
+    expect(await screen.findByRole('menuitem', { name: 'Delete' })).toBeInTheDocument();
   });
 
   it('says which epoch the weights of a finished run come from', () => {
@@ -783,7 +821,7 @@ describe('TrainingDrawer in a shared network', () => {
     expect(screen.queryByRole('button', { name: 'Set up a training' })).not.toBeInTheDocument();
   });
 
-  it('shows who started a run and only what the role allows', () => {
+  it('shows who started a run and only what the role allows', async () => {
     const run = detail({ started_by: 'bob', project: 5 });
     const show = (role: ProjectRole) =>
       renderDrawer({
@@ -797,18 +835,20 @@ describe('TrainingDrawer in a shared network', () => {
     show('viewer');
     expect(screen.getByText(/^by bob · MNIST/)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Stop' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Delete' })).not.toBeInTheDocument();
+    // No menu of more actions: nothing in it would be allowed.
+    expect(screen.queryByRole('button', { name: 'More actions' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'New training' })).not.toBeInTheDocument();
     cleanup();
 
     show('editor');
     expect(screen.getByRole('button', { name: 'Stop' })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Delete' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'More actions' })).not.toBeInTheDocument();
     cleanup();
 
     show('owner');
     expect(screen.getByRole('button', { name: 'Stop' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Delete' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'More actions' }));
+    expect(await screen.findByRole('menuitem', { name: 'Delete' })).toBeInTheDocument();
   });
 
   it('reports a refused deletion', async () => {
@@ -823,7 +863,8 @@ describe('TrainingDrawer in a shared network', () => {
       scope: network('owner'),
     });
     renderDrawer({ training });
-    await userEvent.click(screen.getByRole('button', { name: 'Delete' }));
+    await userEvent.click(screen.getByRole('button', { name: 'More actions' }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Delete' }));
     const confirm = await screen.findByRole('dialog', { name: /^Delete/ });
     expect(within(confirm).getByText(/deleted for everyone in the network/)).toBeInTheDocument();
     await userEvent.click(within(confirm).getByRole('button', { name: 'Delete' }));
@@ -845,7 +886,8 @@ describe('TrainingDrawer in a shared network', () => {
       scope: network('editor'),
     });
     renderDrawer({ training });
-    await userEvent.click(screen.getByRole('button', { name: 'Delete' }));
+    await userEvent.click(screen.getByRole('button', { name: 'More actions' }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Delete' }));
     await userEvent.click(
       within(await screen.findByRole('dialog', { name: /^Delete/ })).getByRole('button', {
         name: 'Delete',

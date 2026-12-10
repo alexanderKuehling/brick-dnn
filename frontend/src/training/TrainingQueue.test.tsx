@@ -283,7 +283,8 @@ describe('a queued run', () => {
 
   it('says that it leaves the queue when it is deleted', async () => {
     showRun();
-    await userEvent.click(screen.getByRole('button', { name: 'Delete' }));
+    await userEvent.click(screen.getByRole('button', { name: 'More actions' }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Delete' }));
     expect(
       await screen.findByText('The training leaves the queue and is deleted.')
     ).toBeInTheDocument();

@@ -51,7 +51,7 @@ export const tutorial: Messages<typeof en> = {
     },
     results: {
       title: 'Das Ergebnis',
-      body: 'Die Kacheln zeigen Verlust und Genauigkeit, die Kurven den Verlauf des Trainings. Darunter laden Sie die Gewichte herunter und probieren das Modell aus („vorhersagen“).',
+      body: 'Die Kacheln zeigen Verlust und Genauigkeit, die Kurven den Verlauf des Trainings. Direkt unter der Zusammenfassung probieren Sie das Modell aus („Vorhersagen“) und laden die Gewichte herunter.',
     },
     usage: {
       title: 'Rechenzeit und Tarife',

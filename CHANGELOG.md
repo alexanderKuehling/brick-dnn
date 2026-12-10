@@ -96,6 +96,16 @@
 - **Phones show "Sign up" in the header.** Logged-out visitors below 576 px saw only *Log in*;
   now they see *Sign up* („Registrieren“) as the header's main button, and *Log in* is the
   first entry of the page menu (☰). Wider screens keep both buttons.
+- **A run shown in the training panel stays with its network.** The panel's title names the
+  run (*Run “U-Net (Shapes)”*) instead of *Train this network*. A run that trained another
+  network than the one on the canvas, e.g. opened from the runs page or the agent activity,
+  says so (*Not the network on the canvas*, or *The network has changed since this run* for an
+  older version of the open network) with *Load this run's network*. Right under the run's
+  summary an action bar has **Predict** (it opens the prediction form there, instead of a
+  collapsed section at the end), the weights download and a ⋯ menu with *Load into editor*
+  and *Delete* (still with its confirmation); *Stop* of a running training moved there too.
+  The other files (script, preprocessing, explanations, Hugging Face) stay under *Model and
+  files*.
 - **10 CPU minutes before the e-mail address is confirmed** (brickdnn.com's free plan,
   `cpu_minutes_unconfirmed`), up from 5: enough for a first real training.
 - brickdnn.com's site settings switch on two-factor authentication for staff

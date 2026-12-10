@@ -93,6 +93,7 @@ export default function TrainingDrawer(props: TrainingDrawerProps) {
     setWide(!wide);
     writeWide(!wide);
   };
+  const shownRun = training.view === 'run' && props.loggedIn ? training.detail : null;
 
   return (
     <Drawer.Root
@@ -104,11 +105,20 @@ export default function TrainingDrawer(props: TrainingDrawerProps) {
       <Drawer.Overlay />
       <Drawer.Content>
         <Drawer.Header>
-          <Drawer.Title>
-            <Group gap="xs">
-              {trainable ? <IconPlayerPlay size={18} /> : <IconHistory size={18} />}
-              <Text fw={600}>
-                {trainable ? t('training.drawer.title') : t('training.drawer.titleRuns')}
+          {/* A run that is shown is named, so that it is clear which network it belongs to. */}
+          <Drawer.Title style={{ minWidth: 0 }}>
+            <Group gap="xs" wrap="nowrap">
+              {trainable && !shownRun ? (
+                <IconPlayerPlay size={18} style={{ flexShrink: 0 }} />
+              ) : (
+                <IconHistory size={18} style={{ flexShrink: 0 }} />
+              )}
+              <Text fw={600} truncate>
+                {shownRun
+                  ? t('training.drawer.titleRun', { name: shownRun.name })
+                  : trainable
+                    ? t('training.drawer.title')
+                    : t('training.drawer.titleRuns')}
               </Text>
             </Group>
           </Drawer.Title>

@@ -3,6 +3,7 @@ export const training = {
   drawer: {
     title: 'Train this network',
     titleRuns: 'Trainings of this network',
+    titleRun: 'Run “{{name}}”',
     sidePanel: 'Back to the side panel',
     fullWidth: 'Full width',
     unavailable: 'Training is not available',

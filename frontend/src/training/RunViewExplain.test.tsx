@@ -59,9 +59,9 @@ describe('Explanations in the run view', () => {
     expect(await screen.findByRole('button', { name: 'Show where it looks' })).toBeInTheDocument();
     // Nothing is computed until asked for.
     expect(run).not.toHaveBeenCalled();
-    // The section comes after the results, before "Try the model".
-    const tryIt = screen.getByRole('button', { name: 'Try the model: predict' });
-    expect(section()!.compareDocumentPosition(tryIt)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    // The section comes after the results; "Predict" is at the top, under the summary.
+    const tryIt = screen.getByRole('button', { name: 'Predict' });
+    expect(section()!.compareDocumentPosition(tryIt)).toBe(Node.DOCUMENT_POSITION_PRECEDING);
   });
 
   it('opens the dialog from its button', async () => {

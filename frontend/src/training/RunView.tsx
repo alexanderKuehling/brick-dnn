@@ -3,6 +3,7 @@ import {
   IconAlertTriangle,
   IconArrowLeft,
   IconCircleCheck,
+  IconDots,
   IconDownload,
   IconFileCode,
   IconInfoCircle,
@@ -10,8 +11,10 @@ import {
   IconPlayerStop,
   IconReplace,
   IconTrash,
+  IconWand,
 } from '@tabler/icons-react';
 import {
+  ActionIcon,
   Alert,
   Badge,
   Box,
@@ -20,6 +23,7 @@ import {
   Collapse,
   Group,
   Loader,
+  Menu,
   Paper,
   Progress,
   ScrollArea,
@@ -241,6 +245,7 @@ function NetworkRunView({
   const [downloading, setDownloading] = useState<'weights' | 'script' | null>(null);
   const logViewport = useRef<HTMLDivElement>(null);
   const curvesHeading = useId();
+  const predictId = useId();
 
   const base = scriptBase(run.name);
   // A classical model (scikit-learn) is fitted once and saved as a joblib file; a hybrid
@@ -268,6 +273,12 @@ function NetworkRunView({
         : undefined,
   };
   const sameNetwork = useMemo(() => semanticKey(run.graph) === semanticKey(doc), [run.graph, doc]);
+  // The run trained another network than the one on the canvas (e.g. opened from the runs
+  // page): say so, and offer to load it. Of the same saved network it is an older version.
+  const otherNetwork = !demo && !sameNetwork && run.graph.nodes.length > 0;
+  const olderVersion = run.project !== null && run.project === scope.project?.id;
+  const loadNetwork = () => onLoadNetwork(run.graph, run.name);
+  const canDelete = !demo && canDeleteRun(run, scope);
 
   const logLines = state?.log ?? [];
   useEffect(() => {
@@ -436,6 +447,37 @@ function NetworkRunView({
         </Text>
       </div>
 
+      {otherNetwork && (
+        <Alert
+          color="yellow"
+          variant="light"
+          icon={<IconReplace size={18} />}
+          title={
+            olderVersion
+              ? i18n.t('ui.training.RunView.networkChangedSince')
+              : i18n.t('ui.training.RunView.otherNetwork')
+          }
+          data-testid="other-network"
+        >
+          <Text size="sm">
+            {olderVersion
+              ? i18n.t('ui.training.RunView.networkChangedSinceText')
+              : i18n.t('ui.training.RunView.otherNetworkText')}
+          </Text>
+          <Button
+            size="compact-sm"
+            variant="default"
+            mt="xs"
+            leftSection={<IconReplace size={14} />}
+            onClick={loadNetwork}
+          >
+            {olderVersion
+              ? i18n.t('ui.training.RunView.loadTrainedVersion')
+              : i18n.t('ui.training.RunView.loadThisRunsNetwork')}
+          </Button>
+        </Alert>
+      )}
+
       <RunProgress
         run={run}
         headline={headline}
@@ -443,6 +485,95 @@ function NetworkRunView({
         stepShare={stepShare}
         classical={classicalRun}
       />
+
+      {/* What a run is for, right under its summary: try it, download it; the rest in ⋯. */}
+      <Group gap="xs" data-tour="run-actions">
+        {active && !demo && canStopRun(run, scope) && (
+          <Button
+            color="red"
+            variant="light"
+            leftSection={<IconPlayerStop size={16} />}
+            disabled={run.stop_requested}
+            onClick={() => confirmStopRun(run, onUpdate)}
+          >
+            {queued
+              ? i18n.t('ui.training.RunView.cancel')
+              : run.stop_requested
+                ? i18n.t('ui.training.RunView.stopping')
+                : i18n.t('ui.training.RunView.stop')}
+          </Button>
+        )}
+        {run.has_weights && !active && (
+          <Button
+            leftSection={<IconWand size={16} />}
+            onClick={predict.toggle}
+            aria-expanded={predictOpened}
+            aria-controls={predictId}
+          >
+            {i18n.t('ui.training.RunView.predict')}
+          </Button>
+        )}
+        {run.has_weights && (
+          <Button
+            variant="default"
+            leftSection={<IconDownload size={16} />}
+            loading={downloading === 'weights'}
+            onClick={() => void downloadWeights()}
+          >
+            {classicalRun
+              ? i18n.t('ui.training.RunView.modelJoblib')
+              : hybridRun
+                ? i18n.t('ui.training.RunView.modelZip')
+                : i18n.t('ui.training.RunView.weightsPt')}
+          </Button>
+        )}
+        {(otherNetwork || canDelete) && (
+          <Menu position="bottom-end" withinPortal>
+            <Menu.Target>
+              <Tooltip label={i18n.t('ui.training.RunView.moreActions')}>
+                <ActionIcon
+                  variant="default"
+                  size="lg"
+                  aria-label={i18n.t('ui.training.RunView.moreActions')}
+                >
+                  <IconDots size={18} />
+                </ActionIcon>
+              </Tooltip>
+            </Menu.Target>
+            <Menu.Dropdown>
+              {otherNetwork && (
+                <Menu.Item leftSection={<IconReplace size={16} />} onClick={loadNetwork}>
+                  {i18n.t('ui.training.RunView.loadIntoEditor')}
+                </Menu.Item>
+              )}
+              {otherNetwork && canDelete && <Menu.Divider />}
+              {canDelete && (
+                <Menu.Item
+                  color="red"
+                  leftSection={<IconTrash size={16} />}
+                  onClick={() => confirmDeleteRun(run, onDeleted)}
+                >
+                  {i18n.t('ui.training.RunView.delete')}
+                </Menu.Item>
+              )}
+            </Menu.Dropdown>
+          </Menu>
+        )}
+      </Group>
+      {run.has_weights && !active && (
+        <Collapse expanded={predictOpened}>
+          <div id={predictId} data-tour="run-predict">
+            {predictOpened && (
+              <PredictionPanel
+                runId={run.id}
+                runName={run.name}
+                decisionThreshold={run.decision_threshold}
+                positiveClass={positiveClass(run)}
+              />
+            )}
+          </div>
+        </Collapse>
+      )}
 
       {queued ? null : classicalRun ? (
         <ClassicalResults
@@ -772,34 +903,6 @@ function NetworkRunView({
         <RunSectionTitle>{i18n.t('ui.training.RunView.modelAndFiles')}</RunSectionTitle>
       )}
       <Group gap="xs" data-tour="run-files">
-        {active && !demo && canStopRun(run, scope) && (
-          <Button
-            color="red"
-            variant="light"
-            leftSection={<IconPlayerStop size={16} />}
-            disabled={run.stop_requested}
-            onClick={() => confirmStopRun(run, onUpdate)}
-          >
-            {queued
-              ? i18n.t('ui.training.RunView.cancel')
-              : run.stop_requested
-                ? i18n.t('ui.training.RunView.stopping')
-                : i18n.t('ui.training.RunView.stop')}
-          </Button>
-        )}
-        {run.has_weights && (
-          <Button
-            leftSection={<IconDownload size={16} />}
-            loading={downloading === 'weights'}
-            onClick={() => void downloadWeights()}
-          >
-            {classicalRun
-              ? i18n.t('ui.training.RunView.modelJoblib')
-              : hybridRun
-                ? i18n.t('ui.training.RunView.modelZip')
-                : i18n.t('ui.training.RunView.weightsPt')}
-          </Button>
-        )}
         {/* Explanations of the trained model (src/explain). */}
         {run.has_weights && !active && !demo && <ExplainButton run={run} />}
         {preprocessing && (
@@ -829,48 +932,11 @@ function NetworkRunView({
           run.has_weights &&
           (run.status === 'completed' || run.status === 'stopped') &&
           canStopRun(run, scope) && <PublishButton run={run} hub={hub} />}
-        {!demo && !sameNetwork && run.graph.nodes.length > 0 && (
-          <Button
-            variant="default"
-            leftSection={<IconReplace size={16} />}
-            onClick={() => onLoadNetwork(run.graph, run.name)}
-          >
-            {i18n.t('ui.training.RunView.loadIntoEditor')}
-          </Button>
-        )}
-        {!demo && canDeleteRun(run, scope) && (
-          <Button
-            variant="subtle"
-            color="red"
-            leftSection={<IconTrash size={16} />}
-            onClick={() => confirmDeleteRun(run, onDeleted)}
-          >
-            {i18n.t('ui.training.RunView.delete')}
-          </Button>
-        )}
       </Group>
       {keptNote && (
         <Text size="xs" c="dimmed" mt={-8}>
           {keptNote}
         </Text>
-      )}
-
-      {run.has_weights && !active && (
-        <div data-tour="run-predict">
-          <ToggleButton opened={predictOpened} onClick={predict.toggle}>
-            {i18n.t('ui.training.RunView.tryTheModelPredict')}
-          </ToggleButton>
-          <Collapse expanded={predictOpened}>
-            {predictOpened && (
-              <PredictionPanel
-                runId={run.id}
-                runName={run.name}
-                decisionThreshold={run.decision_threshold}
-                positiveClass={positiveClass(run)}
-              />
-            )}
-          </Collapse>
-        </div>
       )}
 
       {run.has_weights && (

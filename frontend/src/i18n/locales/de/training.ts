@@ -5,6 +5,7 @@ export const training: Messages<typeof en> = {
   drawer: {
     title: 'Dieses Netz trainieren',
     titleRuns: 'Trainings dieses Netzes',
+    titleRun: 'Training „{{name}}“',
     sidePanel: 'Zurück zur Seitenleiste',
     fullWidth: 'Volle Breite',
     unavailable: 'Training ist nicht verfügbar',

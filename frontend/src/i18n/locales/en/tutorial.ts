@@ -48,7 +48,7 @@ export const tutorial = {
     },
     results: {
       title: 'The result',
-      body: 'The tiles show loss and accuracy, the curves how training went. Below you download the weights and try the model (“predict”).',
+      body: 'The tiles show loss and accuracy, the curves how training went. Right under the summary you try the model (“Predict”) and download the weights.',
     },
     usage: {
       title: 'Compute and plans',
