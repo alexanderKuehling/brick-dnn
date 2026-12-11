@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { MarkerType, type Edge, type Node } from '@xyflow/react';
 import type { MantineTheme } from '@mantine/core';
 import type { LayerSpec } from '@/api/types';
+import { i18n } from '@/i18n';
 import { categoryColor } from '@/theme';
 import { edgeId, type LayerFlowNode, type LayerNodeData } from './graph';
 import { inputSlots, isFeatureEdge, outputKind, slotFor } from './kinds';
@@ -56,7 +57,9 @@ const FEATURES_MARKER = {
 const FEATURES_LOOK = {
   className: classes.featuresEdge,
   markerEnd: FEATURES_MARKER,
-  label: 'features',
+  get label() {
+    return i18n.t('builder.node.featuresEdge');
+  },
 } as const;
 
 export function makeEdge(source: string, target: string): Edge {
@@ -92,9 +95,11 @@ export function decorateEdges(
       : kind === 'tensor'
         ? null
         : EDGE_LOOKS[kind];
+    const label = look && 'label' in look ? look.label : undefined;
     if (
       (edge.targetHandle ?? undefined) === handle &&
-      (edge.className ?? undefined) === look?.className
+      (edge.className ?? undefined) === look?.className &&
+      (edge.label ?? undefined) === label
     ) {
       return edge;
     }
@@ -103,7 +108,7 @@ export function decorateEdges(
       targetHandle: handle,
       className: look?.className,
       markerEnd: look?.markerEnd ?? EDGE_DEFAULTS.markerEnd,
-      label: look && 'label' in look ? look.label : undefined,
+      label,
     };
   });
 }

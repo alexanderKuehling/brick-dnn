@@ -233,8 +233,8 @@ describe('Explaining a model trained on a CSV file', () => {
     render(<ExplainContent run={IRIS} />);
 
     await userEvent.click(await screen.findByRole('tab', { name: 'Feature importance' }));
-    expect(await screen.findByRole('img', { name: 'petal: 42.0 % ± 3.0 %' })).toBeInTheDocument();
-    expect(screen.getByText(/Validation accuracy 95.0 % on 30 rows/)).toBeInTheDocument();
+    expect(await screen.findByRole('img', { name: 'petal: 42.0% ± 3.0%' })).toBeInTheDocument();
+    expect(screen.getByText(/Validation accuracy 95.0% on 30 rows/)).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole('tab', { name: 'Decision boundary' }));
     const plot = await screen.findByRole('img', { name: 'Decision boundary over petal and sepal' });

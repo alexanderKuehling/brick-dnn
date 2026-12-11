@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { Badge, Group, Paper, SegmentedControl, Select, Stack, Table, Text } from '@mantine/core';
 import { StatusLabel } from '@/components/status';
 import { i18n, Trans, useTranslation } from '@/i18n';
+import { formatInteger, formatNumber } from '@/i18n/format';
+import { formatPercent } from '@/training/format';
 import { formatSigned, formatValue, heatColor, percent } from './format';
 import { METHOD_TEXT } from './texts';
 import type { BoundaryAnswer, PermutationAnswer, TabularAnswer } from './types';
@@ -205,29 +207,29 @@ export function PermutationView({
       : [...answer.features]
           .sort((a, b) => (b.mean ?? -Infinity) - (a.mean ?? -Infinity))
           .slice(0, limit);
-  const metric = answer.metric === 'accuracy' ? 'accuracy' : 'R²';
+  const accuracy = answer.metric === 'accuracy';
   // Drops are differences of scores: round away the floating-point noise.
   const show = (value: number | null) =>
     value === null
       ? '–'
-      : answer.metric === 'accuracy'
-        ? `${(value * 100).toFixed(1)} %`
+      : accuracy
+        ? formatPercent(value)
         : Math.abs(value) < 5e-4
           ? '0'
-          : value.toFixed(3);
+          : formatNumber(value, { minimumFractionDigits: 3, maximumFractionDigits: 3 });
   return (
     <Stack gap="sm">
       <Text size={compact ? 'xs' : 'sm'} c={compact ? 'dimmed' : undefined}>
-        {i18n.t('ui.explain.TabularViews.validationOnRowsDropWhen', {
-          metric,
-          show: show(answer.baseline),
-          rows: answer.rows,
-          repeats: answer.repeats,
-          value:
-            answer.repeats === 1
-              ? i18n.t('ui.explain.TabularViews.repeat')
-              : i18n.t('ui.explain.TabularViews.repeats'),
-        })}
+        {i18n.t(
+          accuracy
+            ? 'ui.explain.TabularViews.validationAccuracyDrop'
+            : 'ui.explain.TabularViews.validationR2Drop',
+          {
+            show: show(answer.baseline),
+            rows: formatInteger(answer.rows),
+            count: answer.repeats,
+          }
+        )}
       </Text>
       <Table
         fz="xs"
