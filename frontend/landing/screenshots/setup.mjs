@@ -289,6 +289,11 @@ export async function setup(base, log = console.log) {
   const other = new Api(base, USERS.other);
   await api.login();
   await other.login();
+  // A new account starts with the first-steps tutorial over the editor: end it, as a person
+  // who has used the app for a while would have.
+  for (const account of [api, other]) {
+    await account.post('/api/auth/account/tutorial/', { exit: 'skipped' });
+  }
   const examples = await api.get('/api/examples/');
   const example = (id) => structuredClone(examples.find((e) => e.id === id).graph);
 

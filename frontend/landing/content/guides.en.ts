@@ -100,7 +100,7 @@ const guides: Guide[] = [
         html: '<p>With a free account, <strong>Train</strong> runs the network on Brick DNN’s server in Switzerland. Choose MNIST, Fashion-MNIST, CIFAR-10, your own CSV file or a ZIP file of images. Brick DNN checks beforehand whether network and data fit, adapts the Input and the last layer if only those differ, and then shows loss and accuracy per epoch. When the run is finished, download the weights (<code>.pt</code>) together with the matching script:</p><pre class="snippet"><code>import torch\nfrom model import NeuralNetwork  # the downloaded script\n\nmodel = NeuralNetwork()\nmodel.load_state_dict(torch.load("model.pt"))\nmodel.eval()</code></pre>',
         image: {
           id: 'export',
-          alt: 'The end of a finished training run with buttons to download the weights, the preprocessing and the script, or to load the network into the editor.',
+          alt: 'The results page of a finished training run: “Predict” and the weights as its actions, and under Files the weights, the network as a Python script and the preprocessing, each to download.',
           caption: 'After training: the weights, the preprocessing and the script that fits them.',
         },
       },
@@ -179,7 +179,7 @@ const guides: Guide[] = [
         ],
         image: {
           id: 'data-prep',
-          alt: 'A preparation in the Data tab: on the left the steps for missing values, outliers and categories with what each did, on the right the prepared table with a small distribution chart in each column header.',
+          alt: 'A preparation under Data: on the left the steps for missing values, outliers and categories with what each did, on the right the prepared table with a small distribution chart in each column header.',
           caption: 'One preparation, one split, for every model you compare.',
         },
       },

@@ -71,7 +71,7 @@ export const de: LandingContent = {
     ],
     image: {
       id: 'editor',
-      alt: 'Der Editor von Brick DNN: links die Palette der Schichten, in der Mitte ein Faltungsnetz mit der Ausgabeform jeder Schicht, rechts die Einstellungen der ausgewählten Schicht.',
+      alt: 'Der Editor von Brick DNN: oben die Schritte Daten, Netz, Training und Ergebnisse, links die Palette der Schichten, in der Mitte ein Faltungsnetz mit der Ausgabeform jeder Schicht, rechts die Einstellungen der ausgewählten Schicht und „Trainieren“ als einzige gefüllte Schaltfläche.',
     },
     caption:
       'Ein Faltungsnetz für MNIST im Editor. Jede Schicht zeigt ihre Ausgabeform und die Zahl ihrer Parameter.',
@@ -119,7 +119,7 @@ export const de: LandingContent = {
         html: 'Sie importieren CSV-, Excel-, Parquet- oder JSON-Dateien, bereinigen sie in nachvollziehbaren Schritten (fehlende Werte, Ausreißer, Kategorien, Datumsangaben) und prüfen, ob die Daten für das Training bereit sind. Gradient Boosting, Support Vector Machines und Gauß-Prozesse lassen sich auf derselben festen Aufteilung in Trainings-, Validierungs- und Testdaten mit neuronalen Netzen vergleichen; Vorhersagen erklären Shapley-Werte oder die Permutation Importance.',
         image: {
           id: 'data-prep',
-          alt: 'Eine Aufbereitung von Feldversuchsdaten im Daten-Tab: links die Schritte, die fehlende Werte füllen, Ausreißer begrenzen und Kategorien kodieren, jeweils mit ihrem Ergebnis; rechts die aufbereitete Tabelle mit einer Verteilung im Kopf jeder Spalte.',
+          alt: 'Eine Aufbereitung von Feldversuchsdaten im Bereich Daten: links die Schritte, die fehlende Werte füllen, Ausreißer begrenzen und Kategorien kodieren, jeweils mit ihrem Ergebnis; rechts die aufbereitete Tabelle mit einer Verteilung im Kopf jeder Spalte.',
         },
       },
       {
@@ -143,7 +143,7 @@ export const de: LandingContent = {
         html: 'Verbinden Sie Claude oder einen anderen MCP-Client per OAuth mit Ihrem Konto. Der Assistent kann Netze bauen und prüfen, Daten aufbereiten, Trainings starten und Vorhersagen treffen. Sie legen fest, ob er Änderungen vornehmen oder nur lesen darf, können ihm ein Monatsbudget geben und sehen jede seiner Aktionen in einem Protokoll.',
         image: {
           id: 'agent-activity',
-          alt: 'Die Seite „Agenten-Aktivität“: die Aufrufe eines KI-Assistenten über den MCP-Server mit einem API-Token, etwa Code erzeugen, ein Training abrufen und ein Netz speichern, jeweils mit Ergebnis und Dauer.',
+          alt: 'Die Agenten-Aktivität in den Einstellungen: die Aufrufe eines KI-Assistenten über den MCP-Server mit einem API-Token, etwa Code erzeugen, ein Training abrufen und ein Netz speichern, jeweils mit Ergebnis und Dauer.',
         },
       },
     ],
@@ -172,7 +172,7 @@ export const de: LandingContent = {
         html: 'Laden Sie das PyTorch- oder scikit-learn-Skript, die trainierten Gewichte und die aufbereiteten Daten herunter. Der Code gehört Ihnen: Sie können ihn lesen, ändern und ausführen, wo Sie möchten.',
         image: {
           id: 'export',
-          alt: 'Das Ende eines abgeschlossenen Trainings: Schaltflächen zum Herunterladen der Gewichte und der Vorverarbeitung, zum Erklären des Modells und um das Netz in den Editor zu laden, darunter der Abschnitt „So verwenden Sie die Gewichte“.',
+          alt: 'Die Ergebnisseite eines abgeschlossenen Trainings: „Vorhersagen“ und die Gewichte als Aktionen, darunter unter „Dateien“ die trainierten Gewichte, das Netz als Python-Skript und die Vorverarbeitung, jeweils zum Herunterladen.',
         },
       },
     ],
@@ -187,7 +187,7 @@ export const de: LandingContent = {
         html: 'Jede Schicht zeigt schon beim Bauen ihre Ausgabeform und Parameterzahl. Fehler werden markiert, bevor irgendetwas läuft – mit einer Meldung, was zu ändern ist.',
         image: {
           id: 'checks',
-          alt: 'Ein CNN mit einem Fehler: Eine Conv2d-Schicht ist rot markiert mit der Meldung „Die Kernelgröße 16 ist größer als die (gepaddete) Eingabegröße 14“, die Schichten danach haben keine Form.',
+          alt: 'Ein CNN mit einem Fehler: Eine Conv2d-Schicht ist rot markiert mit der Meldung „Die Kernelgröße 16 ist größer als die (gepaddete) Eingabegröße 14“, die Schichten danach haben keine Form, und die Werkzeugleiste zeigt „1 Problem“ und verlangt, es vor dem Training zu beheben.',
         },
       },
       {
@@ -211,7 +211,7 @@ export const de: LandingContent = {
         html: 'Zufalls- oder Gittersuche über Lernrate, Batchgröße und Optimierer oder über die Parameter eines klassischen Modells mit Kreuzvalidierung, bewertet nach dem Verlust oder nach Metriken wie Balanced Accuracy, ROC AUC, PR AUC, MAE oder R².',
         image: {
           id: 'search-results',
-          alt: 'Die Versuche einer Zufallssuche für ein Gradient-Boosting-Modell: Lernrate, Tiefe, Zeilen je Blatt und Klassengewichte jedes Durchlaufs mit kreuzvalidiertem Verlust, Accuracy und PR AUC; der beste Durchlauf ist hervorgehoben.',
+          alt: 'Genauigkeit und Verlust des behaltenen Modells auf Trainings-, Validierungs- und Testzeilen, darunter die Versuche einer Zufallssuche für ein Gradient-Boosting-Modell: Lernrate, Tiefe, Zeilen je Blatt und Klassengewichte jedes Versuchs mit kreuzvalidiertem Verlust, Genauigkeit und PR AUC; der beste Versuch ist hervorgehoben.',
         },
       },
       {
