@@ -131,10 +131,10 @@ function EnsembleMembers({
       <Text size="xs" c="dimmed">
         {weighted ? t('builder.inspector.membersWeighted') : t('builder.inspector.members')}
       </Text>
-      <List size="sm" spacing={2} type="ordered" aria-label={t('builder.inspector.membersLabel')}>
+      <ol className={classes.layerList} aria-label={t('builder.inspector.membersLabel')}>
         {members.map((member, index) => (
-          <List.Item key={member.node}>
-            <UnstyledButton onClick={() => onSelect(member.node)}>
+          <li key={member.node} className={classes.layerItem}>
+            <UnstyledButton onClick={() => onSelect(member.node)} className={classes.layerButton}>
               <Text span size="sm" ff="monospace" fw={600}>
                 {member.name}
               </Text>{' '}
@@ -145,9 +145,9 @@ function EnsembleMembers({
                   : ''}
               </Text>
             </UnstyledButton>
-          </List.Item>
+          </li>
         ))}
-      </List>
+      </ol>
     </Stack>
   );
 }
@@ -374,7 +374,7 @@ function DatasetFit({ fit }: { fit: InputFit }) {
         {fit.apply && (
           <Button
             size="compact-xs"
-            variant="light"
+            variant="default"
             leftSection={<IconDatabase size={12} />}
             onClick={fit.apply}
           >
@@ -594,15 +594,17 @@ function LayerList({ nodes }: { nodes: LayerFlowNode[] }) {
   return (
     <Stack gap={4}>
       <Divider label={t('a11y.layers.title')} labelPosition="left" mt="sm" />
-      <List size="sm" spacing={2} type="ordered" aria-label={t('a11y.layers.label')}>
+      {/* The numbers are drawn by the list's counter next to the first line of each entry,
+          also when a long name wraps (a list marker sits by the button's last line). */}
+      <ol className={classes.layerList} aria-label={t('a11y.layers.label')}>
         {nodes.map((node) => {
           const sources = links
             .filter((link) => link.target === node.id)
             .map((link) => layerName(byId.get(link.source), specs));
           const type = specs[node.data.type]?.label ?? node.data.type;
           return (
-            <List.Item key={node.id}>
-              <UnstyledButton onClick={() => focusNode(node.id)} style={{ textAlign: 'start' }}>
+            <li key={node.id} className={classes.layerItem}>
+              <UnstyledButton onClick={() => focusNode(node.id)} className={classes.layerButton}>
                 <Text span size="sm" fw={600} c={errorsByNode[node.id]?.length ? 'red' : undefined}>
                   {layerName(node, specs)}
                 </Text>
@@ -619,10 +621,10 @@ function LayerList({ nodes }: { nodes: LayerFlowNode[] }) {
                   }`}
                 </Text>
               </UnstyledButton>
-            </List.Item>
+            </li>
           );
         })}
-      </List>
+      </ol>
     </Stack>
   );
 }

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { Alert, Button, Center, Container, Loader, Stack, Text, Title } from '@mantine/core';
 import { api, ApiError, type ComparisonOptions, type RunRow, type SharedComparison } from '@/api';
+import { usePhone } from '@/components/layout';
 import { MadeWith } from '@/components/MadeWith';
 import { EDITOR_PATH } from '@/components/RedirectToEditor';
 import { StatusGlyph } from '@/components/status';
@@ -37,6 +38,8 @@ export function sortRows(rows: RunRow[], column: Column | null, order: 'asc' | '
 export function SharedComparisonPage() {
   const { t } = useTranslation();
   const { token = '' } = useParams();
+  // Phones: stacked rows instead of a table that scrolls sideways (wireframe 4.5).
+  const phone = usePhone();
   const [data, setData] = useState<SharedComparison | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [options, setOptions] = useState<ComparisonOptions>({});
@@ -117,6 +120,7 @@ export function SharedComparisonPage() {
               label={t('experiments.shared.tableLabel', { name: data.name })}
               rows={rows}
               columns={columns}
+              stacked={phone}
               sort={sort.key}
               order={sort.order}
               onSort={(key) =>
