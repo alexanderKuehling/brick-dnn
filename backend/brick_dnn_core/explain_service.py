@@ -256,6 +256,12 @@ def run_explanation(explanation: Explanation, actor: Actor) -> dict[str, Any]:
     return {**answer, "cached": False}
 
 
+def cached_answer(explanation: Explanation) -> dict[str, Any] | None:
+    """The answer if it is in the cache (no process, nothing counted), else None."""
+    cached = _cached(explanation.run, explanation.key)
+    return None if cached is None else {**cached, "cached": True}
+
+
 def needs_process(explanation: Explanation) -> bool:
     """False if the answer is cached (it then counts against no rate limit)."""
     return _cache_path(explanation.run, explanation.key).is_file() is False

@@ -129,6 +129,9 @@ services:
       DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS:-localhost,127.0.0.1}
       DJANGO_CSRF_TRUSTED_ORIGINS: ${DJANGO_CSRF_TRUSTED_ORIGINS:-http://localhost:8080,http://127.0.0.1:8080}
       BRICKDNN_ALLOW_REGISTRATION: ${BRICKDNN_ALLOW_REGISTRATION:-true}
+      # The guest demo: example trainings and an example table for visitors without an
+      # account, made when the backend starts (docs/training.md, "Examples for visitors").
+      BRICKDNN_EXAMPLE_RUNS: ${BRICKDNN_EXAMPLE_RUNS:-}
       # Without the queue: trainings the backend runs at the same time.
       BRICKDNN_TRAINING_MAX_RUNS: ${BRICKDNN_TRAINING_MAX_RUNS:-1}
       BRICKDNN_MAX_UPLOAD_MB: ${BRICKDNN_MAX_UPLOAD_MB:-500}

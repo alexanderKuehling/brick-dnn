@@ -30,109 +30,115 @@ msgstr "Das Passwort ist falsch."
 msgid "Type your username exactly to confirm."
 msgstr "Geben Sie zur Bestätigung Ihren Benutzernamen genau so ein."
 
-#: brick_dnn_core/experiments.py:837
+#: brick_dnn_core/example_views.py:141
+msgid ""
+"This explanation of the example has not been computed. Sign in to explain your own trainings."
+msgstr ""
+"Diese Erklärung des Beispiels ist nicht vorab berechnet. Melden Sie sich an, um Ihre eigenen Trainings zu erklären."
+
+#: brick_dnn_core/experiments.py:841
 msgid "Shared comparison"
 msgstr "Geteilter Vergleich"
 
-#: brick_dnn_core/experiments.py:502
+#: brick_dnn_core/experiments.py:504
 msgid "'order' must be asc or desc."
 msgstr "„order“ muss asc oder desc sein."
 
-#: brick_dnn_core/experiments.py:530
+#: brick_dnn_core/experiments.py:532
 msgid "Give the runs as a list of run ids."
 msgstr "Geben Sie die Trainings als Liste von Trainings-IDs an."
 
-#: brick_dnn_core/experiments.py:638
+#: brick_dnn_core/experiments.py:642
 msgid "'tags' must be a list of words."
 msgstr "„tags“ muss eine Liste von Wörtern sein."
 
-#: brick_dnn_core/experiments.py:661
+#: brick_dnn_core/experiments.py:665
 msgid "Send tags, note or starred."
 msgstr "Senden Sie tags, note oder starred."
 
-#: brick_dnn_core/experiments.py:713
+#: brick_dnn_core/experiments.py:717
 msgid "Send the columns as a list."
 msgstr "Senden Sie die Spalten als Liste."
 
-#: brick_dnn_core/experiments.py:779
+#: brick_dnn_core/experiments.py:783
 msgid "'options' must be an object."
 msgstr "„options“ muss ein Objekt sein."
 
-#: brick_dnn_core/experiments.py:817
+#: brick_dnn_core/experiments.py:821
 msgid "Send the runs to share."
 msgstr "Senden Sie die Trainings, die Sie teilen möchten."
 
-#: brick_dnn_core/experiments.py:820
+#: brick_dnn_core/experiments.py:824
 msgid "Choose at least one run to share."
 msgstr "Wählen Sie mindestens ein Training zum Teilen."
 
-#: brick_dnn_core/experiments.py:836
+#: brick_dnn_core/experiments.py:840
 msgid "'name' must be text."
 msgstr "„name“ muss Text sein."
 
-#: brick_dnn_core/experiments.py:840
+#: brick_dnn_core/experiments.py:844
 msgid "'include_notes' must be true or false."
 msgstr "„include_notes“ muss true oder false sein."
 
-#: brick_dnn_core/experiments.py:452
+#: brick_dnn_core/experiments.py:454
 msgid "'project' must be the id of a network."
 msgstr "„project“ muss die ID eines Netzes sein."
 
-#: brick_dnn_core/experiments.py:498
+#: brick_dnn_core/experiments.py:500
 msgid "Unknown sort column '%(sort)s'."
 msgstr "Unbekannte Sortierspalte „%(sort)s“."
 
-#: brick_dnn_core/experiments.py:546
+#: brick_dnn_core/experiments.py:548
 msgid "Compare at most %(count)d runs at a time."
 msgstr "Vergleichen Sie höchstens %(count)d Trainings auf einmal."
 
-#: brick_dnn_core/experiments.py:652
+#: brick_dnn_core/experiments.py:656
 msgid "A run has at most %(count)d tags."
 msgstr "Ein Training hat höchstens %(count)d Tags."
 
-#: brick_dnn_core/experiments.py:671
+#: brick_dnn_core/experiments.py:675
 msgid "'note' must be text."
 msgstr "„note“ muss Text sein."
 
-#: brick_dnn_core/experiments.py:681
+#: brick_dnn_core/experiments.py:685
 msgid "'starred' must be true or false."
 msgstr "„starred“ muss true oder false sein."
 
-#: brick_dnn_core/experiments.py:761
+#: brick_dnn_core/experiments.py:765
 msgid "The columns must be a list of at most %(count)d column names."
 msgstr ""
 "Die Spalten müssen eine Liste von höchstens %(count)d Spaltennamen sein."
 
-#: brick_dnn_core/experiments.py:793
+#: brick_dnn_core/experiments.py:797
 msgid "'smoothing' must be a number from 0 to 0.99."
 msgstr "„smoothing“ muss eine Zahl von 0 bis 0,99 sein."
 
-#: brick_dnn_core/experiments.py:843
+#: brick_dnn_core/experiments.py:847
 msgid "You can have at most %(count)d shared comparisons. Delete one first."
 msgstr ""
 "Sie können höchstens %(count)d geteilte Vergleiche haben. Löschen Sie zuerst einen."
 
-#: brick_dnn_core/experiments.py:377
+#: brick_dnn_core/experiments.py:378
 msgid "'%(name)s' must be a whole number."
 msgstr "„%(name)s“ muss eine ganze Zahl sein."
 
-#: brick_dnn_core/experiments.py:646
+#: brick_dnn_core/experiments.py:650
 msgid "A tag has at most %(count)d characters."
 msgstr "Ein Tag hat höchstens %(count)d Zeichen."
 
-#: brick_dnn_core/experiments.py:675
+#: brick_dnn_core/experiments.py:679
 msgid "A note has at most %(count)d characters."
 msgstr "Eine Notiz hat höchstens %(count)d Zeichen."
 
-#: brick_dnn_core/experiments.py:787
+#: brick_dnn_core/experiments.py:791
 msgid "The option '%(name)s' is not valid."
 msgstr "Die Option „%(name)s“ ist ungültig."
 
-#: brick_dnn_core/experiments.py:825
+#: brick_dnn_core/experiments.py:829
 msgid "No such training run: '%(id)s'."
 msgstr "Dieses Training gibt es nicht: „%(id)s“."
 
-#: brick_dnn_core/experiments.py:828
+#: brick_dnn_core/experiments.py:832
 msgid ""
 "'%(name)s' was started by someone else in a network you do not own: share only your own runs and runs of your networks."
 msgstr ""

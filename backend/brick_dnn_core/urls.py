@@ -8,6 +8,7 @@ from . import (
     approvals,
     billing_views,
     data_views,
+    example_views,
     experiments_views,
     explain_views,
     hub_datasets,
@@ -34,6 +35,12 @@ router.register("training/datasets", views.DatasetViewSet, basename="training-da
 router.register("training/runs", views.TrainingRunViewSet, basename="training-run")
 router.register("data/sources", data_views.DataSourceViewSet, basename="data-source")
 router.register("data/preps", data_views.DataPrepViewSet, basename="data-prep")
+# The guest demo: example runs and the example table, read only and for everyone.
+router.register("examples/runs", example_views.ExampleRunViewSet, basename="example-run")
+router.register("examples/data/preps", example_views.ExamplePrepViewSet, basename="example-prep")
+router.register(
+    "examples/data/sources", example_views.ExampleSourceViewSet, basename="example-source"
+)
 
 urlpatterns = [
     path("", views.ApiRoot.as_view(), name="api-root"),
@@ -193,6 +200,14 @@ urlpatterns = [
             renderer_classes=[views.renderers.JSONRenderer, views.PngRenderer],
         ),
         name="training-run-preview-file",
+    ),
+    path(
+        "examples/runs/<uuid:pk>/previews/<str:name>",
+        example_views.ExampleRunViewSet.as_view(
+            {"get": "preview_file"},
+            renderer_classes=[views.renderers.JSONRenderer, views.PngRenderer],
+        ),
+        name="example-run-preview-file",
     ),
     path("training/check/", views.training_check, name="training-check"),
     # Publishing a run to the Hugging Face Hub (hub_publish.py).

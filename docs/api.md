@@ -830,6 +830,27 @@ have no `started_by`, `project`, `project_name`, `mine` or `can_annotate`, and n
 `note` unless `include_notes`. The runs are checked again on every request: deleted runs, and
 runs the owner may no longer share, drop out.
 
+## Examples for visitors (public)
+
+The guest demo ([training.md](training.md#examples-for-visitors)): the server's example runs
+and example table, read only and without a login. The answers have the shapes of their
+counterparts for one's own runs and data; nothing here writes or starts a process.
+
+| Method | Path | Answer |
+| ------ | ---- | ------ |
+| GET | `/api/examples/runs/` | The finished example runs (`RunSummary`, with `example`: its key) |
+| GET | `/api/examples/runs/<id>/` | One of them (`RunDetail`); `404` for every other run |
+| GET | `/api/examples/runs/table/` | The runs table of the examples (parameters as `/api/training/runs/table/`) |
+| GET | `/api/examples/runs/curves/?ids=…` | Their curves; other ids are `missing` |
+| GET | `/api/examples/runs/<id>/previews/` | The preview images of a segmentation example (and `…/previews/<name>` as PNG) |
+| GET | `/api/examples/runs/<id>/explain/` | Which explanations work for it |
+| POST | `/api/examples/runs/<id>/explain/` | An explanation computed in advance; otherwise `403` with `code` `sign_in_required` |
+| GET | `/api/examples/data/preps/` and `…/<id>/` | The example preparations (`role` "viewer", `example`: true) |
+| POST | `/api/examples/data/preps/<id>/preview/`, `rows/`, `similar/` | The analysis of the saved preparation (steps and settings in the body are ignored) |
+| GET | `/api/examples/data/sources/` and `…/<id>/` | The example tables |
+
+Runs of the user's own API answer `example`: null.
+
 ## Logging runs from elsewhere
 
 A script that trains on the user's own machine logs its curves into a run of `kind`
