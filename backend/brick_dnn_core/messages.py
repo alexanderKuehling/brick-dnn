@@ -143,6 +143,10 @@ EXTRA_TEMPLATES = (
     "Keep near twins in one part: find the groups and split by them.",
     # A failed step of a preparation (brick_dnn_core/data_service.py).
     "Step {0} ({1}) failed: {2}",
+    # How the step "Handle outliers" (data/steps/outliers.py) found them, in its summary.
+    "IQR rule, k = {0}",
+    "modified z-score > {0}",
+    "outside the {0}–{1} percentile",
     "log(1 + x) makes it more even.",
     "log(1 + x) makes them more even.",
     "A Yeo-Johnson transform makes it more even.",
@@ -450,6 +454,12 @@ def _layer_labels() -> frozenset[str]:
 
 
 _SECONDS = re.compile(r"^(\d+)\.(\d+) s$")
+# A share as data/steps/text.py writes it ("4.2 %", "< 0.1 %"), alone or after a count
+# ("16 outliers (4.2 %)"); a decimal number ("1.5"); an ordinal of a percentile ("99th").
+_SHARE = re.compile(r"^((?:[<>] )?)(\d+(?:\.\d+)?) %$")
+_COUNT_SHARE = re.compile(r"^(.+) \(((?:[<>] )?\d+(?:\.\d+)? %)\)$", re.S)
+_DECIMAL = re.compile(r"^-?\d+\.\d+$")
+_ORDINAL = re.compile(r"^(\d+(?:\.\d+)?)(?:st|nd|rd|th)$")
 _MORE = re.compile(r"^(.*) and (\d{1,3}(?:,\d{3})*) more$", re.S)
 _METRIC_VALUE = r"-?\d+(?:\.\d+)?(?:e[-+]?\d+)?%?"
 _METRIC = re.compile(
@@ -533,6 +543,19 @@ def _translate_value(value: str, depth: int) -> str:
     seconds = _SECONDS.match(value)
     if seconds:
         return f"{seconds.group(1)},{seconds.group(2)} s"
+    share = _SHARE.match(value)
+    if share:
+        return f"{share.group(1)}{share.group(2).replace('.', ',')}\u00a0%"
+    if _DECIMAL.match(value):
+        return value.replace(".", ",")
+    ordinal = _ORDINAL.match(value)
+    if ordinal:
+        return f"{ordinal.group(1).replace('.', ',')}."
+    count_share = _COUNT_SHARE.match(value)
+    if count_share and _COUNT.match(count_share.group(1)):
+        count = _translate_value(count_share.group(1), depth)
+        if count != count_share.group(1):
+            return f"{count} ({_translate_value(count_share.group(2), depth)})"
     if value in _layer_labels():
         return gettext(value)
     parts = value.split(", ")

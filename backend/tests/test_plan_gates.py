@@ -551,7 +551,7 @@ def test_the_free_allowance_is_smaller_until_the_address_is_confirmed(selling, a
     assert data["confirm_email"] == {"cpu_minutes": 60.0}
     # Confirming lifts it, not a plan: nothing is offered for sale here.
     assert data["upgrade"] is None and "upgrade_url" not in data
-    assert "Confirm the e-mail address of your account (account page) to use the whole 1 CPU "
+    assert "Confirm the e-mail address of your account (Settings → Profile) to use the whole 1 CPU "
     assert "hour per month of your plan." in data["detail"]
     # The check before a training says the same, so that the app can point to the account
     # page instead of only "used up".
