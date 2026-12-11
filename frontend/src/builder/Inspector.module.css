@@ -29,6 +29,7 @@
   counter-increment: layer;
 
   &::before {
+    padding-top: 1px;
     color: var(--mantine-color-text);
     font-variant-numeric: tabular-nums;
     text-align: end;
@@ -40,9 +41,12 @@
   }
 }
 
+/* At least 24 px high, so that each is easy to hit (WCAG 2.5.8). */
 .layerButton {
   display: block;
   min-width: 0;
+  min-height: 24px;
+  padding-block: 1px;
   font-size: inherit;
   line-height: inherit;
   text-align: start;

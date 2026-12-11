@@ -4,6 +4,7 @@
  * at least the threshold; every split of a run has its curve at the same thresholds.
  */
 import type { ThresholdCurve, ThresholdPoint } from '@/api';
+import { currentLocale } from '@/i18n';
 
 /** The threshold a run predicts with until its owner picks another one. */
 export const DEFAULT_THRESHOLD = 0.5;
@@ -88,13 +89,15 @@ export function rocLine(curve: ThresholdCurve): CurveLine {
   return line;
 }
 
-/** A threshold for display: 0.5 → "0.5", 0.123456 → "0.1235", 0.000123 → "0.000123". */
+/**
+ * A threshold for display in the format of the language: 0.5 → "0.5" / "0,5", 0.123456 →
+ * "0.1235", 0.000123 → "0.000123".
+ */
 export function formatThreshold(value: number | null | undefined): string {
   if (typeof value !== 'number' || !Number.isFinite(value)) {
     return '–';
   }
-  if (value === 0 || value >= 0.001) {
-    return String(Number(value.toFixed(4)));
-  }
-  return String(Number(value.toPrecision(3)));
+  const rounded =
+    value === 0 || value >= 0.001 ? Number(value.toFixed(4)) : Number(value.toPrecision(3));
+  return rounded.toLocaleString(currentLocale(), { maximumFractionDigits: 20, useGrouping: false });
 }

@@ -223,6 +223,14 @@ body {
   --menu-item-hover: var(--mantine-color-red-light-hover);
 }
 
+/*
+ * The step counter of the editor's guide for visitors (Mantine's Tour): gray-6 is the field
+ * line of the theme (3.4:1 on white), the dimmed text keeps 4.5:1 (found by Lighthouse).
+ */
+.mantine-Tour-stepCounter {
+  color: var(--mantine-color-dimmed);
+}
+
 /* Rows of menus and tables take their hover surface in 120 ms (design concept 7.3). */
 .mantine-Menu-item,
 .mantine-Table-tr {
