@@ -4,13 +4,13 @@
  *
  * It fits its buttons to the room it has, which the window and the side panels decide
  * together: labels give way to icons (each keeps a tooltip and its name for screen readers),
- * then actions move into the File menu (wireframe 2.3), before anything is cut off. "Train"
- * always keeps its label. Too narrow after all (a long name, many people), it wraps.
+ * then actions move into the ⋯ menu (wireframe 2.3), before anything is cut off. "Train"
+ * always keeps its label. Too narrow after all (many people), it wraps.
  */
 .toolbar {
   container: builder-toolbar / inline-size;
 
-  /* Above the canvas: the File menu opens over it. */
+  /* Above the canvas: the ⋯ menu opens over it. */
   position: relative;
   z-index: 5;
   min-height: var(--app-toolbar-h);
@@ -44,24 +44,56 @@
 }
 
 /*
- * "Export .py" with its label, and as an icon on the narrowest phones (below 384px), where
- * the buttons next to it (File, live status, Properties) take the rest of the row.
+ * Whether the network is saved, as quiet text next to its state (wireframe 2.3): "Saved", or
+ * "Unsaved" and "Save". The narrowest bars (phones) leave it to the ⋯ menu.
  */
-.exportLabelled {
-  @media (max-width: 23.99em) {
-    display: none;
-  }
+.saveState {
+  flex-shrink: 0;
+  color: var(--mantine-color-dimmed);
+  font-size: 12.5px;
+  font-weight: 500;
+  white-space: nowrap;
 }
 
-.exportIcon {
-  @media (min-width: 24em) {
+.saveWord {
+  font-size: inherit;
+}
+
+@container builder-toolbar (max-width: 29.99rem) {
+  .saveState {
     display: none;
   }
 }
 
 /*
- * Share and Code as icons where name, status and all the labelled actions do not fit in one
- * row (about 1240px of toolbar in German).
+ * The size of a valid network next to "Valid" (it is in the summary the state opens too):
+ * where the bar is narrow, the actions keep their room instead (1280 px with both panels).
+ */
+@container builder-toolbar (max-width: 45.99rem) {
+  .size {
+    display: none;
+  }
+}
+
+/*
+ * "Export .py" with its label, and as an icon in the narrowest bars (phones), where the
+ * buttons next to it (⋯, the live state, Properties) take the rest of the row.
+ */
+@container builder-toolbar (max-width: 29.99rem) {
+  .exportLabelled {
+    display: none;
+  }
+}
+
+@container builder-toolbar (min-width: 30rem) {
+  .exportIcon {
+    display: none;
+  }
+}
+
+/*
+ * Share and Code as icons where the state and all the labelled actions do not fit in one row
+ * (about 1240px of toolbar in German).
  */
 @container builder-toolbar (max-width: 77.49rem) {
   .compact {
@@ -74,13 +106,6 @@
   }
 
   .compactLabel {
-    display: none;
-  }
-}
-
-/* The guide's "?" is in the File menu too: it makes room first. */
-@container builder-toolbar (max-width: 62.49rem) {
-  .guideButton {
     display: none;
   }
 }
@@ -104,16 +129,29 @@
 }
 
 /*
- * Narrower still (e.g. 1280px with both side panels), Share, Save and Export move into the
- * File menu, so that name, status, File, Code and Train stay in one row. Phones always find
- * Share and Save there; their Export keeps its button.
+ * Narrower still, the actions move into the ⋯ menu, so that the state, ⋯, Code and Train stay
+ * in one row: first "Save" next to "Unsaved" (which stays), then Share and Export. With the
+ * network's name in the header (the switcher), 1280 px with both side panels keeps Share and
+ * Export in the bar. Phones always find Share and Save in the menu; their Export keeps its
+ * button.
  */
 .toolbar .overflowItem,
+.toolbar .saveItem,
 .toolbar .exportItem {
   display: none;
 }
 
-@container builder-toolbar (max-width: 48.99rem) {
+@container builder-toolbar (max-width: 51.99rem) {
+  .toolbar .saveOverflows {
+    display: none;
+  }
+
+  .toolbar .saveItem {
+    display: flex;
+  }
+}
+
+@container builder-toolbar (max-width: 35.99rem) {
   .toolbar .overflows {
     display: none;
   }
@@ -124,7 +162,7 @@
 }
 
 @media (min-width: 48em) {
-  @container builder-toolbar (max-width: 48.99rem) {
+  @container builder-toolbar (max-width: 35.99rem) {
     .toolbar .exportOverflows {
       display: none;
     }

@@ -107,6 +107,26 @@
   `/de/preise/`). The wording changed, not the meaning.
 
 ### Changed
+- **The way is in the header: Data · Network · Training · Results.** Signed in, the header
+  shows the open network and a step bar instead of a list of pages: each step says where it
+  stands (data chosen, the network valid or „1 problem“, a training running with its epoch on
+  every page, the number of the network's trainings and „1 new“ after one finished), and a light
+  marker glides to the step of the page (with less motion it jumps). *Network* leads to the
+  editor, *Training* opens the training panel there, *Results* the latest results of the
+  network. Below 1100 px the other steps show only their sign; on phones the four steps are the
+  navigation at the bottom of the screen, and the menu of pages is gone. The network's name
+  moved from the editor's toolbar into the header: in the editor it is still a field to rename
+  the network, and ▾ next to it opens the networks changed last, all networks, a new one, one
+  from an example or from a JSON file (before in the File menu). The toolbar says „Saved“ or
+  „Unsaved“ with *Save* next to it instead of showing a save button, its other actions are in
+  ⋯, and with the room of the name it keeps *Share* and *Export .py* in the bar at 1280 px with
+  both side panels. A help menu „?“ has the guide to the editor, the guides and examples on the
+  website, the website, the source code, the legal pages and, for visitors, the prices; it
+  replaces the GitHub and legal buttons. Visitors see „Log in“ and „Sign up“ (phones: „Sign
+  up“, „Log in“ in the help menu) and their network's name in the editor, no steps. English
+  says „Editor“ instead of „Builder“ throughout. Mantine's and the app's base stylesheets now
+  load before those of the components in every build, so a component's style never loses to
+  Mantine's by the order of the files.
 - **One settings page instead of Account, API tokens and Agent activity.** `/settings` has a
   section for each part, each with an address of its own: *Profile* (e-mail address, language
   and theme), *Security* (password, two-factor authentication), *Plan & usage*, *API & agents*,

@@ -92,7 +92,7 @@
   bottom: calc(var(--mantine-spacing-md) + env(safe-area-inset-bottom));
 
   @media (max-width: $mantine-breakpoint-sm) {
-    bottom: calc(72px + env(safe-area-inset-bottom));
+    bottom: calc(72px + var(--app-bottom-nav-h, 0px) + env(safe-area-inset-bottom));
   }
 }
 

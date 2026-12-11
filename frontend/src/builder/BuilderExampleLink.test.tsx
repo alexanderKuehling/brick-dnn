@@ -1,5 +1,5 @@
 /** Links to /app?example=<id>, from the example pages of the website (frontend/landing/). */
-import { render, screen, userEvent, waitFor } from '@test-utils';
+import { EditorHeader, render, screen, userEvent, waitFor } from '@test-utils';
 import { MemoryRouter, useLocation } from 'react-router-dom';
 import { beforeEach, vi } from 'vitest';
 import type { Example, GraphDocument } from '@/api';
@@ -46,6 +46,7 @@ function renderAt(url: string) {
   return render(
     <LocalizedModalsProvider>
       <MemoryRouter initialEntries={[url]}>
+        <EditorHeader />
         <BuilderPage />
         <Address />
       </MemoryRouter>

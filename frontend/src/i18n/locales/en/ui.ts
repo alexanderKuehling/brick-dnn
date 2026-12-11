@@ -375,7 +375,7 @@ export const ui = {
   },
   builder: {
     BuilderContext: {
-      usebuilderMustBeUsedInside: 'useBuilder must be used inside the builder',
+      usebuilderMustBeUsedInside: 'useBuilder must be used inside the editor',
     },
     CodeModal: {
       py: '.py',
@@ -840,7 +840,7 @@ export const ui = {
       notReadyForTrainingYet: 'Not ready for training yet',
       noDataYet: 'No data of your own yet?',
       startInTheBuilder:
-        'Build and train a model on a built-in dataset such as MNIST in the builder.',
+        'Build and train a model on a built-in dataset such as MNIST in the editor.',
       orStartWithATable: 'Or start with a table you imported:',
       pandasIsNotInstalledOn: 'pandas is not installed on the server.',
       pipInstallRRequirementsTxt: 'pip install -r requirements.txt',
@@ -1249,7 +1249,7 @@ export const ui = {
     },
     ReadinessPanel: {
       nextTrainAModel:
-        'Next: train a model on it. The builder opens with this data selected and fits the network to it.',
+        'Next: train a model on it. The editor opens with this data selected and fits the network to it.',
       trainWithThisData: 'Train with this data',
       trainWithThisDataset: 'Train with this dataset',
       trainWithThisDatasetNamed: 'Train with this dataset: “{{name}}”, {{created}}',
@@ -2349,7 +2349,7 @@ export const ui = {
       cannotOpenTheNetwork: 'Cannot open the network',
       couldNotDuplicateTheNetwork: 'Could not duplicate the network',
       duplicateToMyNetworks: 'Duplicate to my networks',
-      goToTheBuilder: 'Go to the builder',
+      goToTheBuilder: 'Go to the editor',
       logInToDuplicate: 'Log in to duplicate',
       savedToYourNetworks: 'Saved “{{name}}” to your networks',
       thisCopyIsYoursYou: 'This copy is yours: you can change it.',

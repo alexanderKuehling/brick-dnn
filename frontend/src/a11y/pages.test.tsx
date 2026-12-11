@@ -201,6 +201,7 @@ describe('axe', () => {
     const skip = screen.getByRole('link', { name: 'Skip to content' });
     skip.click();
     expect(document.getElementById('main')).toHaveFocus();
-    expect(screen.getByRole('navigation', { name: 'Main' })).toBeInTheDocument();
+    // It skips the header: its help menu and the way in for visitors.
+    expect(screen.getByRole('button', { name: 'Help' })).toBeInTheDocument();
   });
 });

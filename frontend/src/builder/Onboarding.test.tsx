@@ -1,5 +1,5 @@
 /** The guide for a first visit (shown once, skippable, re-openable) and the empty canvas. */
-import { render, screen, userEvent, waitFor } from '@test-utils';
+import { EditorHeader, render, screen, userEvent, waitFor } from '@test-utils';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, vi } from 'vitest';
 import type { Example, GraphDocument } from '@/api';
@@ -49,9 +49,16 @@ function renderBuilder(graph: GraphDocument = GRAPH) {
   saveDraft({ doc: graph, name: 'Mine', projectId: null });
   return render(
     <MemoryRouter>
+      <EditorHeader />
       <BuilderPage />
     </MemoryRouter>
   );
+}
+
+/** "Guide to the editor" in the header's help menu. */
+async function showGuide() {
+  await userEvent.click(screen.getByRole('button', { name: 'Help' }));
+  await userEvent.click(await screen.findByRole('menuitem', { name: 'Guide to the editor' }));
 }
 
 const firstStep = () =>
@@ -121,7 +128,7 @@ describe('The guide to the builder', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
-  it('starts once on a first visit and opens again from the ? button', async () => {
+  it('starts once on a first visit and opens again from the help menu', async () => {
     vi.stubEnv('MODE', 'development');
     const { unmount } = renderBuilder();
     await firstStep();
@@ -135,7 +142,7 @@ describe('The guide to the builder', () => {
     await new Promise((resolve) => setTimeout(resolve, 900));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     // … until it is asked for.
-    await userEvent.click(screen.getByRole('button', { name: 'Show the guide' }));
+    await showGuide();
     expect(await firstStep()).toBeInTheDocument();
   });
 
@@ -164,7 +171,7 @@ describe('The guide to the builder', () => {
     expect(guideSeen()).toBe(true);
   });
 
-  it('opens the first-steps tutorial again with "?" for any account, staff included', async () => {
+  it('opens the first-steps tutorial again from the help menu for any account, staff included', async () => {
     vi.stubEnv('MODE', 'development');
     const endTutorial = vi.fn().mockResolvedValue(undefined);
     // An admin: the tutorial was never due for them.
@@ -182,7 +189,7 @@ describe('The guide to the builder', () => {
     // Signed in: nothing starts by itself.
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
 
-    await userEvent.click(screen.getByRole('button', { name: 'Show the guide' }));
+    await showGuide();
     expect(
       await screen.findByRole('heading', { name: 'Welcome to Brick DNN!' }, { timeout: 3000 })
     ).toBeInTheDocument();
@@ -194,7 +201,7 @@ describe('The guide to the builder', () => {
     );
 
     // Opened again it starts anew; Escape closes it too, and nothing is saved.
-    await userEvent.click(screen.getByRole('button', { name: 'Show the guide' }));
+    await showGuide();
     await screen.findByRole('heading', { name: 'Welcome to Brick DNN!' });
     await userEvent.keyboard('{Escape}');
     await waitFor(() =>

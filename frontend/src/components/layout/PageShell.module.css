@@ -2,7 +2,7 @@
  * PageShell (design concept 5.2): the template's width comes from Container; the margins are the
  * page's rhythm (global.css). 20 px above the content on phones, where the header is already
  * close. Below the content room for the home indicator and, on phones, for a floating
- * ActionBar.
+ * ActionBar (the main area already ends above the bottom navigation, global.css).
  */
 .root {
   padding-top: var(--mantine-spacing-xl);
@@ -13,7 +13,7 @@
     padding-top: var(--mantine-spacing-lg);
 
     &:has([data-action-bar='sticky']) {
-      --bar-room: calc(var(--app-action-bar-h) + var(--app-float) + var(--app-bottom-nav-h, 0px));
+      --bar-room: calc(var(--app-action-bar-h) + var(--app-float));
 
       padding-bottom: calc(64px + var(--bar-room) + env(safe-area-inset-bottom));
     }

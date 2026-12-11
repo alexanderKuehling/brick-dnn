@@ -5,3 +5,4 @@ export { render } from './render';
 export { userEvent };
 export { FakeWebSocket } from './fakeWebSocket';
 export { axeViolations } from './axe';
+export { EditorHeader } from './editorHeader';

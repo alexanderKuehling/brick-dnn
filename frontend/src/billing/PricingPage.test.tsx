@@ -142,7 +142,13 @@ test('no answer about billing offers to try again instead of a 404', async () =>
 test('shows the plans with prices, what they include and the overage price', async () => {
   renderPage();
   expect(await screen.findByRole('heading', { name: 'Plans and prices' })).toBeInTheDocument();
-  expect(screen.getByRole('link', { name: 'Pricing' })).toHaveAttribute('href', '/pricing');
+  // Visitors find the prices in the help menu (design concept, decision 15.7).
+  await userEvent.click(screen.getByRole('button', { name: 'Help' }));
+  expect(await screen.findByRole('menuitem', { name: 'Pricing' })).toHaveAttribute(
+    'href',
+    '/pricing'
+  );
+  await userEvent.keyboard('{Escape}');
 
   expect(card('Free').getByText('Free', { selector: 'span' })).toBeInTheDocument();
   expect(card('Free').getByText(/0.5 CPU hours per month/)).toBeInTheDocument();

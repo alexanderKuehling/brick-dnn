@@ -78,7 +78,18 @@ export default defineConfig(({ mode }) => {
           codeSplitting: {
             // The polyfills in a chunk of their own, which main.tsx's chunk imports first. Inside
             // it they would run only after the chunks it imports (Mantine, React, ...).
-            groups: [{ name: 'polyfills', test: /[\\/]src[\\/]polyfills\.ts$/, priority: 100 }],
+            groups: [
+              { name: 'polyfills', test: /[\\/]src[\\/]polyfills\.ts$/, priority: 100 },
+              // Mantine, with the base stylesheets (Mantine's, React Flow's, global.css), in a
+              // chunk that every chunk with components imports: its stylesheet comes first, so
+              // the styles of the theme and the components win over the base styles of the same
+              // specificity in whichever chunk they end up, as when all were in one file.
+              {
+                name: 'base',
+                test: /[\\/]node_modules[\\/](@mantine[\\/]|@xyflow[\\/]react[\\/]dist[\\/]style\.css)|[\\/]src[\\/]global\.css$/,
+                priority: 90,
+              },
+            ],
           },
         },
       },

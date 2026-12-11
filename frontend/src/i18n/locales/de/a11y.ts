@@ -3,7 +3,6 @@ import type { Messages } from '../types';
 
 export const a11y: Messages<typeof en> = {
   skipToContent: 'Zum Inhalt springen',
-  mainNav: 'Hauptnavigation',
   canvas: {
     label: 'Arbeitsfläche des Netzes',
     nodeDescription:

@@ -5,18 +5,12 @@ import classes from './Toolbar.module.css';
 
 function renderToolbar(over: Partial<React.ComponentProps<typeof Toolbar>> = {}) {
   const props: React.ComponentProps<typeof Toolbar> = {
-    name: 'MLP',
-    onNameChange: vi.fn(),
     analysis: null,
     analyzing: false,
     analysisError: null,
     empty: false,
-    examples: [],
     saving: false,
     isSaved: true,
-    onLoadExample: vi.fn(),
-    onNew: vi.fn(),
-    onImport: vi.fn(),
     onExportJson: vi.fn(),
     onTidy: vi.fn(),
     onSave: vi.fn(),
@@ -46,8 +40,8 @@ describe('Toolbar', () => {
     const train = screen.getByRole('button', { name: 'Train Then choose the data' });
     expect(train).toHaveAttribute('data-variant', 'filled');
     expect(train).toHaveAttribute('data-tour', 'train');
-    // Exporting the code is secondary now, like Code and File: buttons without a frame.
-    for (const name of ['Export .py', 'Code', 'File']) {
+    // Exporting the code is secondary now, like Code and ⋯: buttons without a frame.
+    for (const name of ['Export .py', 'Code', 'More actions']) {
       expect(screen.getByRole('button', { name })).toHaveAttribute('data-variant', 'subtle');
     }
     // A divider sets it apart, and nothing but the panel toggle follows it.
@@ -59,9 +53,7 @@ describe('Toolbar', () => {
   it('lets secondary labels give way to icons instead of cutting them off', () => {
     renderToolbar({ onShare: vi.fn() });
     // The toolbar is the container its buttons measure (Toolbar.module.css), not the window.
-    const toolbar = screen
-      .getByRole('textbox', { name: 'Network name' })
-      .closest(`.${classes.toolbar}`);
+    const toolbar = screen.getByRole('button', { name: 'Code' }).closest(`.${classes.toolbar}`);
     expect(toolbar).not.toBeNull();
     // Each keeps its name for screen readers when only its icon is shown.
     for (const [name, root, label] of [
@@ -78,24 +70,22 @@ describe('Toolbar', () => {
     expect(train.className).not.toMatch(/compact/i);
   });
 
-  it('moves Share, Save and Export into the File menu where the row is too narrow', async () => {
-    const props = renderToolbar({ onShare: vi.fn() });
-    const toolbar = screen
-      .getByRole('textbox', { name: 'Network name' })
-      .closest(`.${classes.toolbar}`);
+  it('moves Share, Save and Export into the ⋯ menu where the row is too narrow', async () => {
+    const props = renderToolbar({ onShare: vi.fn(), isSaved: false });
+    const toolbar = screen.getByRole('button', { name: 'Code' }).closest(`.${classes.toolbar}`);
     // The bar's buttons give way (Toolbar.module.css) …
     expect(screen.getByRole('button', { name: 'Share' })).toHaveClass(classes.overflows);
-    expect(screen.getByRole('button', { name: 'Save to account' })).toHaveClass(classes.overflows);
+    expect(screen.getByRole('button', { name: 'Save to account' })).toHaveClass(
+      classes.saveOverflows
+    );
     expect(screen.getByRole('button', { name: 'Export .py' })).toHaveClass(classes.exportOverflows);
     // … to the items of the menu, which opens inside the toolbar, so that the same container
     // queries decide about both.
-    await userEvent.click(screen.getByRole('button', { name: 'File' }));
+    await userEvent.click(screen.getByRole('button', { name: 'More actions' }));
     const menu = await screen.findByRole('menu');
     expect(toolbar).toContainElement(menu);
     expect(screen.getByRole('menuitem', { name: 'Share…' })).toHaveClass(classes.overflowItem);
-    expect(screen.getByRole('menuitem', { name: 'Save to account' })).toHaveClass(
-      classes.overflowItem
-    );
+    expect(screen.getByRole('menuitem', { name: 'Save to account' })).toHaveClass(classes.saveItem);
     const exportItem = screen.getByRole('menuitem', { name: 'Export .py' });
     expect(exportItem).toHaveClass(classes.exportItem);
     await userEvent.click(exportItem);
@@ -112,22 +102,17 @@ describe('Toolbar', () => {
     expect(screen.queryByRole('button', { name: /Train/ })).not.toBeInTheDocument();
   });
 
-  it('scrolls the file menu when the examples are longer than the screen', async () => {
-    const examples = Array.from({ length: 20 }, (_, i) => ({
-      id: `example_${i}`,
-      name: `Example ${i}`,
-      description: 'A network to start from.',
-      order: i,
-      graph: { version: 1 as const, nodes: [], edges: [] },
-    }));
-    const props = renderToolbar({ examples });
-    await userEvent.click(screen.getByRole('button', { name: 'File' }));
-    const menu = await screen.findByRole('menu');
-    // jsdom cannot compute dvh units, so read the style as written.
-    expect(menu.getAttribute('style')).toContain('overflow-y: auto');
-    expect(menu.getAttribute('style')).toContain('max-height: calc(100dvh - 5rem)');
-    await userEvent.click(screen.getByRole('menuitem', { name: /Example 19/ }));
-    expect(props.onLoadExample).toHaveBeenCalledWith(examples[19]);
+  it('says whether the network is saved, with Save next to "Unsaved"', async () => {
+    const props = renderToolbar({ isSaved: false });
+    expect(screen.getByText('Unsaved')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Save to account' }));
+    expect(props.onSave).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows "Saved" without a button once everything is saved', () => {
+    renderToolbar({ isSaved: true });
+    expect(screen.getByText('Saved')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Save to account' })).not.toBeInTheDocument();
   });
 
   it('names the live state also where only its dot is shown', () => {

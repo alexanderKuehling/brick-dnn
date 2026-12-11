@@ -10,8 +10,10 @@
  *   BASE_URL=http://127.0.0.1:5917 A11Y_USER=alice A11Y_PASSWORD=… node scripts/axe-smoke.mjs
  *
  * With A11Y_USER and A11Y_PASSWORD it also checks the pages behind the login (my networks,
- * the sections of the settings and the account menu, the training panel and a finished run in it and on its results page, if there is
- * one). Screenshots and a JSON
+ * the sections of the settings and the account menu, the training panel and a finished run in
+ * it and on its results page, if there is one, the header's menus and the steps of phones);
+ * logged in, the app speaks the language saved on the account. A11Y_PAGES limits the check to
+ * some pages. Screenshots and a JSON
  * report go to A11Y_OUT (default: a new folder in the system's temp folder). The exit code is
  * 1 if a page has a violation with the impact "serious" or "critical".
  *
@@ -48,6 +50,8 @@ const PASSWORD = process.env.A11Y_PASSWORD;
 const OUT = process.env.A11Y_OUT ?? mkdtempSync(join(tmpdir(), 'brickdnn-a11y-'));
 const LANGUAGES = (process.env.A11Y_LANGUAGES ?? 'en,de').split(',');
 const SCHEMES = (process.env.A11Y_SCHEMES ?? 'light,dark').split(',');
+/** Only these pages (by name, comma-separated), e.g. A11Y_PAGES=help-menu,steps-phone. */
+const ONLY = process.env.A11Y_PAGES?.split(',');
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 
 /** Pages without a login. `prepare` brings the page into the state to check. */
@@ -63,6 +67,8 @@ const PUBLIC_PAGES = [
   { name: 'refund', path: '/refund' },
   { name: 'accessibility', path: '/accessibility' },
   { name: 'not-found', path: '/no-such-page' },
+  // The header's help menu of visitors (with the prices, language and design on phones).
+  { name: 'help-menu-visitor', path: '/app', prepare: (page) => openMenu(page, /^(Help|Hilfe)$/) },
   // The layout building blocks on one page: only with `npm run dev` (a build shows the 404).
   { name: 'layout-blocks', path: '/__layout' },
 ];
@@ -124,7 +130,23 @@ const PRIVATE_PAGES = [
       await page.waitForTimeout(600);
     },
   },
+  // The header: the help menu, the network switcher, the steps at the bottom of phones.
+  { name: 'help-menu', path: '/networks', prepare: (page) => openMenu(page, /^(Help|Hilfe)$/) },
+  {
+    name: 'network-switcher',
+    path: '/runs',
+    // Outside the editor the network's name is the button ("Small CNN, Switch network").
+    prepare: (page) => openMenu(page, /(Switch network|Netz wechseln)$/),
+  },
+  { name: 'steps-phone', path: '/runs', viewport: { width: 390, height: 844 } },
 ];
+
+/** Opens a menu of the header by the name of its button. */
+async function openMenu(page, name) {
+  await page.getByRole('button', { name }).first().click();
+  await page.getByRole('menu').waitFor({ timeout: 5000 });
+  await page.waitForTimeout(400);
+}
 
 /** Opens the results page of the user's newest finished run (any run without one). */
 async function openRunPage(page, search = '') {
@@ -161,7 +183,7 @@ async function check(browser, page, { language, scheme, loggedIn }) {
   const context = await browser.newContext({
     colorScheme: scheme,
     locale: language === 'de' ? 'de-DE' : 'en-US',
-    viewport: { width: 1440, height: 900 },
+    viewport: page.viewport ?? { width: 1440, height: 900 },
   });
   await context.addInitScript(
     ({ language }) => {
@@ -200,7 +222,7 @@ async function main() {
   const runs = [
     ...PUBLIC_PAGES.map((page) => ({ page, loggedIn: false })),
     ...(USER && PASSWORD ? PRIVATE_PAGES.map((page) => ({ page, loggedIn: true })) : []),
-  ];
+  ].filter(({ page }) => !ONLY || ONLY.includes(page.name));
   for (const { page, loggedIn } of runs) {
     for (const language of LANGUAGES) {
       for (const scheme of SCHEMES) {

@@ -79,7 +79,7 @@ export const auth = {
   notFound: {
     title: 'Page not found',
     text: 'This page does not exist.',
-    back: 'Back to the builder',
+    back: 'Back to the editor',
   },
   requireLogin: 'Log in to see this page.',
 };

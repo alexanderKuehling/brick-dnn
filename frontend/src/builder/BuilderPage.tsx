@@ -47,7 +47,13 @@ import {
 import { useAuth } from '@/auth/AuthContext';
 import { Collaboration } from '@/collab/Collaboration';
 import { CollabProvider } from '@/collab/context';
-import { HEADER_HEIGHT } from '@/components/AppHeader';
+import { PAGE_HEIGHT } from '@/components/AppHeader';
+import {
+  clearEditorStatus,
+  publishEditorStatus,
+  type EditorActions,
+  type NetworkCheck,
+} from '@/components/flow';
 import { DataFlowTour } from '@/explain/DataFlowTour';
 import { i18n, Trans, useTranslation } from '@/i18n';
 import { useLiveBuilder } from '@/live/useLiveBuilder';
@@ -247,6 +253,10 @@ function Builder() {
   );
   const [trainingLoaded, setTrainingLoaded] = useState(false);
   const location = useLocation();
+  // The guide to the editor for visitors, the first-steps tutorial for accounts ("?" in the
+  // header's help menu).
+  const showGuideRef = useRef(() => {});
+  showGuideRef.current = () => (user ? setReplaying(true) : setGuideOpened(true));
   // "Train with this data" in the Data tab opens the training panel here, with the exported
   // dataset selected (also when the builder is open already, e.g. from a notification); the
   // agent activity page opens a run (`run`) or selects a dataset the same way. The state is
@@ -304,7 +314,14 @@ function Builder() {
       openTraining?: boolean;
       dataset?: unknown;
       run?: unknown;
+      showGuide?: boolean;
     } | null;
+    // "Guide to the editor" in the help menu of another page.
+    if (state?.showGuide) {
+      navigate(location.pathname, { replace: true, state: null });
+      showGuideRef.current();
+      return;
+    }
     if (!state?.openTraining) {
       return;
     }
@@ -1365,6 +1382,82 @@ function Builder() {
     ['mod+V', (event) => pasteBricks(event), { preventDefault: false }],
   ]);
 
+  // ---------------------------------------------------------------- the header
+  // The header shows the network's name and the steps of the way (components/flow), and asks
+  // the editor to rename the network, open another one or open the training panel.
+  const handlers = {
+    rename: setName,
+    newNetwork,
+    importJson: () => fileInput.current?.click(),
+    loadExample,
+    openProject: (source: Project) => confirmReplace(() => loadProject(source)),
+    openTraining: training.open,
+    closeTraining: training.close,
+  };
+  const handlersRef = useRef(handlers);
+  handlersRef.current = handlers;
+  const actions = useMemo<EditorActions>(
+    () => ({
+      rename: readOnly ? null : (value) => handlersRef.current.rename(value),
+      newNetwork: () => handlersRef.current.newNetwork(),
+      importJson: () => handlersRef.current.importJson(),
+      loadExample: (example) => handlersRef.current.loadExample(example),
+      openProject: (source) => handlersRef.current.openProject(source),
+      openTraining: () => handlersRef.current.openTraining(),
+      closeTraining: () => handlersRef.current.closeTraining(),
+      showGuide: () => showGuideRef.current(),
+    }),
+    [readOnly]
+  );
+  const problems = analysis?.errors.length ?? 0;
+  const checkState: NetworkCheck['state'] =
+    nodes.length === 0
+      ? 'empty'
+      : analysisError || !analysis
+        ? 'unknown'
+        : analysis.valid
+          ? 'valid'
+          : 'invalid';
+  // Not known before the server's datasets are: the data of the network is chosen then.
+  const source = training.status ? training.data?.source : null;
+  const dataChosen = source
+    ? Boolean(
+        (source.tab === 'builtin' && source.builtin) || (source.tab === 'upload' && source.upload)
+      )
+    : null;
+  const trainingRuns = training.runs ?? null;
+  const activeRun = training.activeRun ?? null;
+  const trainingOpen = Boolean(training.opened);
+  useEffect(() => {
+    publishEditorStatus({
+      name,
+      projectId,
+      readOnly,
+      check: checkState === 'invalid' ? { state: 'invalid', problems } : { state: checkState },
+      saved: isSaved,
+      dataChosen,
+      trainingOpen,
+      runs: trainingRuns,
+      activeRun,
+      examples,
+      actions,
+    });
+  }, [
+    name,
+    projectId,
+    readOnly,
+    checkState,
+    problems,
+    isSaved,
+    dataChosen,
+    trainingOpen,
+    trainingRuns,
+    activeRun,
+    examples,
+    actions,
+  ]);
+  useEffect(() => clearEditorStatus, []);
+
   // ---------------------------------------------------------------- render
   const presence = live.tracking ? live.presence : null;
   // "Train" in the toolbar and on phones under the canvas. Logged out, signing in comes
@@ -1417,7 +1510,7 @@ function Builder() {
 
   if (!catalog) {
     return (
-      <Center h={`calc(100dvh - ${HEADER_HEIGHT}px)`}>
+      <Center h={PAGE_HEIGHT}>
         {catalogError ? (
           <Stack align="center" maw={420} ta="center">
             <IconPlugConnectedX size={40} color="var(--mantine-color-red-6)" />
@@ -1458,7 +1551,7 @@ function Builder() {
 
   return (
     <BuilderContext.Provider value={context}>
-      <Box className={editorClasses.editor} h={`calc(100dvh - ${HEADER_HEIGHT}px)`}>
+      <Box className={editorClasses.editor} h={PAGE_HEIGHT}>
         {/* Viewers cannot add layers. */}
         {!readOnly && (
           <Box
@@ -1473,13 +1566,10 @@ function Builder() {
 
         <Box className={editorClasses.main}>
           <Toolbar
-            name={name}
-            onNameChange={setName}
             analysis={analysis}
             analyzing={analyzing}
             analysisError={analysisError}
             empty={nodes.length === 0}
-            examples={examples}
             saving={saving}
             isSaved={isSaved}
             readOnly={readOnly}
@@ -1487,9 +1577,6 @@ function Builder() {
             people={people}
             here={here}
             live={live.indicator}
-            onLoadExample={loadExample}
-            onNew={newNetwork}
-            onImport={() => fileInput.current?.click()}
             onExportJson={exportJson}
             onTidy={tidyUp}
             onSave={() => void save()}
@@ -1502,7 +1589,6 @@ function Builder() {
             onShowSummary={showSummary}
             onOpenPalette={palette.open}
             onOpenInspector={inspector.open}
-            onShowGuide={() => (user ? setReplaying(true) : setGuideOpened(true))}
           />
           <Box
             ref={canvasRef}

@@ -80,6 +80,24 @@ body {
 }
 
 /*
+ * Phones of signed-in users: the steps are the navigation at the bottom of the screen
+ * (components/flow/BottomSteps.tsx, which marks the root element while it is there). Its
+ * height without the home indicator is `--app-bottom-nav-h` (the floating action bar keeps
+ * above it), with it `--app-bottom-nav-room`: the main area ends there, and pages that fill
+ * the screen (the editor, the data page) are that much shorter (AppHeader's PAGE_HEIGHT).
+ */
+@media (max-width: 47.99em) {
+  html[data-bottom-nav] {
+    --app-bottom-nav-h: 56px;
+    --app-bottom-nav-room: calc(56px + env(safe-area-inset-bottom));
+  }
+
+  html[data-bottom-nav] .mantine-AppShell-main {
+    padding-bottom: var(--app-bottom-nav-room);
+  }
+}
+
+/*
  * Page titles in the display face. PageHeader sets its h1 so itself; the pages that are not
  * built on it (pricing, a shared network or comparison, logging in, 404) have a Title of
  * order 1 as their title; 26 px on phones.

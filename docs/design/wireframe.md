@@ -46,6 +46,39 @@ Schritt führt.
 - **Konto (A)▾** (siehe 1.3).
 - Gäste sehen statt (A)▾: `Anmelden` (Sekundär) und `Kostenlos registrieren` (Primär).
 
+**Umgesetzt (Atelier-Schritt 9, `src/components/flow/`):**
+
+- Die Schritt-Leiste zeigen Angemeldete auf allen Seiten außer Anmelden, Registrieren, Passwort,
+  E-Mail-Bestätigung und OAuth; Gäste sehen keine (Konzept 15.6). „Hier“ ist der Schritt der
+  Seite: `/data*` Daten, `/app` Netz (bei offenem Trainings-Panel Training), `/runs` und
+  `/runs/:id` Ergebnisse; auf anderen Seiten (Meine Netze, Konto …) ist keiner markiert.
+- Zustände aus echten Daten (`useFlowStatus`): Daten ✓, sobald für das Netz Daten gewählt sind
+  (ein mitgelieferter Datensatz, auch der passende, den das Panel vorwählt, oder ein eigener;
+  Zufallsdaten zählen nicht); Netz ✓ gültig, „!“ mit „N Probleme“; Training läuft (Bogen und
+  „Epoche 4/30“ wie im Panel, bei Suche oder klassischem Modell dessen Fortschrittstext) mit dem
+  aktiven Training des Kontos oder des Netzes, ✓ ab einem abgeschlossenen Training des Netzes;
+  Ergebnisse mit der Zahl der beendeten Trainings des Netzes und „1 neu“ nach einem Abschluss,
+  bis man Ergebnisse ansieht. Ein Training gehört zum Netz über dessen id, ungespeichert über
+  den Namen. Im Editor kommen die Zustände vom Editor selbst; auf anderen Seiten von dem, was
+  er zuletzt meldete, nach einem Neuladen aus dem Arbeitsstand im Browser (eine Prüfung beim
+  Server) und der Trainings-Liste (alle 5 s, solange eines läuft).
+- Ziele: Daten `/data`, Netz `/app`, Training `/app` mit offenem Panel (im Editor öffnet bzw.
+  schließt der Klick das Panel ohne Navigation), Ergebnisse das neueste Ergebnis des Netzes
+  (`/runs/:id`, sonst `/runs?project=`).
+- **Netz-Umschalter:** im Editor ist der Name ein Feld (umbenennen wie bisher, Enter beendet,
+  Escape stellt zurück), daneben ▾ als Menü; auf den anderen Seiten ist der Name selbst der
+  Knopf. Menü: Umbenennen (Editor), zuletzt geänderte Netze (5, nach `updated_at`, da der
+  Server „geöffnet“ nicht kennt), Alle Netze …, Neues Netz, Aus einem Beispiel beginnen … (der
+  Beispiel-Dialog von Meine Netze), Netz importieren (JSON) …. Gäste haben ihn nur im Editor
+  (ohne die gespeicherten Netze).
+- **Hilfe ?:** Einführung in den Editor (Gäste die kurze Einführung, Konten die Erste-Schritte-
+  Tour; von anderen Seiten im Editor), Anleitungen ↗, Beispiele ↗, brickdnn.com ↗, Quellcode
+  auf GitHub ↗, Rechtliches; Gäste zusätzlich Preise und auf dem Telefon Anmelden, Sprache und
+  Design. Tastenkürzel und Kontakt gibt es noch nicht (Kontakt steht im Impressum). Sprache und
+  Design haben Angemeldete im Konto-Menü (1.3); GitHub und das Rechtliches-Menü sind aus dem
+  Kopf in die Hilfe gewandert.
+- Bis 1200 px steht neben der Leiste nur das Logo-Zeichen; der Umschalter ist höchstens 220 px.
+
 ### 1.2 Telefon (unter `sm`)
 
 ```
@@ -71,6 +104,14 @@ Schritt führt.
 - Kein ☰-Menü mehr: Seiten sind die vier Schritte unten, alles andere steckt im Konto-Menü.
 - Gäste: oben rechts `Registrieren` statt (A).
 - Sprache und Design liegen im Konto-Menü (Gäste: im Hilfe-Abschnitt des Menüs ⋯).
+- ✅ Umgesetzt (Atelier-Schritt 9): Kopf mit Logo-Zeichen, Umschalter, „?“ und Konto (Gäste
+  „Registrieren“, Anmelden im „?“); unten `BottomSteps` (56 px plus Home-Leiste, Symbol 20 px,
+  Name 11/550; hier: Akzent hell als Fläche, Akzent-Text; erledigt: 7-px-Punkt in Erfolg, neue
+  Ergebnisse in Akzent; läuft: kleiner Bogen; Probleme: kleines „!“). Solange sie da ist, trägt
+  `<html>` `data-bottom-nav`; `global.css` setzt dann auf dem Telefon `--app-bottom-nav-h`
+  (56 px, darüber schwebt die `ActionBar`) und `--app-bottom-nav-room` (mit Home-Leiste): der
+  Hauptbereich endet darüber, Editor und Datenseite sind um so viel niedriger (`PAGE_HEIGHT` in
+  `AppHeader.tsx`), Toasts stehen darüber.
 
 ### 1.3 Konto-Menü
 
@@ -344,14 +385,19 @@ Desktop:
   Register: es sind Ansichten desselben Panels (heute Versionen · Kommentare). Register (4.7)
   bleiben den Abschnitten einer Seite (Konzept 4.3, Abweichung 2).
 - Die Werkzeugleiste ist eine Container-Query-Komponente: wird sie zu schmal, werden zuerst
-  „Code“, „Teilen“ und „Speichern“ zu Symbolen und dann ins ⋯ verschoben. „Trainieren“ behält
-  immer seinen Text. Bis der Netzname mit der Schritt-Leiste in den Kopf wandert, ist das ⋯ das
-  Menü „Datei“: Wo Name, Status und alle Symbole nicht in eine Zeile passen (z. B. 1280 px mit
-  beiden Panels), wandern „Teilen“, „Speichern“ und „.py exportieren“ hinein; „Code“ bleibt
-  sichtbar. Das Menü öffnet in der Leiste selbst (kein Portal), damit dieselben Container Queries
-  über Leiste und Menü entscheiden. Aktionen außer „Trainieren“ sind Ghost-Buttons ohne Rahmen.
-- Speichern: Status statt Button („Gespeichert ✓“ / „Ungespeichert – Speichern“). Bei
-  Live-Bearbeitung der Live-Status.
+  „Code“, „Teilen“ und „.py exportieren“ zu Symbolen und dann ins ⋯ verschoben. „Trainieren“
+  behält immer seinen Text. Der Netzname steht seit Atelier-Schritt 9 im Kopf (1.1); das ⋯ hält
+  „Als JSON-Datei speichern“, „Layout aufräumen“ und, wo die Leiste schmal ist, „Speichern“
+  (unter 52 rem Leiste), „Teilen“ und „.py exportieren“ (unter 36 rem); „Neues Netz“, „JSON-Datei
+  öffnen“ und die Beispiele sind in den Umschalter gewandert, die Einführung in das „?“ des Kopfs.
+  Bei 1280 px mit beiden Panels bleiben so „Teilen“ und „.py exportieren“ als Symbole in der
+  Leiste; dafür fällt dort (unter 46 rem) die Größe neben „Gültig“ weg, die Zusammenfassung
+  zeigt sie. Das Menü öffnet in der Leiste selbst (kein Portal), damit dieselben Container
+  Queries über Leiste und Menü entscheiden. Aktionen außer „Trainieren“ sind Ghost-Buttons ohne
+  Rahmen.
+- Speichern: Status statt Button („Gespeichert“ / „Ungespeichert · Speichern“, ✅ seit
+  Atelier-Schritt 9; Strg+S speichert wie bisher). Bei Live-Bearbeitung der Live-Status an
+  derselben Stelle.
 - Die Daten-Aufbereitung (`/data/:id`) nutzt dieselbe Vorlage: links Aufbereitungen und Tabellen,
   Mitte Schritte, rechts Tabelle/Analyse/Bereitschaft. Hauptaktion: `[▷ Mit diesen Daten
   trainieren]`.
@@ -845,18 +891,20 @@ Werte aus dem Konzept (3.8, 7). Eine Quelle: `src/motion.ts` (Zahlen für Mantin
 | Zeile in Menü und Tabelle | Hover-Fläche in 120 ms |
 | Register (`RegisterList`) | der Strich gleitet zum neuen Abschnitt (nur `transform`), der Abschnitt blendet ein |
 | Fortschrittsbogen (`StatusGlyph`) | wächst je Epoche, 320 ms |
+| Marke der Schritt-Leiste | gleitet zum Schritt der neuen Seite (`transform`, ihre Breite folgt der des Schritts), 320 ms `--bd-ease-inout`; erscheint und geht per Einblendung |
 
 Regeln: Nur `transform` und `opacity` bewegen sich; Ausnahmen sind Farbe und Schatten beim
-Zustandswechsel von Buttons und Zeilen (120 ms) und der dünne Fortschrittsbogen
-(`stroke-dashoffset`). Feste `ms`-Werte stehen nur in `motion.ts`, CSS nimmt die Variablen.
+Zustandswechsel von Buttons und Zeilen (120 ms), der dünne Fortschrittsbogen
+(`stroke-dashoffset`) und die Breite der Marke der Schritt-Leiste (ein Element außerhalb des
+Flusses, so groß wie ein Button). Feste `ms`-Werte stehen nur in `motion.ts`, CSS nimmt die Variablen.
 Nichts federt; endlos läuft nur der Lade-Ring. Ein Dialog oder Drawer, der erst beim Öffnen
 geladen oder eingehängt wird, öffnet mit `useOpenedAfterMount`, damit er auch beim ersten Mal
 hereinkommt. Mit `prefers-reduced-motion: reduce` erscheinen Panels, Dialoge, Menüs und Toasts
 sofort (Mantine: `respectReducedMotion`, sonst die globale Regel), Buttons und Karten wechseln nur
 Farbe und Schatten, Strich und Bogen springen, der Lade-Ring steht.
 
-Später: Schritt-Wechsel, Wizard, Erfolg, Kennzahl, Skelette (Umsetzungsplan, Schritt 14) und die
-Fläche (Schritt 15).
+Später: der Seitenwechsel mit View Transitions, Wizard, Erfolg, Kennzahl, Skelette
+(Umsetzungsplan, Schritt 14) und die Fläche (Schritt 15).
 
 ---
 
@@ -977,6 +1025,10 @@ aufnehmen, wo Bilder betroffen sind). Reihenfolge nach Wirkung pro Aufwand.
    nicht hoch (Umsetzungsplan Schritt 14), Ensembles ohne Register.
 9. **PR „Schritt-Leiste“**: Daten · Netz · Training · Ergebnisse im App-Kopf mit Status. Netz-Umschalter
    am Netznamen. Untere Navigation auf dem Telefon. „Builder“ → „Editor“ (EN).
+   ✅ erledigt (Atelier-Schritt 9, siehe 1.1, 1.2, 2.3): Leiste mit gleitender Marke, Umschalter
+   (im Editor der Name als Feld), untere Navigation, „?“-Menü mit „Preise“ für Gäste, Speichern
+   als Status, „Editor“ in EN (Test auf „Builder“ in beiden Sprachen). Offen: Tastenkürzel im
+   „?“, der Seitenwechsel mit View Transitions (Umsetzungsplan, Schritt 14).
 10. **PR „Training als Wizard“**: SetupView in drei Schritte mit festem Fuß und Kostenzeile.
     Nicht zutreffende Felder ausblenden.
 
@@ -988,8 +1040,8 @@ aufnehmen, wo Bilder betroffen sind). Reihenfolge nach Wirkung pro Aufwand.
     Teilweise erledigt (dieser PR): „Lauf/Läufe“ → „Training/Trainings“, „Demodaten“ →
     „Zufällige Testdaten“, „Versionen“ statt „Verlauf“, „Schicht“ statt „Baustein“ in den
     Erklärungen, „Aufbereitung“ statt „Pipeline“, „Free-Tarif“; Test auf „Lauf“, „Läufe“ und
-    „Demodaten“; Auffüllen und Datumsbestandteile als ganze Sätze. Offen: „Builder“ → „Editor“
-    (EN, mit Schritt 9), „Eingebaut“ → „Mitgelieferte Datensätze“, „Ihre Daten“ → „Ihre
+    „Demodaten“; Auffüllen und Datumsbestandteile als ganze Sätze. ✅ „Builder“ → „Editor“
+    (EN, mit Schritt 9; Test auf „Builder“). Offen: „Eingebaut“ → „Mitgelieferte Datensätze“, „Ihre Daten“ → „Ihre
     Datensätze“, Panel-Titel „Modell“ → „Netz“, „Label“ → „Zielspalte“, „Datenquelle“, die
     übrigen Schritt-Zusammenfassungen und der Rest der verbotenen Wörter im Test.
 12. **PR „Telefon-Editor“**: senkrechtes Auto-Layout unter `sm`, Mindestzoom, Bottom-Sheets.

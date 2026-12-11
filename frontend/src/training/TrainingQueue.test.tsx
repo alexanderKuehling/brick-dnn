@@ -413,18 +413,12 @@ describe('the toolbar', () => {
     const noop = vi.fn();
     render(
       <Toolbar
-        name="MLP"
-        onNameChange={noop}
         analysis={null}
         analyzing={false}
         analysisError={null}
         empty={false}
-        examples={[]}
         saving={false}
         isSaved
-        onLoadExample={noop}
-        onNew={noop}
-        onImport={noop}
         onExportJson={noop}
         onTidy={noop}
         onSave={noop}

@@ -21,7 +21,7 @@ import { projectDraft } from '@/builder/draft';
 import { slugify } from '@/builder/graph';
 import { NetworkViewer } from '@/builder/NetworkViewer';
 import { useOpenInBuilder } from '@/builder/useOpenInBuilder';
-import { HEADER_HEIGHT } from '@/components/AppHeader';
+import { PAGE_HEIGHT } from '@/components/AppHeader';
 import { MadeWith } from '@/components/MadeWith';
 import { i18n, useTranslation } from '@/i18n';
 import { formatDate } from '@/training/format';
@@ -153,7 +153,7 @@ export function SharedNetworkPage() {
 
   if (!network) {
     return (
-      <Center h={`calc(100dvh - ${HEADER_HEIGHT}px)`}>
+      <Center h={PAGE_HEIGHT}>
         <Loader />
       </Center>
     );
@@ -164,7 +164,7 @@ export function SharedNetworkPage() {
       style={{
         display: 'flex',
         flexDirection: 'column',
-        height: `calc(100dvh - ${HEADER_HEIGHT}px)`,
+        height: PAGE_HEIGHT,
       }}
     >
       <div className={classes.sharedBar}>

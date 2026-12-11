@@ -113,7 +113,8 @@ test('with paid plans "Plan & usage" has billing, and the plans to compare', asy
   const compare = await screen.findByRole('link', { name: 'Compare plans' });
   expect(compare).toHaveAttribute('href', '/pricing');
   expect(compare.closest('section')).toHaveAccessibleName('Plan & usage');
-  expect(screen.getByRole('link', { name: 'Pricing' })).toHaveAttribute('href', '/pricing');
+  // Signed in, the header has no "Pricing" link: the plans are in the account menu (15.7).
+  expect(screen.queryByRole('link', { name: 'Pricing' })).not.toBeInTheDocument();
   // The page shows the plan without loading anything from Paddle.
   expect(document.querySelectorAll('script[src*="paddle"]')).toHaveLength(0);
 });
