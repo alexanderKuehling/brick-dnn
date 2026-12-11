@@ -239,9 +239,10 @@ export function receptiveFields(analysis: Analysis, links: Link[]): Record<strin
 
 /** "7×7 pixels" (capped at the input size: padding adds nothing to see). */
 export function describeField(field: ReceptiveField): string {
-  const seen = field.size.map((s, d) => Math.min(Math.round(s), field.input[d]));
-  const unit = field.size.length === 2 ? 'pixels' : 'steps';
-  return `${seen.join('×')} ${unit}`;
+  const size = field.size.map((s, d) => Math.min(Math.round(s), field.input[d])).join('×');
+  return field.size.length === 2
+    ? i18n.t('ui.explain.learning.fieldPixels', { size })
+    : i18n.t('ui.explain.learning.fieldSteps', { size });
 }
 
 export function coversInput(field: ReceptiveField): boolean {

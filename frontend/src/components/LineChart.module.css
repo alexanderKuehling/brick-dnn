@@ -3,8 +3,8 @@
      (validated for colour-vision deficiencies and >= 3:1 contrast in both modes). */
   --chart-series-1: light-dark(#2a78d6, #3987e5);
   --chart-series-2: light-dark(#eb6834, #d95926);
-  --chart-grid: light-dark(var(--mantine-color-gray-2), var(--mantine-color-dark-4));
-  --chart-axis: light-dark(var(--mantine-color-gray-4), var(--mantine-color-dark-3));
+  --chart-grid: var(--bd-line);
+  --chart-axis: var(--bd-line-strong);
   --chart-surface: var(--mantine-color-body);
 }
 

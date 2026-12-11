@@ -103,7 +103,7 @@
 
 @keyframes glow {
   from {
-    background: light-dark(var(--mantine-color-brick-0), var(--mantine-color-dark-5));
+    background: var(--bd-accent-soft);
   }
 
   to {

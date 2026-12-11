@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { IconCheck, IconChevronDown, IconGift } from '@tabler/icons-react';
+import { IconChevronDown } from '@tabler/icons-react';
 import { Link, useLocation } from 'react-router-dom';
 import {
   Alert,
@@ -18,7 +18,6 @@ import {
   Stack,
   Table,
   Text,
-  ThemeIcon,
   Title,
   UnstyledButton,
 } from '@mantine/core';
@@ -164,11 +163,7 @@ function PlanCard({
           size="sm"
           spacing={8}
           style={{ flex: 1 }}
-          icon={
-            <ThemeIcon size={18} radius="xl" variant="light">
-              <IconCheck size={12} />
-            </ThemeIcon>
-          }
+          icon={<StatusGlyph kind="done" size={18} />}
         >
           {planLines(plan, { brief: true }).map((line) => {
             const before = now.get(line.key);
@@ -473,7 +468,7 @@ function Plans({ info }: { info: BillingEnabled }) {
             component={Link}
             to="/register"
             state={back}
-            variant={plan.purchasable ? (selected ? 'filled' : 'light') : 'default'}
+            variant={plan.purchasable ? (selected ? 'filled' : 'default') : 'default'}
           >
             {plan.purchasable
               ? i18n.t('plans.gate.toChoose', { name: plan.name })
@@ -512,7 +507,7 @@ function Plans({ info }: { info: BillingEnabled }) {
       return (
         <Button
           styles={WRAP}
-          variant={selected ? 'filled' : 'light'}
+          variant={selected ? 'filled' : 'default'}
           onClick={() => subscribe(plan, yearly ? 'year' : 'month')}
           loading={busy === plan.key || activating === plan.key}
           disabled={(busy !== null || activating !== null) && busy !== plan.key}
@@ -532,7 +527,7 @@ function Plans({ info }: { info: BillingEnabled }) {
       return (
         <Button
           styles={WRAP}
-          variant={selected ? 'filled' : 'light'}
+          variant={selected ? 'filled' : 'default'}
           onClick={() => setChanging(plan)}
         >
           {i18n.t('ui.billing.PricingPage.switchTo', { name: plan.name })}
@@ -637,7 +632,7 @@ function Failed({ retry }: { retry: () => void }) {
         title={i18n.t('plans.pricing.failed')}
       >
         <Text size="sm">{i18n.t('plans.pricing.failedText')}</Text>
-        <Button size="compact-sm" variant="light" color="red" mt="xs" onClick={retry}>
+        <Button size="compact-sm" variant="default" mt="xs" onClick={retry}>
           {i18n.t('plans.pricing.retry')}
         </Button>
       </Alert>
@@ -657,7 +652,7 @@ function NotSold() {
       </Text>
       <Group mt="md" gap="sm">
         {user && (
-          <Button component={Link} to={settingsPath('plan')} variant="light">
+          <Button component={Link} to={settingsPath('plan')} variant="default">
             {i18n.t('plans.pricing.toAccount')}
           </Button>
         )}
@@ -733,14 +728,8 @@ export function PricingPage() {
       )}
       <Stack gap={40}>
         <Plans info={info} />
-        <Paper radius="lg" p="md" bg="var(--mantine-primary-color-light)">
-          <Group gap="sm" wrap="nowrap" align="flex-start">
-            <ThemeIcon radius="xl" size={24} aria-hidden>
-              <IconGift size={14} />
-            </ThemeIcon>
-            <Text size="sm">{i18n.t('plans.pricing.alwaysFree')}</Text>
-          </Group>
-        </Paper>
+        {/* A note (wireframe 4.7) instead of a tinted box with a filled disc. */}
+        <Alert icon={<StatusGlyph kind="info" />}>{i18n.t('plans.pricing.alwaysFree')}</Alert>
         <Comparison info={info} />
         <section aria-labelledby="plans-notes">
           <Title order={3} size="h4" id="plans-notes" mb="md">

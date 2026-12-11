@@ -788,7 +788,7 @@ export function ImportDialog({
                     choose(event.dataTransfer.files[0] ?? null);
                   }}
                 >
-                  <ThemeIcon variant="light" size={40} radius="xl" aria-hidden>
+                  <ThemeIcon variant="transparent" size={40} radius="xl" aria-hidden>
                     <IconFileSpreadsheet size={22} />
                   </ThemeIcon>
                   {file ? (
@@ -813,7 +813,7 @@ export function ImportDialog({
                     {(buttonProps) => (
                       <Button
                         {...buttonProps}
-                        variant={file ? 'default' : 'light'}
+                        variant="default"
                         size="xs"
                         disabled={busy}
                         leftSection={<IconUpload size={14} />}

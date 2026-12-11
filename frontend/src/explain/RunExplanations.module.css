@@ -1,8 +1,3 @@
-/* "Why the model decides" in the run view: a calm accent on the left. */
-.section {
-  border-left: 3px solid var(--mantine-color-grape-filled);
-}
-
 /* The previews side by side when there is room (two columns from about 600 px). */
 .blocks {
   display: grid;
@@ -27,7 +22,7 @@
   border-radius: var(--mantine-radius-sm);
 
   &:hover {
-    background-color: light-dark(var(--mantine-color-gray-0), var(--mantine-color-dark-6));
+    background-color: var(--bd-hover);
   }
 }
 

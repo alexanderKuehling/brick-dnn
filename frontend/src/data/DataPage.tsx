@@ -251,7 +251,7 @@ function Message({
 }) {
   return (
     <Stack align="center" ta="center" gap="sm" maw={480} mx="auto">
-      <ThemeIcon size={48} radius="xl" variant="light" color={color}>
+      <ThemeIcon size={48} radius="xl" variant="transparent" color={color}>
         {icon}
       </ThemeIcon>
       <Title order={3}>{title}</Title>
@@ -303,7 +303,7 @@ function Unavailable({ status, onRetry }: { status: DataStatus; onRetry: () => v
         title={i18n.t('ui.data.DataPage.dataPreparationIsNotAvailable')}
         actions={
           missingPackages ? (
-            <Button variant="light" onClick={onRetry}>
+            <Button variant="default" onClick={onRetry}>
               {i18n.t('ui.data.DataPage.checkAgain')}
             </Button>
           ) : undefined
@@ -1099,7 +1099,7 @@ function Welcome({
                 <Button
                   key={s.id}
                   size="xs"
-                  variant="light"
+                  variant="default"
                   leftSection={<IconPlus size={14} />}
                   onClick={() => onNewPrep(s)}
                 >
@@ -1221,7 +1221,7 @@ function PrepContent(props: PrepContentProps) {
       title={i18n.t('ui.data.DataPage.cannotLoadTheStepTypes')}
     >
       <Text size="sm">{catalogError}</Text>
-      <Button size="compact-sm" variant="light" color="red" mt="xs" onClick={resources.retry}>
+      <Button size="compact-sm" variant="default" mt="xs" onClick={resources.retry}>
         {i18n.t('ui.data.DataPage.tryAgain')}
       </Button>
     </Alert>
@@ -1407,7 +1407,7 @@ function PreviewError({ message, onRetry }: { message: string; onRetry: () => vo
       title={i18n.t('ui.data.DataPage.thePreviewFailed')}
     >
       <Text size="sm">{message}</Text>
-      <Button size="compact-sm" variant="light" color="red" mt="xs" onClick={onRetry}>
+      <Button size="compact-sm" variant="default" mt="xs" onClick={onRetry}>
         {i18n.t('ui.data.DataPage.tryAgain')}
       </Button>
     </Alert>
@@ -1431,7 +1431,7 @@ function Notices({ prep, resources, split, onViewChange }: PrepContentProps) {
   );
   const failed = failedIndex >= 0 ? prep.steps[failedIndex] : null;
   const showSteps = !split && (
-    <Button size="compact-xs" variant="light" mt={6} onClick={() => onViewChange('steps')}>
+    <Button size="compact-xs" variant="default" mt={6} onClick={() => onViewChange('steps')}>
       {i18n.t('ui.data.DataPage.showSteps')}
     </Button>
   );
@@ -1444,7 +1444,7 @@ function Notices({ prep, resources, split, onViewChange }: PrepContentProps) {
             <Text size="sm">
               {i18n.t('ui.data.DataPage.thePreviewCouldNotBe', { previewError: prep.previewError })}
             </Text>
-            <Button size="compact-xs" variant="light" color="red" onClick={prep.retryPreview}>
+            <Button size="compact-xs" variant="default" onClick={prep.retryPreview}>
               {i18n.t('ui.data.DataPage.tryAgain')}
             </Button>
           </Group>
@@ -1470,7 +1470,7 @@ function Notices({ prep, resources, split, onViewChange }: PrepContentProps) {
                 label: label(prep.steps[uptoIndex].type),
               })}
             </Text>
-            <Button size="compact-xs" variant="light" onClick={() => prep.setUpto(null)}>
+            <Button size="compact-xs" variant="default" onClick={() => prep.setUpto(null)}>
               {i18n.t('ui.data.DataPage.showTheResultOfAll')}
             </Button>
           </Group>

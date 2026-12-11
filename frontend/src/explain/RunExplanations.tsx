@@ -162,7 +162,7 @@ function Explanations({ run }: { run: RunDetail }) {
         </Text>
         <Button
           size="compact-xs"
-          variant="light"
+          variant="default"
           leftSection={<IconRefresh size={14} />}
           onClick={() => setAttempt((n) => n + 1)}
         >
@@ -270,7 +270,6 @@ function Explanations({ run }: { run: RunDetail }) {
       withBorder
       radius="lg"
       p="sm"
-      className={classes.section}
       data-run-side
     >
       <Stack gap="sm">

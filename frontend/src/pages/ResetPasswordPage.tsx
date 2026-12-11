@@ -91,7 +91,7 @@ export function ResetPasswordPage() {
         >
           {t('auth.reset.invalid')}
         </Alert>
-        <Button component={Link} to="/forgot-password" variant="light" fullWidth>
+        <Button component={Link} to="/forgot-password" variant="default" fullWidth>
           {t('auth.reset.newLink')}
         </Button>
       </Stack>

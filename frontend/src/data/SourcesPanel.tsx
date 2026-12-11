@@ -135,7 +135,7 @@ export function SourcesPanel({
               aria-describedby={`source-details-${source.id}`}
             >
               <ThemeIcon
-                variant="light"
+                variant="transparent"
                 color={source.id === currentSourceId ? 'brick' : 'gray'}
                 size="sm"
                 aria-hidden
@@ -179,7 +179,7 @@ export function SourcesPanel({
                 {i18n.t('ui.data.SourcesPanel.rename')}
               </Menu.Item>
               <Menu.Item
-                color="red"
+                className="bd-menu-danger"
                 leftSection={<IconTrash size={14} />}
                 onClick={() => remove(source)}
               >

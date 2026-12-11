@@ -648,7 +648,7 @@ function StepExtra(props: {
     case 'train':
       if (!props.panelOpen && !props.started) {
         return (
-          <Button mt="sm" size="xs" variant="light" onClick={props.onOpenPanel}>
+          <Button mt="sm" size="xs" variant="default" onClick={props.onOpenPanel}>
             {t('tutorial.steps.train.open')}
           </Button>
         );

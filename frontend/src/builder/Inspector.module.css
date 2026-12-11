@@ -6,3 +6,48 @@
   padding-block: 10px;
   border-block: 1px solid var(--bd-line);
 }
+
+/*
+ * The numbered lists of the panel (the layers of the network, the models of an ensemble): the
+ * number stands by the first line of its entry, also when a long name wraps. A native marker
+ * would sit by the last line of the button.
+ */
+.layerList {
+  padding: 0;
+  margin: 0;
+  font-size: var(--mantine-font-size-sm);
+  line-height: var(--mantine-line-height-sm);
+  list-style: none;
+  counter-reset: layer;
+}
+
+.layerItem {
+  display: grid;
+  grid-template-columns: 2.4ch minmax(0, 1fr);
+  column-gap: 4px;
+  align-items: start;
+  counter-increment: layer;
+
+  &::before {
+    padding-top: 1px;
+    color: var(--mantine-color-text);
+    font-variant-numeric: tabular-nums;
+    text-align: end;
+    content: counter(layer) '.';
+  }
+
+  & + & {
+    margin-top: 2px;
+  }
+}
+
+/* At least 24 px high, so that each is easy to hit (WCAG 2.5.8). */
+.layerButton {
+  display: block;
+  min-width: 0;
+  min-height: 24px;
+  padding-block: 1px;
+  font-size: inherit;
+  line-height: inherit;
+  text-align: start;
+}

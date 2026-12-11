@@ -71,7 +71,7 @@ export function PrepSidebar(props: PrepSidebarProps) {
         {/* Light: the main action of the page is training with the open preparation. */}
         <Button
           fullWidth
-          variant="light"
+          variant="default"
           leftSection={<IconFileImport size={16} />}
           onClick={props.onImport}
         >
@@ -89,7 +89,7 @@ export function PrepSidebar(props: PrepSidebarProps) {
           {error && (
             <Alert icon={<StatusGlyph kind="failed" />} color="red" mx="sm">
               <Text size="xs">{error}</Text>
-              <Button size="compact-xs" variant="light" color="red" mt={6} onClick={props.onRetry}>
+              <Button size="compact-xs" variant="default" mt={6} onClick={props.onRetry}>
                 {i18n.t('ui.data.PrepSidebar.tryAgain')}
               </Button>
             </Alert>
@@ -224,7 +224,7 @@ function PrepList({
                         </Menu.Item>
                       )}
                       <Menu.Item
-                        color="red"
+                        className="bd-menu-danger"
                         leftSection={<IconTrash size={14} />}
                         onClick={() => props.onDeletePrep(prep)}
                       >

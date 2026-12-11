@@ -244,9 +244,9 @@ msgstr "Hallo,"
 
 #: brick_dnn_core/notices.py:62
 msgid ""
-"If this was not you, change your password right away and turn on two-factor authentication on your account page, or ask the operator of the site for help."
+"If this was not you, change your password right away and turn on two-factor authentication in Settings → Security, or ask the operator of the site for help."
 msgstr ""
-"Falls Sie das nicht waren, ändern Sie sofort Ihr Passwort und schalten Sie auf Ihrer Kontoseite die Zwei-Faktor-Authentifizierung ein, oder bitten Sie den Betreiber der Seite um Hilfe."
+"Falls Sie das nicht waren, ändern Sie sofort Ihr Passwort und schalten Sie unter Einstellungen → Sicherheit die Zwei-Faktor-Authentifizierung ein, oder bitten Sie den Betreiber der Seite um Hilfe."
 
 #: brick_dnn_core/notices.py:47
 msgid ""
@@ -356,9 +356,9 @@ msgstr ""
 
 #: brick_dnn_core/notices.py:252
 msgid ""
-"To keep it, simply log in before then. If you do not need it any more, you do not have to do anything; you can also download your data on the account page first."
+"To keep it, simply log in before then. If you do not need it any more, you do not have to do anything; you can also download your data first, in Settings → Your data."
 msgstr ""
-"Um es zu behalten, melden Sie sich einfach vorher an. Wenn Sie es nicht mehr brauchen, müssen Sie nichts tun; Sie können vorher auch Ihre Daten auf der Kontoseite herunterladen."
+"Um es zu behalten, melden Sie sich einfach vorher an. Wenn Sie es nicht mehr brauchen, müssen Sie nichts tun; Sie können vorher auch Ihre Daten herunterladen, unter Einstellungen → Ihre Daten."
 
 #: brick_dnn_core/notices.py:258
 msgid "Log in to keep my account"
@@ -4541,7 +4541,7 @@ msgstr ""
 #: brickdnn
 msgctxt "brickdnn"
 msgid "Classification into {0} classes from {1} ({2})."
-msgstr "Klassifikation in {0} Klassen aus {1} ({2})."
+msgstr "Klassifikation: {1} → {0} Klassen ({2})."
 
 #: brickdnn
 msgctxt "brickdnn"
@@ -4754,7 +4754,7 @@ msgstr ""
 #: brickdnn
 msgctxt "brickdnn"
 msgid "Regression: predict '{0}' from {1} ({2})."
-msgstr "Regression: '{0}' aus {1} vorhersagen ({2})."
+msgstr "Regression: {1} → '{0}' ({2})."
 
 #: brickdnn
 msgctxt "brickdnn"
@@ -4877,7 +4877,7 @@ msgstr ""
 #: brickdnn
 msgctxt "brickdnn"
 msgid "Regression: predict '{0}' from {1} ({2}) with {3}."
-msgstr "Regression: '{0}' aus {1} vorhersagen ({2}) mit {3}."
+msgstr "Regression mit {3}: {1} → '{0}' ({2})."
 
 #: brickdnn
 msgctxt "brickdnn"
@@ -4901,7 +4901,7 @@ msgstr "Die Klassen sind die Werte der Zielspalte: {0}."
 #: brickdnn
 msgctxt "brickdnn"
 msgid "Classification into {0} classes from {1} ({2}) with {3}."
-msgstr "Klassifikation in {0} Klassen aus {1} ({2}) mit {3}."
+msgstr "Klassifikation mit {3}: {1} → {0} Klassen ({2})."
 
 #: brickdnn
 msgctxt "brickdnn"
@@ -7366,7 +7366,7 @@ msgstr "{0} in {1} auf fehlend gesetzt ({2})."
 #: brickdnn
 msgctxt "brickdnn"
 msgid "Flagged {0} in {1} ({2})."
-msgstr "{0} in {1} markiert ({2})."
+msgstr "{0} markiert ({2}); {1} hinzugefügt."
 
 #: brickdnn
 msgctxt "brickdnn"
@@ -7929,7 +7929,7 @@ msgstr ""
 msgctxt "brickdnn"
 msgid "{0}: neural layers learn {1} features, {2} is fitted on them."
 msgstr ""
-"{0}: Neuronale Schichten lernen {1} Merkmale, {2} wird darauf angepasst."
+"{0}; neuronale Schichten lernen {1} Merkmale, {2} wird darauf angepasst."
 
 #: brickdnn
 msgctxt "brickdnn"
@@ -8000,6 +8000,21 @@ msgstr ""
 msgctxt "brickdnn"
 msgid "Step {0} ({1}) failed: {2}"
 msgstr "Schritt {0} ({1}) fehlgeschlagen: {2}"
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "IQR rule, k = {0}"
+msgstr "IQR-Regel, k = {0}"
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "modified z-score > {0}"
+msgstr "modifizierter z-Wert > {0}"
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "outside the {0}–{1} percentile"
+msgstr "außerhalb des {0}–{1} Perzentils"
 
 #: brickdnn
 msgctxt "brickdnn"

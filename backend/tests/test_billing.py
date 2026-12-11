@@ -1352,7 +1352,7 @@ def test_budget_messages_without_paid_plans_are_as_before(plans, ada, web):
     use_up_the_free_allowance(ada)
     with pytest.raises(budgets.BudgetExceeded) as caught:
         budgets.check_compute(budgets.Actor(ada))
-    assert caught.value.message.endswith("Higher plans include more (see your account page).")
+    assert caught.value.message.endswith("Higher plans include more (see Settings → Plan & usage).")
     assert "upgrade_url" not in caught.value.data
     assert caught.value.data["upgrade"] is None and caught.value.data["overage"] is None
     assert web.get("/api/account/usage/").json()["upgrade_url"] is None

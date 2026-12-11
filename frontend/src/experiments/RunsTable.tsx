@@ -172,6 +172,8 @@ function RunRows({
           const open = expanded.includes(row.id);
           const result = headline(row.metrics);
           const canAnnotate = row.can_annotate === true;
+          // ⋯ only with something in it (a shared comparison opens nothing and annotates nothing).
+          const actions = Boolean(onOpen || row.search || (canAnnotate && (onAnnotate || onStar)));
           return (
             <li
               key={row.id}
@@ -223,57 +225,59 @@ function RunRows({
                     <span className={classes.stackLabel}>{result.label}</span>
                   </div>
                 )}
-                <Menu position="bottom-end" withinPortal withInitialFocusPlaceholder={false}>
-                  <Menu.Target>
-                    <ActionIcon
-                      variant="subtle"
-                      color="gray"
-                      aria-label={t('experiments.table.actions', { name: row.name })}
-                    >
-                      <IconDots size={18} />
-                    </ActionIcon>
-                  </Menu.Target>
-                  <Menu.Dropdown>
-                    {onOpen && (
-                      <Menu.Item
-                        leftSection={<IconExternalLink size={16} />}
-                        onClick={() => onOpen(row)}
+                {actions && (
+                  <Menu position="bottom-end" withinPortal withInitialFocusPlaceholder={false}>
+                    <Menu.Target>
+                      <ActionIcon
+                        variant="subtle"
+                        color="gray"
+                        aria-label={t('experiments.table.actions', { name: row.name })}
                       >
-                        {t('experiments.table.openShort')}
-                      </Menu.Item>
-                    )}
-                    {row.search && (
-                      <Menu.Item
-                        leftSection={
-                          open ? <IconChevronDown size={16} /> : <IconChevronRight size={16} />
-                        }
-                        onClick={() => onToggleTrials(row.id)}
-                      >
-                        {open ? t('experiments.table.hideTrials') : t('experiments.table.trials')}
-                      </Menu.Item>
-                    )}
-                    {onAnnotate && canAnnotate && (
-                      <Menu.Item
-                        leftSection={<IconPencil size={16} />}
-                        onClick={() => onAnnotate(row)}
-                      >
-                        {t('experiments.table.tagsAndNote')}
-                      </Menu.Item>
-                    )}
-                    {onStar && canAnnotate && (
-                      <Menu.Item
-                        leftSection={
-                          row.starred ? <IconStarFilled size={16} /> : <IconStar size={16} />
-                        }
-                        onClick={() => onStar(row)}
-                      >
-                        {row.starred
-                          ? t('experiments.table.unstarShort')
-                          : t('experiments.table.starShort')}
-                      </Menu.Item>
-                    )}
-                  </Menu.Dropdown>
-                </Menu>
+                        <IconDots size={18} />
+                      </ActionIcon>
+                    </Menu.Target>
+                    <Menu.Dropdown>
+                      {onOpen && (
+                        <Menu.Item
+                          leftSection={<IconExternalLink size={16} />}
+                          onClick={() => onOpen(row)}
+                        >
+                          {t('experiments.table.openShort')}
+                        </Menu.Item>
+                      )}
+                      {row.search && (
+                        <Menu.Item
+                          leftSection={
+                            open ? <IconChevronDown size={16} /> : <IconChevronRight size={16} />
+                          }
+                          onClick={() => onToggleTrials(row.id)}
+                        >
+                          {open ? t('experiments.table.hideTrials') : t('experiments.table.trials')}
+                        </Menu.Item>
+                      )}
+                      {onAnnotate && canAnnotate && (
+                        <Menu.Item
+                          leftSection={<IconPencil size={16} />}
+                          onClick={() => onAnnotate(row)}
+                        >
+                          {t('experiments.table.tagsAndNote')}
+                        </Menu.Item>
+                      )}
+                      {onStar && canAnnotate && (
+                        <Menu.Item
+                          leftSection={
+                            row.starred ? <IconStarFilled size={16} /> : <IconStar size={16} />
+                          }
+                          onClick={() => onStar(row)}
+                        >
+                          {row.starred
+                            ? t('experiments.table.unstarShort')
+                            : t('experiments.table.starShort')}
+                        </Menu.Item>
+                      )}
+                    </Menu.Dropdown>
+                  </Menu>
+                )}
               </div>
               {row.note && <p className={classes.stackNote}>{row.note}</p>}
               {open && (

@@ -114,7 +114,7 @@ export function KernelBoundsHint({ bounds }: { bounds: KernelBound[] }) {
                       </Button>
                     </>
                   ) : (
-                    <Button size="compact-xs" variant="light" onClick={() => apply(bound)}>
+                    <Button size="compact-xs" variant="default" onClick={() => apply(bound)}>
                       {i18n.t('ui.training.KernelBounds.setBoundOn', {
                         value:
                           bound.side === 'lower'

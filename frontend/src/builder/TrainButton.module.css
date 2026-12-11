@@ -29,8 +29,8 @@
 .button:disabled,
 .button[data-disabled] {
   border: 1px solid var(--mantine-color-default-border);
-  background: light-dark(var(--mantine-color-gray-1), var(--mantine-color-dark-6));
-  color: light-dark(var(--mantine-color-gray-7), var(--mantine-color-dark-1));
+  background: var(--bd-sunk);
+  color: var(--mantine-color-dimmed);
 }
 
 .button:disabled .detail,
