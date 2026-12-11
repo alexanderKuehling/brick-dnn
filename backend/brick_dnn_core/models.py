@@ -301,6 +301,10 @@ class TrainingRun(models.Model):
     # val_pr_auc …), taken from its state once it ended (experiments.summary_of): the runs
     # table sorts and filters by them without reading every state.json. Null: not yet.
     summary = models.JSONField(null=True, blank=True)
+    # A public example of the guest demo (example_runs.py): the key of its recipe there, e.g.
+    # "cnn_mnist". Only the seed command sets it, and only on runs of the examples account;
+    # anonymous visitors can read such runs (and nothing else). Empty for every other run.
+    example = models.CharField(max_length=40, blank=True, default="", db_default="", db_index=True)
 
     class Meta:
         ordering = ["-created_at"]

@@ -3,12 +3,11 @@ import {
   IconAlertTriangle,
   IconDatabaseOff,
   IconFileImport,
-  IconLock,
   IconPlugConnectedX,
   IconPlus,
   IconTableImport,
 } from '@tabler/icons-react';
-import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom';
+import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
 import {
   Alert,
   Anchor,
@@ -186,12 +185,13 @@ function ReusedDataset({ created, text, train, onExportAgain }: ReusedDatasetPro
 
 /**
  * The Data tab: import data files, prepare them step by step with a live preview and analysis,
- * and turn the result into a training dataset.
+ * and turn the result into a training dataset. Visitors without an account look at the example
+ * table of the guest demo and its preparation, read only (docs/design/wireframe.md 1.5).
  */
 export function DataPage() {
   useTranslation();
   const { user, ready } = useAuth();
-  const resources = useDataResources(Boolean(user));
+  const resources = useDataResources(Boolean(user), ready && !user);
   const { status } = resources;
 
   if (!status) {
@@ -226,10 +226,7 @@ export function DataPage() {
       </Center>
     );
   }
-  if (!user) {
-    return <LoggedOut />;
-  }
-  return <Workspace resources={resources} status={status} />;
+  return <Workspace resources={resources} status={status} guest={!user} />;
 }
 
 // --------------------------------------------------------------------------
@@ -264,31 +261,6 @@ function Message({
         </Group>
       )}
     </Stack>
-  );
-}
-
-function LoggedOut() {
-  useTranslation();
-  const { pathname } = useLocation();
-  return (
-    <Center h={PAGE_HEIGHT} px="md">
-      <Message
-        icon={<IconLock size={24} />}
-        title={i18n.t('ui.data.DataPage.logInToPrepareData')}
-        actions={
-          <>
-            <Button component={Link} to="/register" state={{ from: pathname }}>
-              {i18n.t('plans.gate.create')}
-            </Button>
-            <Button component={Link} to="/login" state={{ from: pathname }} variant="default">
-              {i18n.t('ui.data.DataPage.logIn')}
-            </Button>
-          </>
-        }
-      >
-        {i18n.t('ui.data.DataPage.importCsvExcelOrJson')}
-      </Message>
-    </Center>
   );
 }
 
@@ -336,9 +308,11 @@ function Unavailable({ status, onRetry }: { status: DataStatus; onRetry: () => v
 interface WorkspaceProps {
   resources: DataResources;
   status: DataStatus;
+  /** A visitor without an account: the examples of the guest demo, read only. */
+  guest?: boolean;
 }
 
-function Workspace({ resources, status }: WorkspaceProps) {
+function Workspace({ resources, status, guest = false }: WorkspaceProps) {
   useTranslation();
   const params = useParams();
   const navigate = useNavigate();
@@ -348,7 +322,7 @@ function Workspace({ resources, status }: WorkspaceProps) {
   const prepId = parseId(params.prepId);
   const invalidId = params.prepId !== undefined && prepId === null;
   const { catalog, preps, sources, putPrep, dropPrep, putSource, dropSource } = resources;
-  const prep = useDataPrep(prepId, { catalog, onSaved: putPrep });
+  const prep = useDataPrep(prepId, { catalog, onSaved: putPrep, examples: guest });
 
   const [drawerOpened, drawer] = useDisclosure(false);
   const [importing, setImporting] = useState<{ key: number; file: File | null } | null>(null);
@@ -384,16 +358,17 @@ function Workspace({ resources, status }: WorkspaceProps) {
       return undefined;
     }
     const controller = new AbortController();
-    api.data.sources
+    (guest ? api.exampleData.sources : api.data.sources)
       .get(sourceId, controller.signal)
       .then((result) => !controller.signal.aborted && setForeignSource(result))
       .catch(() => undefined); // The table details (rows, columns) are missing then.
     return () => controller.abort();
-  }, [foreign, sourceId, listedSource]);
+  }, [foreign, sourceId, listedSource, guest]);
   const source = listedSource ?? (foreignSource?.id === sourceId ? foreignSource : null);
   const access = useMemo(() => accessOf(loaded), [loaded?.role, loaded?.owner]);
+  // The examples of the guest demo are nobody's to share: the toolbar has the note instead.
   const shared: SharedPrep | null =
-    loaded && prepRole(loaded) !== 'owner'
+    loaded && prepRole(loaded) !== 'owner' && !loaded.example
       ? {
           owner: loaded.owner,
           role: prepRole(loaded) === 'editor' ? 'editor' : 'viewer',
@@ -482,8 +457,9 @@ function Workspace({ resources, status }: WorkspaceProps) {
     }
   };
 
+  // Visitors cannot import: dropping a file does nothing for them.
   const hasFiles = (event: React.DragEvent) =>
-    Array.from(event.dataTransfer.types).includes('Files');
+    !guest && Array.from(event.dataTransfer.types).includes('Files');
   const dropHandlers = {
     onDragEnter: (event: React.DragEvent) => {
       if (!hasFiles(event) || importing) {
@@ -862,6 +838,7 @@ function Workspace({ resources, status }: WorkspaceProps) {
   // ---------------------------------------------------------------- render
   const sidebar = (
     <PrepSidebar
+      guest={guest}
       preps={preps}
       sources={sources}
       error={resources.listsError}
@@ -911,6 +888,8 @@ function Workspace({ resources, status }: WorkspaceProps) {
       const target =
         preps.find((p) => p.id === last) ?? preps.find((p) => prepRole(p) === 'owner') ?? preps[0];
       main = <Navigate replace to={`/data/${target.id}`} />;
+    } else if (guest) {
+      main = <GuestEmpty />;
     } else {
       main = (
         <Welcome
@@ -944,6 +923,7 @@ function Workspace({ resources, status }: WorkspaceProps) {
     main = (
       <PrepAccessContext.Provider value={access}>
         <PrepToolbar
+          guest={guest}
           shared={shared}
           name={prep.name}
           onNameChange={prep.setName}
@@ -960,6 +940,7 @@ function Workspace({ resources, status }: WorkspaceProps) {
         />
         <PrepContent
           key={prepId}
+          guest={guest}
           prep={prep}
           resources={resources}
           source={source}
@@ -1065,6 +1046,28 @@ function NotFound() {
   );
 }
 
+/** A visitor on a server without the example table (not seeded, or data preparation off). */
+function GuestEmpty() {
+  useTranslation();
+  return (
+    <div className={classes.empty}>
+      <Message
+        icon={<IconTableImport size={24} />}
+        title={i18n.t('guest.data.emptyTitle')}
+        actions={
+          <Button component={Link} to="/login" state={{ from: '/data' }}>
+            {i18n.t('auth.logIn')}
+          </Button>
+        }
+      >
+        <Text size="sm" c="dimmed">
+          {i18n.t('guest.data.empty')}
+        </Text>
+      </Message>
+    </div>
+  );
+}
+
 function Welcome({
   sources,
   maxUploadMb,
@@ -1126,6 +1129,8 @@ function Welcome({
 // --------------------------------------------------------------------------
 
 interface PrepContentProps {
+  /** The examples of the guest demo: their analysis comes from `/api/examples/data/`. */
+  guest?: boolean;
   prep: DataPrepController;
   resources: DataResources;
   source: DataSource | null;
@@ -1181,19 +1186,19 @@ function PrepContent(props: PrepContentProps) {
   pipelineNow.current = { steps: prep.steps, settings, upto: prep.upto };
   const prepId = prep.prep?.id ?? null;
   const changeSplit = prep.changeSplit;
+  const preps = props.guest ? api.exampleData.preps : api.data.preps;
   const rowsSource = useMemo<RowsSource | undefined>(
     () =>
       prepId === null
         ? undefined
         : {
             revision: result,
-            load: (body, signal) =>
-              api.data.preps.rows(prepId, { ...pipelineNow.current, ...body }, signal),
+            load: (body, signal) => preps.rows(prepId, { ...pipelineNow.current, ...body }, signal),
             similar: (body, signal) =>
-              api.data.preps.similar(prepId, { ...pipelineNow.current, ...body }, signal),
+              preps.similar(prepId, { ...pipelineNow.current, ...body }, signal),
             onChangeSplit: changeSplit,
           },
-    [prepId, result, changeSplit]
+    [prepId, result, changeSplit, preps]
   );
 
   const editor = catalog ? (

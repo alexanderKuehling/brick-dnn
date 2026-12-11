@@ -50,6 +50,21 @@
   "The prediction failed: PredictionError:".
 
 ### Added
+- **A demo for visitors without an account.** Opening the app without signing in no longer
+  shows an editor with nothing behind it: visitors get the same step bar (on phones the
+  navigation at the bottom) with the server's examples. *Data* opens the example table of field
+  trials with its preparation to look at (steps, table, analysis, readiness); *Training* shows
+  the setup with the sample datasets and the curves of a finished example, with *Sign in to
+  train*; *Results* lists three finished trainings (a small CNN on MNIST, a U-Net on Shapes,
+  gradient boosting on the table) with their results pages: curves, evaluation, explanations
+  computed in advance and the code. A note says what an account is for: uploading own data,
+  training, keeping results. Predicting, downloading weights and everything else that costs
+  compute or storage asks to sign in; the network on the canvas stays while signing in. The
+  editor opens the small CNN on a first visit. The examples are real trainings of the server,
+  made once by `manage.py seed_example_runs` (the backend runs it when it starts on servers
+  with `BRICKDNN_EXAMPLE_RUNS=true`, as brickdnn.com); anonymous visitors read them through a
+  read-only API (`/api/examples/…`) that answers nothing else of anyone (docs/training.md,
+  "Examples for visitors"; wireframe 1.5).
 - **Every run has a results page of its own** (`/runs/<id>`), which can be reloaded,
   bookmarked and shared with the members of its network. It shows the run's name, state and
   facts, one main figure in large type (test accuracy, mean IoU, R² …, else the validation

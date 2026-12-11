@@ -145,7 +145,7 @@ describe('Why the model decides: a model trained on a CSV file', () => {
     expect(run).not.toHaveBeenCalled();
 
     await userEvent.click(show);
-    expect(run).toHaveBeenCalledWith(RUN.id, { method: 'permutation' }, expect.anything());
+    expect(run).toHaveBeenCalledWith(RUN.id, { method: 'permutation' }, expect.anything(), false);
     const table = await screen.findByRole('table', { name: 'Permutation importance' });
     // The top 10 of 12, the most important first.
     expect(within(table).getAllByRole('row')).toHaveLength(10);
@@ -202,7 +202,7 @@ describe('Why the model decides: a model trained on a CSV file', () => {
     expect(
       await screen.findByRole('img', { name: 'Decision boundary over petal and sepal' })
     ).toBeInTheDocument();
-    expect(run).toHaveBeenCalledWith(RUN.id, { method: 'boundary' }, expect.anything());
+    expect(run).toHaveBeenCalledWith(RUN.id, { method: 'boundary' }, expect.anything(), false);
 
     await userEvent.click(
       screen.getByRole('button', { name: 'Open the full explanation: Decision boundary' })
@@ -260,7 +260,12 @@ describe('Why the model decides: an image classifier', () => {
     expect(screen.queryByRole('button', { name: /Explain sample 6/ })).not.toBeInTheDocument();
     const heat = () => tile.querySelectorAll('img')[1];
     await waitFor(() => expect(heat()).toHaveAttribute('src', GRADCAM));
-    expect(run).toHaveBeenCalledWith(RUN.id, { method: 'image', sample: 9 }, expect.anything());
+    expect(run).toHaveBeenCalledWith(
+      RUN.id,
+      { method: 'image', sample: 9 },
+      expect.anything(),
+      false
+    );
 
     await userEvent.click(screen.getByRole('radio', { name: 'Saliency' }));
     expect(heat()).toHaveAttribute('src', SALIENCY);
@@ -275,7 +280,8 @@ describe('Why the model decides: an image classifier', () => {
       expect(run).toHaveBeenLastCalledWith(
         RUN.id,
         { method: 'image', sample: 9, target: undefined, layer: undefined },
-        expect.anything()
+        expect.anything(),
+        false
       )
     );
   });
@@ -299,7 +305,7 @@ describe('Why the model decides: demo data', () => {
     expect(
       await screen.findByRole('tab', { name: 'Inside the network', selected: true })
     ).toBeInTheDocument();
-    expect(run).toHaveBeenCalledWith(RUN.id, { method: 'weights' }, expect.anything());
+    expect(run).toHaveBeenCalledWith(RUN.id, { method: 'weights' }, expect.anything(), false);
   });
 });
 

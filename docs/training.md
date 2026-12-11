@@ -1695,11 +1695,55 @@ panel shows the same in one line under the estimate ("Usage this month: 18 of 30
 100 MB of 512 MB storage"), which says so from 80 % of a limit and at 100 %, and the estimate
 says how many trainings like the planned one fit into what is left.
 
+## Examples for visitors
+
+Visitors without an account see the same app with the server's examples (the guest demo,
+[wireframe 1.5](design/wireframe.md#15-gäste-die-demo)): finished trainings under Results, an
+example table with its preparation under Data, and in the training panel the setup with "Sign in
+to train". The examples are real trainings of this server:
+
+| Example | Network | Data | Settings |
+| ------- | ------- | ---- | -------- |
+| `cnn_mnist` | Small CNN (MNIST) | MNIST (12,000 images) | 6 epochs, batch 64, early stopping |
+| `unet_shapes` | U-Net (image segmentation) | Shapes | 14 epochs, batch 8, learning rate 0.002 |
+| `boosting_field_trials` | Gradient boosting classifier | the prepared table *Field trials 2021–2024* | fitted once |
+
+The table (`backend/brick_dnn_core/example_data/field_trials.csv`, 900 rows) is the one in the
+pictures of the landing page, made by `frontend/landing/screenshots/setup.mjs`; its preparation
+drops the plot id, takes year and day of the year from the sowing date, fills missing values,
+clips the outlying nitrogen values and one-hot encodes site, soil and variety.
+
+**Making them.** `python manage.py seed_example_runs` creates what is missing and leaves the
+rest alone, so it can run any number of times: the account `brickdnn-examples` (no password,
+nobody can log in or register that name; no limits), the table with its preparation and
+dataset, and the three trainings, which the training worker trains like anyone's (without a
+worker the web server starts them one at a time; a failed one is started again next time).
+Once a training has finished, the command computes the explanations its results page shows
+first (feature importance, Grad-CAM and saliency of a few validation images), so that visitors
+see them without anything being computed for them. `--wait` waits for the trainings,
+`--no-explain` skips the explanations. With `BRICKDNN_EXAMPLE_RUNS=true` the backend's Docker
+image runs `seed_example_runs --if-enabled --wait` in the background whenever it starts (set in
+`deploy/sites/brickdnn.com/settings.env`); nothing has to be run by hand. The first start after
+the feature arrives queues the trainings (a few CPU minutes on the worker); the examples appear
+as they finish.
+
+**What visitors can read.** `/api/examples/runs/` (list, detail, `table`, `curves`,
+`previews`, `explain`) and `/api/examples/data/preps/` and `…/sources/` answer without a login
+and only with the finished runs of the examples account that the seed marked
+(`TrainingRun.example`), and its preparations and tables. Nothing there writes: no training,
+predictions, weights, exports, downloads or annotations; explanations only from the cache;
+data previews run the saved preparation (steps sent along are ignored), rate limited like
+everyone's. An account named `brickdnn-examples` that someone can log in to is never taken for
+the examples account: then no example is shown at all. The automatic deletion of unused data
+and inactive accounts leaves the examples alone. `tests/test_example_runs.py` checks all of
+this.
+
 ## Configuration
 
 | Variable | Default | Meaning |
 | -------- | ------- | ------- |
 | `BRICKDNN_TRAINING` | `true` | Set to `false` to disable training completely |
+| `BRICKDNN_EXAMPLE_RUNS` | `false` | Make the [examples for visitors](#examples-for-visitors) when the backend starts |
 | `BRICKDNN_TRAINING_MAX_RUNS` | `1` | Without the queue: trainings that may run at the same time (all users) |
 | `BRICKDNN_TRAINING_WORKER` | `false` (`true` with Docker Compose) | Queue trainings in the database for `manage.py training_worker` instead of training in the web server (see [The training queue](#the-training-queue)) |
 | `BRICKDNN_WORKER_SLOTS` | from the CPUs and `OMP_NUM_THREADS` | Trainings a worker runs at the same time |

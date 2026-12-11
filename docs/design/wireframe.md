@@ -48,8 +48,9 @@ Schritt führt.
 
 **Umgesetzt (Atelier-Schritt 9, `src/components/flow/`):**
 
-- Die Schritt-Leiste zeigen Angemeldete auf allen Seiten außer Anmelden, Registrieren, Passwort,
-  E-Mail-Bestätigung und OAuth; Gäste sehen keine (Konzept 15.6). „Hier“ ist der Schritt der
+- Die Schritt-Leiste zeigen Angemeldete und Gäste auf allen Seiten außer Anmelden, Registrieren,
+  Passwort, E-Mail-Bestätigung und OAuth; Gäste sehen sie mit den Beispielen der Gast-Demo (1.5;
+  bis dahin sahen sie keine, Konzept 15.6). „Hier“ ist der Schritt der
   Seite: `/data*` Daten, `/app` Netz (bei offenem Trainings-Panel Training), `/runs` und
   `/runs/:id` Ergebnisse; auf anderen Seiten (Meine Netze, Konto …) ist keiner markiert.
 - Zustände aus echten Daten (`useFlowStatus`): Daten ✓, sobald für das Netz Daten gewählt sind
@@ -73,8 +74,10 @@ Schritt führt.
   (ohne die gespeicherten Netze).
 - **Hilfe ?:** Einführung in den Editor (Gäste die kurze Einführung, Konten die Erste-Schritte-
   Tour; von anderen Seiten im Editor), Anleitungen ↗, Beispiele ↗, brickdnn.com ↗, Quellcode
-  auf GitHub ↗, Rechtliches; Gäste zusätzlich Preise und auf dem Telefon Anmelden, Sprache und
-  Design. Tastenkürzel und Kontakt gibt es noch nicht (Kontakt steht im Impressum). Sprache und
+  auf GitHub ↗, Rechtliches; Gäste zusätzlich Preise, auf dem Telefon Anmelden und überall, wo
+  die Schritt-Leiste steht, Sprache und Design (sie haben neben Leiste, „Anmelden“ und
+  „Registrieren“ keinen Platz im Kopf; auf Seiten ohne Leiste stehen sie dort wie bisher).
+  Tastenkürzel und Kontakt gibt es noch nicht (Kontakt steht im Impressum). Sprache und
   Design haben Angemeldete im Konto-Menü (1.3); GitHub und das Rechtliches-Menü sind aus dem
   Kopf in die Hilfe gewandert.
 - Bis 1200 px steht neben der Leiste nur das Logo-Zeichen; der Umschalter ist höchstens 220 px.
@@ -102,7 +105,7 @@ Schritt führt.
   Sekundär-Aktion mit Symbol und ⋯). `PageShell` hält unten Platz für sie frei. Hat eine Seite
   ihre Hauptaktion im `PageHeader`, wandert sie auf dem Telefon von selbst hierher.
 - Kein ☰-Menü mehr: Seiten sind die vier Schritte unten, alles andere steckt im Konto-Menü.
-- Gäste: oben rechts `Registrieren` statt (A).
+- Gäste: oben rechts `Registrieren` statt (A); unten dieselbe Navigation mit der Gast-Demo (1.5).
 - Sprache und Design liegen im Konto-Menü (Gäste: im Hilfe-Abschnitt des Menüs ⋯).
 - ✅ Umgesetzt (Atelier-Schritt 9): Kopf mit Logo-Zeichen, Umschalter, „?“ und Konto (Gäste
   „Registrieren“, Anmelden im „?“); unten `BottomSteps` (56 px plus Home-Leiste, Symbol 20 px,
@@ -159,6 +162,54 @@ zuerst gezeichnet:
 | – | `/runs/:id` | **neu**: Ergebnisseite eines Trainings (seit Atelier-Schritt 10; der Abschnitt des Registers steht in `?tab=`). |
 | `/account`, `/tokens`, `/activity` | `/settings`, `/settings/agents`, `/settings/activity` | eine Einstellungsseite mit Abschnitts-Navigation, Redirects behalten (mit Query und Fragment). ✅ Jeder Abschnitt hat eine Adresse: `/settings/profile`, `security`, `plan`, `agents`, `activity`, `data`, `delete`; `/settings` zeigt auf breiten Bildschirmen das Profil, auf dem Telefon die Liste. |
 | `/pricing` (EN, App) + `/de/preise/` (Landing) | eine Quelle | siehe Migrationsplan Schritt 9. |
+
+`/data`, `/runs` und `/runs/:id` sind seit der Gast-Demo (1.5) auch ohne Konto offen; sie zeigen
+Gästen die Beispiele des Servers.
+
+### 1.5 Gäste: die Demo
+
+Wer nicht angemeldet ist, sieht dieselbe App mit den Beispielen des Servers, statt nur eines
+Editors mit Anmelde-Hürde dahinter (Wunsch von Alexander, Dezember 2026). Eigene Daten,
+Trainings und alles, was Rechenzeit oder Speicher kostet, brauchen ein Konto.
+
+- **Kopf:** Schritt-Leiste (Desktop) bzw. untere Navigation (Telefon) wie für Konten. Daten ✓,
+  wenn ein mitgelieferter Datensatz zum Netz passt (Small CNN → MNIST); Netz wie im Editor;
+  Training ✓, sobald der Server fertige Beispiele hat; Ergebnisse mit der Zahl der Beispiele
+  („3 Beispiele“ für Screenreader), Ziel das Beispiel des Netzes auf der Fläche (über den Namen,
+  wie ungespeicherte Netze ihre Trainings finden), sonst `/runs`. Ohne Arbeitsstand im Browser
+  zählt das Netz, das der Editor beim ersten Besuch öffnet (Small CNN, MNIST). Rechts „?“
+  (mit Sprache und Design), `Anmelden`, `Registrieren`; auf dem Telefon nur `Registrieren`
+  (Entscheidung 15.6). Den Netz-Umschalter haben Gäste weiter nur im Editor.
+- **Notiz** auf jeder Ansicht der Demo (4.7, `GuestNote`): Zeichen „Hinweis“, Leitwort „Sie sehen
+  Beispiele.“, Satz „Melden Sie sich an, um eigene Daten hochzuladen, zu trainieren und
+  Ergebnisse zu behalten.“, Link „Kostenloses Konto erstellen“ (zurück auf dieselbe Seite). Im
+  Trainings-Panel ohne Link, dort steht „Noch kein Konto? Kostenlos registrieren“ im Fuß.
+- **① Daten** (`/data/:id`): die Beispiel-Tabelle „Field trials 2021–2024“ (dieselbe wie auf den
+  Bildern der Landing) mit ihrer Aufbereitung, nur ansehen: Schritte, Tabelle, Analyse,
+  Bereitschaft. Seitenleiste „Beispiele“ und „Beispiel-Tabellen“ ohne Aktionen, Marke „Beispiel“
+  statt „Nur ansehen“, kein Import, kein Exportieren-Menü, Dateien lassen sich nicht ablegen.
+  Hauptaktion `[Anmelden, um zu trainieren]`. Der Server rechnet nur die gespeicherte
+  Aufbereitung (geschickte Schritte zählen nicht).
+- **② Netz** (`/app`): der Editor wie bisher; beim ersten Besuch (für alle) das Small CNN
+  (MNIST), dessen Training eines der Beispiele ist.
+- **③ Training** (Panel): die Einrichtung wie für Konten (Daten mit den mitgelieferten
+  Datensätzen, passende vorgewählt; Einstellungen), ohne Prüfung des Servers, Kosten und
+  Verbrauch; im Register „Ihre Daten“ ein Satz statt Upload. Darunter „So sieht ein fertiges
+  Training aus“: die Kurven des Beispiels des Netzes (sonst des neuesten) mit „Ergebnisse
+  ansehen“. Fester Fuß: „Noch kein Konto? Kostenlos registrieren“ und als Hauptaktion
+  `[Anmelden, um zu trainieren]` (Anmelden, danach der Editor mit offenem Panel; das Netz bleibt
+  als Arbeitsstand im Browser).
+- **④ Ergebnisse:** `/runs` listet die Beispiele (Tabelle, Filter Datensatz, Art, Status,
+  Vergleich wie für Konten; ohne Netz-, Tag-, Stern- und „Meine“-Filter, ohne „Vergleich
+  teilen“; Spalten nur für die Seite), Hauptaktion `[Anmelden, um zu trainieren]`. `/runs/:id`
+  eines Beispiels ist die Ergebnisseite (2.2) mit Notiz, Register und Kennzahlen; Aktionen:
+  `[Anmelden, um vorherzusagen]` (Primär, zurück auf die Seite), ⋯ Skript (.py) und In den
+  Editor laden (wie bei eigenen Trainings). Die Gewichte bleiben auf dem Server (Satz im Register „Dateien“), Erklärungen
+  sind vorab berechnet (Bild-Beispiele, Wichtigkeit der Merkmale) und öffnen keine volle
+  Erklärung. Angemeldete können ein Beispiel ebenso ansehen (etwa nach der Anmeldung von seiner
+  Seite aus), dann mit `[In den Editor laden]` als Hauptaktion; in ihren Listen steht es nicht.
+- **Leer:** ohne Beispiele auf dem Server sagen Daten und Ergebnisse das in einem `EmptyState`
+  („Noch keine Beispiele“) mit Anmelden bzw. `[Anmelden, um zu trainieren]`.
 
 ---
 
@@ -509,6 +560,10 @@ Profil („Sprache und Design“).
 | Meine Netze | Neues Netz | Aus einem Beispiel beginnen (gestrichelte Kachel) | Leer: „Aus einem Beispiel beginnen“ im Leerzustand, „Neues Netz“ sekundär daneben |
 | Agenten-Aktivität | Einen Assistenten verbinden | – | Leer: dieselbe im Leerzustand; warten Freigaben, hat der Kopf keine |
 | Einstellungen | je Abschnitt eine | – | – |
+
+Gäste (1.5): Daten, Training (Einrichten) und die Trainings-Liste haben `Anmelden, um zu
+trainieren`, die Ergebnisseite eines Beispiels `Anmelden, um vorherzusagen`; der Editor bleibt
+bei „Trainieren“ (es öffnet das Panel).
 
 Die Schritt-Leiste zeigt Fortschritt und Blockaden: ② rot mit „1“, wenn das Netz Fehler hat; ③
 mit Spinner und „Epoche 4/30“, solange ein Training läuft, auf jeder Seite der App.
@@ -1044,6 +1099,13 @@ aufnehmen, wo Bilder betroffen sind). Reihenfolge nach Wirkung pro Aufwand.
    (im Editor der Name als Feld), untere Navigation, „?“-Menü mit „Preise“ für Gäste, Speichern
    als Status, „Editor“ in EN (Test auf „Builder“ in beiden Sprachen). Offen: Tastenkürzel im
    „?“, der Seitenwechsel mit View Transitions (Umsetzungsplan, Schritt 14).
+    **Gast-Demo** (nach Schritt 9, vor dem Launch; siehe 1.5): ✅ erledigt. Gäste sehen die
+    Schritt-Leiste und die untere Navigation mit den Beispielen des Servers: die Beispiel-Tabelle
+    mit Aufbereitung in Daten, im Training-Panel die Einrichtung mit „Anmelden, um zu
+    trainieren“ und den Kurven eines Beispiels, unter Ergebnisse drei fertige Trainings (CNN auf
+    MNIST, U-Net auf Shapes, Gradient Boosting auf der Tabelle) mit ihrer Ergebnisseite; eine
+    Notiz sagt, wofür es ein Konto braucht. Sprache und Design der Gäste stehen neben der Leiste
+    im „?“.
 10. **PR „Training als Wizard“**: SetupView in drei Schritte mit festem Fuß und Kostenzeile.
     Nicht zutreffende Felder ausblenden.
 

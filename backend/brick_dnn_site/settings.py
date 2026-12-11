@@ -454,6 +454,11 @@ PUBLIC_URL = os.environ.get("BRICKDNN_PUBLIC_URL", "").rstrip("/")
 
 # Set to "false" to disable public sign-up (e.g. for a private instance).
 ALLOW_REGISTRATION = env_bool("BRICKDNN_ALLOW_REGISTRATION", True)
+# The guest demo (docs/training.md, "Examples for visitors"): visitors without an account see
+# finished example trainings and an example table. `manage.py seed_example_runs` makes them
+# (an account of their own, trainings in the queue); with this set the backend runs it when it
+# starts and the cleanup service once a day. Off by default.
+EXAMPLE_RUNS = env_bool("BRICKDNN_EXAMPLE_RUNS", False)
 # Usernames of accounts that are administrators (staff and superuser): they get the rights
 # when the backend starts, and nobody can register these names (see site_admins.py).
 ADMIN_USERS = env_list("BRICKDNN_ADMIN_USERS")

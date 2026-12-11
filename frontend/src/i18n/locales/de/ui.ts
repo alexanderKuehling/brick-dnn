@@ -845,8 +845,6 @@ export const ui: Messages<typeof en> = {
       fixTheProblemsListedUnder: 'Beheben Sie zuerst die {{errors}} Probleme unter „Bereitschaft“.',
       importACsvExcelJson:
         'Importieren Sie eine CSV-, Excel-, JSON- oder Parquet-Datei (bis {{maxUploadMb}} MB), legen Sie sie hier ab oder importieren Sie sie über einen Link.',
-      importCsvExcelOrJson:
-        'Importieren Sie CSV-, Excel- oder JSON-Dateien, bereinigen und kombinieren Sie sie Schritt für Schritt, sehen Sie, was darin steckt, und machen Sie daraus Trainingsdaten. Ihre Dateien werden auf dem Brick-DNN-Server gespeichert, daher brauchen Sie wie zum Speichern und Trainieren ein kostenloses Konto.',
       importData: 'Daten importieren',
       imported: '„{{name}}“ importiert',
       isListedUnderYourData: '„{{name}}“ steht im Trainingspanel unter „Ihre Daten“',
@@ -855,8 +853,6 @@ export const ui: Messages<typeof en> = {
         'Dafür braucht die Backend-Umgebung pandas. Im Ordner <0>backend</0> bei aktivierter virtueller Umgebung:',
       itsStepsAndSettingsAre:
         'Ihre Schritte und Einstellungen werden gelöscht. Die importierten Tabellen und die daraus erstellten Trainingsdatensätze bleiben erhalten.',
-      logIn: 'Anmelden',
-      logInToPrepareData: 'Zum Aufbereiten von Daten anmelden',
       name: 'Name',
       notReadyForTraining: 'Nicht bereit für das Training',
       notReadyForTrainingYet: 'Noch nicht bereit für das Training',
@@ -2021,7 +2017,8 @@ export const ui: Messages<typeof en> = {
       explainSampleInFull: 'Stichprobe {{index}} vollständig erklären: {{caption}}',
       featureImportance: 'Merkmalswichtigkeit',
       gradCamTheRegionsWhere:
-        'Grad-CAM: die Bereiche, in denen das Netz Belege für seine Antwort gefunden hat (hell = mehr). Klicken Sie auf ein Bild, um es vollständig zu erklären.',
+        'Grad-CAM: die Bereiche, in denen das Netz Belege für seine Antwort gefunden hat (hell = mehr).',
+      clickToExplain: 'Klicken Sie auf ein Bild, um es vollständig zu erklären.',
       heatmap: 'Heatmap',
       howMuchTheValidationScore:
         'Wie stark die Validierungsbewertung fällt, wenn die Werte eines Merkmals gemischt werden: Je länger der Balken, desto mehr verlässt sich das Modell auf dieses Merkmal.',
@@ -2032,7 +2029,7 @@ export const ui: Messages<typeof en> = {
       openTheFullExplanation2: 'Die vollständige Erklärung öffnen: {{value}}',
       saliency: 'Saliency',
       saliencyThePixelsThatChange:
-        'Saliency: die Pixel, die die Antwort am stärksten ändern, wenn sie sich ein wenig ändern. Klicken Sie auf ein Bild, um es vollständig zu erklären.',
+        'Saliency: die Pixel, die die Antwort am stärksten ändern, wenn sie sich ein wenig ändern.',
       sample: 'Stichprobe {{index}}',
       seeWhatTheModelPredicts:
         'Sehen Sie, was das Modell über die Ebene seiner beiden Eingabemerkmale vorhersagt.',

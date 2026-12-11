@@ -50,6 +50,7 @@ das Arbeitsmaterial des Konzepts (dort in der Einleitung). Stand `origin/main` `
 | 10 | Ergebnisseite (Wireframe 8) | M–L | **Vor** | 6, 9 |
 | 11 | Landing-Screenshots und Marken-Bilder neu | S | **Vor**, nach dem letzten UI-Schritt | 2–10 |
 | 12 | Durchsicht vor dem Launch | S | **Vor**, zuletzt | alle |
+| 12a | Gast-Demo: Leiste und Beispiele ohne Konto ✅ | M | **Vor** | 9, 10, 12 |
 | 13 | Training als Wizard (Wireframe 10) | M–L | Nach | 6, 9 |
 | 14 | Bewegung, Ablauf | M | Nach | 9, 10 |
 | 15 | Fläche in Bewegung | M | Nach | 2 |
@@ -908,6 +909,35 @@ am Bündel von 1,3 MB, unten unter „Nach dem Launch“). Gesehen, nicht geänd
 englische Server-Sätze der Agenten-Aktivität und der Freigaben, die Zeilen unter den Schritten
 der Aufbereitung, der Rest des Glossars, „Registrieren“ gefüllt im Kopf für Gäste, Größen
 `xs`/`compact-xs`.
+
+---
+
+## 12a · Gast-Demo — **vor Launch, nach der Durchsicht** ✅
+
+**Ziel:** Wer die App ohne Konto öffnet, sieht nicht nur einen Editor, sondern dieselbe Leiste
+mit Beispielen zum Ausprobieren und den Hinweis, wofür es ein Konto braucht (Wunsch von
+Alexander: „Man sollte die selbe Leiste sehen aber nur ein paar Beispiel-Daten und Runs etc.
+zum Rumspielen“).
+
+**Umgesetzt** (Wireframe 1.5, `docs/training.md` „Examples for visitors“):
+
+- Kopf: Schritt-Leiste und untere Navigation auch für Gäste (`useFlowStatus` mit den
+  Beispielen: Daten ✓ beim passenden mitgelieferten Datensatz, Training ✓ mit fertigen
+  Beispielen, Ergebnisse mit ihrer Zahl); Sprache und Design der Gäste im „?“ neben der Leiste.
+- Daten: die Beispiel-Tabelle „Field trials 2021–2024“ mit Aufbereitung, nur ansehen;
+  Training: die Einrichtung mit „Anmelden, um zu trainieren“ und den Kurven eines Beispiels;
+  Ergebnisse: drei fertige Trainings (CNN/MNIST, U-Net/Shapes, Gradient Boosting/Tabelle) in
+  `/runs` und auf ihrer Ergebnisseite, mit vorab berechneten Erklärungen; Vorhersagen und
+  Gewichte nach der Anmeldung. Die Notiz „Sie sehen Beispiele.“ auf jeder Ansicht.
+- Server: echte Trainings eines eigenen Kontos ohne Passwort (`brickdnn-examples`), markiert
+  in `TrainingRun.example`; `manage.py seed_example_runs` legt an, was fehlt (idempotent), das
+  Backend ruft es beim Start auf (`BRICKDNN_EXAMPLE_RUNS=true` in den Einstellungen von
+  brickdnn.com); `/api/examples/…` liest nur diese, ohne Login und ohne zu schreiben
+  (`tests/test_example_runs.py`).
+
+**Akzeptanz:** ohne Konto auf `/app`, `/data`, `/runs`, `/runs/:id` dieselbe Leiste mit den
+Beispielen; genau eine Hauptaktion je Ansicht; nichts, was Rechenzeit kostet, ohne Anmeldung;
+kein Zugriff auf fremde Daten (Tests); `axe-smoke` als Gast und angemeldet ohne schwere Befunde.
 
 ---
 

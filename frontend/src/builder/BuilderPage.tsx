@@ -161,6 +161,9 @@ export function BuilderPage() {
   );
 }
 
+/** The network of a first visit (an example of brickdnn/examples). */
+const FIRST_EXAMPLE = 'cnn_mnist';
+
 function Builder() {
   const { t } = useTranslation();
   const { catalog, examples, error: catalogError, reload } = useCatalog();
@@ -539,11 +542,13 @@ function Builder() {
     }
   }, [location.state]);
 
-  // First visit: show an example so there is something to play with.
+  // First visit: show an example so there is something to play with: the small CNN, whose
+  // training on MNIST is one of the server's examples (the guest demo shows its results).
   useEffect(() => {
     if (!seeded.current && examples.length > 0) {
       seeded.current = true;
-      loadDocument(examples[0].graph, examples[0].name, null);
+      const first = examples.find((example) => example.id === FIRST_EXAMPLE) ?? examples[0];
+      loadDocument(first.graph, first.name, null);
     }
   }, [examples, loadDocument]);
 

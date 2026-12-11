@@ -166,8 +166,8 @@ function galleryNote(previews: RunPreviews): string {
     : images;
 }
 
-/** The preview images of a run, loaded once it has them. */
-function usePreviews(runId: string, enabled: boolean) {
+/** The preview images of a run, loaded once it has them (`example`: of the guest demo). */
+function usePreviews(runId: string, enabled: boolean, example = false) {
   const [previews, setPreviews] = useState<RunPreviews | null>(null);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
@@ -177,7 +177,7 @@ function usePreviews(runId: string, enabled: boolean) {
       return undefined;
     }
     const controller = new AbortController();
-    api.training.runs
+    (example ? api.exampleRuns : api.training.runs)
       .previews(runId, controller.signal)
       .then((result) => {
         setPreviews(result);
@@ -189,7 +189,7 @@ function usePreviews(runId: string, enabled: boolean) {
         }
       });
     return () => controller.abort();
-  }, [runId, enabled]);
+  }, [runId, enabled, example]);
   return { previews, error };
 }
 
@@ -200,7 +200,11 @@ function usePreviews(runId: string, enabled: boolean) {
 export function PreviewGallery({ run }: { run: RunDetail }) {
   useTranslation();
   const count = run.state?.segmentation?.previews?.count ?? 0;
-  const { previews, error } = usePreviews(run.id, run.has_weights && count > 0);
+  const { previews, error } = usePreviews(
+    run.id,
+    run.has_weights && count > 0,
+    Boolean(run.example)
+  );
   if (count === 0 || !run.has_weights) {
     return null;
   }

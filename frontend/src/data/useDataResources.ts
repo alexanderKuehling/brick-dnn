@@ -42,10 +42,11 @@ function put<T extends { id: number }>(list: T[] | null, item: T): T[] {
 
 /**
  * Everything the Data page needs besides the open preparation: server capabilities, the step
- * catalog, and the user's tables and preparations. Lists are only loaded when logged in and
- * the server supports data preparation.
+ * catalog, and the user's tables and preparations. Lists are only loaded when the server
+ * supports data preparation: the user's own, or for a visitor without an account (`examples`)
+ * the examples of the guest demo.
  */
-export function useDataResources(loggedIn: boolean): DataResources {
+export function useDataResources(loggedIn: boolean, examples = false): DataResources {
   const [status, setStatus] = useState<DataStatus | null>(null);
   // The step descriptions come in the app's language.
   const language = useLanguage();
@@ -63,7 +64,7 @@ export function useDataResources(loggedIn: boolean): DataResources {
   const version = useRef(0);
 
   const available = Boolean(status?.available);
-  const active = loggedIn && available;
+  const active = (loggedIn || examples) && available;
 
   useEffect(() => {
     const controller = new AbortController();
@@ -112,7 +113,8 @@ export function useDataResources(loggedIn: boolean): DataResources {
     const controller = new AbortController();
     const started = version.current;
     setListsError(null);
-    Promise.all([api.data.sources.list(controller.signal), api.data.preps.list(controller.signal)])
+    const data = loggedIn ? api.data : api.exampleData;
+    Promise.all([data.sources.list(controller.signal), data.preps.list(controller.signal)])
       .then(([sourceList, prepList]) => {
         if (controller.signal.aborted) {
           return;
@@ -130,7 +132,7 @@ export function useDataResources(loggedIn: boolean): DataResources {
         }
       });
     return () => controller.abort();
-  }, [active, listsRequest]);
+  }, [active, loggedIn, listsRequest]);
 
   const reloadStatus = useCallback(() => setStatusRequest((n) => n + 1), []);
   const retry = useCallback(() => {

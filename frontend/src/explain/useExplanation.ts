@@ -16,9 +16,14 @@ export function requestKey(body: ExplainRequest | null): string {
 
 /**
  * Ask the server for one explanation (null: nothing yet). Answers are kept for the page, so
- * going back to a sample or tab shows it at once (the server caches them, too).
+ * going back to a sample or tab shows it at once (the server caches them, too). `example`: a
+ * run of the guest demo (only explanations computed in advance).
  */
-export function useExplanation<T>(runId: string, body: ExplainRequest | null): Explanation<T> {
+export function useExplanation<T>(
+  runId: string,
+  body: ExplainRequest | null,
+  example = false
+): Explanation<T> {
   const cache = useRef(new Map<string, unknown>());
   const key = requestKey(body);
   const [state, setState] = useState<{ key: string; data: T | null; error: string | null }>({
@@ -40,7 +45,7 @@ export function useExplanation<T>(runId: string, body: ExplainRequest | null): E
     const controller = new AbortController();
     setState({ key, data: null, error: null });
     explainApi
-      .run<T>(runId, body, controller.signal)
+      .run<T>(runId, body, controller.signal, example)
       .then((data) => {
         cache.current.set(key, data);
         setState({ key, data, error: null });
@@ -52,7 +57,7 @@ export function useExplanation<T>(runId: string, body: ExplainRequest | null): E
       });
     return () => controller.abort();
     // `key` stands for `body` (a new object on every render).
-  }, [runId, key, attempt]);
+  }, [runId, key, attempt, example]);
 
   const current = state.key === key;
   return {

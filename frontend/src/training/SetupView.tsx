@@ -1,5 +1,11 @@
 import { useCallback, useEffect, useId, useMemo, useState } from 'react';
-import { IconHourglassHigh, IconPlayerPlay, IconUsers, IconWand } from '@tabler/icons-react';
+import {
+  IconHourglassHigh,
+  IconLogin2,
+  IconPlayerPlay,
+  IconUsers,
+  IconWand,
+} from '@tabler/icons-react';
 import { Alert, Anchor, Button, Group, List, Loader, Paper, Stack, Text } from '@mantine/core';
 import { modals } from '@mantine/modals';
 import { notifications } from '@mantine/notifications';
@@ -15,6 +21,7 @@ import {
   type TrainingStatus,
 } from '@/api';
 import { LimitNotice, limitOf, limitTitle, type Limit } from '@/billing/LimitNotice';
+import { GuestNote } from '@/components/GuestNote';
 import { StatusGlyph } from '@/components/status';
 import { i18n, useTranslation } from '@/i18n';
 import { AccountLink, CostEstimate } from '@/usage/CostEstimate';
@@ -24,6 +31,7 @@ import { useUsage } from '@/usage/useUsage';
 import type { TrainingProject } from './access';
 import { classicalMaxRows, MODEL_KINDS, trainingFamily } from './classical';
 import { DataSourcePicker } from './DataSourcePicker';
+import { ExampleTraining } from './ExampleTraining';
 import { isSegmentationSource } from './fit';
 import { startsIn } from './format';
 import { CLASSICAL_TUNABLES, planMetrics } from './search';
@@ -70,6 +78,17 @@ interface SetupViewProps {
    * the network to it (see useDatasetFit). Without it, the view checks the network itself.
    */
   fit?: DatasetFitController | null;
+  /**
+   * A visitor without an account (the guest demo, docs/design/wireframe.md 1.5): the same
+   * setup with the sample datasets, without the server's check and costs; the main action is
+   * "Sign in to train" and the example of a finished training is shown below.
+   */
+  guest?: GuestSetup | null;
+}
+
+export interface GuestSetup {
+  onLogin: () => void;
+  onRegister?: () => void;
 }
 
 // Mantine's list items do not wrap next to the bullet on narrow screens without this.
@@ -110,6 +129,7 @@ export function SetupView({
   onShowProblems,
   onRefresh,
   fit = null,
+  guest = null,
 }: SetupViewProps) {
   const { t } = useTranslation();
   const [settings, setSettings] = useState<SettingsValues>(loadSettings);
@@ -136,8 +156,9 @@ export function SetupView({
 
   const empty = doc.nodes.length === 0;
   const networkValid = !empty && analysis?.valid === true;
-  const ownCheck = useCompatibility(doc, ref, networkValid && !fit);
-  const compatibility = fit ? fit.compatibility : ownCheck;
+  // Visitors have no check (it needs an account): nothing is asked for them.
+  const ownCheck = useCompatibility(doc, ref, networkValid && !fit && !guest);
+  const compatibility = fit && !guest ? fit.compatibility : ownCheck;
   const check = compatibility.result;
 
   // A classical model (scikit-learn) is fitted once: fewer settings; its search varies the
@@ -254,7 +275,7 @@ export function SetupView({
   // The usage of the month, and a counter that asks for it and the estimate again: after
   // a start, when the user allowed extra compute, and when the tab gets the focus back
   // (the plan may have been changed in the tab the upgrade button opened).
-  const { usage, reload: reloadUsage } = useUsage(true);
+  const { usage, reload: reloadUsage } = useUsage(!guest);
   const [budgetsChanged, setBudgetsChanged] = useState(0);
   const recheckBudgets = useCallback(() => {
     setBudgetsChanged((n) => n + 1);
@@ -271,7 +292,7 @@ export function SetupView({
     ref,
     config,
     tuning,
-    networkValid && ref !== null && check?.ok === true && settingsValid,
+    !guest && networkValid && ref !== null && check?.ok === true && settingsValid,
     600,
     budgetsChanged
   );
@@ -352,6 +373,7 @@ export function SetupView({
 
   return (
     <Stack gap="xl">
+      {guest && <GuestNote withLink={!guest.onRegister} />}
       {empty && (
         <Alert color="gray" icon={<StatusGlyph kind="info" />}>
           {t('training.setup.empty')}
@@ -415,6 +437,7 @@ export function SetupView({
             onUpload={data.upload}
             onCancelUpload={data.cancelUpload}
             onDelete={deleteDataset}
+            guest={Boolean(guest)}
           />
 
           {networkValid && ref && (
@@ -506,25 +529,47 @@ export function SetupView({
         </Alert>
       )}
 
+      {guest && <ExampleTraining networkName={networkName} />}
+
       {/* Stays at the bottom of the panel while the settings above it scroll. */}
-      <Group justify="flex-end" gap="sm" className={classes.startBar}>
-        {project?.shared && (
-          <Group gap={6} wrap="nowrap" mr="auto">
-            <IconUsers size={14} color="var(--mantine-color-dimmed)" aria-hidden />
-            <Text size="xs" c="dimmed">
-              {t('training.setup.visible')}
+      {guest ? (
+        <Group justify="flex-end" gap="sm" className={classes.startBar}>
+          {guest.onRegister && (
+            <Text size="sm" c="dimmed" mr="auto">
+              {t('guest.noAccount')}{' '}
+              <Anchor component="button" type="button" size="sm" onClick={guest.onRegister}>
+                {t('guest.signUpFree')}
+              </Anchor>
             </Text>
-          </Group>
-        )}
-        <Button
-          leftSection={<IconPlayerPlay size={16} />}
-          onClick={() => void start()}
-          loading={starting}
-          disabled={!canStart}
-        >
-          {search ? t('training.setup.startSearch') : t('training.setup.start')}
-        </Button>
-      </Group>
+          )}
+          <Button
+            leftSection={<IconLogin2 size={16} />}
+            onClick={guest.onLogin}
+            disabled={!networkValid || !settingsValid || ref === null}
+          >
+            {t('guest.signInToTrain')}
+          </Button>
+        </Group>
+      ) : (
+        <Group justify="flex-end" gap="sm" className={classes.startBar}>
+          {project?.shared && (
+            <Group gap={6} wrap="nowrap" mr="auto">
+              <IconUsers size={14} color="var(--mantine-color-dimmed)" aria-hidden />
+              <Text size="xs" c="dimmed">
+                {t('training.setup.visible')}
+              </Text>
+            </Group>
+          )}
+          <Button
+            leftSection={<IconPlayerPlay size={16} />}
+            onClick={() => void start()}
+            loading={starting}
+            disabled={!canStart}
+          >
+            {search ? t('training.setup.startSearch') : t('training.setup.start')}
+          </Button>
+        </Group>
+      )}
     </Stack>
   );
 }

@@ -12,6 +12,7 @@ import { saveDraft } from '@/builder/draft';
 import { resetLegalInfo } from '@/legal/useLegalInfo';
 import { AppHeader } from '../AppHeader';
 import { PHONE_QUERY } from '../layout/usePhone';
+import { resetExampleRuns } from './exampleRuns';
 import {
   publishEditorStatus,
   resetEditorStatus,
@@ -35,6 +36,8 @@ vi.mock('@/api', async (importOriginal) => {
       agentActivity: { summary: vi.fn() },
       projects: { list: vi.fn() },
       training: { status: vi.fn(), runs: { list: vi.fn() } },
+      examples: vi.fn(),
+      exampleRuns: { list: vi.fn() },
     },
   };
 });
@@ -170,6 +173,7 @@ beforeEach(() => {
   resetEditorStatus();
   resetRunsFeed();
   resetFlowCaches();
+  resetExampleRuns();
   mockMatchMedia(false);
   setTokens({ access: 'access', refresh: 'refresh' });
   vi.mocked(api.me).mockResolvedValue({
@@ -190,6 +194,8 @@ beforeEach(() => {
   vi.mocked(api.training.status).mockResolvedValue({ builtin_datasets: [] } as never);
   vi.mocked(api.training.runs.list).mockResolvedValue([]);
   vi.mocked(api.projects.list).mockResolvedValue([]);
+  vi.mocked(api.exampleRuns.list).mockResolvedValue([]);
+  vi.mocked(api.examples).mockResolvedValue([]);
   saveDraft({ doc: GRAPH, name: 'Small CNN', projectId: 7, saved: true });
 });
 
@@ -337,15 +343,55 @@ describe('Phones', () => {
 });
 
 describe('Visitors', () => {
-  beforeEach(() => setTokens(null));
+  const EXAMPLES = [
+    run({ id: 'e1', name: 'Gradient boosting classifier', project: null, example: 'boosting' }),
+    run({ id: 'e2', name: 'U-Net (image segmentation)', project: null, example: 'unet_shapes' }),
+    run({ id: 'e3', name: 'Small CNN (MNIST)', project: null, example: 'cnn_mnist' }),
+  ];
 
-  it('see no steps; help has the prices, the guides and the legal pages', async () => {
+  beforeEach(() => {
+    setTokens(null);
+    vi.mocked(api.exampleRuns.list).mockResolvedValue(EXAMPLES);
+    saveDraft({ doc: GRAPH, name: 'Small CNN (MNIST)', projectId: null });
+  });
+
+  it('see the steps with the examples of the guest demo', async () => {
+    renderHeader('/data');
+    const nav = await steps();
+    // Results: the examples, leading to the one of the network on the canvas.
+    expect(await nav.findByRole('link', { name: 'Results, 3 examples' })).toHaveAttribute(
+      'href',
+      '/runs/e3'
+    );
+    expect(nav.getByRole('link', { name: 'Training, done' })).toBeInTheDocument();
+    expect(nav.getByRole('link', { name: /^Data,/ })).toHaveAttribute('aria-current', 'step');
+    // Their own runs are never asked for: they have none.
+    expect(api.training.runs.list).not.toHaveBeenCalled();
+    expect(screen.getByRole('link', { name: 'Sign up' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Log in' })).toBeInTheDocument();
+    // No network switcher outside the editor.
+    expect(screen.queryByRole('button', { name: /Switch network$/ })).not.toBeInTheDocument();
+  });
+
+  it('who have not opened the editor yet see the network it opens first', async () => {
+    localStorage.clear();
+    vi.mocked(api.examples).mockResolvedValue([
+      { id: 'cnn_mnist', name: 'Small CNN (MNIST)', description: '', graph: GRAPH } as never,
+    ]);
+    renderHeader('/runs');
+    const nav = await steps();
+    expect(await nav.findByRole('link', { name: 'Network, valid' })).toBeInTheDocument();
+    expect(nav.getByRole('link', { name: 'Results, 3 examples' })).toHaveAttribute(
+      'href',
+      '/runs/e3'
+    );
+  });
+
+  it('have the prices, the guides, the legal pages, language and design in help', async () => {
     vi.mocked(api.billing.info).mockResolvedValue({ enabled: true } as never);
     renderHeader('/pricing');
     expect(await screen.findByRole('link', { name: 'Sign up' })).toBeInTheDocument();
-    expect(screen.queryByRole('navigation', { name: 'Steps' })).not.toBeInTheDocument();
-    // Not on the pricing page: no network there.
-    expect(screen.queryByRole('textbox', { name: 'Network name' })).not.toBeInTheDocument();
+    await steps();
     await userEvent.click(screen.getByRole('button', { name: 'Help' }));
     expect(await screen.findByRole('menuitem', { name: 'Pricing' })).toHaveAttribute(
       'href',
@@ -358,13 +404,15 @@ describe('Visitors', () => {
     expect(
       screen.getByRole('menuitem', { name: /^Source code on GitHub ?\(opens in a new tab\)$/ })
     ).toHaveAttribute('target', '_blank');
+    // Next to the steps the header has no room for them: language and design are here.
+    expect(screen.getByRole('menuitem', { name: 'Deutsch' })).toBeInTheDocument();
   });
 
   it('name their network in the editor', async () => {
     publishEditorStatus(editorStatus({ projectId: null, name: 'Mine' }));
     renderHeader('/app');
     expect(await screen.findByRole('textbox', { name: 'Network name' })).toHaveValue('Mine');
-    expect(screen.queryByRole('navigation', { name: 'Steps' })).not.toBeInTheDocument();
+    expect(await steps()).toBeTruthy();
   });
 });
 

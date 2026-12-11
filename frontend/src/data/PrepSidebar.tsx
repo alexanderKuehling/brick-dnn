@@ -26,6 +26,7 @@ import type { DataPrep, DataSource } from '@/api';
 import { StatusGlyph } from '@/components/status';
 import { i18n, lowerCase, useTranslation } from '@/i18n';
 import { ROLE_LABELS } from '@/sharing/roles';
+import { tableSize } from './ImportDialog';
 import { prepRole } from './prepAccess';
 import { SourcesPanel } from './SourcesPanel';
 import classes from './DataPage.module.css';
@@ -51,6 +52,11 @@ interface PrepSidebarProps {
   onSharePrep?: (prep: DataPrep) => void;
   onSourceRenamed: (source: DataSource) => void;
   onSourceDeleted: (id: number) => void;
+  /**
+   * A visitor without an account: the examples of the guest demo, without importing, new
+   * preparations or any action on them.
+   */
+  guest?: boolean;
 }
 
 function stepCount(count: number): string {
@@ -60,10 +66,13 @@ function stepCount(count: number): string {
 /** Preparations and imported tables of the user, and preparations shared with them. */
 export function PrepSidebar(props: PrepSidebarProps) {
   useTranslation();
-  const { preps, sources, error } = props;
+  const { preps, sources, error, guest = false } = props;
   const own = preps?.filter((prep) => prepRole(prep) === 'owner') ?? null;
   const shared = preps?.filter((prep) => prepRole(prep) !== 'owner') ?? [];
   const sharedHeading = useId();
+  if (guest) {
+    return <GuestSidebar {...props} />;
+  }
 
   return (
     <>
@@ -132,6 +141,82 @@ export function PrepSidebar(props: PrepSidebarProps) {
         </section>
       </ScrollArea>
     </>
+  );
+}
+
+/**
+ * The guest demo: the example preparations and their tables, to open and look at (the same
+ * rows as one's own, without actions).
+ */
+function GuestSidebar(props: PrepSidebarProps) {
+  useTranslation();
+  const { preps, sources, error } = props;
+  const tablesHeading = useId();
+  return (
+    <ScrollArea style={{ flex: 1, minHeight: 0 }} type="auto">
+      <nav aria-label={i18n.t('guest.data.examples')}>
+        <Text size="xs" fw={700} c="dimmed" tt="uppercase" className={classes.sectionTitle}>
+          {i18n.t('guest.data.examples')}
+        </Text>
+        {error && (
+          <Alert icon={<StatusGlyph kind="failed" />} color="red" mx="sm">
+            <Text size="xs">{error}</Text>
+            <Button size="compact-xs" variant="default" mt={6} onClick={props.onRetry}>
+              {i18n.t('ui.data.PrepSidebar.tryAgain')}
+            </Button>
+          </Alert>
+        )}
+        {preps === null && !error && <Loader size="sm" mx="sm" my="xs" />}
+        <ul style={{ listStyle: 'none', margin: 0, padding: 0 }}>
+          {(preps ?? []).map((prep) => {
+            const current = prep.id === props.currentId;
+            return (
+              <li key={prep.id} className={classes.row} data-active={current || undefined}>
+                <Link
+                  to={`/data/${prep.id}`}
+                  className={classes.rowLink}
+                  aria-current={current ? 'page' : undefined}
+                  onClick={props.onNavigate}
+                >
+                  <Text size="sm" fw={current ? 600 : 500} truncate>
+                    {prep.name}
+                  </Text>
+                  <Text size="xs" c="dimmed" truncate>
+                    {prep.source_name} · {stepCount(prep.steps.length)}
+                  </Text>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      </nav>
+      <section aria-labelledby={tablesHeading}>
+        <Text
+          size="xs"
+          fw={700}
+          c="dimmed"
+          tt="uppercase"
+          className={classes.sectionTitle}
+          id={tablesHeading}
+        >
+          {i18n.t('guest.data.tables')}
+        </Text>
+        <ul style={{ listStyle: 'none', margin: 0, padding: 0 }}>
+          {(sources ?? []).map((source) => (
+            <li key={source.id} className={classes.row}>
+              <div className={classes.rowLink}>
+                <Text size="sm" fw={source.id === props.currentSourceId ? 600 : 500} truncate>
+                  {source.name}
+                </Text>
+                <Text size="xs" c="dimmed" truncate>
+                  {tableSize(source.n_rows, source.n_columns)}
+                </Text>
+              </div>
+            </li>
+          ))}
+        </ul>
+      </section>
+    </ScrollArea>
   );
 }
 
