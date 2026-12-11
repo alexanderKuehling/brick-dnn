@@ -88,7 +88,8 @@ async function encode(page, png, widths, type = 'image/webp', quality = QUALITY)
 
 /** A browser page of the app, logged in as `user`, with the guide already seen. */
 async function appPage(browser, shot, ctx) {
-  const [width, height] = shot.viewport ?? [1440, 900];
+  const viewport = typeof shot.viewport === 'function' ? shot.viewport(ctx) : shot.viewport;
+  const [width, height] = viewport ?? [1440, 900];
   const context = await browser.newContext({
     viewport: { width, height },
     deviceScaleFactor: 2,

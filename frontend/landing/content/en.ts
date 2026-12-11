@@ -70,7 +70,7 @@ export const en: LandingContent = {
     ],
     image: {
       id: 'editor',
-      alt: 'The Brick DNN editor: a palette of layers on the left, a convolutional network on the canvas with the output shape of every layer, and the settings of the selected layer on the right.',
+      alt: 'The Brick DNN editor: the steps Data, Network, Training and Results at the top, a palette of layers on the left, a convolutional network on the canvas with the output shape of every layer, the settings of the selected layer on the right and “Train” as the one filled button.',
     },
     caption:
       'A convolutional network for MNIST in the editor. Every layer shows its output shape and number of parameters.',
@@ -118,7 +118,7 @@ export const en: LandingContent = {
         html: 'Import CSV, Excel, Parquet or JSON files, clean them in recorded steps (missing values, outliers, categories, dates) and check whether the data is ready for training. Compare gradient boosting, support vector machines and Gaussian processes with neural networks on the same fixed train, validation and test split, and explain predictions with Shapley values or permutation importance.',
         image: {
           id: 'data-prep',
-          alt: 'A preparation of field-trial data in the Data tab: on the left the steps that fill in missing values, clip outliers and encode categories, each with what it did; on the right the prepared table with a distribution in every column header.',
+          alt: 'A preparation of field-trial data under Data: on the left the steps that fill in missing values, clip outliers and encode categories, each with what it did; on the right the prepared table with a distribution in every column header.',
         },
       },
       {
@@ -142,7 +142,7 @@ export const en: LandingContent = {
         html: 'Connect Claude or another MCP client to your account with OAuth. The assistant can build and check networks, prepare data, start trainings and make predictions. You decide whether it may change things or only read, can give it a monthly budget and see each of its actions in a log.',
         image: {
           id: 'agent-activity',
-          alt: 'The agent activity page: the calls an AI assistant made through the MCP server with an API token, such as analysing a network, reading a training run and generating code, each with its result and duration.',
+          alt: 'The agent activity in the settings: the calls an AI assistant made through the MCP server with an API token, such as generating code, reading a training run and saving a network, each with its result and duration.',
         },
       },
     ],
@@ -155,7 +155,7 @@ export const en: LandingContent = {
         html: 'Drag layers onto the canvas and connect them, or start from an example: MLP, CNN, residual block, U-Net, LSTM, Transformer, gradient boosting or an ensemble. Fields such as <code>in_features</code> are filled in from the incoming tensor.',
         image: {
           id: 'build',
-          alt: 'A voting ensemble in the builder: one input connected to gradient boosting, a support vector machine and a Gaussian process, combined by a voting classifier.',
+          alt: 'A voting ensemble in the editor: one input connected to gradient boosting, a support vector machine and a Gaussian process, combined by a voting classifier.',
         },
       },
       {
@@ -171,7 +171,7 @@ export const en: LandingContent = {
         html: 'Download the PyTorch or scikit-learn script, the trained weights and the prepared data. The code is yours: read it, change it and run it wherever you like.',
         image: {
           id: 'export',
-          alt: 'The end of a finished run: buttons to download the weights, the preprocessing and the script, or to load the network into the editor.',
+          alt: 'The results page of a finished run: “Predict” and the weights as its actions, and under Files the trained weights, the network as a Python script and the preprocessing, each to download.',
         },
       },
     ],
@@ -185,7 +185,7 @@ export const en: LandingContent = {
         html: 'Every layer shows its output shape and parameter count while you build. Mistakes are marked before anything runs, with a message that says what to change.',
         image: {
           id: 'checks',
-          alt: 'A CNN with a mistake: a Conv2d layer is marked red with the message “Kernel size 16 is larger than the (padded) input size 14”, and the layers after it have no shape.',
+          alt: 'A CNN with a mistake: a Conv2d layer is marked red with the message “Kernel size 16 is larger than the (padded) input size 14”, the layers after it have no shape, and the toolbar shows “1 problem” and asks to fix it before training.',
         },
       },
       {
@@ -193,7 +193,7 @@ export const en: LandingContent = {
         html: 'A queue, early stopping that keeps the best weights, and loss and metric curves for every epoch while the network learns.',
         image: {
           id: 'training-curves',
-          alt: 'Loss and accuracy per epoch of a small CNN trained on MNIST, for the training and the validation data, under the test accuracy of 98.6 %.',
+          alt: 'Loss and accuracy per epoch of a small CNN trained on MNIST, for the training and the validation data.',
         },
       },
       {
@@ -209,7 +209,7 @@ export const en: LandingContent = {
         html: 'Random or grid search over learning rate, batch size and optimizer, or over a classical model’s parameters with cross-validation, ranked by the loss or by a metric such as balanced accuracy, ROC AUC, PR AUC, MAE or R².',
         image: {
           id: 'search-results',
-          alt: 'The trials of a random search for a gradient boosting model: learning rate, depth, rows per leaf and class weights of each trial with its cross-validated loss, accuracy and PR AUC; the best trial is highlighted.',
+          alt: 'The accuracy and loss of the kept model on the training, validation and test rows, and below them the trials of a random search for a gradient boosting model: learning rate, depth, rows per leaf and class weights of each trial with its cross-validated loss, accuracy and PR AUC; the best trial is highlighted.',
         },
       },
       {

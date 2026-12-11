@@ -107,6 +107,19 @@
   `/de/preise/`). The wording changed, not the meaning.
 
 ### Changed
+- **The landing pages show the app as it looks now.** All 15 screenshots of the start page and
+  the guides are taken again, in English and German: the editor with the steps Data · Network ·
+  Training · Results above it, floating panels and *Train* as its one filled button; the
+  results of a run from its results page (the curves, the confusion matrix with its switches,
+  the trials of a search under the figures of the kept model, the importance of the features,
+  the predicted masks, and the files with their downloads); the data page; the agent activity
+  in the settings; working together with *Live*, avatars and the comments beside the canvas.
+  The small pictures are taken in the 8 : 5 the page shows them in, and their alt texts say
+  what they show now. The preview image of links (Open Graph image, the link preview of the
+  app and the repository's social preview) is drawn in the new look: the headline in
+  Fraunces on paper, beside it a small CNN drawn like the editor's layers on the dotted
+  canvas, with the app's own fonts embedded. The screenshot setup ends the first-steps
+  tutorial of its two accounts, which would otherwise cover the editor.
 - **The way is in the header: Data · Network · Training · Results.** Signed in, the header
   shows the open network and a step bar instead of a list of pages: each step says where it
   stands (data chosen, the network valid or „1 problem“, a training running with its epoch on

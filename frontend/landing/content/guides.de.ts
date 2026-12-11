@@ -103,7 +103,7 @@ const guides: Guide[] = [
         html: '<p>Mit einem kostenlosen Konto trainiert <strong>Trainieren</strong> das Netz auf dem Server von Brick DNN in der Schweiz. Zur Wahl stehen MNIST, Fashion-MNIST, CIFAR-10, eine eigene CSV-Datei oder eine ZIP-Datei mit Bildern. Brick DNN prüft vorab, ob Netz und Daten zusammenpassen, passt Input und letzte Schicht an, wenn nur diese abweichen, und zeigt dann Verlust und Genauigkeit je Epoche. Nach dem Training laden Sie die Gewichte (<code>.pt</code>) zusammen mit dem passenden Skript herunter:</p><pre class="snippet"><code>import torch\nfrom model import NeuralNetwork  # das heruntergeladene Skript\n\nmodel = NeuralNetwork()\nmodel.load_state_dict(torch.load("model.pt"))\nmodel.eval()</code></pre>',
         image: {
           id: 'export',
-          alt: 'Das Ende eines abgeschlossenen Trainings mit Schaltflächen zum Herunterladen der Gewichte und der Vorverarbeitung sowie zum Laden des Netzes in den Editor; darunter steht, wie man die Gewichte in eigenem Code lädt.',
+          alt: 'Die Ergebnisseite eines abgeschlossenen Trainings: „Vorhersagen“ und die Gewichte als Aktionen, darunter unter „Dateien“ die Gewichte, das Netz als Python-Skript und die Vorverarbeitung, jeweils zum Herunterladen.',
           caption: 'Nach dem Training: Gewichte, Vorverarbeitung und das Skript, das dazu passt.',
         },
       },

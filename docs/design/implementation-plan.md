@@ -798,6 +798,39 @@ Bild zeigt die alte Oberfläche; das Hero-Bild zeigt Schritt-Leiste, schwebende 
 
 **Bilder:** die Startseite EN und DE ganz, 1280 und 390.
 
+✅ erledigt (dieser PR, nach Schritt 9). Anders als oben oder zusätzlich:
+
+- **Ergebnisse von der Ergebnisseite:** `segmentation`, `export`, `training-curves`,
+  `evaluation`, `search-results` und `explain` kommen von `/runs/:id?tab=…`, nicht mehr aus dem
+  Trainingsfenster. `export` zeigt jetzt „Vorhersagen“, die Gewichte und das Register „Dateien“
+  mit den drei Downloads (statt der Knopfleiste des Panels), `training-curves` die Karte
+  „Trainingskurven“ ohne die Testgenauigkeit darüber, `search-results` die Zeilen des
+  behaltenen Modells über den Versuchen. `training-setup` bleibt das Trainingsfenster (dort
+  wählt man weiter die Daten).
+- **Ausschnitte:** die Bilder unter den Schritten und über den Funktionen im Verhältnis 8 : 5,
+  in dem `landing.css` sie zeigt; außerhalb des Editors aus Karten, Dialogen und Überschriften
+  gemessen statt fester Rechtecke. Auf den kleinen Ausschnitten der Fläche (`data-flow`,
+  `build`, `collaboration`) sind Minimap und Zoom-Knöpfe ausgeblendet (bisher nur bei `build`
+  die Minimap), weil sie sonst angeschnitten in einer Ecke stünden. Die Fenster sind je Motiv
+  so breit, dass die Schrift im Bild lesbar bleibt (Ergebnisseite 780–1000 px, Daten 1280 px);
+  `viewport` darf von der Sprache abhängen (die Versuche auf Deutsch 960 statt 930 px, weil der
+  Satz zum besten Versuch dort zwei Zeilen hat).
+- **Hero:** ein ungespeichertes Netz (wie bisher): so zeigt die Schritt-Leiste Daten ✓, Netz,
+  Training ✓ und „Ergebnisse 1“; als gespeichertes Netz fehlten die Trainings in der Leiste.
+- **`setup.mjs`** beendet die Einführung „Erste Schritte“ der beiden Konten, die sonst über
+  dem Editor läge.
+- **Marken-Bilder:** Papier, Überschrift in Fraunces, daneben ein Stück Fläche mit Punktraster
+  und einem kleinen CNN in Knoten wie im Editor (Marke, Form als Chip, Ports, runde
+  Verbindungen, Conv2d gewählt); die Schriften der App sind eingebettet. Open-Graph-Bild 80 KB.
+- **Alt-Texte** neu bei Hero, Daten, Agenten-Aktivität, Ensemble („editor“), Export (Startseite
+  und Anleitung), Fehler-Motiv (Werkzeugleiste), Trainingskurven (EN) und Suche.
+- **Für Schritt 12 gesehen, hier nicht geändert:** im Inspektor auf Deutsch „8×8 pixels“ und
+  „Eingabe-pixels“ (`explain/learning.ts`, im deutschen Hero sichtbar); „aus 18 Merkmale“ in
+  der Prüfung des Trainingsfensters und „Validierung accuracy“ in der Permutation Importance
+  (Texte des Servers); englische Teile im Ergebnis des Schritts „Ausreißer behandeln“
+  („16 outliers … (IQR rule, k = 1.5)“); die Nummern der Schichtliste im Panel „Modell“
+  rutschen bei langen Namen (Ensemble) neben die falsche Zeile.
+
 ---
 
 ## 12 · Durchsicht vor dem Launch — **vor Launch, zuletzt**
