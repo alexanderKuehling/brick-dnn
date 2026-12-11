@@ -31,8 +31,10 @@ export const PAGE_HEIGHT = `calc(100dvh - ${HEADER_HEIGHT}px - var(--app-bottom-
  * The header (docs/design/wireframe.md 1.1 and 1.2, design concept 5.1): the logo, the open
  * network with its switcher and the step bar Data · Network · Training · Results, then help and
  * the account. On phones the steps are the navigation at the bottom of the screen. Visitors see
- * the logo, help, language and design, "Log in" and "Sign up" (phones: "Sign up" only, design
- * concept 15.6); in the editor also the name of their network.
+ * the same steps with the examples of the guest demo (wireframe 1.5), help, "Log in" and "Sign
+ * up" (phones: "Sign up" only, design concept 15.6); in the editor also the name of their
+ * network. Their language and design are in the help menu next to the steps (in the header
+ * where a page has none).
  */
 export function AppHeader() {
   const { t } = useTranslation();
@@ -45,7 +47,9 @@ export function AppHeader() {
   const phone = usePhone();
   const { pathname } = useLocation();
   // Visitors have a network only in the editor; accounts on every page with the steps.
-  const switcher = flow.visible || (!user && pathname === EDITOR_PATH && editor !== null);
+  const switcher = user ? flow.visible : ready && pathname === EDITOR_PATH && editor !== null;
+  // Visitors: language and design in the help menu where the steps take the room.
+  const preferencesInMenu = flow.visible || phone;
 
   return (
     <Group h="100%" px={{ base: 'xs', xs: 'md' }} gap="xs" justify="space-between" wrap="nowrap">
@@ -71,10 +75,10 @@ export function AppHeader() {
           pricing={pricing}
           legal={legal}
           // Accounts find language and design in the account menu (wireframe 1.3); visitors
-          // in the header, on phones here.
-          preferences={user ? false : 'phone'}
+          // here next to the steps and on phones, in the header on the other pages.
+          preferences={user ? false : flow.visible ? true : 'phone'}
         />
-        {!user && (
+        {!user && !preferencesInMenu && (
           <>
             <Box visibleFrom="sm">
               <LanguageSwitch />

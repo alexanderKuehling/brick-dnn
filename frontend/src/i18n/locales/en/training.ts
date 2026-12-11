@@ -7,9 +7,6 @@ export const training = {
     sidePanel: 'Back to the side panel',
     fullWidth: 'Full width',
     unavailable: 'Training is not available',
-    loginTitle: 'Log in to train',
-    loginText:
-      'Training runs on the Brick DNN server and needs a free account, just like saving. Your network stays on the canvas while you log in.',
     newTraining: 'New training',
     runs: 'Runs',
     viewerNote:

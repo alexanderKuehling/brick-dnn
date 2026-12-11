@@ -61,11 +61,15 @@ export function useStepText(): (step: FlowStep) => StepText {
             spoken: `${t('nav.steps.trainings', { count })}, ${text}`,
           };
         }
+        // A visitor's results are the examples of the guest demo: "3 examples".
+        const counted = step.examples
+          ? t('guest.examples', { count })
+          : t('nav.steps.trainings', { count });
         return {
           name,
           detail: count > 0 ? String(count) : null,
           tone: 'dimmed',
-          spoken: count > 0 ? t('nav.steps.trainings', { count }) : t('nav.steps.open'),
+          spoken: count > 0 ? counted : t('nav.steps.open'),
         };
       }
       default:

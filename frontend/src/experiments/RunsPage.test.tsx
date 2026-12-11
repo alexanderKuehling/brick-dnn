@@ -18,6 +18,12 @@ function Where() {
   return <p>{`${location.pathname} ${JSON.stringify(location.state)}`}</p>;
 }
 
+/** Who looks: Ada, or (user null) a visitor without an account. */
+const auth = vi.hoisted(() => ({
+  value: { user: { username: 'ada' } as { username: string } | null, ready: true },
+}));
+vi.mock('@/auth/AuthContext', () => ({ useAuth: () => auth.value }));
+
 vi.mock('@/api', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/api')>();
   return {
@@ -34,6 +40,7 @@ vi.mock('@/api', async (importOriginal) => {
         },
         comparisons: { list: vi.fn(), create: vi.fn(), remove: vi.fn() },
       },
+      exampleRuns: { table: vi.fn(), curves: vi.fn() },
     },
   };
 });
@@ -48,6 +55,7 @@ function renderPage(path = '/runs') {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  auth.value = { user: { username: 'ada' }, ready: true };
   vi.mocked(api.training.runs.table).mockResolvedValue(table());
   vi.mocked(api.training.runs.columns).mockResolvedValue({ columns: null });
   vi.mocked(api.training.runs.setColumns).mockImplementation(async (columns) => ({ columns }));
@@ -709,4 +717,45 @@ it('opens the results page of a run', async () => {
     screen.getByRole('button', { name: `Open the results of “${ROWS[0].name}”` })
   );
   expect(await screen.findByText(`Results of ${ROWS[0].id}`)).toBeInTheDocument();
+});
+
+describe('Visitors without an account', () => {
+  beforeEach(() => {
+    auth.value = { user: null, ready: true };
+    vi.mocked(api.exampleRuns.table).mockResolvedValue(table());
+  });
+
+  it('see the examples of the guest demo, read only, and are asked to sign in to train', async () => {
+    render(
+      <MemoryRouter initialEntries={['/runs']}>
+        <Routes>
+          <Route path="/runs" element={<RunsPage />} />
+          <Route path="/login" element={<Where />} />
+        </Routes>
+      </MemoryRouter>
+    );
+    await tableRows();
+    expect(api.exampleRuns.table).toHaveBeenCalled();
+    expect(api.training.runs.table).not.toHaveBeenCalled();
+    expect(api.training.runs.columns).not.toHaveBeenCalled();
+    expect(screen.getByText('You are looking at examples.')).toBeInTheDocument();
+    // Nothing of their own to filter, star or share.
+    expect(screen.queryByLabelText('Starred only')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Only my runs')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Share comparison…' })).not.toBeInTheDocument();
+    expect(primaryButtons()).toHaveLength(1);
+    expect(await axeViolations()).toEqual([]);
+    await userEvent.click(screen.getByRole('button', { name: 'Sign in to train' }));
+    expect(
+      await screen.findByText('/login {"from":"/app","returnState":{"openTraining":true}}')
+    ).toBeInTheDocument();
+  });
+
+  it('are told when the server has no examples', async () => {
+    vi.mocked(api.exampleRuns.table).mockResolvedValue(table([]));
+    renderPage();
+    expect(await screen.findByRole('heading', { level: 2, name: 'No examples yet' })).toBeVisible();
+    expect(primaryButtons()).toHaveLength(1);
+    expect(primaryButtons()[0]).toHaveTextContent('Sign in to train');
+  });
 });

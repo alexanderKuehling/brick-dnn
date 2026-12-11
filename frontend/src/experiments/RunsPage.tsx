@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   IconAdjustmentsHorizontal,
+  IconLogin2,
   IconPlayerPlay,
   IconSearch,
   IconShare,
@@ -32,6 +33,8 @@ import {
   type RunTable,
   type RunTableQuery,
 } from '@/api';
+import { useAuth } from '@/auth/AuthContext';
+import { GuestNote, SIGN_IN_TO_TRAIN } from '@/components/GuestNote';
 import {
   ActionButton,
   EmptyState,
@@ -111,9 +114,18 @@ function phoneSorts(rows: RunRow[]): { value: string; label: string }[] {
  * selected runs are compared below it (settings against results and parallel coordinates of
  * all of them, the curves of the first 10) and the first 10 can be shared. The page's primary
  * action starts a new training in the editor; without any run, the empty state leads there.
+ *
+ * Visitors without an account see the examples of the guest demo here (docs/design/
+ * wireframe.md 1.5): the same table and comparison, read only, with the note of the demo; the
+ * primary action is "Sign in to train".
  */
 export function RunsPage() {
   const { t } = useTranslation();
+  const { user, ready } = useAuth();
+  const guest = ready && !user;
+  // Signed in, or known to be a visitor.
+  const known = ready || Boolean(user);
+  const runsApi = guest ? api.exampleRuns : api.training.runs;
   const navigate = useNavigate();
   const phone = usePhone();
   const searchRef = useRef<HTMLInputElement>(null);
@@ -167,8 +179,11 @@ export function RunsPage() {
 
   // The table: again when the filters change, and every few seconds while runs are active.
   useEffect(() => {
+    if (!known) {
+      return undefined;
+    }
     const controller = new AbortController();
-    api.training.runs
+    runsApi
       .table({ ...query, page_size: PAGE_SIZE }, controller.signal)
       .then((data) => {
         setTable(data);
@@ -189,16 +204,21 @@ export function RunsPage() {
         }
       });
     return () => controller.abort();
-  }, [query, tick]);
+  }, [query, tick, known, runsApi]);
 
+  // The columns the user chose (kept on the account; visitors keep theirs for the page).
+  const loggedIn = Boolean(user);
   useEffect(() => {
+    if (!loggedIn) {
+      return undefined;
+    }
     const controller = new AbortController();
     api.training.runs
       .columns(controller.signal)
       .then((data) => setChosen(data.columns))
       .catch(() => undefined);
     return () => controller.abort();
-  }, []);
+  }, [loggedIn]);
 
   // The curves of the selected runs: of the first ones, as many as one chart takes.
   const curveLimit = table?.limits.compare ?? 10;
@@ -214,7 +234,7 @@ export function RunsPage() {
       setCurves(null);
       lastCurves.current = curveKey;
     }
-    api.training.runs
+    runsApi
       .curves(curveKey.split(','), controller.signal)
       .then((data) => {
         setCurves(data.runs);
@@ -226,7 +246,7 @@ export function RunsPage() {
         }
       });
     return () => controller.abort();
-  }, [curveKey, tick]);
+  }, [curveKey, tick, runsApi]);
 
   const live =
     (table?.results ?? []).some((row) => isActive(row.status)) ||
@@ -244,6 +264,9 @@ export function RunsPage() {
   const available = availableColumns(rows, chosen ?? []);
   const saveColumns = (next: string[] | null) => {
     setChosen(next);
+    if (guest) {
+      return;
+    }
     api.training.runs.setColumns(next).catch((err: Error) =>
       notifications.show({
         color: 'red',
@@ -329,11 +352,17 @@ export function RunsPage() {
   );
   // No run at all yet: the empty state carries the page's one primary action instead.
   const noRuns = table !== null && table.count === 0 && !filtered;
-  const newTraining: PageAction = {
-    label: t('experiments.page.newTraining'),
-    icon: <IconPlayerPlay size={16} />,
-    onClick: () => navigate(EDITOR_PATH, { state: { openTraining: true } }),
-  };
+  const newTraining: PageAction = guest
+    ? {
+        label: t('guest.signInToTrain'),
+        icon: <IconLogin2 size={16} />,
+        onClick: () => navigate(SIGN_IN_TO_TRAIN.to, { state: SIGN_IN_TO_TRAIN.state }),
+      }
+    : {
+        label: t('experiments.page.newTraining'),
+        icon: <IconPlayerPlay size={16} />,
+        onClick: () => navigate(EDITOR_PATH, { state: { openTraining: true } }),
+      };
   const resetFilters = () => {
     setSearch('');
     setParams(
@@ -362,17 +391,19 @@ export function RunsPage() {
 
   const filterFields = (
     <>
-      <Select
-        size="sm"
-        className={classes.filterWide}
-        label={t('experiments.filters.network')}
-        placeholder={t('experiments.filters.allNetworks')}
-        data={(facets?.projects ?? []).map((p) => ({ value: String(p.id), label: p.name }))}
-        value={query.project ? String(query.project) : null}
-        onChange={(value) => update({ project: value })}
-        clearable
-        searchable
-      />
+      {!guest && (
+        <Select
+          size="sm"
+          className={classes.filterWide}
+          label={t('experiments.filters.network')}
+          placeholder={t('experiments.filters.allNetworks')}
+          data={(facets?.projects ?? []).map((p) => ({ value: String(p.id), label: p.name }))}
+          value={query.project ? String(query.project) : null}
+          onChange={(value) => update({ project: value })}
+          clearable
+          searchable
+        />
+      )}
       <Select
         size="sm"
         className={classes.filterWide}
@@ -407,34 +438,38 @@ export function RunsPage() {
         onChange={(value) => update({ status: value })}
         clearable
       />
-      <Select
-        size="sm"
-        className={classes.filterNarrow}
-        label={t('experiments.filters.tag')}
-        placeholder={t('experiments.filters.allTags')}
-        data={(facets?.tags ?? []).map((tag) => ({
-          value: tag.name,
-          label: `${tag.name} (${tag.count})`,
-        }))}
-        value={query.tag ?? null}
-        onChange={(value) => update({ tag: value })}
-        clearable
-        searchable
-      />
-      <div className={classes.checks}>
-        <Checkbox
+      {!guest && (
+        <Select
           size="sm"
-          label={t('experiments.filters.starred')}
-          checked={query.starred === true}
-          onChange={(event) => update({ starred: event.currentTarget.checked ? 'true' : null })}
+          className={classes.filterNarrow}
+          label={t('experiments.filters.tag')}
+          placeholder={t('experiments.filters.allTags')}
+          data={(facets?.tags ?? []).map((tag) => ({
+            value: tag.name,
+            label: `${tag.name} (${tag.count})`,
+          }))}
+          value={query.tag ?? null}
+          onChange={(value) => update({ tag: value })}
+          clearable
+          searchable
         />
-        <Checkbox
-          size="sm"
-          label={t('experiments.filters.mine')}
-          checked={query.mine === true}
-          onChange={(event) => update({ mine: event.currentTarget.checked ? 'true' : null })}
-        />
-      </div>
+      )}
+      {!guest && (
+        <div className={classes.checks}>
+          <Checkbox
+            size="sm"
+            label={t('experiments.filters.starred')}
+            checked={query.starred === true}
+            onChange={(event) => update({ starred: event.currentTarget.checked ? 'true' : null })}
+          />
+          <Checkbox
+            size="sm"
+            label={t('experiments.filters.mine')}
+            checked={query.mine === true}
+            onChange={(event) => update({ mine: event.currentTarget.checked ? 'true' : null })}
+          />
+        </div>
+      )}
     </>
   );
 
@@ -516,9 +551,10 @@ export function RunsPage() {
     <PageShell template="list">
       <PageHeader
         title={t('experiments.page.title')}
-        sentence={t('experiments.page.intro')}
+        sentence={guest ? t('guest.runs.intro') : t('experiments.page.intro')}
         primary={table && !noRuns ? newTraining : undefined}
       />
+      {guest && <GuestNote mb="lg" />}
 
       {!noRuns && (
         <div className={classes.filters} role="search" aria-label={t('experiments.filters.label')}>
@@ -553,13 +589,23 @@ export function RunsPage() {
           <RowSkeletons label={t('experiments.page.loading')} rows={6} lead />
         </div>
       ) : noRuns ? (
-        <EmptyState
-          title={t('experiments.page.emptyTitle')}
-          text={t('experiments.page.empty')}
-          action={
-            <ActionButton action={{ ...newTraining, label: t('experiments.page.openAndTrain') }} />
-          }
-        />
+        guest ? (
+          <EmptyState
+            title={t('guest.runs.emptyTitle')}
+            text={t('guest.runs.empty')}
+            action={<ActionButton action={newTraining} />}
+          />
+        ) : (
+          <EmptyState
+            title={t('experiments.page.emptyTitle')}
+            text={t('experiments.page.empty')}
+            action={
+              <ActionButton
+                action={{ ...newTraining, label: t('experiments.page.openAndTrain') }}
+              />
+            }
+          />
+        )
       ) : table && table.count === 0 ? (
         <div className={classes.noMatch}>
           <Text c="dimmed" size="sm">
@@ -601,15 +647,17 @@ export function RunsPage() {
                   onReset={() => saveColumns(null)}
                 />
               )}
-              <Button
-                variant="default"
-                size="sm"
-                leftSection={<IconShare size={16} />}
-                disabled={compared.length === 0}
-                onClick={() => setSharing(true)}
-              >
-                {t('experiments.page.share')}
-              </Button>
+              {!guest && (
+                <Button
+                  variant="default"
+                  size="sm"
+                  leftSection={<IconShare size={16} />}
+                  disabled={compared.length === 0}
+                  onClick={() => setSharing(true)}
+                >
+                  {t('experiments.page.share')}
+                </Button>
+              )}
             </Group>
           </div>
           <RunsTable
@@ -667,25 +715,29 @@ export function RunsPage() {
         </SectionCard>
       )}
 
-      <AnnotateDialog
-        row={annotating}
-        knownTags={(facets?.tags ?? []).map((tag) => tag.name)}
-        maxTags={table?.limits.tags}
-        maxNote={table?.limits.note}
-        onClose={() => setAnnotating(null)}
-        onSaved={(saved) => {
-          replaceRow(saved.id, { tags: saved.tags, note: saved.note, starred: saved.starred });
-          setTick((value) => value + 1); // the tags of the filter
-        }}
-      />
-      <ShareComparisonDialog
-        opened={sharing}
-        onClose={() => setSharing(false)}
-        rows={compared.slice(0, curveLimit)}
-        selectedCount={compared.length}
-        columns={columns.map((c) => c.id)}
-        options={options}
-      />
+      {!guest && (
+        <AnnotateDialog
+          row={annotating}
+          knownTags={(facets?.tags ?? []).map((tag) => tag.name)}
+          maxTags={table?.limits.tags}
+          maxNote={table?.limits.note}
+          onClose={() => setAnnotating(null)}
+          onSaved={(saved) => {
+            replaceRow(saved.id, { tags: saved.tags, note: saved.note, starred: saved.starred });
+            setTick((value) => value + 1); // the tags of the filter
+          }}
+        />
+      )}
+      {!guest && (
+        <ShareComparisonDialog
+          opened={sharing}
+          onClose={() => setSharing(false)}
+          rows={compared.slice(0, curveLimit)}
+          selectedCount={compared.length}
+          columns={columns.map((c) => c.id)}
+          options={options}
+        />
+      )}
     </PageShell>
   );
 }

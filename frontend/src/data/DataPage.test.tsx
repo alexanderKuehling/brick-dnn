@@ -51,6 +51,10 @@ vi.mock('@/api', async (importOriginal) => {
           download: vi.fn(),
         },
       },
+      exampleData: {
+        sources: { list: vi.fn(), get: vi.fn() },
+        preps: { list: vi.fn(), get: vi.fn(), preview: vi.fn(), rows: vi.fn(), similar: vi.fn() },
+      },
     },
   };
 });
@@ -263,7 +267,7 @@ async function createDataset() {
 }
 
 describe('DataPage', () => {
-  it('asks visitors to log in and brings them back afterwards', async () => {
+  it('shows visitors the example table of the guest demo, read only', async () => {
     vi.mocked(useAuth).mockReturnValue({
       user: null,
       ready: true,
@@ -271,16 +275,48 @@ describe('DataPage', () => {
       register: vi.fn(),
       logout: vi.fn(),
     });
-    renderPage('/data/10');
-    expect(await screen.findByText('Log in to prepare data')).toBeInTheDocument();
-    // A free account is the first thing offered, the login the second.
-    expect(screen.getByRole('link', { name: 'Create free account' })).toHaveAttribute(
-      'href',
-      '/register'
+    const example = { ...PREP, owner: '', role: 'viewer' as const, example: true };
+    vi.mocked(api.exampleData.sources.list).mockResolvedValue([SOURCE]);
+    vi.mocked(api.exampleData.preps.list).mockResolvedValue([example]);
+    vi.mocked(api.exampleData.preps.get).mockResolvedValue(example);
+    vi.mocked(api.exampleData.preps.preview).mockResolvedValue(PREVIEW);
+    renderPage('/data');
+    // Straight to the example, from the examples (never the visitor's own data: none).
+    expect(await screen.findByRole('textbox', { name: 'Preparation name' })).toHaveValue(
+      'Churn model data'
     );
-    await userEvent.click(screen.getByRole('link', { name: 'Log in' }));
-    expect(location()).toHaveTextContent('/login {"from":"/data/10"}');
+    expect(location()).toHaveTextContent('/data/10');
     expect(api.data.preps.list).not.toHaveBeenCalled();
+    expect(api.data.preps.get).not.toHaveBeenCalled();
+    await waitFor(() => expect(api.exampleData.preps.preview).toHaveBeenCalled());
+    expect(screen.getByText('You are looking at examples.')).toBeInTheDocument();
+    expect(screen.getByRole('navigation', { name: 'Examples' })).toHaveTextContent(
+      'Churn model data'
+    );
+    // Nothing to import, export, download, share or delete; training needs an account.
+    expect(screen.queryByRole('button', { name: 'Import data' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Export' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Actions for/ })).not.toBeInTheDocument();
+    expect(screen.queryByText(/Shared by/)).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('link', { name: 'Sign in to train' }));
+    expect(location()).toHaveTextContent(
+      '/login {"from":"/app","returnState":{"openTraining":true}}'
+    );
+  });
+
+  it('tells visitors when the server has no example table', async () => {
+    vi.mocked(useAuth).mockReturnValue({
+      user: null,
+      ready: true,
+      login: vi.fn(),
+      register: vi.fn(),
+      logout: vi.fn(),
+    });
+    vi.mocked(api.exampleData.sources.list).mockResolvedValue([]);
+    vi.mocked(api.exampleData.preps.list).mockResolvedValue([]);
+    renderPage('/data');
+    expect(await screen.findByText('No example data yet')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Import data' })).not.toBeInTheDocument();
   });
 
   it('explains why data preparation is not available', async () => {
