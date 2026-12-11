@@ -214,6 +214,15 @@ body {
   padding: 6px;
 }
 
+/*
+ * A destructive item of a menu (delete, remove) in the text colour of errors: Mantine's
+ * `color="red"` draws it in red-6, which has 3.3:1 on white.
+ */
+.bd-menu-danger {
+  --menu-item-color: var(--mantine-color-red-text);
+  --menu-item-hover: var(--mantine-color-red-light-hover);
+}
+
 /* Rows of menus and tables take their hover surface in 120 ms (design concept 7.3). */
 .mantine-Menu-item,
 .mantine-Table-tr {
@@ -512,9 +521,10 @@ body {
 
   /* Chrome. */
   --chart-surface: var(--mantine-color-body);
-  --chart-grid: light-dark(var(--mantine-color-gray-2), var(--mantine-color-dark-4));
-  --chart-axis: light-dark(var(--mantine-color-gray-4), var(--mantine-color-dark-3));
-  --chart-track: light-dark(#e9ecef, #3b3b3b);
+  --chart-grid: var(--bd-line);
+  --chart-axis: var(--bd-line-strong);
+  /* Tracks of bars and meters: stone 2 and ink 4 (theme.ts), mirrored as TRACK in colors.ts. */
+  --chart-track: light-dark(#eeeae2, #313143);
 }
 
 /* ---- phones and touch screens ------------------------------------------ */

@@ -105,7 +105,7 @@ export function MissingView({
           {numeric.length > 0 && (
             <Button
               size="compact-sm"
-              variant="light"
+              variant="default"
               onClick={() =>
                 onAddStep({ type: 'impute', params: { columns: numeric, strategy: 'median' } })
               }
@@ -121,7 +121,7 @@ export function MissingView({
           {categorical.length > 0 && (
             <Button
               size="compact-sm"
-              variant="light"
+              variant="default"
               onClick={() =>
                 onAddStep({
                   type: 'impute',

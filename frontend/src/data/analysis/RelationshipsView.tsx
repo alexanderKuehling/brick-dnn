@@ -591,7 +591,7 @@ export function RelationshipsView({
             />
             <Button
               size="compact-sm"
-              variant="light"
+              variant="default"
               disabled={below === 0}
               onClick={() => {
                 setFilter((f) => ({ ...f, strength: 'below' }));
@@ -766,7 +766,7 @@ export function RelationshipsView({
             <>
               <Button
                 size="compact-xs"
-                variant="light"
+                variant="subtle"
                 color="red"
                 disabled={addedKeys.includes('drop')}
                 onClick={() =>
@@ -781,7 +781,7 @@ export function RelationshipsView({
               </Button>
               <Button
                 size="compact-xs"
-                variant="light"
+                variant="default"
                 disabled={others.length === 0 || addedKeys.includes('keep')}
                 title={i18n.t('ui.data.RelationshipsView.dropsTheOtherNumberColumns', {
                   length: formatCount(others.length),

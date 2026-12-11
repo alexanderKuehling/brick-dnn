@@ -252,7 +252,7 @@ export function DataFlowTour({ analysis, specs, links, focusNode }: DataFlowTour
               {t('common.back')}
             </Button>
             <ActionIcon
-              variant="light"
+              variant="default"
               aria-label={playing ? t('builder.flow.pause') : t('builder.flow.play')}
               onClick={() => {
                 if (!playing && index + 1 >= steps.length) {

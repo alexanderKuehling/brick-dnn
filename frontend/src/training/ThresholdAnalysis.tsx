@@ -309,6 +309,7 @@ export function ThresholdAnalysis({
           {onSave && (
             <Button
               size="xs"
+              variant="default"
               leftSection={<IconCheck size={14} />}
               disabled={exact}
               loading={saving}

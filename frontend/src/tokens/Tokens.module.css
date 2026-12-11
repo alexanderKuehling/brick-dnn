@@ -56,7 +56,7 @@
   align-items: center;
   gap: var(--mantine-spacing-sm);
   padding: var(--mantine-spacing-sm) var(--mantine-spacing-md);
-  background: light-dark(var(--mantine-color-brick-0), var(--mantine-color-dark-6));
+  background: var(--bd-accent-soft);
   border: 2px solid var(--mantine-color-brick-filled);
   border-radius: var(--mantine-radius-md);
 }

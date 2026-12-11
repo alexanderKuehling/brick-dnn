@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import { IconCheck } from '@tabler/icons-react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   Alert,
@@ -13,7 +12,6 @@ import {
   Stack,
   Switch,
   Text,
-  ThemeIcon,
 } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
 import { api, ApiError, type OAuthRequest, type OAuthRequestError } from '@/api';
@@ -274,9 +272,7 @@ export function AuthorizePage() {
             {i18n.t('ui.oauth.AuthorizePage.willBeAbleTo')}
           </Text>
           <Group gap="sm" align="flex-start" wrap="nowrap">
-            <ThemeIcon size={20} radius="xl" variant="light" color="teal" mt={1} aria-hidden>
-              <IconCheck size={13} />
-            </ThemeIcon>
+            <StatusGlyph kind="done" size={18} />
             <Text size="sm">{i18n.t('ui.oauth.AuthorizePage.lookAtYourNetworksLayer')}</Text>
           </Group>
           {request.write_requested ? (

@@ -89,6 +89,10 @@
   }
 }
 
+.approveIcon {
+  color: var(--mantine-color-green-text);
+}
+
 .inlineIcon {
   flex-shrink: 0;
   margin-top: 3px;
@@ -96,7 +100,7 @@
 
 .exposes {
   padding: 6px var(--mantine-spacing-xs);
-  background: light-dark(var(--mantine-color-gray-0), var(--mantine-color-dark-6));
+  background: var(--bd-sunk);
   border-radius: var(--mantine-radius-sm);
 }
 

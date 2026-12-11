@@ -337,8 +337,7 @@ export function RowsView({
             <Text size="sm">{error}</Text>
             <Button
               size="compact-sm"
-              variant="light"
-              color="red"
+              variant="default"
               mt="xs"
               onClick={() => setAttempt((n) => n + 1)}
             >
@@ -477,7 +476,7 @@ export function RowsView({
               {!readOnly && (
                 <Button
                   size="compact-xs"
-                  variant="light"
+                  variant="default"
                   disabled={atypicalCount === 0}
                   onClick={removeAtypical}
                 >
@@ -515,7 +514,7 @@ export function RowsView({
               {!readOnly && (
                 <Button
                   size="compact-xs"
-                  variant="light"
+                  variant="default"
                   disabled={twinCount === 0}
                   onClick={findGroups}
                 >
@@ -599,7 +598,7 @@ export function RowsView({
               <Button
                 size="compact-xs"
                 color="red"
-                variant="light"
+                variant="subtle"
                 disabled={selected.size === 0}
                 onClick={() => {
                   onAddStep(

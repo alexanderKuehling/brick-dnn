@@ -146,7 +146,7 @@ export function HubImportPanel({
           data-autofocus
         />
         <Button
-          variant="light"
+          variant="default"
           leftSection={<IconSearch size={14} />}
           onClick={() => void list()}
           loading={loading}

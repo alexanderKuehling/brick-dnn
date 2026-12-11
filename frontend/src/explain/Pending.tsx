@@ -22,7 +22,7 @@ export function Pending<T>({
           <Text size="sm">{result.error}</Text>
           <Button
             size="compact-xs"
-            variant="light"
+            variant="default"
             leftSection={<IconRefresh size={14} />}
             onClick={result.retry}
           >

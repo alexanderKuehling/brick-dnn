@@ -289,10 +289,12 @@ function ApprovalCard({
             >
               {i18n.t('ui.approvals.ApprovalsPanel.deny2')}
             </Button>
+            {/* Secondary like "Deny" (wireframe 4.1): a list of requests has no one primary
+                action; the green tick is the only colour. */}
             <Button
-              color="green"
+              variant="default"
               size="sm"
-              leftSection={<IconCheck size={16} />}
+              leftSection={<IconCheck size={16} className={classes.approveIcon} />}
               loading={busy === 'approve'}
               onClick={() => void decide('approve')}
               aria-label={i18n.t('ui.approvals.ApprovalsPanel.approve2', {
