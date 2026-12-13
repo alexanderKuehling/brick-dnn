@@ -5,6 +5,7 @@ import { beforeEach, vi } from 'vitest';
 import type { TrainingStatus } from '@/api';
 import type { Analysis, GraphDocument, LayerCatalog, LayerSpec } from '@/api/types';
 import { useAuth } from '@/auth/AuthContext';
+import { PHONE_QUERY } from '@/components/layout/usePhone';
 import { ANALYSIS, DOC, STATUS } from '@/training/fixtures';
 import {
   DEFAULT_SOURCE,
@@ -142,15 +143,51 @@ describe('BuilderPage', () => {
     saveDraft({ doc: DOC, name: 'Iris MLP', projectId: null });
     catalog.current = CATALOG;
     analysis.current = ANALYSIS;
-    const { training } = setup(DEFAULT_SOURCE);
-    // jsdom's window is 1024 px wide, so the bar of phones is hidden: found by its target.
-    const bar = document.querySelector<HTMLButtonElement>('[data-tour="train-icon"]')!;
-    expect(bar).toHaveTextContent('Train Then choose the data');
-    expect(bar).not.toBeVisible();
-    // The toolbar's button says the same.
-    const button = screen.getByRole('button', { name: 'Train Then choose the data' });
-    await userEvent.click(button);
-    expect(training.open).toHaveBeenCalledTimes(1);
+    // A phone: the action bar under the canvas instead of the buttons in the toolbar.
+    vi.mocked(window.matchMedia).mockImplementation((query: string) => ({
+      matches: query === PHONE_QUERY,
+      media: query,
+      onchange: null,
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      dispatchEvent: vi.fn(),
+    }));
+    try {
+      const { training } = setup(DEFAULT_SOURCE);
+      const bar = document.querySelector<HTMLButtonElement>('[data-tour="train-icon"]')!;
+      expect(bar).toHaveTextContent('Train Then choose the data');
+      await userEvent.click(bar);
+      expect(training.open).toHaveBeenCalledTimes(1);
+      // The layers and the properties open as sheets from below.
+      await userEvent.click(screen.getByRole('button', { name: 'Add a layer' }));
+      expect(await screen.findByRole('dialog', { name: 'Layers' })).toBeInTheDocument();
+      // The layers are drawn one below the other, as wide as the canvas.
+      const layers = [...document.querySelectorAll('[data-vertical]')];
+      expect(layers.length).toBeGreaterThan(0);
+    } finally {
+      vi.mocked(window.matchMedia).mockImplementation((query: string) => ({
+        matches: false,
+        media: query,
+        onchange: null,
+        addListener: vi.fn(),
+        removeListener: vi.fn(),
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+        dispatchEvent: vi.fn(),
+      }));
+    }
+  });
+
+  it('has no action bar from tablets on: Train is in the toolbar', () => {
+    saveDraft({ doc: DOC, name: 'Iris MLP', projectId: null });
+    catalog.current = CATALOG;
+    analysis.current = ANALYSIS;
+    setup(DEFAULT_SOURCE);
+    expect(document.querySelector('[data-tour="train-icon"]')).toBeNull();
+    expect(document.querySelector('[data-tour="train"]')).toBeInTheDocument();
+    expect(document.querySelector('[data-vertical]')).toBeNull();
   });
 
   it('preselects the built-in dataset that fits a network without a data choice of its own', () => {

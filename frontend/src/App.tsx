@@ -10,6 +10,7 @@ import { Notifications } from '@mantine/notifications';
 import { AuthProvider } from './auth/AuthContext';
 import { AppHeader, HEADER_HEIGHT } from './components/AppHeader';
 import { DocumentTitle } from './components/DocumentTitle';
+import { PageEntrance } from './components/flow/pageTransition';
 import { RouteFallback } from './components/layout/RouteFallback';
 import { EDITOR_PATH, RedirectToEditor } from './components/RedirectToEditor';
 import { RequireAuth } from './components/RequireAuth';
@@ -77,6 +78,7 @@ export default function App() {
           <BrowserRouter>
             <SkipLink />
             <DocumentTitle />
+            <PageEntrance id={MAIN_ID} />
             <AppShell header={{ height: HEADER_HEIGHT }} padding={0}>
               <AppShell.Header>
                 <AppHeader />

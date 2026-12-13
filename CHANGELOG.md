@@ -50,6 +50,13 @@
   "The prediction failed: PredictionError:".
 
 ### Added
+- **An editor made for phones.** Below tablet width the layers stand one below the other in the
+  order data flows through them, each as wide as the screen with its output shape on the right
+  of its name; a connection to the next layer is a short line, and skip connections (U-Net,
+  residual blocks) and branches run as brackets on the right. The list scrolls up and down at
+  full size. An action bar under the canvas has *Add a layer* and *Show properties*, which open
+  as sheets from below, and *Train*. The network keeps its layout for wider screens, which is
+  what is saved.
 - **A demo for visitors without an account.** Opening the app without signing in no longer
   shows an editor with nothing behind it: visitors get the same step bar (on phones the
   navigation at the bottom) with the server's examples. *Data* opens the example table of field
@@ -152,6 +159,15 @@
   `/de/preise/`). The wording changed, not the meaning.
 
 ### Changed
+- **The way moves.** Changing the step in the step bar (or the steps at the bottom of phones)
+  lets the old page fade out a little against the way and the new one come in from the
+  direction of the way, while the marker glides to the new step; going back mirrors it
+  (a view transition; browsers without them only fade the new page in). The steps of the
+  training setup slide in from the side you go to, and the stepper's lines fill as you go on.
+  A training that finishes closes its ring and draws its check; the main figure of a results
+  page counts up from 0 when it comes into view; network cards and rows of trainings come in
+  one after the other once they have loaded. Nothing takes longer than 520 ms, and with
+  *reduce motion* set in the system everything stands at once and shows the same.
 - **Setting up a training takes three steps.** The training panel asks *What should the
   network learn from?* (sample datasets, your datasets or random test data as three cards; the
   sample datasets as a quiet list that says which ones fit the network), then *How long and how

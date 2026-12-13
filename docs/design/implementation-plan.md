@@ -52,9 +52,9 @@ das Arbeitsmaterial des Konzepts (dort in der Einleitung). Stand `origin/main` `
 | 12 | Durchsicht vor dem Launch | S | **Vor**, zuletzt | alle |
 | 12a | Gast-Demo: Leiste und Beispiele ohne Konto ✅ | M | **Vor** | 9, 10, 12 |
 | 13 | Training als Wizard (Wireframe 10) ✅ | M–L | Nach | 6, 9 |
-| 14 | Bewegung, Ablauf | M | Nach | 9, 10 |
+| 14 | Bewegung, Ablauf ✅ | M | Nach | 9, 10 |
 | 15 | Fläche in Bewegung | M | Nach | 2 |
-| 16 | Telefon-Editor (Wireframe 12) | M–L | Nach | 2 |
+| 16 | Telefon-Editor (Wireframe 12) ✅ | M–L | Nach | 2 |
 | 17 | Preise aus einer Quelle (Wireframe 13), Wording-Rest (Wireframe 11) | M | Nach | 8 |
 
 **Wenn die Zeit knapp wird:** Die Schritte 1–5 und 11 ergeben schon einen launchfähigen Stand (die
@@ -443,8 +443,7 @@ Bewegung. Maßstab: `20`, `21`.
   Feste Zeiten bleiben nur, wo sie keine Übergänge sind: eine Umdrehung des Lade-Rings (1,1 s),
   das Nachleuchten neuer Einträge der Aktivität (2,4 s, eine Farbe) und eine Wartezeit (250 ms).
 - Segment: der Daumen gleitet mit `--bd-ease-inout` (200 ms).
-- Noch nicht: Kennzahl zählt hoch, Erfolg, Schritt-Marke, Wizard (Schritt 14; es gibt sie noch
-  nicht), die Fläche (Schritt 15), `Collapse` (Mantine animiert dort noch die Höhe; Konzept 7.2
+- Noch nicht: Kennzahl zählt hoch, Erfolg, Schritt-Marke, Wizard (Schritt 14, ✅), die Fläche (Schritt 15), `Collapse` (Mantine animiert dort noch die Höhe; Konzept 7.2
   „Höhe springt“), Fehler-Toasts, die stehen bleiben (Wireframe 4.4).
 
 ---
@@ -1017,6 +1016,46 @@ gestaffeltes Einblenden nach Skeletten (Konzept 7.2, 7.3; Bilder `20`, `21`). Ak
 reduzierter Bewegung identischer Informationsstand; kein Übergang über 520 ms; in Firefox ohne
 View Transitions keine Fehler.
 
+✅ erledigt (Branch `claude/design-14-motion`, auf Schritt 13). Werte aus `motion.ts`
+(`--bd-t1` … `--bd-t4`, Kurven, neu `--bd-stagger` 40 ms); Wireframe 5.7 beschreibt alles.
+Anders oder zusätzlich:
+
+- **Schritt-Wechsel:** `BrowserRouter` übergeht `<Link viewTransition>` (React Router startet View
+  Transitions nur in seinen Daten-Routern). Die Links der Schritt-Leiste und der unteren
+  Navigation starten die Transition deshalb selbst wie React Router
+  (`components/flow/pageTransition.ts`: `document.startViewTransition` um eine synchrone
+  Navigation). Nur der Hauptbereich hat einen `view-transition-name`; der Kopf bleibt die
+  lebende Seite, die Marke gleitet dort wie bisher (320 ms). Alte Seite 140 ms hinaus (−12 px
+  gegen den Weg), neue 200 ms herein (12 px aus der Richtung des Wegs), zurück gespiegelt. Ohne
+  View Transitions (Firefox bis zur Unterstützung) kommt nur die neue Seite herein (Web
+  Animations, 200 ms). Getestet in Chromium, Firefox ohne View Transitions nachgestellt
+  (`startViewTransition` entfernt): keine Fehler. Ein echtes Firefox ließ sich im Container nicht
+  installieren. Ein Klick auf den Schritt der offenen Seite bewegt nichts. Der Kopf und die
+  Schritte unten auf dem Telefon haben eigene Namen (`bd-header`, `bd-steps`) und liegen während
+  der Transition über der Seite: sonst schien Inhalt, der unter ihnen lag, durch, solange er sich
+  bewegte (auf dem Telefon immer, auf dem Desktop nach dem Scrollen).
+- **Wizard:** der neue Schritt gleitet 16 px aus der Richtung des Wegs und blendet ein (200 ms),
+  die Linien im Stepper füllen sich von links (200 ms); der erste Schritt beim Öffnen steht.
+- **Fortschrittsring je Epoche:** war mit Schritt 5 vorgezogen (`StatusGlyph`, 320 ms).
+- **Erfolg:** ein Zeichen, das „läuft“ war und „fertig“ wird, schließt den Bogen von seinem
+  letzten Stand zum Ring und zeichnet den Haken (zusammen 520 ms; Status im Panel, Schritt-Leiste,
+  Trainings-Liste). Der Toast „Training abgeschlossen“ und „1 neu“ an den Ergebnissen bestanden
+  schon; der Toast kommt, wenn man das Training nicht im Panel verfolgt (dort sagt es die Notiz
+  „Fertig.“), und führt mit „Ergebnisse anzeigen“ zur Ergebnisseite, deren Kennzahl hochzählt.
+- **Kennzahl zählt hoch:** die Hauptkennzahl der Ergebnisseite (`CountUp`), beim ersten
+  Erscheinen im Bild (IntersectionObserver), im Format der Sprache; Screenreader hören den Wert
+  sofort. Die Kacheln im Panel zählen nicht (sie wachsen während des Trainings schon mit).
+- **Gestaffeltes Einblenden:** die Klasse `.bd-stagger` an den Netz-Karten (und Zeilen auf dem
+  Telefon) und den Zeilen der Trainings-Tabelle (und den gestapelten Zeilen): 8 px, 200 ms,
+  40 ms Abstand, höchstens sechs Stufen. Was ein Klick in der Tabelle aufklappt (die Versuche
+  einer Suche), kommt ohne Wartezeit.
+- **Weniger Bewegung:** alles steht sofort, Informationsstand gleich: die Schritt-Links starten
+  keine View Transition, Ring und Haken des Erfolgs stehen ohne Wartezeit, `.bd-stagger` ohne
+  Verzögerung, die Kennzahl steht. Die Pseudo-Elemente der View Transitions stehen in einer
+  eigenen Regel neben der globalen: ein Browser ohne View Transitions verwirft eine Regel mit
+  einem Selektor, den er nicht kennt, und mit ihr wäre auch die globale Regel verloren (der Build
+  trennt solche Listen schon selbst, der Entwicklungsserver und der Quelltext nicht).
+
 ### 15 · Fläche in Bewegung
 
 Schicht greifen und absetzen, Port-Antwort, Verbindung zeichnet sich, Datenfluss-Punkte in der
@@ -1028,6 +1067,16 @@ Mittelklasse-Telefon (DevTools, 4-fache Drosselung als Näherung).
 
 Senkrechtes Auto-Layout unter `sm`, Knoten in voller Breite, Bottom-Sheets für Palette und
 Eigenschaften, Aktionsleiste (Bild `17`, vierter Screen).
+
+✅ erledigt (dieser PR; Wireframe 2.3 „Telefon“). Anders als oben oder zusätzlich:
+
+- Die Reihenfolge folgt den Daten, nicht den Zeilen des Desktop-Layouts; Verbindungen, die nicht
+  zur nächsten Schicht gehen (U-Net, Residual, Zweige), laufen als Klammern in Spuren rechts.
+  Gespeichert wird weiter das Layout breiter Bildschirme; „Layout aufräumen“ wirkt darauf.
+- Ports nur am gewählten Knoten, beim Hover und beim Verbinden; Verbinden geht auch über
+  „Verbindungen“ in den Eigenschaften.
+- `.py exportieren` bleibt als Symbol in der Werkzeugleiste (Ziel der Einführung), statt im ⋯.
+- Desktop und Tablet (ab `sm`) unverändert (pixelgleich auf den Bildern).
 
 ### 17 · Preise aus einer Quelle (Wireframe-Schritt 13), Wording-Rest (Schritt 11)
 

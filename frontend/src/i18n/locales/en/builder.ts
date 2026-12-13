@@ -45,6 +45,7 @@ export const builder = {
     exportTooltip: 'Export .py: download the {{library}} script',
     download: 'Download the {{library}} script',
     showProperties: 'Show properties',
+    addLayer: 'Add a layer',
     trainTooltip: 'Train this network on the server (Ctrl+Enter)',
     trainingRun: 'Training “{{name}}”: {{progress}}',
     trainingPercent: 'Training… {{percent}}',
