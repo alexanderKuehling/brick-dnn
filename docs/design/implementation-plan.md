@@ -51,7 +51,7 @@ das Arbeitsmaterial des Konzepts (dort in der Einleitung). Stand `origin/main` `
 | 11 | Landing-Screenshots und Marken-Bilder neu | S | **Vor**, nach dem letzten UI-Schritt | 2–10 |
 | 12 | Durchsicht vor dem Launch | S | **Vor**, zuletzt | alle |
 | 12a | Gast-Demo: Leiste und Beispiele ohne Konto ✅ | M | **Vor** | 9, 10, 12 |
-| 13 | Training als Wizard (Wireframe 10) | M–L | Nach | 6, 9 |
+| 13 | Training als Wizard (Wireframe 10) ✅ | M–L | Nach | 6, 9 |
 | 14 | Bewegung, Ablauf | M | Nach | 9, 10 |
 | 15 | Fläche in Bewegung | M | Nach | 2 |
 | 16 | Telefon-Editor (Wireframe 12) | M–L | Nach | 2 |
@@ -973,6 +973,27 @@ kein Zugriff auf fremde Daten (Tests); `axe-smoke` als Gast und angemeldet ohne 
 drei Schritte mit festem Fuß (Konzept 5.6, Bild `14`), Stepper in der Zeichensprache, nicht
 Zutreffendes ausblenden, „Direkt starten“. Akzeptanz: MNIST-Beispiel → Trainieren → „Weiter“ →
 „Weiter“ → „Training starten“ ohne Scrollen bei 1280 × 800; Kosten in jedem Schritt sichtbar.
+
+✅ erledigt (Branch `claude/design-13-wizard`). Umgesetzt wie Wireframe 2.4 (dort „Umgesetzt“);
+anders oder zusätzlich:
+
+- Die Schritte des Steppers sind Buttons: zurück immer, vorwärts, sobald die Schritte davor
+  vollständig sind (Daten: Netz gültig, Daten gewählt und passend; Einstellungen: ohne Fehler).
+  „Weiter“ ist ebenso gesperrt, der Grund steht im Schritt. Beim Wechsel geht der Fokus auf die
+  Frage des neuen Schritts.
+- Über dem Stepper bleiben die Register „Neues Training · Trainings“ (im Bild `14` fehlen sie);
+  das Panel bleibt randbündig (nicht schwebend mit Radius 24).
+- Der Fuß zeigt die Schätzung kurz („≈ 0,5 CPU-Min. · noch 50 CPU-Min. diesen Monat“, bei einer
+  Ablehnung „Nicht genug Rechenzeit“ in Fehlerfarbe); die ausführliche Schätzung, der Verbrauch
+  des Monats, Warteschlange und Fehler des Starts stehen in Schritt 3, ebenso der Name des
+  Trainings. Scheitert „Direkt starten“, springt der Ablauf zu Schritt 3 und sagt dort, warum.
+- Auswahl-Karten: Titel ist die Quelle („Mitgelieferte Datensätze“, „Ihre Datensätze“,
+  „Zufällige Testdaten“), darunter die Wahl und „passt zu Ihrem Netz (1×28×28)“; die Liste
+  darunter enthält alle mitgelieferten Datensätze (die gewählte Zeile mit Beschreibung).
+- „Erweitert“ enthält Optimierer, Weight Decay, Loss, Early Stopping, die Aufteilung und
+  „Gerät, Zeilen und Seed“; mit einem Fehler darin öffnet es sich und nennt die Zahl.
+- Gäste: dieselben drei Schritte; Hauptaktion in jedem Schritt „Anmelden, um zu trainieren“,
+  „Weiter“ sekundär daneben, „So sieht ein fertiges Training aus“ in Schritt 1.
 
 ### 14 · Bewegung, Ablauf
 

@@ -2,7 +2,15 @@
  * The training panel at a limit of the account's plan: the message names the limit and the
  * plan that lifts it, with one button; the usage of the month is visible before it runs out.
  */
-import { axeViolations, render, screen, userEvent, waitFor, within } from '@test-utils';
+import {
+  axeViolations,
+  openSetupStep,
+  render,
+  screen,
+  userEvent,
+  waitFor,
+  within,
+} from '@test-utils';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ModalsProvider } from '@mantine/modals';
 import { notifications } from '@mantine/notifications';
@@ -247,6 +255,7 @@ describe('a start that a limit refuses', () => {
       new ApiError(403, { detail: SERVER_TEXT, code: 'budget_exceeded', ...USED_UP }, SERVER_TEXT)
     );
     renderDrawer();
+    await openSetupStep('review');
     await waitFor(() => expect(startButton()).toBeEnabled(), { timeout: 3000 });
     await userEvent.click(startButton());
     const alert = await limitAlert();
@@ -279,6 +288,7 @@ describe('a start that a limit refuses', () => {
     );
     vi.mocked(api.account.usage).mockResolvedValue(usage(12, false));
     renderDrawer();
+    await openSetupStep('review');
     await waitFor(() => expect(startButton()).toBeEnabled(), { timeout: 3000 });
     await userEvent.click(startButton());
     const alert = await limitAlert();
@@ -303,6 +313,7 @@ describe('a start that a limit refuses', () => {
       )
     );
     renderDrawer();
+    await openSetupStep('review');
     await waitFor(() => expect(startButton()).toBeEnabled(), { timeout: 3000 });
     await userEvent.click(startButton());
     const alert = await limitAlert();
@@ -320,6 +331,7 @@ describe('a start that a limit refuses', () => {
       new ApiError(409, { detail: text, code: 'server_busy' }, text)
     );
     renderDrawer();
+    await openSetupStep('review');
     await waitFor(() => expect(startButton()).toBeEnabled(), { timeout: 3000 });
     await userEvent.click(startButton());
     expect(await screen.findByText(text)).toBeInTheDocument();
@@ -342,6 +354,7 @@ describe('before the start', () => {
       })
     );
     renderDrawer();
+    await openSetupStep('review');
     expect(
       await screen.findByText('Too long for one training', {}, { timeout: 3000 })
     ).toBeInTheDocument();
@@ -371,6 +384,7 @@ describe('before the start', () => {
       })
     );
     renderDrawer();
+    await openSetupStep('review');
     expect(
       await screen.findByText(
         '6 CPU min are left of this month’s compute; this training needs about 9.9 CPU min. It will probably stop before it finishes; what it learned by then is kept.',
@@ -380,11 +394,13 @@ describe('before the start', () => {
     ).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Upgrade to Starter/ })).toBeInTheDocument();
     // It may still start: the estimate is rough.
+    await openSetupStep('review');
     await waitFor(() => expect(startButton()).toBeEnabled());
   });
 
   it('says how many trainings like this one fit into what is left', async () => {
     renderDrawer();
+    await openSetupStep('review');
     const box = await screen.findByRole('region', { name: 'Estimated compute' }, { timeout: 3000 });
     expect(
       within(box).getByText(/About 3 trainings like this one fit into what is left\./)
@@ -395,6 +411,7 @@ describe('before the start', () => {
 describe('the usage of the month in the panel', () => {
   it('is a quiet line while there is room', async () => {
     renderDrawer();
+    await openSetupStep('review');
     expect(
       await screen.findByText(/Usage this month: 12 of 30 CPU min · .* of 512 MB storage/)
     ).toBeInTheDocument();
@@ -405,6 +422,7 @@ describe('the usage of the month in the panel', () => {
   it('warns at 80 % and links to the plans', async () => {
     vi.mocked(api.account.usage).mockResolvedValue(usage(24));
     renderDrawer();
+    await openSetupStep('review');
     expect(
       await screen.findByText(/80 % of this month’s compute is used\. Starter includes/)
     ).toBeInTheDocument();
@@ -417,6 +435,7 @@ describe('the usage of the month in the panel', () => {
 
   it('is asked again when the tab gets the focus back (after an upgrade elsewhere)', async () => {
     renderDrawer();
+    await openSetupStep('review');
     await screen.findByText(/Usage this month: 12 of 30/);
     const estimates = vi.mocked(api.training.estimate).mock.calls.length;
     vi.mocked(api.account.usage).mockResolvedValue({
@@ -434,6 +453,7 @@ describe('the usage of the month in the panel', () => {
   it('is not shown without limits (a server of your own)', async () => {
     vi.mocked(api.account.usage).mockResolvedValue({ ...usage(12), unlimited: true });
     renderDrawer();
+    await openSetupStep('review');
     await waitFor(() => expect(startButton()).toBeEnabled(), { timeout: 3000 });
     expect(screen.queryByTestId('usage-indicator')).not.toBeInTheDocument();
   });
