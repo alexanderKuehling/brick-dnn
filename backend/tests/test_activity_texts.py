@@ -13,6 +13,7 @@ from rest_framework.test import APIClient
 
 from brick_dnn_core import activity_texts as texts
 from brick_dnn_core import agent_activity as activity
+from brick_dnn_core import mcp_explain  # noqa: F401 (adds the describers of explanations)
 from brick_dnn_core.models import AgentAction
 
 pytestmark = pytest.mark.django_db
@@ -126,6 +127,9 @@ def calls():
         ("delete_data_prep", {"id": 1}, {"preparation": {"id": 1, "name": "Clean"}}),
         ("delete_data_source", {"id": 2}, {"source": {"id": 2, "name": "trials.csv"}}),
         ("get_usage", {}, {}),
+        ("explain_prediction", {"run_id": RUN, "method": "permutation"}, {}),
+        ("explain_prediction", {"run_id": RUN}, {}),
+        ("get_layer_activations", {"run_id": RUN}, {}),
         ("no_such_tool", {}, {}),
     ]
 

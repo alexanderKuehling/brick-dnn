@@ -7544,13 +7544,60 @@ msgstr "Wert: Der erste Wert darf nicht größer als der zweite sein."
 
 #: brickdnn
 msgctxt "brickdnn"
-msgid "Dropped {0} of {1} {2}: {3}."
-msgstr "{0} von {1} entfernt {2}: {3}."
+msgid "Kept all {0}: all have an association of at least {1} with '{2}'."
+msgstr ""
+"{0} behalten: Alle haben einen Zusammenhang von mindestens {1} mit '{2}'."
 
 #: brickdnn
 msgctxt "brickdnn"
-msgid "Kept all {0}: {1}."
-msgstr "Alle {0} behalten: {1}."
+msgid "Kept all {0}: no feature has a variance of at most {1}."
+msgstr "{0} behalten: Kein Merkmal hat eine Varianz von höchstens {1}."
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid ""
+"Kept all {0}: no feature is missing in more than {1} of the training rows."
+msgstr "{0} behalten: Kein Merkmal fehlt in mehr als {1} der Trainingszeilen."
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "Kept all {0}: no pair of features has |r| > {1}."
+msgstr "{0} behalten: Kein Paar von Merkmalen hat |r| > {1}."
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "Kept all {0}: every number feature has a partner at {1} ≥ {2}."
+msgstr "{0} behalten: Jedes Zahlen-Merkmal hat einen Partner mit {1} ≥ {2}."
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "Dropped {0} of {1} with an association below {2} with '{3}': {4}."
+msgstr ""
+"{1} geprüft, {0} davon mit einem Zusammenhang unter {2} mit '{3}' entfernt: {4}."
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "Dropped {0} of {1} with a variance of at most {2}: {3}."
+msgstr ""
+"{1} geprüft, {0} davon mit einer Varianz von höchstens {2} entfernt: {3}."
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid ""
+"Dropped {0} of {1} missing in more than {2} of the training rows: {3}."
+msgstr ""
+"{1} geprüft, {0} davon entfernt, die in mehr als {2} der Trainingszeilen fehlen: {3}."
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "Dropped {0} of {1} correlated with another feature at |r| > {2}: {3}."
+msgstr ""
+"{1} geprüft, {0} davon entfernt, die mit einem anderen Merkmal mit |r| > {2} korrelieren: {3}."
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "Dropped {0} of {1} without a partner at {2} ≥ {3}: {4}."
+msgstr "{1} geprüft, {0} davon ohne Partner mit {2} ≥ {3} entfernt: {4}."
 
 #: brickdnn
 msgctxt "brickdnn"
@@ -7593,7 +7640,7 @@ msgctxt "brickdnn"
 msgid ""
 "Oversampled the training rows to {0} per class: added {1} of rows of {2}."
 msgstr ""
-"Trainingszeilen auf {0} pro Klasse überabgetastet (Oversampling): {1} von Zeilen von {2} hinzugefügt."
+"Trainingszeilen auf {0} je Klasse aufgefüllt (Oversampling): {1} von Zeilen aus {2} hinzugefügt."
 
 #: brickdnn
 msgctxt "brickdnn"
@@ -8560,6 +8607,226 @@ msgstr "Zeitstempel"
 
 #: brickdnn
 msgctxt "brickdnn"
+msgid "was {0}"
+msgstr "vorher {0}"
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "{0} → {1}"
+msgstr "{0} → {1}"
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "{0} → {1}, {2} became missing"
+msgstr "{0} → {1}, {2} jetzt fehlend"
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "{0} → {1} (format {2})"
+msgstr "{0} → {1} (Format {2})"
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "{0} → {1}, {2} became missing (format {3})"
+msgstr "{0} → {1}, {2} jetzt fehlend (Format {3})"
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "{0} replaced"
+msgstr "{0} ersetzt"
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "parts taken: {0}"
+msgstr "übernommene Teile: {0}"
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "parts taken: {0} and {1} more"
+msgstr "übernommene Teile: {0} und {1} weitere"
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "'{0}': {1}, {2}"
+msgstr "'{0}': {1}, {2}"
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "{0}, their parts are missing too"
+msgstr "{0}, deren Teile fehlen ebenfalls"
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "{0} of {1}, the rest in '{2}'"
+msgstr "{0} von {1}, der Rest in '{2}'"
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "{0}, '{1}' dropped"
+msgstr "{0}, '{1}' entfernt"
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "{0} of {1}, the rest in '{2}', '{3}' dropped"
+msgstr "{0} von {1}, der Rest in '{2}', '{3}' entfernt"
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "{0} with unseen categories"
+msgstr "{0} mit unbekannten Kategorien"
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "kept {0} of {1}"
+msgstr "{0} von {1} behalten"
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "{0} … {1}"
+msgstr "{0} … {1}"
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "{0} … {1}, {2} missing"
+msgstr "{0} … {1}, {2} fehlend"
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "{0} missing"
+msgstr "{0} fehlend"
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "all missing"
+msgstr "alle fehlend"
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "mean {0}"
+msgstr "Mittelwert {0}"
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "median {0}"
+msgstr "Median {0}"
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "most frequent {0}"
+msgstr "häufigster Wert {0}"
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "value {0}"
+msgstr "Wert {0}"
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "compared on {0} with {1} training rows"
+msgstr "verglichen über {0} mit {1} Trainingszeilen"
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "compared on {0} with {1} sampled training rows"
+msgstr "verglichen über {0} mit {1} zufällig gewählten Trainingszeilen"
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "bounds {0} … {1}"
+msgstr "Grenzen {0} … {1}"
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "{0} clipped"
+msgstr "{0} begrenzt"
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "constant"
+msgstr "konstant"
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "variance {0}"
+msgstr "Varianz {0}"
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "a single value"
+msgstr "ein einziger Wert"
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "{0} {1}"
+msgstr "{0} {1}"
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "{0} {1} with '{2}'"
+msgstr "{0} {1} mit '{2}'"
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "|r| = {0} with '{1}'"
+msgstr "|r| = {0} mit '{1}'"
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "{0}: {1} → {2} rows"
+msgstr "{0}: {1} → {2} Zeilen"
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "mean {0}, std {1}"
+msgstr "Mittelwert {0}, Standardabweichung {1}"
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "min {0}, max {1}"
+msgstr "Minimum {0}, Maximum {1}"
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "median {0}, IQR {1}"
+msgstr "Median {0}, IQR {1}"
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "max |x| {0}"
+msgstr "größtes |x| {0}"
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "numbers"
+msgstr "Zahlen"
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "true/false"
+msgstr "wahr/falsch"
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "dates"
+msgstr "Datumsangaben"
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "categories"
+msgstr "Kategorien"
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "text"
+msgstr "Text"
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "Cramér's V"
+msgstr "Cramérs V"
+
+#: brickdnn
+msgctxt "brickdnn"
 msgid "row"
 msgid_plural "rows"
 msgstr[0] "Zeile"
@@ -9468,6 +9735,46 @@ msgstr "den eigenen Verbrauch und das Budget nachschlagen"
 msgctxt "agent activity"
 msgid "share {obj} in {dat}"
 msgstr "{obj} in {dat} teilen"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "get the validation samples of {dat}"
+msgstr "die Validierungsbeispiele von {dat} abrufen"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "get a saliency map and Grad-CAM of {dat}"
+msgstr "eine Saliency-Map und Grad-CAM von {dat} abrufen"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "get feature attributions of {dat}"
+msgstr "die Merkmalsbeiträge von {dat} abrufen"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "get the permutation importance of {dat}"
+msgstr "die Permutation Importance von {dat} abrufen"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "get the decision boundary of {dat}"
+msgstr "die Entscheidungsgrenze von {dat} abrufen"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "get an explanation of {dat}"
+msgstr "eine Erklärung von {dat} abrufen"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "get the layer activations of {dat}"
+msgstr "die Aktivierungen der Schichten von {dat} abrufen"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "look at how {dat} can be explained"
+msgstr "die Erklärungsmöglichkeiten von {dat} ansehen"
 
 #: agent activity
 msgctxt "agent activity"

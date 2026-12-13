@@ -210,7 +210,9 @@ Still English in the German app:
   words such as the name of a split or a task inside a sentence, and decimal numbers outside
   the metrics of a run (*skewness 3.6*);
 - results of preparation steps and a few readiness messages that are built from several
-  clauses (e.g. the summary of an encoding step). Filling missing values and splitting dates
+  clauses (e.g. the summary of an encoding step; the lines under a step are translated part
+  by part, `DETAIL_TEMPLATES` in `messages.py`, and feature selection writes one sentence per
+  method). Filling missing values and splitting dates
   write one whole sentence per case instead (`FILLED` in `data/steps/missing.py`, the date
   parts as a list that `messages.DATE_PARTS` translates part by part): the way for the others;
 - messages of the package outside the translated modules: reading and importing files

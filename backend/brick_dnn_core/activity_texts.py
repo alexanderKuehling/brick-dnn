@@ -267,6 +267,15 @@ PHRASES = (
     "create a training dataset from {dat}",
     "look up its usage and budget",
     "share {obj} in {dat}",
+    # Explanations (mcp_explain.py)
+    "get the validation samples of {dat}",
+    "get a saliency map and Grad-CAM of {dat}",
+    "get feature attributions of {dat}",
+    "get the permutation importance of {dat}",
+    "get the decision boundary of {dat}",
+    "get an explanation of {dat}",
+    "get the layer activations of {dat}",
+    "look at how {dat} can be explained",
     # REST routes
     "log a run from elsewhere",
     "update {obj}",

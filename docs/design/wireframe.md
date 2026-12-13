@@ -1125,8 +1125,9 @@ aufnehmen, wo Bilder betroffen sind). Reihenfolge nach Wirkung pro Aufwand.
     Anteil, Zahlen), die Aufgabe in der Prüfung des Trainings („Klassifikation: 18 Merkmale → 2
     Klassen“, ohne Dativ-Falle), der Inspektor („8×8 Pixel“), die Permutation Importance, die
     Verbindung „Merkmale“ eines Hybrid-Netzes und die Werte einer Suche („keine“, „0,0604“) auf
-    Deutsch. Weiter offen: die Zeilen unter den Schritten („bounds … · 16 outliers“), die
-    Aktivität der Agenten und die Texte der Freigaben (Server-Sätze, nur Englisch).
+    Deutsch. ✅ Nach der Durchsicht auch die Zeilen unter den Schritten („Grenzen 1,2 … 3,4 ·
+    16 Ausreißer“), die Sätze der Merkmalsauswahl, die Aktivität der Agenten und die Texte der
+    Freigaben (Vorlagen in `messages.py` und `activity_texts.py`).
 12. **PR „Telefon-Editor“**: senkrechtes Auto-Layout unter `sm`, Mindestzoom, Bottom-Sheets.
 13. **PR „Preise aus einer Quelle“**: eine Preis-Komponente für EN und DE; „≈ N Trainings wie …“ pro
     Tarif. Landing folgt der Design-Wahl der App.
