@@ -252,6 +252,21 @@ as conflicting target values). *Show … doubtful items* shows only those, the m
 first, to confirm or correct them. It needs at least two confirmed labels of each of two
 classes, and works with classes, not numbers. A job like the groups.
 
+### Spreading labels (L11)
+
+**Spread labels** turns the confirmed labels into suggestions for every open item, with
+scikit-learn's semi-supervised models on the same features as the groups: *Neighbours*
+(`LabelSpreading` with a k-nearest-neighbour kernel, sparse, at most 50,000 items; source
+*group*) or *Self-training* (`SelfTrainingClassifier` around a logistic regression that adds
+its own guesses from 90 % on; source *model*, named "Self-training"). Each suggestion has its
+probability, so *Uncertain first* and *Accept suggestions* work as for a training's. Classes
+only. A job like the groups.
+
+**Decision (departure from the concept).** The concept had both as bricks of classical
+networks, trained on datasets that keep their open rows. Here they make suggestions inside
+the label set instead: the user checks them like any other suggestion, nothing new reaches
+training without that, and datasets keep holding labeled rows only.
+
 ## Storage, plans and privacy
 
 Images, their thumbnails and masks count as the account's storage, like datasets; the labels
@@ -296,7 +311,7 @@ confirm them). Shapes: `frontend/src/api/types.ts`, section "Labeling".
 | POST | `sets/<id>/import/` | A CSV file of labels (multipart `file`, `state` `suggested` or `confirmed`): counts of what was imported and skipped |
 | POST | `sets/` `{practice: true}` | The practice set (300 shapes, no storage) |
 | GET / POST | `sets/<id>/suggest/` | GET: the trainings that can suggest, the estimate (items, plan limit, CPU minutes) and the latest jobs; POST `{run_id, limit?}`: queue suggestions (202 with the job) |
-| POST | `sets/<id>/jobs/` | `{kind: "groups" | "errors", count?, run_id?}`: queue work of phase C (202 with the job) |
+| POST | `sets/<id>/jobs/` | `{kind: "groups" | "errors" | "semi", count?, run_id?, method?}`: queue work of phase C (202 with the job) |
 | GET / PUT | `sets/<id>/rules/` | Tables: the rules and what they would do; PUT `{rules, apply?}` checks and keeps them, with `apply` also writes their suggestions |
 | GET | `sets/<id>/insights/` | What the newest groups and search for wrong labels found: `{groups: {job, embedding, summary: [{group, size, confirmed, majority, majority_share}]}, errors: {checked, flagged: [{item, label, model, probability, own}], conflicts, count}}` |
 | GET | `sets/<id>/items/?group=<n>` | The items of one group (also `order=diversity`: the groups in turn; `flagged=1`: what the search for wrong labels found) |

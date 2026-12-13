@@ -9,8 +9,12 @@ import classes from './Labeling.module.css';
 /** Where a label came from, for people: "Training “Small CNN”", "Assistant" … */
 export function sourceText(label: Label): string {
   if (label.source === 'model') {
-    return label.run
-      ? i18n.t('labeling.sources.model', { name: label.run.name })
+    if (label.run) {
+      return i18n.t('labeling.sources.model', { name: label.run.name });
+    }
+    // Self-training on the confirmed labels (phase C) has no training of its own.
+    return label.origin
+      ? i18n.t('labeling.sources.modelOf', { name: label.origin })
       : i18n.t('labeling.sources.modelGone');
   }
   return i18n.t(`labeling.sources.${label.source}`);

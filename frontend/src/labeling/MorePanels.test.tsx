@@ -1,9 +1,9 @@
-/** Phase C of labeling: groups of similar items (L8), rules for table rows (L9), wrong labels (L10). */
+/** Phase C of labeling: groups of similar items (L8), rules for table rows (L9), wrong labels (L10), spreading labels (L11). */
 import { render, screen, userEvent, waitFor } from '@test-utils';
 import { vi } from 'vitest';
 import { api, type LabelGroups, type LabelJob } from '@/api';
 import { IMAGE_SET } from './fixtures';
-import { ErrorSearchPanel, GroupsPanel, RulesEditor } from './MorePanels';
+import { ErrorSearchPanel, GroupsPanel, RulesEditor, SpreadPanel } from './MorePanels';
 
 vi.mock('@/api', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/api')>();
@@ -95,4 +95,16 @@ it('searches for wrong labels and shows the doubtful ones', async () => {
   expect(api.labeling.sets.startJob).toHaveBeenCalledWith(5, { kind: 'errors' });
   await user.click(screen.getByRole('switch', { name: 'Show 3 doubtful items' }));
   expect(onShow).toHaveBeenCalledWith(true);
+});
+
+it('spreads the confirmed labels with the chosen method', async () => {
+  vi.mocked(api.labeling.sets.startJob).mockResolvedValue({ id: 9 } as LabelJob);
+  const user = userEvent.setup();
+  render(<SpreadPanel labelSet={IMAGE_SET} onStarted={vi.fn()} busy={false} />);
+  await user.click(screen.getByText('Self-training'));
+  await user.click(screen.getByRole('button', { name: 'Suggest' }));
+  expect(api.labeling.sets.startJob).toHaveBeenCalledWith(5, {
+    kind: 'semi',
+    method: 'self_training',
+  });
 });

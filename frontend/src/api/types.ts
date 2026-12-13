@@ -3687,7 +3687,9 @@ export interface LabelErrors {
 
 /** Work of phase C to queue. */
 export interface LabelJobRequest {
-  kind: 'groups' | 'errors';
+  kind: 'groups' | 'errors' | 'semi';
+  /** Semi-supervised: LabelSpreading (k nearest neighbours) or self-training. */
+  method?: 'spreading' | 'self_training';
   /** Groups: how many (2–50; without: about √(n / 2)). */
   count?: number;
   /** Images: describe them by the outputs of this training instead of their pixels. */

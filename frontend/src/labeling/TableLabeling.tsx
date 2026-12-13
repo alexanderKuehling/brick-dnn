@@ -44,7 +44,7 @@ import { AcceptSuggestions, SuggestionsIntoTraining, type TrainingUse } from './
 import { ClassChips } from './ClassChips';
 import { ExportMenu, ImportLabelsDialog } from './Exchange';
 import { JobNote } from './JobNote';
-import { ErrorSearchPanel, GroupsPanel, RulesEditor } from './MorePanels';
+import { ErrorSearchPanel, GroupsPanel, RulesEditor, SpreadPanel } from './MorePanels';
 import { countsText, KeysHint, SaveStatus, ShortcutsDialog, SuggestionNote } from './parts';
 import { SuggestDialog } from './SuggestDialog';
 import { useLabelJob } from './useLabelJob';
@@ -314,7 +314,7 @@ function RowLabeling({
     if (job.status !== 'completed') {
       return;
     }
-    if (job.kind === 'suggest') {
+    if (job.kind === 'suggest' || job.kind === 'semi') {
       session.reload();
       onChanged?.();
     } else {
@@ -493,6 +493,13 @@ function RowLabeling({
                         setFilter('all');
                       }
                     }}
+                  />
+                )}
+                {!regression && (
+                  <SpreadPanel
+                    labelSet={labelSet}
+                    onStarted={labelJob.follow}
+                    busy={labelJob.active}
                   />
                 )}
               </Stack>

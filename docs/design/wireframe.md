@@ -506,7 +506,8 @@ die Chips 48 px hoch und die Hauptaktion in der schwebenden `ActionBar`.
 - **Mehr aus wenig** (Phase C): In der Bildansicht steht unter Reihenfolge und Ansicht im linken
   Panel „Gruppen“ (Zahl, „Gruppen bilden“ als Sekundär-Button) mit der Liste der Gruppen als
   Filter wie die Zustände; eine Gruppe öffnet das Raster. Darunter „Falsche Kennzeichnungen?“
-  („Suchen“, danach der Schalter „… zweifelhafte Einträge zeigen“, der den Filter ersetzt). Die Reihenfolge bekommt „Gruppen im
+  („Suchen“, danach der Schalter „… zweifelhafte Einträge zeigen“, der den Filter ersetzt) und
+  „Kennzeichnungen ausbreiten“ (Verfahren Nachbarn/Self-Training, „Vorschlagen“). Die Reihenfolge bekommt „Gruppen im
   Wechsel“, sobald es Gruppen gibt. Über den Tabellenzeilen sammelt das Popover „Schneller
   kennzeichnen ▾“ dieselben Werkzeuge und „Regeln …“ (Modal: je Regel Name, Wert, Bedingungen
   wie *Zeilen filtern*, Treffer und Übereinstimmung; darunter Abdeckung und Widersprüche;

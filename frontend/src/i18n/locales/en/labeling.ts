@@ -21,6 +21,7 @@ export const labeling = {
   sources: {
     human: 'You',
     model: 'Training “{{name}}”',
+    modelOf: 'Model “{{name}}”',
     modelGone: 'A deleted training',
     rule: 'Rule',
     import: 'Import',
@@ -326,12 +327,22 @@ export const labeling = {
     show_other: 'Show {{count}} doubtful items',
     none: 'Nothing doubtful found.',
   },
+  semi: {
+    title: 'Spread labels',
+    text: 'The confirmed labels spread to similar items, or a model trains itself on its surest guesses: suggestions for every open item, to check before you confirm them.',
+    method: 'Method',
+    spreading: 'Neighbours',
+    selfTraining: 'Self-training',
+    start: 'Suggest',
+  },
   jobs: {
     queued: 'Waiting for a free slot …',
     running_groups: 'Making groups …',
     done_groups: 'The groups are ready.',
     running_errors: 'Looking for wrong labels …',
     done_errors: 'The search for wrong labels is done.',
+    running_semi: 'Labels are spreading …',
+    done_semi: 'New suggestions from your labels.',
     failed: 'That did not work.',
   },
   readiness: {

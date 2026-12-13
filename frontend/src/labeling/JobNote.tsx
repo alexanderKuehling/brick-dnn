@@ -7,10 +7,12 @@ import { i18n, useTranslation } from '@/i18n';
 const RUNNING: Partial<Record<LabelJob['kind'], () => string>> = {
   groups: () => i18n.t('labeling.jobs.running_groups'),
   errors: () => i18n.t('labeling.jobs.running_errors'),
+  semi: () => i18n.t('labeling.jobs.running_semi'),
 };
 const DONE: Partial<Record<LabelJob['kind'], () => string>> = {
   groups: () => i18n.t('labeling.jobs.done_groups'),
   errors: () => i18n.t('labeling.jobs.done_errors'),
+  semi: () => i18n.t('labeling.jobs.done_semi'),
 };
 
 /**

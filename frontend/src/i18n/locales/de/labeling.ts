@@ -23,6 +23,7 @@ export const labeling: Messages<typeof en> = {
   sources: {
     human: 'Sie',
     model: 'Training „{{name}}“',
+    modelOf: 'Modell „{{name}}“',
     modelGone: 'Ein gelöschtes Training',
     rule: 'Regel',
     import: 'Import',
@@ -333,12 +334,22 @@ export const labeling: Messages<typeof en> = {
     show_other: '{{count}} zweifelhafte Einträge zeigen',
     none: 'Nichts Zweifelhaftes gefunden.',
   },
+  semi: {
+    title: 'Kennzeichnungen ausbreiten',
+    text: 'Die bestätigten Kennzeichnungen breiten sich auf ähnliche Einträge aus, oder ein Modell lernt aus seinen sichersten Vermutungen: Vorschläge für jeden offenen Eintrag, die Sie vor dem Bestätigen prüfen.',
+    method: 'Verfahren',
+    spreading: 'Nachbarn',
+    selfTraining: 'Self-Training',
+    start: 'Vorschlagen',
+  },
   jobs: {
     queued: 'Wartet auf einen freien Platz …',
     running_groups: 'Gruppen werden gebildet …',
     done_groups: 'Die Gruppen sind fertig.',
     running_errors: 'Falsche Kennzeichnungen werden gesucht …',
     done_errors: 'Die Suche nach falschen Kennzeichnungen ist fertig.',
+    running_semi: 'Kennzeichnungen breiten sich aus …',
+    done_semi: 'Neue Vorschläge aus Ihren Kennzeichnungen.',
     failed: 'Das hat nicht geklappt.',
   },
   readiness: {

@@ -50,6 +50,9 @@
   "The prediction failed: PredictionError:".
 
 ### Added
+- **Spread labels (L11).** The confirmed labels become suggestions for the open items with
+  `LabelSpreading` (k nearest neighbours) or a `SelfTrainingClassifier`, with their
+  probability, to check and accept like a training's suggestions.
 - **Wrong labels? (L10).** A model learns from the other confirmed labels in five folds and
   lists the labels it clearly disagrees with; for tables also rows that are the same but
   labeled differently. *Show … doubtful items* filters the view to them.

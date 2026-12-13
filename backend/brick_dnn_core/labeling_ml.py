@@ -1,5 +1,5 @@
-"""More from few labels (labeling concept 4, phase C): groups of similar items and the search
-for wrong labels. It runs as a
+"""More from few labels (labeling concept 4, phase C): groups of similar items, the search
+for wrong labels and semi-supervised suggestions. It runs as a
 label job (labeling_jobs.py) at the lowest priority of the queue and only uses scikit-learn
 and the user's own data and trainings.
 
@@ -18,6 +18,11 @@ on the confirmed labels in 5 folds; an item whose confirmed class gets a probabi
 :data:`DISAGREE_BELOW` out of fold while another class gets more than :data:`DISAGREE_ABOVE`
 is flagged. Rows of a table with the same features and different confirmed labels are listed
 too (the readiness check reports them as conflicting target values).
+
+**Semi-supervised** (L11): ``LabelSpreading`` with a k-nearest-neighbour kernel (sparse, so it
+scales; at most :data:`MAX_SPREAD_ROWS` items) or ``SelfTrainingClassifier`` around a logistic
+regression turn the confirmed labels into suggestions for the open items (source "group" for
+spreading, "model" for self-training, with their probability).
 """
 
 from __future__ import annotations
@@ -34,6 +39,7 @@ PCA_DIMENSIONS = 32
 MAX_CATEGORIES = 20
 MAX_GROUPS = 50
 MAX_ITEMS = 200_000
+MAX_SPREAD_ROWS = 50_000
 DISAGREE_BELOW = 0.2
 DISAGREE_ABOVE = 0.6
 FOLDS = 5
@@ -265,3 +271,52 @@ def _conflicting_rows(label_set: LabelSet, labels: list[tuple[str, str]]) -> lis
                 {"items": [item for item, _ in members], "values": [v for _, v in members]}
             )
     return groups[:200]
+
+
+# --------------------------------------------------------------------------- #
+# Semi-supervised suggestions (L11)
+# --------------------------------------------------------------------------- #
+
+
+def semi_supervised(
+    label_set: LabelSet, method: str = "spreading", run=None
+) -> dict[str, tuple[str, float | None, float | None]]:
+    """Suggestions for every item without a confirmed label from the confirmed ones:
+    ``{item: (value, confidence, margin)}``."""
+    from sklearn.linear_model import LogisticRegression
+    from sklearn.semi_supervised import LabelSpreading, SelfTrainingClassifier
+
+    from .labeling import all_items
+    from .labeling_jobs import _top_two
+
+    if label_set.kind == "table" and label_set.task == "regression":
+        raise MlError("Semi-supervised suggestions work with classes, not numbers.")
+    if method not in ("spreading", "self_training"):
+        raise MlError('method must be "spreading" or "self_training".')
+    items = all_items(label_set)
+    if method == "spreading" and len(items) > MAX_SPREAD_ROWS:
+        raise MlError(f"Label spreading works with at most {MAX_SPREAD_ROWS:,} items.")
+    confirmed = dict(
+        Label.objects.filter(
+            label_set=label_set, state="confirmed", value__isnull=False
+        ).values_list("item", "value")
+    )
+    classes = sorted(set(confirmed.values()))
+    if len(classes) < 2:
+        raise MlError("Confirm labels of at least two classes first.")
+    matrix, _ = embeddings(label_set, items, run)
+    target = np.asarray([classes.index(confirmed[i]) if i in confirmed else -1 for i in items])
+    if method == "spreading":
+        model = LabelSpreading(kernel="knn", n_neighbors=min(7, len(items) - 1), alpha=0.2)
+    else:
+        model = SelfTrainingClassifier(LogisticRegression(max_iter=500), threshold=0.9)
+    model.fit(matrix, target)
+    probabilities = model.predict_proba(matrix)
+    result = {}
+    for index, item in enumerate(items):
+        if item in confirmed:
+            continue
+        row = {classes[c]: float(probabilities[index, c]) for c in range(len(classes))}
+        best, confidence, margin = _top_two(row)
+        result[item] = (best, round(confidence, 4), round(margin, 4))
+    return result

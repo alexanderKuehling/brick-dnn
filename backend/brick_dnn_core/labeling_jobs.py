@@ -261,7 +261,8 @@ def start(
 # More from few labels (labeling concept 4, phase C): groups, wrong labels, spreading
 # --------------------------------------------------------------------------- #
 
-ML_KINDS = ("groups", "errors")
+ML_KINDS = ("groups", "errors", "semi")
+SEMI_METHODS = ("spreading", "self_training")
 
 
 def _ml_run(label_set: LabelSet, run_id: Any, user) -> TrainingRun | None:
@@ -306,6 +307,11 @@ def start_ml(label_set: LabelSet, kind: Any, actor: Actor, params: dict[str, Any
                     f"count must be a whole number from 2 to {labeling_ml.MAX_GROUPS}."
                 )
             clean["count"] = count
+    if kind == "semi":
+        method = params.get("method") or "spreading"
+        if method not in SEMI_METHODS:
+            raise SuggestError('method must be "spreading" or "self_training".')
+        clean["method"] = method
     budgets.check_compute(actor)
     job = LabelJob.objects.create(
         owner=label_set.owner,
@@ -383,6 +389,17 @@ def _run_ml(job: LabelJob) -> dict[str, Any]:
             return labeling_ml.groups(label_set, all_items(label_set), params.get("count"), job.run)
         if job.kind == "errors":
             return labeling_ml.disagreements(label_set, job.run)
+        if job.kind == "semi":
+            method = params.get("method") or "spreading"
+            predictions = labeling_ml.semi_supervised(label_set, method, job.run)
+            wanted = set(items_to_suggest(label_set))
+            predictions = {k: v for k, v in predictions.items() if k in wanted}
+            source = "group" if method == "spreading" else "model"
+            origin = "Label spreading" if method == "spreading" else "Self-training"
+            return {
+                **write_suggestions(label_set, None, predictions, source, origin),
+                "method": method,
+            }
     except labeling_ml.MlError as exc:
         raise SuggestError(str(exc)) from None
     raise SuggestError(f"Unknown job: {job.kind}.")
@@ -536,11 +553,14 @@ def suggest(job: LabelJob) -> dict[str, Any]:
 
 def write_suggestions(
     label_set: LabelSet,
-    run: TrainingRun,
+    run: TrainingRun | None,
     predictions: dict[str, tuple[str, float | None, float | None]],
+    source: str = "model",
+    origin: str | None = None,
 ) -> dict[str, Any]:
-    """Store ``{item: (value, confidence, margin)}`` as suggestions of ``run``: never over a
-    confirmed label (rule 3), old suggestions are replaced."""
+    """Store ``{item: (value, confidence, margin)}`` as suggestions of ``run`` (or of
+    ``source`` and ``origin`` without one): never over a confirmed label (rule 3), old
+    suggestions are replaced."""
     from .labeling import changed, clean_classes
 
     with transaction.atomic():
@@ -564,11 +584,11 @@ def write_suggestions(
             fields = {
                 "value": value,
                 "state": "suggested",
-                "source": "model",
+                "source": source,
                 "confidence": confidence,
                 "margin": margin,
                 "run": run,
-                "origin": run.name[:120],
+                "origin": (run.name if run is not None else origin or "")[:120],
                 "note": "",
                 "updated_by": None,
             }

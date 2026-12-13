@@ -181,3 +181,23 @@ def test_conflicting_rows_of_a_table_are_listed(ada_client):
     errors = ada_client.get(f"/api/labeling/sets/{table.pk}/insights/").data["errors"]
     assert errors["checked"] == len(open_rows)
     assert isinstance(errors["conflicts"], list)
+
+
+@pytest.mark.parametrize("method", ["spreading", "self_training"])
+def test_semi_supervised_suggestions_for_the_open_images(ada_client, images, method):
+    response = start(ada_client, images, kind="semi", method=method)
+    job = LabelJob.objects.get(pk=response.data["id"])
+    assert job.status == "completed", job.message
+    assert job.result["suggested"] == 10
+    suggested = Label.objects.filter(label_set=images, state="suggested")
+    assert suggested.count() == 10
+    assert all(
+        label.value == ("red" if int(label.item[4:6]) % 2 else "blue") for label in suggested
+    )
+    assert {label.source for label in suggested} == {"group" if method == "spreading" else "model"}
+    # Confirmed labels stay.
+    assert Label.objects.filter(label_set=images, state="confirmed").count() == 6
+
+
+def test_semi_supervised_needs_a_known_method(ada_client, images):
+    assert start(ada_client, images, kind="semi", method="magic").status_code == 400

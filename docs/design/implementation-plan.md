@@ -1023,7 +1023,7 @@ Konzept stehen in [`docs/labeling.md`](../labeling.md) („Decisions“).
 | L8 | Gruppen (Einbettungen aus dem eigenen Netz bzw. PCA, k-Means, Raster je Gruppe, „Vielfalt“) | C | ✅ |
 | L9 | Regeln für Tabellen | C | ✅ |
 | L10 | Fehlersuche („Modell widerspricht“, widersprüchliche Zeilen) | C | ✅ |
-| L11 | Halbüberwachte Modelle (`SelfTrainingClassifier`, `LabelSpreading`) | C | offen |
+| L11 | Halbüberwachte Modelle (`SelfTrainingClassifier`, `LabelSpreading`) | C | ✅ |
 | L13 | Austausch für Masken (COCO hinein, Label Studio hinein/hinaus, ZIP `images/` + `masks/`) | D | offen |
 | L12 | Masken-Editor | D | offen |
 | E1 | Gemeinsam kennzeichnen (Zuweisen, zweite Meinung, Übereinstimmung) | E | offen |

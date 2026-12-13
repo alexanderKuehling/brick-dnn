@@ -62,7 +62,7 @@ import { AcceptSuggestions, SuggestionsIntoTraining, type TrainingUse } from './
 import { ClassChips } from './ClassChips';
 import { downloadLabels, ExportMenu, ImportLabelsDialog } from './Exchange';
 import { JobNote } from './JobNote';
-import { ErrorSearchPanel, GroupsPanel } from './MorePanels';
+import { ErrorSearchPanel, GroupsPanel, SpreadPanel } from './MorePanels';
 import { countsText, KeysHint, SaveStatus, ShortcutsDialog, SuggestionNote } from './parts';
 import { SuggestDialog } from './SuggestDialog';
 import { AddImagesDialog } from './UploadImagesDialog';
@@ -225,7 +225,7 @@ function Workspace({ initial }: { initial: LabelSet }) {
     if (job.status !== 'completed') {
       return;
     }
-    if (job.kind === 'suggest') {
+    if (job.kind === 'suggest' || job.kind === 'semi') {
       refreshSet();
       session.reload();
     } else {
@@ -489,6 +489,9 @@ function Workspace({ initial }: { initial: LabelSet }) {
               showing={flagged}
               onShow={showFlagged}
             />
+          )}
+          {labelSet.kind === 'images' && (
+            <SpreadPanel labelSet={labelSet} onStarted={labelJob.follow} busy={labelJob.active} />
           )}
         </aside>
       )}

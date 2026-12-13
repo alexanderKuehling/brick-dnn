@@ -6,6 +6,7 @@ import {
   Button,
   Group,
   NumberInput,
+  SegmentedControl,
   Select,
   Stack,
   Switch,
@@ -29,7 +30,8 @@ import classes from './ImageLabeling.module.css';
 
 /**
  * Phase C of labeling (concept 4): groups of similar items (L8) are jobs of the queue, like
- * the suggestions of a training, and so is the search for labels a model disagrees with (L10);
+ * the suggestions of a training, and so is the search for labels a model disagrees with (L10)
+ * and semi-supervised suggestions (L11);
  * rules for table rows (L9) are worked out at once.
  */
 
@@ -178,6 +180,48 @@ export function ErrorSearchPanel({
           {i18n.t('labeling.errorsearch.none')}
         </Text>
       )}
+      {error && (
+        <Alert color="red" icon={<StatusGlyph kind="failed" />}>
+          <Text size="sm">{error}</Text>
+        </Alert>
+      )}
+    </Stack>
+  );
+}
+
+/** “Spread labels”: semi-supervised suggestions from the confirmed labels. */
+export function SpreadPanel({ labelSet, onStarted, busy }: MoreProps) {
+  useTranslation();
+  const [method, setMethod] = useState<'spreading' | 'self_training'>('spreading');
+  const [error, setError] = useState<string | null>(null);
+  const start = () => {
+    setError(null);
+    api.labeling.sets
+      .startJob(labelSet.id, { kind: 'semi', method })
+      .then(onStarted)
+      .catch((reason: Error) => setError(reason.message));
+  };
+  return (
+    <Stack gap="xs">
+      <Text size="sm" fw={600}>
+        {i18n.t('labeling.semi.title')}
+      </Text>
+      <Text size="xs" c="dimmed">
+        {i18n.t('labeling.semi.text')}
+      </Text>
+      <SegmentedControl
+        size="xs"
+        aria-label={i18n.t('labeling.semi.method')}
+        value={method}
+        onChange={(value) => setMethod(value as typeof method)}
+        data={[
+          { value: 'spreading', label: i18n.t('labeling.semi.spreading') },
+          { value: 'self_training', label: i18n.t('labeling.semi.selfTraining') },
+        ]}
+      />
+      <Button size="sm" variant="default" onClick={start} loading={busy}>
+        {i18n.t('labeling.semi.start')}
+      </Button>
       {error && (
         <Alert color="red" icon={<StatusGlyph kind="failed" />}>
           <Text size="sm">{error}</Text>
