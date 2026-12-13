@@ -15,7 +15,15 @@ import {
 import { api, type LabelSet, type LabelTeam, type Project } from '@/api';
 import { StatusGlyph } from '@/components/status';
 import { i18n, useTranslation } from '@/i18n';
+import { formatNumber } from '@/i18n/format';
 import { formatPercent } from '@/training/format';
+
+/** Cohen's kappa with two decimals in the language of the app. */
+function kappaText(value: number | null): string {
+  return value === null
+    ? '–'
+    : formatNumber(value, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
 
 export interface TeamDialogProps {
   opened: boolean;
@@ -232,7 +240,7 @@ export function TeamDialog({ opened, onClose, labelSet, onChanged }: TeamDialogP
                     {i18n.t('labeling.team.agreementLine', {
                       count: agreement.reviewed,
                       agreement: percent(agreement.agreement),
-                      kappa: agreement.kappa === null ? '–' : agreement.kappa.toFixed(2),
+                      kappa: kappaText(agreement.kappa),
                     })}
                   </Text>
                   <Table fz="sm" aria-label={i18n.t('labeling.team.pairs')}>
@@ -252,9 +260,7 @@ export function TeamDialog({ opened, onClose, labelSet, onChanged }: TeamDialogP
                           <Table.Td>{pair.reviewer}</Table.Td>
                           <Table.Td ta="right">{pair.items}</Table.Td>
                           <Table.Td ta="right">{percent(pair.agreement)}</Table.Td>
-                          <Table.Td ta="right">
-                            {pair.kappa === null ? '–' : pair.kappa.toFixed(2)}
-                          </Table.Td>
+                          <Table.Td ta="right">{kappaText(pair.kappa)}</Table.Td>
                         </Table.Tr>
                       ))}
                     </Table.Tbody>
