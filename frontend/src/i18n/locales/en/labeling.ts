@@ -318,10 +318,20 @@ export const labeling = {
     apply_one: 'Suggest {{count}} label',
     apply_other: 'Suggest {{count}} labels',
   },
+  errorsearch: {
+    title: 'Wrong labels?',
+    text: 'A model learns from the other confirmed labels and lists the ones it clearly disagrees with; for tables also rows that are the same but labeled differently.',
+    start: 'Search',
+    show_one: 'Show {{count}} doubtful item',
+    show_other: 'Show {{count}} doubtful items',
+    none: 'Nothing doubtful found.',
+  },
   jobs: {
     queued: 'Waiting for a free slot …',
     running_groups: 'Making groups …',
     done_groups: 'The groups are ready.',
+    running_errors: 'Looking for wrong labels …',
+    done_errors: 'The search for wrong labels is done.',
     failed: 'That did not work.',
   },
   readiness: {

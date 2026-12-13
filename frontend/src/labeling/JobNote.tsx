@@ -6,9 +6,11 @@ import { i18n, useTranslation } from '@/i18n';
 /** What the work of phase C says while it runs and once it is done. */
 const RUNNING: Partial<Record<LabelJob['kind'], () => string>> = {
   groups: () => i18n.t('labeling.jobs.running_groups'),
+  errors: () => i18n.t('labeling.jobs.running_errors'),
 };
 const DONE: Partial<Record<LabelJob['kind'], () => string>> = {
   groups: () => i18n.t('labeling.jobs.done_groups'),
+  errors: () => i18n.t('labeling.jobs.done_errors'),
 };
 
 /**

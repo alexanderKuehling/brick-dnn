@@ -240,6 +240,18 @@ their own or skipped stay as they are; applying again replaces the rules' old su
 Rules are kept with the label set (`rules`, migration 0035) and are in the account's export.
 They cost no compute.
 
+### Wrong labels (L10)
+
+**Wrong labels? → Search** (left panel of the image view; *Label faster ▾* above the table
+rows) checks the confirmed labels, a simple form of "confident learning" (the idea of
+cleanlab, without the library): a logistic regression learns from the confirmed labels in five
+folds, on the same features as the groups, and an item is flagged when the class it was given
+gets less than 20 % out of fold while another class gets more than 60 %. For tables the rows
+with the same features and different labels are listed too (the readiness check reports them
+as conflicting target values). *Show … doubtful items* shows only those, the most doubtful
+first, to confirm or correct them. It needs at least two confirmed labels of each of two
+classes, and works with classes, not numbers. A job like the groups.
+
 ## Storage, plans and privacy
 
 Images, their thumbnails and masks count as the account's storage, like datasets; the labels
@@ -284,10 +296,10 @@ confirm them). Shapes: `frontend/src/api/types.ts`, section "Labeling".
 | POST | `sets/<id>/import/` | A CSV file of labels (multipart `file`, `state` `suggested` or `confirmed`): counts of what was imported and skipped |
 | POST | `sets/` `{practice: true}` | The practice set (300 shapes, no storage) |
 | GET / POST | `sets/<id>/suggest/` | GET: the trainings that can suggest, the estimate (items, plan limit, CPU minutes) and the latest jobs; POST `{run_id, limit?}`: queue suggestions (202 with the job) |
-| POST | `sets/<id>/jobs/` | `{kind: "groups", count?, run_id?}`: queue work of phase C (202 with the job) |
+| POST | `sets/<id>/jobs/` | `{kind: "groups" | "errors", count?, run_id?}`: queue work of phase C (202 with the job) |
 | GET / PUT | `sets/<id>/rules/` | Tables: the rules and what they would do; PUT `{rules, apply?}` checks and keeps them, with `apply` also writes their suggestions |
-| GET | `sets/<id>/insights/` | What the newest groups found: `{groups: {job, embedding, summary: [{group, size, confirmed, majority, majority_share}]}}` |
-| GET | `sets/<id>/items/?group=<n>` | The items of one group (also `order=diversity`: the groups in turn) |
+| GET | `sets/<id>/insights/` | What the newest groups and search for wrong labels found: `{groups: {job, embedding, summary: [{group, size, confirmed, majority, majority_share}]}, errors: {checked, flagged: [{item, label, model, probability, own}], conflicts, count}}` |
+| GET | `sets/<id>/items/?group=<n>` | The items of one group (also `order=diversity`: the groups in turn; `flagged=1`: what the search for wrong labels found) |
 | GET | `jobs/<id>/` | A job of the user's label sets: `queued`, `running`, `completed` (with `result`) or `failed` (with `message`) |
 | POST | `sets/<id>/accept/` | `{min_confidence, value?, dry_run?}`: confirm the suggestions from a confidence on (people only) |
 | GET | `sets/?run=<id>` | The label sets a training learned from |

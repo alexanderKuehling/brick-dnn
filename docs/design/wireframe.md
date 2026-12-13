@@ -505,7 +505,8 @@ die Chips 48 px hoch und die Hauptaktion in der schwebenden `ActionBar`.
   Zahl, die dazukäme). In der Tabelle stehen beide in „Vorschläge ▾“ (Popover) der Leiste.
 - **Mehr aus wenig** (Phase C): In der Bildansicht steht unter Reihenfolge und Ansicht im linken
   Panel „Gruppen“ (Zahl, „Gruppen bilden“ als Sekundär-Button) mit der Liste der Gruppen als
-  Filter wie die Zustände; eine Gruppe öffnet das Raster. Die Reihenfolge bekommt „Gruppen im
+  Filter wie die Zustände; eine Gruppe öffnet das Raster. Darunter „Falsche Kennzeichnungen?“
+  („Suchen“, danach der Schalter „… zweifelhafte Einträge zeigen“, der den Filter ersetzt). Die Reihenfolge bekommt „Gruppen im
   Wechsel“, sobald es Gruppen gibt. Über den Tabellenzeilen sammelt das Popover „Schneller
   kennzeichnen ▾“ dieselben Werkzeuge und „Regeln …“ (Modal: je Regel Name, Wert, Bedingungen
   wie *Zeilen filtern*, Treffer und Übereinstimmung; darunter Abdeckung und Widersprüche;

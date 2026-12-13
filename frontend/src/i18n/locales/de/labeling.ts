@@ -325,10 +325,20 @@ export const labeling: Messages<typeof en> = {
     apply_one: '{{count}} Kennzeichnung vorschlagen',
     apply_other: '{{count}} Kennzeichnungen vorschlagen',
   },
+  errorsearch: {
+    title: 'Falsche Kennzeichnungen?',
+    text: 'Ein Modell lernt aus den anderen bestätigten Kennzeichnungen und nennt die, denen es deutlich widerspricht; bei Tabellen auch gleiche Zeilen mit verschiedenen Kennzeichnungen.',
+    start: 'Suchen',
+    show_one: '{{count}} zweifelhaften Eintrag zeigen',
+    show_other: '{{count}} zweifelhafte Einträge zeigen',
+    none: 'Nichts Zweifelhaftes gefunden.',
+  },
   jobs: {
     queued: 'Wartet auf einen freien Platz …',
     running_groups: 'Gruppen werden gebildet …',
     done_groups: 'Die Gruppen sind fertig.',
+    running_errors: 'Falsche Kennzeichnungen werden gesucht …',
+    done_errors: 'Die Suche nach falschen Kennzeichnungen ist fertig.',
     failed: 'Das hat nicht geklappt.',
   },
   readiness: {

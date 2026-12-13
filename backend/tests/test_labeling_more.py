@@ -132,3 +132,52 @@ def test_others_cannot_read_or_change_rules(ada_client, mallory_client):
     url = f"/api/labeling/sets/{table['id']}/rules/"
     assert mallory_client.get(url).status_code == 404
     assert mallory_client.put(url, {"rules": []}, format="json").status_code == 404
+
+
+def test_the_search_for_wrong_labels_finds_a_red_image_labeled_blue(ada_client, images):
+    labels = [
+        {"item": f"img_{i:02d}.png", "action": "set", "value": "red" if i % 2 else "blue"}
+        for i in range(16)
+    ]
+    labels[7]["value"] = "blue"  # a red image
+    put_labels(ada_client, images.pk, labels)
+    response = start(ada_client, images, kind="errors")
+    job = LabelJob.objects.get(pk=response.data["id"])
+    assert job.status == "completed", job.message
+    errors = ada_client.get(f"/api/labeling/sets/{images.pk}/insights/").data["errors"]
+    assert errors["checked"] == 16
+    assert [entry["item"] for entry in errors["flagged"]] == ["img_07.png"]
+    assert errors["flagged"][0]["model"] == "red"
+    page = ada_client.get(f"/api/labeling/sets/{images.pk}/items/?flagged=1").data
+    assert [entry["item"] for entry in page["items"]] == ["img_07.png"]
+
+
+def test_the_search_for_wrong_labels_needs_two_labels_of_two_classes(ada_client, images):
+    put_labels(
+        ada_client,
+        images.pk,
+        [{"item": item, "action": "clear"} for item in ("img_00.png", "img_02.png")],
+    )
+    response = start(ada_client, images, kind="errors")
+    job = LabelJob.objects.get(pk=response.data["id"])
+    assert job.status == "failed" and "two" in job.message
+
+
+def test_conflicting_rows_of_a_table_are_listed(ada_client):
+    prep = make_prep(ada_client)
+    table = LabelSet.objects.get(pk=make_table_set(ada_client, prep["id"])["id"])
+    rows = [f"{i}" for i in range(30)]
+    open_rows = [r for r in rows if int(r) % 3 == 0]
+    put_labels(
+        ada_client,
+        table.pk,
+        [
+            {"item": r, "action": "set", "value": "stay" if k % 2 else "leave"}
+            for k, r in enumerate(open_rows)
+        ],
+    )
+    response = start(ada_client, table, kind="errors")
+    assert LabelJob.objects.get(pk=response.data["id"]).status == "completed"
+    errors = ada_client.get(f"/api/labeling/sets/{table.pk}/insights/").data["errors"]
+    assert errors["checked"] == len(open_rows)
+    assert isinstance(errors["conflicts"], list)

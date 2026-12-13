@@ -493,6 +493,8 @@ def list_items(label_set: LabelSet, query: dict[str, Any]) -> Page:
         # Skipped items go to the end ("skip: stays open, moves to the end").
         chosen.sort(key=lambda item: state_of(item) == "skipped")
     chosen = _by_group(label_set, chosen, query.get("group"), order)
+    if query.get("flagged") in ("1", "true", 1, True):
+        chosen = _flagged(label_set, chosen)
     if order in ("uncertain", "confidence"):
         chosen = order_by_uncertainty(chosen, labels, most_certain=order == "confidence")
     window = chosen[cursor : cursor + limit]
@@ -517,6 +519,17 @@ def list_items(label_set: LabelSet, query: dict[str, Any]) -> Page:
         page.append(entry)
     following = cursor + limit
     return Page(page, len(chosen), following if following < len(chosen) else None)
+
+
+def _flagged(label_set: LabelSet, items: list[str]) -> list[str]:
+    """Only the items the newest search for wrong labels found, the most doubtful first."""
+    from .labeling_jobs import flagged_items, latest_result
+
+    found = latest_result(label_set, "errors")
+    if found is None:
+        raise LabelingError("Search for wrong labels first.")
+    wanted = set(items)
+    return [item for item in flagged_items(found[1]) if item in wanted]
 
 
 def _by_group(label_set: LabelSet, items: list[str], group: Any, order: str) -> list[str]:

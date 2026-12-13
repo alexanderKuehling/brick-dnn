@@ -3578,6 +3578,8 @@ export interface LabelItemsQuery {
   class?: string;
   /** Only the items of this group of the newest groups (phase C). */
   group?: number;
+  /** Only the items the newest search for wrong labels found. */
+  flagged?: 1;
   cursor?: number;
   limit?: number;
 }
@@ -3665,11 +3667,27 @@ export interface LabelGroups {
 /** What the newest work of phase C found for a label set. */
 export interface LabelInsights {
   groups: LabelGroups | null;
+  errors?: LabelErrors | null;
+}
+
+/** What the newest search for wrong labels found (phase C). */
+export interface LabelErrors {
+  job: number;
+  finished_at: string | null;
+  embedding: LabelGroups['embedding'];
+  /** Confirmed labels compared. */
+  checked: number;
+  /** Labels a model fitted on the others disagrees with, the most doubtful first. */
+  flagged: { item: string; label: string; model: string; probability: number; own: number }[];
+  /** Table rows with the same features and different labels. */
+  conflicts: { items: string[]; values: string[] }[];
+  /** Items to look at: flagged ones and the rows of conflicts. */
+  count: number;
 }
 
 /** Work of phase C to queue. */
 export interface LabelJobRequest {
-  kind: 'groups';
+  kind: 'groups' | 'errors';
   /** Groups: how many (2–50; without: about √(n / 2)). */
   count?: number;
   /** Images: describe them by the outputs of this training instead of their pixels. */

@@ -1022,7 +1022,7 @@ Konzept stehen in [`docs/labeling.md`](../labeling.md) („Decisions“).
 | L7 | Assistenten: MCP-Werkzeuge, Freigabe „Kennzeichnen“, Aktivität, Label-Studio-JSON für Klassen | B | ✅ |
 | L8 | Gruppen (Einbettungen aus dem eigenen Netz bzw. PCA, k-Means, Raster je Gruppe, „Vielfalt“) | C | ✅ |
 | L9 | Regeln für Tabellen | C | ✅ |
-| L10 | Fehlersuche („Modell widerspricht“, widersprüchliche Zeilen) | C | offen |
+| L10 | Fehlersuche („Modell widerspricht“, widersprüchliche Zeilen) | C | ✅ |
 | L11 | Halbüberwachte Modelle (`SelfTrainingClassifier`, `LabelSpreading`) | C | offen |
 | L13 | Austausch für Masken (COCO hinein, Label Studio hinein/hinaus, ZIP `images/` + `masks/`) | D | offen |
 | L12 | Masken-Editor | D | offen |

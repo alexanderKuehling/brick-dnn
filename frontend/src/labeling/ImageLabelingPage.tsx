@@ -62,7 +62,7 @@ import { AcceptSuggestions, SuggestionsIntoTraining, type TrainingUse } from './
 import { ClassChips } from './ClassChips';
 import { downloadLabels, ExportMenu, ImportLabelsDialog } from './Exchange';
 import { JobNote } from './JobNote';
-import { GroupsPanel } from './MorePanels';
+import { ErrorSearchPanel, GroupsPanel } from './MorePanels';
 import { countsText, KeysHint, SaveStatus, ShortcutsDialog, SuggestionNote } from './parts';
 import { SuggestDialog } from './SuggestDialog';
 import { AddImagesDialog } from './UploadImagesDialog';
@@ -165,6 +165,7 @@ function Workspace({ initial }: { initial: LabelSet }) {
   // Phase C: the newest groups of similar images, and the one shown (null: all).
   const [insights, setInsights] = useState<LabelInsights | null>(null);
   const [group, setGroup] = useState<number | null>(null);
+  const [flagged, setFlagged] = useState(false);
   const [layout, setLayout] = useState<Layout>('single');
   const [selected, setSelected] = useState<ReadonlySet<string>>(() => new Set());
   const [helpOpen, setHelpOpen] = useState(false);
@@ -195,8 +196,13 @@ function Workspace({ initial }: { initial: LabelSet }) {
     return i18n.t('labeling.announce.set', { item: name, value: label.value });
   }, []);
   const query = useMemo(
-    () => ({ state: filter, order, ...(group !== null ? { group } : {}) }),
-    [filter, order, group]
+    () => ({
+      state: filter,
+      order,
+      ...(group !== null ? { group } : {}),
+      ...(flagged ? { flagged: 1 as const } : {}),
+    }),
+    [filter, order, group, flagged]
   );
   const session = useLabelSession(labelSet, query, describe);
   const current = session.current;
@@ -226,6 +232,12 @@ function Workspace({ initial }: { initial: LabelSet }) {
       refreshInsights();
     }
   });
+  const showFlagged = (on: boolean) => {
+    setFlagged(on);
+    if (on) {
+      setFilter('all');
+    }
+  };
   const showGroup = (next: number | null) => {
     setGroup(next);
     if (next !== null) {
@@ -466,6 +478,16 @@ function Workspace({ initial }: { initial: LabelSet }) {
               groups={insights?.groups ?? null}
               current={group}
               onShow={showGroup}
+            />
+          )}
+          {labelSet.kind === 'images' && (
+            <ErrorSearchPanel
+              labelSet={labelSet}
+              onStarted={labelJob.follow}
+              busy={labelJob.active}
+              flagged={insights?.errors?.count ?? null}
+              showing={flagged}
+              onShow={showFlagged}
             />
           )}
         </aside>

@@ -261,7 +261,7 @@ def start(
 # More from few labels (labeling concept 4, phase C): groups, wrong labels, spreading
 # --------------------------------------------------------------------------- #
 
-ML_KINDS = ("groups",)
+ML_KINDS = ("groups", "errors")
 
 
 def _ml_run(label_set: LabelSet, run_id: Any, user) -> TrainingRun | None:
@@ -339,7 +339,7 @@ def latest_result(label_set: LabelSet, kind: str) -> tuple[LabelJob, dict[str, A
 
 def insights(label_set: LabelSet) -> dict[str, Any]:
     """What the newest groups (and other work of phase C) found, without the long lists."""
-    data: dict[str, Any] = {"groups": None}
+    data: dict[str, Any] = {"groups": None, "errors": None}
     found = latest_result(label_set, "groups")
     if found is not None:
         job, result = found
@@ -349,7 +349,28 @@ def insights(label_set: LabelSet) -> dict[str, Any]:
             "embedding": result.get("embedding"),
             "summary": result.get("summary") or [],
         }
+    found = latest_result(label_set, "errors")
+    if found is not None:
+        job, result = found
+        data["errors"] = {
+            "job": job.pk,
+            "finished_at": job.finished_at.isoformat() if job.finished_at else None,
+            "embedding": result.get("embedding"),
+            "checked": result.get("checked", 0),
+            "flagged": (result.get("flagged") or [])[:200],
+            "conflicts": (result.get("conflicts") or [])[:50],
+            "count": len(flagged_items(result)),
+        }
     return data
+
+
+def flagged_items(result: dict[str, Any]) -> list[str]:
+    """The items a search for wrong labels found: flagged labels first (the most doubtful
+    first), then the rows of conflicting groups."""
+    items = [str(entry["item"]) for entry in result.get("flagged") or []]
+    for conflict in result.get("conflicts") or []:
+        items.extend(str(item) for item in conflict.get("items") or [])
+    return list(dict.fromkeys(items))
 
 
 def _run_ml(job: LabelJob) -> dict[str, Any]:
@@ -360,6 +381,8 @@ def _run_ml(job: LabelJob) -> dict[str, Any]:
     try:
         if job.kind == "groups":
             return labeling_ml.groups(label_set, all_items(label_set), params.get("count"), job.run)
+        if job.kind == "errors":
+            return labeling_ml.disagreements(label_set, job.run)
     except labeling_ml.MlError as exc:
         raise SuggestError(str(exc)) from None
     raise SuggestError(f"Unknown job: {job.kind}.")

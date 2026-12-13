@@ -44,7 +44,7 @@ import { AcceptSuggestions, SuggestionsIntoTraining, type TrainingUse } from './
 import { ClassChips } from './ClassChips';
 import { ExportMenu, ImportLabelsDialog } from './Exchange';
 import { JobNote } from './JobNote';
-import { GroupsPanel, RulesEditor } from './MorePanels';
+import { ErrorSearchPanel, GroupsPanel, RulesEditor } from './MorePanels';
 import { countsText, KeysHint, SaveStatus, ShortcutsDialog, SuggestionNote } from './parts';
 import { SuggestDialog } from './SuggestDialog';
 import { useLabelJob } from './useLabelJob';
@@ -280,6 +280,7 @@ function RowLabeling({
   // Phase C: the newest groups of similar rows, and the one shown (null: all).
   const [insights, setInsights] = useState<LabelInsights | null>(null);
   const [group, setGroup] = useState<number | null>(null);
+  const [flagged, setFlagged] = useState(false);
   const refreshInsights = useCallback(() => {
     api.labeling.sets
       .insights(labelSet.id)
@@ -288,8 +289,12 @@ function RowLabeling({
   }, [labelSet.id]);
   useEffect(refreshInsights, [refreshInsights]);
   const query = useMemo(
-    () => ({ state: filter, ...(group !== null ? { group } : {}) }),
-    [filter, group]
+    () => ({
+      state: filter,
+      ...(group !== null ? { group } : {}),
+      ...(flagged ? { flagged: 1 as const } : {}),
+    }),
+    [filter, group, flagged]
   );
   const session = useLabelSession(labelSet, query, describe);
   const [classList, setClassList] = useState(labelSet.classes);
@@ -475,6 +480,21 @@ function RowLabeling({
                   current={group}
                   onShow={setGroup}
                 />
+                {!regression && (
+                  <ErrorSearchPanel
+                    labelSet={labelSet}
+                    onStarted={labelJob.follow}
+                    busy={labelJob.active}
+                    flagged={insights?.errors?.count ?? null}
+                    showing={flagged}
+                    onShow={(on) => {
+                      setFlagged(on);
+                      if (on) {
+                        setFilter('all');
+                      }
+                    }}
+                  />
+                )}
               </Stack>
             </Popover.Dropdown>
           </Popover>

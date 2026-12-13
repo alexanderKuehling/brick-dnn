@@ -50,6 +50,9 @@
   "The prediction failed: PredictionError:".
 
 ### Added
+- **Wrong labels? (L10).** A model learns from the other confirmed labels in five folds and
+  lists the labels it clearly disagrees with; for tables also rows that are the same but
+  labeled differently. *Show … doubtful items* filters the view to them.
 - **Rules for table rows (L9).** "If these conditions hold, the target is this value": rules
   in order, with the comparisons of *Filter rows*. Each says how many rows it matches and how
   often it agrees with the known values; the editor counts the rows that would get a

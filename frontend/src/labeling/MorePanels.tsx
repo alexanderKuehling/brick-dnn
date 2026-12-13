@@ -29,7 +29,8 @@ import classes from './ImageLabeling.module.css';
 
 /**
  * Phase C of labeling (concept 4): groups of similar items (L8) are jobs of the queue, like
- * the suggestions of a training; rules for table rows (L9) are worked out at once.
+ * the suggestions of a training, and so is the search for labels a model disagrees with (L10);
+ * rules for table rows (L9) are worked out at once.
  */
 
 export interface MoreProps {
@@ -128,6 +129,59 @@ export function GroupsPanel({
         <Text size="xs" c="dimmed">
           {i18n.t(`labeling.groups.from.${groups.embedding}`)}
         </Text>
+      )}
+    </Stack>
+  );
+}
+
+/** “Wrong labels?”: labels a model fitted on the others disagrees with (cross-validated). */
+export function ErrorSearchPanel({
+  labelSet,
+  onStarted,
+  busy,
+  flagged,
+  showing,
+  onShow,
+}: MoreProps & { flagged: number | null; showing: boolean; onShow: (on: boolean) => void }) {
+  useTranslation();
+  const [error, setError] = useState<string | null>(null);
+  const start = () => {
+    setError(null);
+    api.labeling.sets
+      .startJob(labelSet.id, { kind: 'errors' })
+      .then(onStarted)
+      .catch((reason: Error) => setError(reason.message));
+  };
+  return (
+    <Stack gap="xs">
+      <Text size="sm" fw={600}>
+        {i18n.t('labeling.errorsearch.title')}
+      </Text>
+      <Text size="xs" c="dimmed">
+        {i18n.t('labeling.errorsearch.text')}
+      </Text>
+      <Group gap="xs">
+        <Button size="sm" variant="default" onClick={start} loading={busy}>
+          {i18n.t('labeling.errorsearch.start')}
+        </Button>
+        {flagged !== null && flagged > 0 && (
+          <Switch
+            size="sm"
+            checked={showing}
+            onChange={(event) => onShow(event.currentTarget.checked)}
+            label={i18n.t('labeling.errorsearch.show', { count: flagged })}
+          />
+        )}
+      </Group>
+      {flagged === 0 && (
+        <Text size="xs" c="dimmed">
+          {i18n.t('labeling.errorsearch.none')}
+        </Text>
+      )}
+      {error && (
+        <Alert color="red" icon={<StatusGlyph kind="failed" />}>
+          <Text size="sm">{error}</Text>
+        </Alert>
       )}
     </Stack>
   );

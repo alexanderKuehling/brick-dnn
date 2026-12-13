@@ -1,4 +1,5 @@
-"""More from few labels (labeling concept 4, phase C): groups of similar items. It runs as a
+"""More from few labels (labeling concept 4, phase C): groups of similar items and the search
+for wrong labels. It runs as a
 label job (labeling_jobs.py) at the lowest priority of the queue and only uses scikit-learn
 and the user's own data and trainings.
 
@@ -11,6 +12,12 @@ and the user's own data and trainings.
 
 **Groups** (L8): k-means on the embeddings. Each item gets a group; a grid per group lets a
 person label many similar items at once. The order "diversity" takes the groups in turn.
+
+**Wrong labels** (L10, "confident learning" in a simple form): a logistic regression is fitted
+on the confirmed labels in 5 folds; an item whose confirmed class gets a probability below
+:data:`DISAGREE_BELOW` out of fold while another class gets more than :data:`DISAGREE_ABOVE`
+is flagged. Rows of a table with the same features and different confirmed labels are listed
+too (the readiness check reports them as conflicting target values).
 """
 
 from __future__ import annotations
@@ -27,6 +34,9 @@ PCA_DIMENSIONS = 32
 MAX_CATEGORIES = 20
 MAX_GROUPS = 50
 MAX_ITEMS = 200_000
+DISAGREE_BELOW = 0.2
+DISAGREE_ABOVE = 0.6
+FOLDS = 5
 
 
 class MlError(ValueError):
@@ -176,3 +186,82 @@ def groups(
         "summary": summary,
         "embedding": what,
     }
+
+
+# --------------------------------------------------------------------------- #
+# Labels a model disagrees with (L10)
+# --------------------------------------------------------------------------- #
+
+
+def disagreements(label_set: LabelSet, run=None) -> dict[str, Any]:
+    """Confirmed labels whose class gets a low probability out of fold, and (tables) rows
+    with the same features and different labels."""
+    from sklearn.linear_model import LogisticRegression
+    from sklearn.model_selection import StratifiedKFold
+
+    labels = list(
+        Label.objects.filter(label_set=label_set, state="confirmed", value__isnull=False)
+        .order_by("item")
+        .values_list("item", "value")
+    )
+    if label_set.kind == "table" and label_set.task == "regression":
+        raise MlError("The search for wrong labels works with classes, not numbers.")
+    values = [value for _, value in labels]
+    classes = sorted(set(values))
+    per_class = {c: values.count(c) for c in classes}
+    if len(classes) < 2 or min(per_class.values()) < 2:
+        raise MlError("Confirm at least two labels of each of two classes first.")
+    items = [item for item, _ in labels]
+    matrix, what = embeddings(label_set, items, run)
+    target = np.asarray([classes.index(v) for v in values])
+    folds = max(2, min(FOLDS, min(per_class.values())))
+    probabilities = np.zeros((len(items), len(classes)))
+    for train, test in StratifiedKFold(folds, shuffle=True, random_state=0).split(matrix, target):
+        model = LogisticRegression(max_iter=500)
+        model.fit(matrix[train], target[train])
+        probabilities[np.ix_(test, model.classes_)] = model.predict_proba(matrix[test])
+    flagged = []
+    for index, item in enumerate(items):
+        own = probabilities[index, target[index]]
+        best = int(np.argmax(probabilities[index]))
+        if (
+            own < DISAGREE_BELOW
+            and best != target[index]
+            and probabilities[index, best] > (DISAGREE_ABOVE)
+        ):
+            flagged.append(
+                {
+                    "item": item,
+                    "label": values[index],
+                    "model": classes[best],
+                    "probability": round(float(probabilities[index, best]), 3),
+                    "own": round(float(own), 3),
+                }
+            )
+    flagged.sort(key=lambda entry: entry["own"])
+    conflicts = _conflicting_rows(label_set, labels) if label_set.kind == "table" else []
+    return {"flagged": flagged, "conflicts": conflicts, "embedding": what, "checked": len(items)}
+
+
+def _conflicting_rows(label_set: LabelSet, labels: list[tuple[str, str]]) -> list[dict]:
+    """Rows with the same features and different confirmed labels."""
+    from .labeling import _row_keys, table_of
+
+    table = table_of(label_set)
+    keys = _row_keys(table, label_set.key_column)
+    position = {key: i for i, key in enumerate(keys)}
+    features = [c for c in table.columns if c not in (label_set.target, label_set.key_column)]
+    seen: dict[str, list[tuple[str, str]]] = {}
+    for item, value in labels:
+        if item not in position:
+            continue
+        row = table.df.iloc[position[item]][features]
+        signature = "\x1f".join("" if v is None else str(v) for v in row.tolist())
+        seen.setdefault(signature, []).append((item, value))
+    groups = []
+    for members in seen.values():
+        if len({value for _, value in members}) > 1:
+            groups.append(
+                {"items": [item for item, _ in members], "values": [v for _, v in members]}
+            )
+    return groups[:200]
