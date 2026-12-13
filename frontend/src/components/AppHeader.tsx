@@ -32,9 +32,9 @@ export const PAGE_HEIGHT = `calc(100dvh - ${HEADER_HEIGHT}px - var(--app-bottom-
  * network with its switcher and the step bar Data · Network · Training · Results, then help and
  * the account. On phones the steps are the navigation at the bottom of the screen. Visitors see
  * the same steps with the examples of the guest demo (wireframe 1.5), help, "Log in" and "Sign
- * up" (phones: "Sign up" only, design concept 15.6); in the editor also the name of their
- * network. Their language and design are in the help menu next to the steps (in the header
- * where a page has none).
+ * up" (phones: "Sign up" only, design concept 15.6; outlined, so that the page's main action
+ * stays the one filled button); in the editor also the name of their network. Their language
+ * and design are in the help menu next to the steps (in the header where a page has none).
  */
 export function AppHeader() {
   const { t } = useTranslation();
@@ -89,13 +89,14 @@ export function AppHeader() {
           </>
         )}
         {/* Phones show only "Sign up" (the way in for new visitors); "Log in" is in the help
-            menu there. */}
+            menu there. "Sign up" is secondary (outlined): the page's main action is the one
+            filled button of the view (wireframe 4.1, decided by Alexander, December 2026). */}
         {ready && !user && (
           <>
             <Button component={Link} to="/login" variant="subtle" color="gray" visibleFrom="sm">
               {t('nav.logIn')}
             </Button>
-            <Button component={Link} to="/register">
+            <Button component={Link} to="/register" variant="default">
               {t('nav.signUp')}
             </Button>
           </>
