@@ -1464,28 +1464,48 @@ export const DEFAULT_SOURCE: SourceChoice = { tab: 'random', builtin: null, uplo
  * `[1, 28, 28]` is MNIST's. Of several with that shape, the one named in the network's name
  * ("MLP classifier (MNIST)"), else the first. Null when none fits.
  */
-export function matchingBuiltin(
-  doc: GraphDocument,
-  networkName: string,
-  datasets: BuiltinDataset[]
-): string | null {
+/** The shape of the network's Input (`[1, 28, 28]`), with whether it takes tokens; null without one. */
+function inputOf(doc: GraphDocument): { shape: number[]; tokens: boolean } | null {
   const input = doc.nodes.find((node) => node.type === 'Input');
   const shape = input?.params.shape;
   if (!Array.isArray(shape) || shape.length === 0 || !shape.every(Number.isFinite)) {
     return null;
   }
-  const wanted = shape.map(Number);
+  return { shape: shape.map(Number), tokens: input?.params.dtype === 'long' };
+}
+
+/**
+ * Whether a built-in dataset fits the network's Input by its shape (`[784]` takes MNIST's
+ * 1 × 28 × 28 too); null when the network has no Input with a shape.
+ */
+export function fitsBuiltin(doc: GraphDocument, dataset: BuiltinDataset): boolean | null {
+  const input = inputOf(doc);
+  if (!input) {
+    return null;
+  }
+  if ((dataset.input_kind === 'tokens') !== input.tokens) {
+    return false;
+  }
   const size = (dims: number[]) => dims.reduce((product, value) => product * value, 1);
-  const tokens = input?.params.dtype === 'long';
-  const fitting = datasets.filter((dataset) => {
-    if (!dataset.available || (dataset.input_kind === 'tokens') !== tokens) {
-      return false;
-    }
-    const sample = dataset.sample_shape;
-    return wanted.length === 1
-      ? size(sample) === wanted[0]
-      : sample.length === wanted.length && sample.every((value, i) => value === wanted[i]);
-  });
+  const sample = dataset.sample_shape;
+  return input.shape.length === 1
+    ? size(sample) === input.shape[0]
+    : sample.length === input.shape.length && sample.every((value, i) => value === input.shape[i]);
+}
+
+/**
+ * The built-in dataset a network was made for, by the shape of its Input: `[784]` or
+ * `[1, 28, 28]` is MNIST's. Of several with that shape, the one named in the network's name
+ * ("MLP classifier (MNIST)"), else the first. Null when none fits.
+ */
+export function matchingBuiltin(
+  doc: GraphDocument,
+  networkName: string,
+  datasets: BuiltinDataset[]
+): string | null {
+  const fitting = datasets.filter(
+    (dataset) => dataset.available && fitsBuiltin(doc, dataset) === true
+  );
   // Of several, the one whose name the network carries (the longest such name: a network
   // called "Fashion-MNIST" means that one, not MNIST).
   const lower = networkName.toLowerCase();

@@ -74,9 +74,9 @@ describe('The data picker', () => {
       '12,000 training and 2,000 test texts · 10 classes (0, 1, 2, 3, 4, 5, 6, 7, 8, 9) · ' +
         'vocabulary of 289, 10 tokens per text · no download'
     );
+    // The others in a line.
     expect(screen.getByRole('radio', { name: /Sentiment/ })).toHaveTextContent(
-      '6,000 training and 1,000 test texts · 2 classes (negative, positive) · vocabulary of ' +
-        '151, 24 tokens per text · no download'
+      'Sentimenttexts · 2 classes'
     );
   });
 

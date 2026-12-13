@@ -1,12 +1,34 @@
-import { useCallback, useEffect, useId, useMemo, useState } from 'react';
 import {
+  Fragment,
+  useCallback,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
+import {
+  IconChevronRight,
   IconHourglassHigh,
   IconLogin2,
   IconPlayerPlay,
   IconUsers,
   IconWand,
 } from '@tabler/icons-react';
-import { Alert, Anchor, Button, Group, List, Loader, Paper, Stack, Text } from '@mantine/core';
+import {
+  Alert,
+  Anchor,
+  Button,
+  Group,
+  List,
+  Loader,
+  Paper,
+  Stack,
+  Text,
+  TextInput,
+  Tooltip,
+} from '@mantine/core';
 import { modals } from '@mantine/modals';
 import { notifications } from '@mantine/notifications';
 import {
@@ -21,9 +43,10 @@ import {
   type TrainingStatus,
 } from '@/api';
 import { LimitNotice, limitOf, limitTitle, type Limit } from '@/billing/LimitNotice';
+import { formatCount } from '@/builder/format';
 import { GuestNote } from '@/components/GuestNote';
 import { StatusGlyph } from '@/components/status';
-import { i18n, useTranslation } from '@/i18n';
+import { currentLocale, i18n, useTranslation } from '@/i18n';
 import { AccountLink, CostEstimate } from '@/usage/CostEstimate';
 import { UsageIndicator } from '@/usage/UsageIndicator';
 import { useCostEstimate } from '@/usage/useCostEstimate';
@@ -33,13 +56,15 @@ import { classicalMaxRows, MODEL_KINDS, trainingFamily } from './classical';
 import { DataSourcePicker } from './DataSourcePicker';
 import { ExampleTraining } from './ExampleTraining';
 import { isSegmentationSource } from './fit';
-import { startsIn } from './format';
+import { formatSetting, startsIn } from './format';
 import { CLASSICAL_TUNABLES, planMetrics } from './search';
 import {
   effectiveSource,
+  fitsBuiltin,
   loadSettings,
   lossScopeFor,
   maxSegmentationBatch,
+  parseField,
   saveSettings,
   toConfig,
   toTuning,
@@ -48,10 +73,11 @@ import {
   type SourceChoice,
 } from './settings';
 import { SettingsForm, type ClassicalSettings, type HybridSettings } from './SettingsForm';
+import { CostLine, WIZARD_STEPS, WizardFooter, WizardStepper, type WizardStep } from './SetupSteps';
 import { useCompatibility, type CompatibilityState } from './useCompatibility';
 import type { DatasetFitController } from './useDatasetFit';
 import type { DataController } from './useDatasets';
-import classes from './Training.module.css';
+import wizard from './Wizard.module.css';
 
 interface SetupViewProps {
   status: TrainingStatus;
@@ -136,7 +162,13 @@ export function SetupView({
   const [runName, setRunName] = useState('');
   const [starting, setStarting] = useState(false);
   const [startError, setStartError] = useState<StartError | null>(null);
-  const dataHeading = useId();
+  const headingId = useId();
+  const [step, setStep] = useState<WizardStep>('data');
+  // The steps the user has opened: a step gets its check once it was seen and is complete.
+  const [visited, setVisited] = useState<Set<WizardStep>>(() => new Set(['data']));
+  // The first step's question takes the focus only after a change of step (on opening the
+  // panel the focus stays where the panel puts it).
+  const focusHeading = visited.size > 1;
   const { source: choice, datasets, reloadDatasets } = data;
 
   // Refresh the list whenever the view is shown (it is kept while the panel is closed).
@@ -369,208 +401,459 @@ export function SetupView({
     } finally {
       setStarting(false);
     }
+    // Why it did not start is said in the last step ("Start now" starts from the first).
+    setStep('review');
   };
 
+  // The three steps (wireframe 2.4): each is complete when what it asks for is usable; a
+  // step can be opened when the ones before it are complete.
+  const dataReady = networkValid && ref !== null && check?.ok !== false;
+  const complete = (key: WizardStep) =>
+    key === 'data' ? dataReady : key === 'settings' ? settingsValid : canStart;
+  const reachable = (key: WizardStep) =>
+    key === 'data' || (dataReady && (key === 'settings' || settingsValid));
+  const stepIndex = WIZARD_STEPS.indexOf(step);
+  const goTo = (next: WizardStep) => {
+    setVisited((seen) => new Set(seen).add(next));
+    setStep(next);
+  };
+  const next = WIZARD_STEPS[stepIndex + 1] as WizardStep | undefined;
+  const previous = WIZARD_STEPS[stepIndex - 1] as WizardStep | undefined;
+  const startLabel = search ? t('training.setup.startSearch') : t('training.setup.start');
+
+  const summaryRows: { term: string; value: ReactNode }[] = [
+    {
+      term: t('training.wizard.review.network'),
+      value:
+        analysis?.total_params != null
+          ? t('training.wizard.networkLine', {
+              name: networkName || t('builder.untitled'),
+              params: formatCount(analysis.total_params),
+            })
+          : networkName || t('builder.untitled'),
+    },
+    {
+      term: t('training.wizard.review.data'),
+      // The check's summary names the dataset ("Classification into 10 classes (MNIST, …)").
+      value:
+        (check?.ok ? check.plan?.summary : null) ?? datasetName ?? t('training.source.tabs.random'),
+    },
+    {
+      term: t('training.wizard.review.settings'),
+      value: settingsLine(settings, { classical: isClassical, segmentation: segmentationSource }),
+    },
+    ...(search
+      ? [
+          {
+            term: t('training.wizard.review.search'),
+            value: t('training.wizard.searchOn'),
+          },
+        ]
+      : []),
+  ];
+
+  const activeNotice = blockedByActive && activeRun && (
+    <Alert color="blue" icon={<StatusGlyph kind="running" />} title={t('training.setup.running')}>
+      <Text size="sm">
+        {activeRunBy
+          ? t('training.setup.stillTrainingBy', {
+              name: activeRun.name,
+              user: activeRunBy,
+            })
+          : t('training.setup.stillTraining', { name: activeRun.name })}
+      </Text>
+      <Anchor
+        component="button"
+        type="button"
+        size="sm"
+        fw={550}
+        mt={4}
+        onClick={() => onOpenRun(activeRun.id)}
+      >
+        {t('training.setup.showIt')}
+      </Anchor>
+    </Alert>
+  );
+
   return (
-    <Stack gap="xl">
-      {guest && <GuestNote withLink={!guest.onRegister} />}
-      {empty && (
-        <Alert color="gray" icon={<StatusGlyph kind="info" />}>
-          {t('training.setup.empty')}
-        </Alert>
-      )}
-      {!empty && analysis && !analysis.valid && (
-        <Alert
-          color="red"
-          icon={<StatusGlyph kind="failed" />}
-          title={t('builder.page.hasProblems')}
-        >
-          <Text size="sm">{t('training.setup.fixFirst')}</Text>
-          <Button size="compact-sm" variant="default" mt="xs" onClick={onShowProblems}>
-            {t('training.setup.showProblems')}
-          </Button>
-        </Alert>
-      )}
-      {blockedByActive && activeRun && (
-        <Alert
-          color="blue"
-          icon={<StatusGlyph kind="running" />}
-          title={t('training.setup.running')}
-        >
-          <Text size="sm">
-            {activeRunBy
-              ? t('training.setup.stillTrainingBy', { name: activeRun.name, user: activeRunBy })
-              : t('training.setup.stillTraining', { name: activeRun.name })}
-          </Text>
-          <Anchor
-            component="button"
-            type="button"
-            size="sm"
-            fw={550}
-            mt={4}
-            onClick={() => onOpenRun(activeRun.id)}
-          >
-            {t('training.setup.showIt')}
-          </Anchor>
-        </Alert>
-      )}
-
-      <section aria-labelledby={dataHeading}>
-        <div className={classes.sectionHead}>
-          <Text component="h3" id={dataHeading} className={classes.sectionTitle}>
-            {t('training.setup.data')}
-          </Text>
-        </div>
-        <Stack gap="md">
-          <DataSourcePicker
-            status={status}
-            choice={effective}
-            onChange={choose}
-            datasets={datasets}
-            datasetsError={data.datasetsError}
-            onReloadDatasets={reloadDatasets}
-            uploading={data.uploading}
-            uploadProgress={data.uploadProgress}
-            uploadError={data.uploadError}
-            uploadLimit={data.uploadLimit}
-            onDismissUploadError={data.dismissUploadError}
-            onUpload={data.upload}
-            onCancelUpload={data.cancelUpload}
-            onDelete={deleteDataset}
-            guest={Boolean(guest)}
-          />
-
-          {networkValid && ref && (
-            <CheckResult
-              {...compatibility}
-              datasetName={datasetName}
-              canAdapt={fit !== null}
-              onAdapt={fit?.adapt ?? null}
-            />
-          )}
-        </Stack>
-      </section>
-
-      <SettingsForm
-        values={settings}
-        onChange={changeSettings}
-        errors={errors}
-        name={runName}
-        namePlaceholder={networkName || t('builder.untitled')}
-        onNameChange={setRunName}
-        devices={status.devices}
-        defaultDevice={status.default_device}
-        builtin={builtinSource}
-        predefinedSplit={predefinedSplit}
-        classical={classical}
-        hybrid={hybrid}
-        segmentation={segmentation}
-        metrics={metrics}
-        loss={lossScope}
+    <div className={wizard.setup}>
+      <WizardStepper
+        step={step}
+        done={(key) => key !== 'review' && complete(key) && visited.has(key)}
+        reachable={reachable}
+        onStep={goTo}
       />
 
-      {networkValid && ref && check?.ok && settingsValid && (
-        <Stack gap="xs">
-          <CostEstimate state={cost} onChanged={recheckBudgets} />
-          {cost.fresh && <QueueHint queue={cost.queue} />}
-        </Stack>
-      )}
-      {/* Said once: where a limit's message is shown, the line below stays quiet. */}
-      <UsageIndicator usage={usage} newTab quiet={refusedByBudget || Boolean(startError?.limit)} />
+      <div className={wizard.content} key={step}>
+        {step === 'data' && (
+          <>
+            {guest && <GuestNote withLink={!guest.onRegister} />}
+            {empty && (
+              <Alert color="gray" icon={<StatusGlyph kind="info" />}>
+                {t('training.setup.empty')}
+              </Alert>
+            )}
+            {!empty && analysis && !analysis.valid && (
+              <Alert
+                color="red"
+                icon={<StatusGlyph kind="failed" />}
+                title={t('builder.page.hasProblems')}
+              >
+                <Text size="sm">{t('training.setup.fixFirst')}</Text>
+                <Button size="compact-sm" variant="default" mt="xs" onClick={onShowProblems}>
+                  {t('training.setup.showProblems')}
+                </Button>
+              </Alert>
+            )}
+            {activeNotice}
+            <section aria-labelledby={headingId}>
+              <StepHeading id={headingId} focus={focusHeading}>
+                {t('training.wizard.dataQuestion')}
+              </StepHeading>
+              <DataSourcePicker
+                status={status}
+                choice={effective}
+                onChange={choose}
+                datasets={datasets}
+                datasetsError={data.datasetsError}
+                onReloadDatasets={reloadDatasets}
+                uploading={data.uploading}
+                uploadProgress={data.uploadProgress}
+                uploadError={data.uploadError}
+                uploadLimit={data.uploadLimit}
+                onDismissUploadError={data.dismissUploadError}
+                onUpload={data.upload}
+                onCancelUpload={data.cancelUpload}
+                onDelete={deleteDataset}
+                guest={Boolean(guest)}
+                fits={(dataset) => fitsBuiltin(doc, dataset)}
+              >
+                {/* Visitors have no check (it needs an account). */}
+                {networkValid && ref && !guest && (
+                  <CheckResult
+                    {...compatibility}
+                    datasetName={datasetName}
+                    canAdapt={fit !== null}
+                    onAdapt={fit?.adapt ?? null}
+                  />
+                )}
+              </DataSourcePicker>
+            </section>
+            {guest && <ExampleTraining networkName={networkName} />}
+          </>
+        )}
 
-      {startError && (
-        <Alert
-          color={startError.busy ? 'yellow' : 'red'}
-          icon={<StatusGlyph kind={startError.busy ? 'warning' : 'failed'} />}
-          title={
-            (startError.limit && limitTitle(startError.limit)) ??
-            (startError.busy
-              ? queueing
-                ? t('training.setup.tooMany')
-                : t('training.setup.another')
-              : startError.budget
-                ? budgetTitle(startError.budget)
-                : t('training.setup.cannotStart'))
-          }
-        >
-          {startError.limit ? (
-            <LimitNotice
-              info={startError.limit}
-              fallback={startError.message}
-              estimate={
-                startError.budget === 'estimate_too_high' ? cost.estimate?.cpu_minutes : null
-              }
-              newTab
-              onChanged={recheckBudgets}
-            />
-          ) : (
-            <>
-              <Text size="sm">{startError.message}</Text>
-              {startError.budget && <AccountLink />}
-            </>
-          )}
-          {startError.errors && (
-            <List styles={WRAPPING_LIST} size="sm" mt={4}>
-              {startError.errors.map((message) => (
-                <List.Item key={message}>{message}</List.Item>
-              ))}
-            </List>
-          )}
-          {startError.busy && activeRun && (
-            <Button
-              size="compact-sm"
-              variant="default"
-              mt="xs"
-              onClick={() => onOpenRun(activeRun.id)}
+        {step === 'settings' && (
+          <section aria-labelledby={headingId}>
+            <StepHeading
+              id={headingId}
+              focus={focusHeading}
+              sentence={isClassical ? undefined : t('training.wizard.settingsSentence')}
             >
-              {t('training.setup.openIt')}
-            </Button>
-          )}
-        </Alert>
-      )}
+              {isClassical
+                ? t('training.wizard.classicalQuestion')
+                : t('training.wizard.settingsQuestion')}
+            </StepHeading>
+            <SettingsForm
+              values={settings}
+              onChange={changeSettings}
+              errors={errors}
+              devices={status.devices}
+              defaultDevice={status.default_device}
+              builtin={builtinSource}
+              predefinedSplit={predefinedSplit}
+              classical={classical}
+              hybrid={hybrid}
+              segmentation={segmentation}
+              metrics={metrics}
+              loss={lossScope}
+            />
+          </section>
+        )}
 
-      {guest && <ExampleTraining networkName={networkName} />}
+        {step === 'review' && (
+          <section aria-labelledby={headingId}>
+            <StepHeading
+              id={headingId}
+              focus={focusHeading}
+              sentence={canStart || guest ? t('training.wizard.reviewSentence') : undefined}
+            >
+              {canStart || guest
+                ? t('training.wizard.reviewReady')
+                : t('training.wizard.reviewNotReady')}
+            </StepHeading>
+            <Stack gap="md">
+              {activeNotice}
+              {!dataReady && (
+                <Text size="sm" c="red.8">
+                  {t('training.wizard.fixData')}
+                </Text>
+              )}
+              {!settingsValid && (
+                <Text size="sm" c="red.8">
+                  {t('training.wizard.fixSettings', { count: Object.keys(errors).length })}
+                </Text>
+              )}
+              <dl className={wizard.summary}>
+                {summaryRows.map((row) => (
+                  <Fragment key={row.term}>
+                    <dt>{row.term}</dt>
+                    <dd>{row.value}</dd>
+                  </Fragment>
+                ))}
+              </dl>
+              <TextInput
+                label={t('training.settings.name')}
+                placeholder={networkName || t('builder.untitled')}
+                value={runName}
+                onChange={(event) => setRunName(event.currentTarget.value)}
+                maxLength={120}
+              />
+              {networkValid && ref && check?.ok && settingsValid && (
+                <Stack gap="xs">
+                  <CostEstimate state={cost} onChanged={recheckBudgets} />
+                  {cost.fresh && <QueueHint queue={cost.queue} />}
+                </Stack>
+              )}
+              {/* Said once: where a limit's message is shown, the line below stays quiet. */}
+              <UsageIndicator
+                usage={usage}
+                newTab
+                quiet={refusedByBudget || Boolean(startError?.limit)}
+              />
+              {startError && (
+                <StartErrorNotice
+                  error={startError}
+                  queueing={queueing}
+                  estimate={cost.estimate?.cpu_minutes ?? null}
+                  activeRun={activeRun}
+                  onOpenRun={onOpenRun}
+                  onChanged={recheckBudgets}
+                />
+              )}
+              {project?.shared && (
+                <Group gap={6} wrap="nowrap">
+                  <IconUsers size={14} color="var(--mantine-color-dimmed)" aria-hidden />
+                  <Text size="xs" c="dimmed">
+                    {t('training.setup.visible')}
+                  </Text>
+                </Group>
+              )}
+              {!guest && canStart && (
+                // A remark, not news: no live region.
+                <Alert color="gray" icon={<StatusGlyph kind="info" />} role="note">
+                  {t('training.wizard.closeNote')}
+                </Alert>
+              )}
+            </Stack>
+          </section>
+        )}
+      </div>
 
-      {/* Stays at the bottom of the panel while the settings above it scroll. */}
-      {guest ? (
-        <Group justify="flex-end" gap="sm" className={classes.startBar}>
-          {guest.onRegister && (
-            <Text size="sm" c="dimmed" mr="auto">
-              {t('guest.noAccount')}{' '}
-              <Anchor component="button" type="button" size="sm" onClick={guest.onRegister}>
-                {t('guest.signUpFree')}
-              </Anchor>
-            </Text>
-          )}
-          <Button
-            leftSection={<IconLogin2 size={16} />}
-            onClick={guest.onLogin}
-            disabled={!networkValid || !settingsValid || ref === null}
-          >
-            {t('guest.signInToTrain')}
-          </Button>
-        </Group>
-      ) : (
-        <Group justify="flex-end" gap="sm" className={classes.startBar}>
-          {project?.shared && (
-            <Group gap={6} wrap="nowrap" mr="auto">
-              <IconUsers size={14} color="var(--mantine-color-dimmed)" aria-hidden />
-              <Text size="xs" c="dimmed">
-                {t('training.setup.visible')}
+      {/* Stays at the bottom of the panel while the step above it scrolls. */}
+      <WizardFooter
+        left={
+          guest ? (
+            guest.onRegister && (
+              <Text size="sm" c="dimmed">
+                {t('guest.noAccount')}{' '}
+                <Anchor component="button" type="button" size="sm" onClick={guest.onRegister}>
+                  {t('guest.signUpFree')}
+                </Anchor>
               </Text>
-            </Group>
-          )}
+            )
+          ) : (
+            <CostLine state={cost} />
+          )
+        }
+      >
+        {previous && (
+          <Button variant="subtle" color="gray" onClick={() => goTo(previous)}>
+            {t('training.wizard.back')}
+          </Button>
+        )}
+        {guest ? (
+          <>
+            {next && (
+              <Button variant="default" onClick={() => goTo(next)} disabled={!reachable(next)}>
+                {t('training.wizard.next')}
+              </Button>
+            )}
+            <Button
+              leftSection={<IconLogin2 size={16} />}
+              onClick={guest.onLogin}
+              disabled={!networkValid || !settingsValid || ref === null}
+            >
+              {t('guest.signInToTrain')}
+            </Button>
+          </>
+        ) : next ? (
+          <>
+            {step === 'data' && canStart && (
+              <Tooltip label={t('training.wizard.startNowHint')} multiline w={240}>
+                <Button
+                  variant="subtle"
+                  onClick={() => void start()}
+                  loading={starting}
+                  aria-label={`${t('training.wizard.startNow')}: ${startLabel}`}
+                >
+                  {t('training.wizard.startNow')}
+                </Button>
+              </Tooltip>
+            )}
+            <Button
+              rightSection={<IconChevronRight size={16} />}
+              onClick={() => goTo(next)}
+              disabled={!reachable(next)}
+            >
+              {t('training.wizard.next')}
+            </Button>
+          </>
+        ) : (
           <Button
             leftSection={<IconPlayerPlay size={16} />}
             onClick={() => void start()}
             loading={starting}
             disabled={!canStart}
           >
-            {search ? t('training.setup.startSearch') : t('training.setup.start')}
+            {startLabel}
           </Button>
-        </Group>
+        )}
+      </WizardFooter>
+    </div>
+  );
+}
+
+/**
+ * The question of a step ("What should the network learn from?") with a sentence below it.
+ * Changing the step moves the focus here, so keyboard and screen reader users start at the top
+ * of the new step.
+ */
+function StepHeading({
+  id,
+  focus,
+  sentence,
+  children,
+}: {
+  id: string;
+  /** Take the focus when shown (not on the first step when the panel opens). */
+  focus: boolean;
+  sentence?: string;
+  children: ReactNode;
+}) {
+  const ref = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (focus) {
+      ref.current?.focus({ preventScroll: false });
+    }
+  }, [focus]);
+  return (
+    <div style={{ marginBottom: 'var(--mantine-spacing-md)' }}>
+      <h3 id={id} ref={ref} tabIndex={-1} className={wizard.question}>
+        {children}
+      </h3>
+      {sentence && <div className={wizard.sentence}>{sentence}</div>}
+    </div>
+  );
+}
+
+/** "6 epochs · learning rate 0.001 · batch 64"; a classical model: its rows and seed. */
+function settingsLine(
+  values: SettingsValues,
+  { classical, segmentation }: { classical: boolean; segmentation: boolean }
+): string {
+  const number = (field: SettingsValues[keyof SettingsValues]) => {
+    const value = parseField(field as string | number);
+    return typeof value === 'number' ? value : null;
+  };
+  if (classical) {
+    const rows = number(values.max_samples);
+    const seed = number(values.seed);
+    return [
+      rows === null
+        ? i18n.t('training.wizard.allRows')
+        : i18n.t('training.wizard.rows', { rows: rows.toLocaleString(currentLocale()) }),
+      seed === null ? null : i18n.t('training.wizard.seed', { seed }),
+    ]
+      .filter(Boolean)
+      .join(' · ');
+  }
+  const epochs = number(values.epochs);
+  const rate = number(values.learning_rate);
+  const batch = number(segmentation ? values.segmentation_batch_size : values.batch_size);
+  return [
+    epochs === null ? null : i18n.t('training.wizard.epochs', { count: epochs }),
+    rate === null
+      ? null
+      : i18n.t('training.wizard.learningRate', {
+          value: rate.toLocaleString(currentLocale(), { maximumSignificantDigits: 6 }),
+        }),
+    batch === null ? null : i18n.t('training.wizard.batch', { value: batch }),
+    formatSetting('optimizer', values.optimizer),
+  ]
+    .filter(Boolean)
+    .join(' · ');
+}
+
+/** Why the start was refused, with what lifts it. */
+function StartErrorNotice({
+  error,
+  queueing,
+  estimate,
+  activeRun,
+  onOpenRun,
+  onChanged,
+}: {
+  error: StartError;
+  queueing: boolean;
+  estimate: number | null;
+  activeRun: RunSummary | null;
+  onOpenRun: (id: string) => void;
+  onChanged: () => void;
+}) {
+  const { t } = useTranslation();
+  return (
+    <Alert
+      color={error.busy ? 'yellow' : 'red'}
+      icon={<StatusGlyph kind={error.busy ? 'warning' : 'failed'} />}
+      title={
+        (error.limit && limitTitle(error.limit)) ??
+        (error.busy
+          ? queueing
+            ? t('training.setup.tooMany')
+            : t('training.setup.another')
+          : error.budget
+            ? budgetTitle(error.budget)
+            : t('training.setup.cannotStart'))
+      }
+    >
+      {error.limit ? (
+        <LimitNotice
+          info={error.limit}
+          fallback={error.message}
+          estimate={error.budget === 'estimate_too_high' ? estimate : null}
+          newTab
+          onChanged={onChanged}
+        />
+      ) : (
+        <>
+          <Text size="sm">{error.message}</Text>
+          {error.budget && <AccountLink />}
+        </>
       )}
-    </Stack>
+      {error.errors && (
+        <List styles={WRAPPING_LIST} size="sm" mt={4}>
+          {error.errors.map((message) => (
+            <List.Item key={message}>{message}</List.Item>
+          ))}
+        </List>
+      )}
+      {error.busy && activeRun && (
+        <Button size="compact-sm" variant="default" mt="xs" onClick={() => onOpenRun(activeRun.id)}>
+          {t('training.setup.openIt')}
+        </Button>
+      )}
+    </Alert>
   );
 }
 
