@@ -54,7 +54,7 @@ das Arbeitsmaterial des Konzepts (dort in der Einleitung). Stand `origin/main` `
 | 13 | Training als Wizard (Wireframe 10) ✅ | M–L | Nach | 6, 9 |
 | 14 | Bewegung, Ablauf ✅ | M | Nach | 9, 10 |
 | 15 | Fläche in Bewegung | M | Nach | 2 |
-| 16 | Telefon-Editor (Wireframe 12) | M–L | Nach | 2 |
+| 16 | Telefon-Editor (Wireframe 12) ✅ | M–L | Nach | 2 |
 | 17 | Preise aus einer Quelle (Wireframe 13), Wording-Rest (Wireframe 11) | M | Nach | 8 |
 
 **Wenn die Zeit knapp wird:** Die Schritte 1–5 und 11 ergeben schon einen launchfähigen Stand (die
@@ -1065,6 +1065,16 @@ Mittelklasse-Telefon (DevTools, 4-fache Drosselung als Näherung).
 
 Senkrechtes Auto-Layout unter `sm`, Knoten in voller Breite, Bottom-Sheets für Palette und
 Eigenschaften, Aktionsleiste (Bild `17`, vierter Screen).
+
+✅ erledigt (dieser PR; Wireframe 2.3 „Telefon“). Anders als oben oder zusätzlich:
+
+- Die Reihenfolge folgt den Daten, nicht den Zeilen des Desktop-Layouts; Verbindungen, die nicht
+  zur nächsten Schicht gehen (U-Net, Residual, Zweige), laufen als Klammern in Spuren rechts.
+  Gespeichert wird weiter das Layout breiter Bildschirme; „Layout aufräumen“ wirkt darauf.
+- Ports nur am gewählten Knoten, beim Hover und beim Verbinden; Verbinden geht auch über
+  „Verbindungen“ in den Eigenschaften.
+- `.py exportieren` bleibt als Symbol in der Werkzeugleiste (Ziel der Einführung), statt im ⋯.
+- Desktop und Tablet (ab `sm`) unverändert (pixelgleich auf den Bildern).
 
 ### 17 · Preise aus einer Quelle (Wireframe-Schritt 13), Wording-Rest (Schritt 11)
 

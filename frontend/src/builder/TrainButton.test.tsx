@@ -4,7 +4,7 @@ import { afterEach, vi } from 'vitest';
 import type { Analysis } from '@/api/types';
 import { setLanguage } from '@/i18n';
 import { ANALYSIS, queuedSummary, summary } from '@/training/fixtures';
-import { TrainBar, TrainButton, trainState, type TrainState } from './TrainButton';
+import { PhoneActionBar, TrainButton, trainState, type TrainState } from './TrainButton';
 
 const PROBLEMS: Analysis = {
   ...ANALYSIS,
@@ -106,12 +106,47 @@ describe('TrainButton', () => {
   });
 });
 
-describe('TrainBar', () => {
-  it('is the guides’ target on phones (hidden from tablets on)', () => {
-    render(<TrainBar state={{ kind: 'chooseData' }} onClick={vi.fn()} />);
-    // jsdom's window is 1024 px wide: the bar is hidden, so it is found by its target.
-    const button = document.querySelector('[data-tour="train-icon"]');
-    expect(button).toHaveTextContent('Train Then choose the data');
-    expect(button).not.toBeVisible();
+describe('PhoneActionBar', () => {
+  it('has "Add a layer", "Show properties" and Train, the guides’ target on phones', async () => {
+    const onAddLayer = vi.fn();
+    const onShowProperties = vi.fn();
+    render(
+      <PhoneActionBar
+        state={{ kind: 'chooseData' }}
+        onTrain={vi.fn()}
+        onAddLayer={onAddLayer}
+        onShowProperties={onShowProperties}
+        layersOpen={false}
+        propertiesOpen
+      />
+    );
+    expect(document.querySelector('[data-tour="train-icon"]')).toHaveTextContent(
+      'Train Then choose the data'
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Add a layer' }));
+    expect(onAddLayer).toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: 'Add a layer' })).toHaveAttribute(
+      'aria-expanded',
+      'false'
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Show properties' }));
+    expect(onShowProperties).toHaveBeenCalled();
+  });
+
+  it('only shows the properties to viewers', () => {
+    render(
+      <PhoneActionBar
+        state={{ kind: 'ready' }}
+        onTrain={vi.fn()}
+        onAddLayer={vi.fn()}
+        onShowProperties={vi.fn()}
+        layersOpen={false}
+        propertiesOpen={false}
+        readOnly
+      />
+    );
+    expect(screen.getByRole('button', { name: 'Properties' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Add a layer' })).not.toBeInTheDocument();
+    expect(document.querySelector('[data-tour="train-icon"]')).toBeNull();
   });
 });
