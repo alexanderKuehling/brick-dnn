@@ -987,12 +987,15 @@ def set_data(label_set: LabelSet, with_counts: bool = True) -> dict[str, Any]:
     return data
 
 
-def labels_for_step(owner_id: int, label_set_id: Any) -> dict[str, Any] | None:
-    """What the preparation step "Apply labels" reads (brickdnn.data.steps.target): a table
-    label set of ``owner_id`` with every label, or None. Reading it counts as using it."""
+def labels_for_step(owner_id: int, prep_id: int, label_set_id: Any) -> dict[str, Any] | None:
+    """What the preparation step "Apply labels" reads (brickdnn.data.steps.target): the table
+    label set ``label_set_id`` of the rows of the preparation ``prep_id`` (of ``owner_id``)
+    with every label, or None. Reading it counts as using it."""
     if not isinstance(label_set_id, int) or isinstance(label_set_id, bool):
         return None
-    label_set = LabelSet.objects.filter(owner_id=owner_id, pk=label_set_id, kind="table").first()
+    label_set = LabelSet.objects.filter(
+        owner_id=owner_id, prep_id=prep_id, pk=label_set_id, kind="table"
+    ).first()
     if label_set is None:
         return None
     touch(label_set)

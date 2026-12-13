@@ -184,3 +184,44 @@ def _coco_square():
             {"image_id": 1, "category_id": 1, "segmentation": [[2, 2, 20, 2, 20, 20, 2, 20]]}
         ],
     }
+
+
+# --------------------------------------------------------------------------- #
+# M1: "Apply labels" reads only the labels of its own preparation
+# --------------------------------------------------------------------------- #
+
+
+def test_a_viewer_of_a_shared_preparation_cannot_read_other_labels(ada, ada_client):
+    from django.contrib.auth import get_user_model
+
+    from brick_dnn_core.models import DataPrep, Project, ProjectMember
+
+    from .labeling_helpers import PASSWORD, client_of, make_prep, make_table_set, put_labels
+
+    shared = make_prep(ada_client)
+    secret = make_prep(ada_client)
+    label_set = make_table_set(ada_client, secret["id"], key_column="customer")
+    put_labels(ada_client, label_set["id"], [{"item": "c1", "value": "leave"}])
+    vera = get_user_model().objects.create_user("vera", "vera@example.com", PASSWORD)
+    project = Project.objects.create(owner=ada, name="Team")
+    ProjectMember.objects.create(project=project, user=vera, role="viewer")
+    DataPrep.objects.get(pk=shared["id"]).projects.add(project)
+    step = {
+        "id": "lab",
+        "type": "apply_labels",
+        "enabled": True,
+        "params": {"label_set": label_set["id"]},
+    }
+    response = client_of(vera).post(
+        f"/api/data/preps/{shared['id']}/preview/", {"steps": [step]}, format="json"
+    )
+    assert response.status_code in (200, 400), response.data
+    if response.status_code == 200:
+        report = response.data["steps"][0]
+        assert report["status"] != "ok", report
+    # Its own preparation reads them.
+    own = {**step}
+    response = ada_client.post(
+        f"/api/data/preps/{secret['id']}/preview/", {"steps": [own]}, format="json"
+    )
+    assert response.data["steps"][0]["status"] == "ok", response.data["steps"][0]

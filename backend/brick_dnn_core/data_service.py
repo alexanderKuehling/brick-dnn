@@ -458,8 +458,9 @@ class _Sources:
     """The data sources a preparation may use: its main source and other sources of the same
     owner (join, append). Sources of other users are never found."""
 
-    def __init__(self, main: DataSource):
+    def __init__(self, main: DataSource, prep_id: int | None = None):
         self.owner_id = main.owner_id
+        self.prep_id = prep_id
         self.found: dict[int, DataSource] = {main.pk: main}
 
     def get(self, source_id: Any) -> DataSource | None:
@@ -487,10 +488,14 @@ class _Sources:
         return source_info(self._existing(source_id))
 
     def labels(self, label_set_id: int) -> dict[str, Any] | None:
-        """A label set of the owner for the step "Apply labels" (labeling.py)."""
+        """The labels of this preparation's rows for the step "Apply labels" (labeling.py):
+        never a label set of another preparation, which a project member could otherwise
+        read through a preview."""
         from .labeling import labels_for_step
 
-        return labels_for_step(self.owner_id, label_set_id)
+        if self.prep_id is None:
+            return None
+        return labels_for_step(self.owner_id, self.prep_id, label_set_id)
 
     def _existing(self, source_id: int) -> DataSource:
         from brickdnn.data.table import DataError
@@ -525,7 +530,7 @@ def _run(
     prep_settings = clean_settings(prep.settings if prep_settings is None else prep_settings)
     if upto is not None and upto not in {step["id"] for step in steps}:
         raise DataInputError(f"There is no step '{upto}' (any more).")
-    sources = _Sources(prep.source)
+    sources = _Sources(prep.source, prep.pk)
     with _user_errors():
         result = run_pipeline(
             _load_table(prep.source),
@@ -899,7 +904,7 @@ def _label_versions(prep: DataPrep, steps: list[dict[str, Any]]) -> list[Any]:
         if step.get("type") == "apply_labels" and step.get("enabled", True):
             wanted = (step.get("params") or {}).get("label_set")
             found = (
-                LabelSet.objects.filter(owner_id=prep.owner_id, pk=wanted).first()
+                LabelSet.objects.filter(owner_id=prep.owner_id, prep_id=prep.pk, pk=wanted).first()
                 if (isinstance(wanted, int))
                 else None
             )
