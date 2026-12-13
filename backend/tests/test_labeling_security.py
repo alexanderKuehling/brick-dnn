@@ -225,3 +225,69 @@ def test_a_viewer_of_a_shared_preparation_cannot_read_other_labels(ada, ada_clie
         f"/api/data/preps/{secret['id']}/preview/", {"steps": [own]}, format="json"
     )
     assert response.data["steps"][0]["status"] == "ok", response.data["steps"][0]
+
+
+# --------------------------------------------------------------------------- #
+# M2: a shared set can always be taken out of a project
+# --------------------------------------------------------------------------- #
+
+
+@pytest.fixture
+def bobs_project(ada, ada_client, images):
+    """Ada's images shared in Bob's project, where Ada is an editor; Bob has items."""
+    from django.contrib.auth import get_user_model
+
+    from brick_dnn_core.models import LabelAssignment, Project, ProjectMember
+
+    from .labeling_helpers import PASSWORD, client_of
+
+    bob = get_user_model().objects.create_user("bob", "bob@example.com", PASSWORD)
+    project = Project.objects.create(owner=bob, name="Bob's parts")
+    member = ProjectMember.objects.create(project=project, user=ada, role="editor")
+    response = ada_client.post(
+        f"/api/labeling/sets/{images.pk}/share/",
+        {"project_id": project.pk, "shared": True},
+        format="json",
+    )
+    assert response.status_code == 200, response.data
+    LabelAssignment.objects.create(label_set=images, item="img_07.png", user=bob, assigned_by=ada)
+    return {"project": project, "member": member, "bob": client_of(bob)}
+
+
+def test_the_owner_unshares_after_losing_edit_rights(ada_client, images, bobs_project):
+    from brick_dnn_core.models import ProjectMember
+
+    # Demoted without the project's code noticing (an older database, a script).
+    ProjectMember.objects.filter(pk=bobs_project["member"].pk).update(role="viewer")
+    response = ada_client.post(
+        f"/api/labeling/sets/{images.pk}/share/",
+        {"project_id": bobs_project["project"].pk, "shared": False},
+        format="json",
+    )
+    assert response.status_code == 200, response.data
+    assert not images.projects.exists()
+
+
+def test_the_project_owner_removes_a_shared_set(images, bobs_project):
+    project = bobs_project["project"]
+    url = f"/api/projects/{project.pk}/data/label_set/{images.pk}/"
+    assert bobs_project["bob"].delete(url).status_code == 204
+    assert not images.projects.exists()
+
+
+@pytest.mark.parametrize("how", ["leave", "demote"])
+def test_leaving_or_demotion_unshares_own_sets_and_drops_assignments(
+    ada_client, images, bobs_project, how
+):
+    from brick_dnn_core.models import LabelAssignment
+
+    project, member = bobs_project["project"], bobs_project["member"]
+    url = f"/api/projects/{project.pk}/members/{member.pk}/"
+    if how == "leave":
+        assert ada_client.delete(url).status_code == 204
+    else:
+        response = bobs_project["bob"].patch(url, {"role": "viewer"}, format="json")
+        assert response.status_code == 200, response.data
+    assert not images.projects.exists()
+    assert not LabelAssignment.objects.filter(label_set=images).exists()
+    assert bobs_project["bob"].get(f"/api/labeling/sets/{images.pk}/").status_code == 404

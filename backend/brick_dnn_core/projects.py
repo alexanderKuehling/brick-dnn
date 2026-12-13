@@ -22,8 +22,8 @@ from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
-from . import budgets, history, live, shared_data
-from .models import Comment, Project, ProjectMember
+from . import budgets, history, labeling_team, live, shared_data
+from .models import Comment, LabelSet, Project, ProjectMember
 from .serializers import ProjectSerializer
 
 User = get_user_model()
@@ -303,6 +303,7 @@ class ProjectViewSet(viewsets.ModelViewSet):
                     status=status.HTTP_403_FORBIDDEN,
                 )
             member.delete()
+            labeling_team.member_changed(project, member.user)
             live.notify_access(project.pk, member.user_id, None)
             return Response(status=status.HTTP_204_NO_CONTENT)
         if not is_owner:
@@ -314,6 +315,7 @@ class ProjectViewSet(viewsets.ModelViewSet):
             return Response({"role": ["Choose 'editor' or 'viewer'."]}, status=400)
         member.role = role
         member.save(update_fields=["role"])
+        labeling_team.member_changed(project, member.user)
         live.notify_access(project.pk, member.user_id, role)
         return Response(MemberSerializer(member).data)
 
@@ -360,12 +362,16 @@ class ProjectViewSet(viewsets.ModelViewSet):
     @action(
         detail=True,
         methods=["delete"],
-        url_path=r"data/(?P<kind>dataset|prep)/(?P<item_id>\d+)",
+        url_path=r"data/(?P<kind>dataset|prep|label_set)/(?P<item_id>\d+)",
     )
     def data_item(self, request: Request, pk=None, kind=None, item_id=None) -> Response:
-        """Stop sharing an item in this project (its owner or the project's owner)."""
+        """Stop sharing an item in this project (its owner or the project's owner); also a
+        label set (labeling_team.py)."""
         project = self.get_object()
-        item = shared_data.find_item(kind, int(item_id))
+        if kind == "label_set":
+            item = LabelSet.objects.filter(pk=int(item_id)).first()
+        else:
+            item = shared_data.find_item(kind, int(item_id))
         if item is None or not item.projects.filter(pk=project.pk).exists():
             return Response({"detail": "Not found."}, status=status.HTTP_404_NOT_FOUND)
         if item.owner_id != request.user.pk and project.owner_id != request.user.pk:
@@ -373,7 +379,10 @@ class ProjectViewSet(viewsets.ModelViewSet):
                 {"detail": "Only its owner or the project's owner can remove it."},
                 status=status.HTTP_403_FORBIDDEN,
             )
-        item.projects.remove(project)
+        if kind == "label_set":
+            labeling_team.unshare(item, project)
+        else:
+            item.projects.remove(project)
         return Response(status=status.HTTP_204_NO_CONTENT)
 
     # History ----------------------------------------------------------------

@@ -87,21 +87,58 @@ def shared_in(user, label_set: LabelSet) -> list[dict[str, Any]]:
     ]
 
 
+def _number(value: Any) -> int | None:
+    if isinstance(value, str) and value.isascii() and value.isdigit() and len(value) < 18:
+        value = int(value)
+    if isinstance(value, int) and not isinstance(value, bool) and 0 < value < 2**63:
+        return value
+    return None
+
+
 def share(user, label_set: LabelSet, project_id: Any, shared: bool) -> list[dict[str, Any]]:
-    """Add the set to (or take it out of) a project where ``user`` is owner or editor."""
+    """Add the set to a project where ``user`` is owner or editor, or take it out of any
+    project it is in (also one where the owner can no longer edit)."""
     from .shared_data import editable_projects
 
-    project = editable_projects(user).filter(pk=project_id).first() if project_id else None
-    if project is None:
-        raise TeamError("Choose a project you own or edit.")
+    number = _number(project_id)
     if shared:
+        project = editable_projects(user).filter(pk=number).first() if number else None
+        if project is None:
+            raise TeamError("Choose a project you own or edit.")
         label_set.projects.add(project)
     else:
-        label_set.projects.remove(project)
-        # People who are no longer in a project of the set keep nothing assigned.
-        allowed = {entry["id"] for entry in people(label_set)}
-        LabelAssignment.objects.filter(label_set=label_set).exclude(user__in=allowed).delete()
+        project = label_set.projects.filter(pk=number).first() if number else None
+        if project is None:
+            raise TeamError("The label set is not shared in this project.")
+        unshare(label_set, project)
     return shared_in(user, label_set)
+
+
+def unshare(label_set: LabelSet, project: Project) -> None:
+    """Take the set out of ``project``; people who can no longer label it keep nothing
+    assigned."""
+    label_set.projects.remove(project)
+    drop_assignments(label_set)
+
+
+def drop_assignments(label_set: LabelSet) -> None:
+    """Items assigned to people who are no longer the owner or an editor go back."""
+    allowed = {entry["id"] for entry in people(label_set)}
+    LabelAssignment.objects.filter(label_set=label_set).exclude(user__in=allowed).delete()
+
+
+def member_changed(project: Project, user) -> None:
+    """``user`` left ``project`` or became a viewer there (projects.py): their own label sets
+    leave the project, and items of the project's sets that they can no longer label go back."""
+    if project.owner_id == user.pk:
+        return
+    role = ProjectMember.objects.filter(project=project, user=user).values_list("role", flat=True)
+    if "editor" in set(role):
+        return
+    for label_set in LabelSet.objects.filter(projects=project, owner=user):
+        unshare(label_set, project)
+    for label_set in LabelSet.objects.filter(assignments__user=user).distinct():
+        drop_assignments(label_set)
 
 
 def assign(label_set: LabelSet, by, username: Any, count: Any, items: Any) -> dict[str, Any]:

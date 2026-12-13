@@ -2280,6 +2280,7 @@ export const ui = {
       everyoneInThisNetworkCan:
         'Everyone in this network can train on the datasets shared here and open the preparations in their Data tab; editors can also change the preparations.',
       images: 'Images',
+      labelSets: 'Label sets',
       loadingYourData: 'Loading your data …',
       nothingElseOfYoursTo: 'Nothing else of yours to share',
       nothingFound: 'Nothing found',

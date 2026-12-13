@@ -895,7 +895,7 @@ export interface ProjectRef {
   name: string;
 }
 
-export type ProjectDataKind = 'dataset' | 'prep';
+export type ProjectDataKind = 'dataset' | 'prep' | 'label_set';
 
 /** A training dataset or data preparation shared in a project. */
 export interface ProjectDataItem {
@@ -914,6 +914,8 @@ export interface ProjectDataItem {
 export interface ProjectData {
   datasets: ProjectDataItem[];
   preps: ProjectDataItem[];
+  /** Label sets shared from labeling; they are shared there, but can be removed here. */
+  label_sets?: ProjectDataItem[];
 }
 
 /** A network opened through its share link (no login needed). */
