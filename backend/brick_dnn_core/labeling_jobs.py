@@ -206,6 +206,24 @@ def estimate(label_set: LabelSet, limit: int | None = None, user=None) -> dict[s
     }
 
 
+def estimate_ml(label_set: LabelSet, kind: Any, params: dict[str, Any]) -> float:
+    """Roughly the CPU minutes a job of phase C takes (for the approval limit of API
+    tokens): per item, more for images than for rows, the most with the pretrained model."""
+    if label_set.kind == "table":
+        per_item = 0.002
+    elif params.get("run_id"):
+        per_item = SECONDS_PER_IMAGE
+    elif (params.get("embedding") or "auto") in ("auto", "pretrained"):
+        from . import embedding_model
+
+        per_item = 0.05 if embedding_model.available() else 0.002
+    else:
+        per_item = 0.002
+    if kind == "errors":
+        per_item *= 2
+    return round(label_set.n_items * per_item / 60 + 0.05, 2)
+
+
 # --------------------------------------------------------------------------- #
 # Starting, the queue, the process
 # --------------------------------------------------------------------------- #

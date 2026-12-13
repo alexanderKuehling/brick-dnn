@@ -716,3 +716,58 @@ def test_a_long_merge_of_mask_classes_goes_on_when_asked_again(ada_client, cells
     other = labeling_masks.class_ids(label_set)["other"]
     for item in ("cell_1.png", "cell_2.png"):
         assert (labeling_masks.read_mask(label_set, item) == other).any()
+
+
+# --------------------------------------------------------------------------- #
+# M5: the REST API with a token follows the approval rules
+# --------------------------------------------------------------------------- #
+
+
+def _rest_agent(user, rule):
+    token, key = api_tokens.create_token(user, "Script")
+    approvals.set_rule(user, rule, token=token)
+    client = APIClient()
+    client.credentials(HTTP_AUTHORIZATION=f"Bearer {key}")
+    return client
+
+
+def test_a_token_cannot_delete_or_share_a_set_without_approval(ada, images):
+    from brick_dnn_core.models import Project
+
+    client = _rest_agent(ada, ASKS)
+    assert client.delete(f"/api/labeling/sets/{images.pk}/").status_code == 403
+    assert LabelSet.objects.filter(pk=images.pk).exists()
+    project = Project.objects.create(owner=ada, name="Team")
+    response = client.post(
+        f"/api/labeling/sets/{images.pk}/share/",
+        {"project_id": project.pk, "shared": True},
+        format="json",
+    )
+    assert response.status_code == 403 and not images.projects.exists()
+    # Without those switches the token may.
+    free = _rest_agent(ada, approvals.Rule())
+    assert free.delete(f"/api/labeling/sets/{images.pk}/").status_code == 204
+
+
+def test_a_token_cannot_start_compute_above_its_limit(ada, images, monkeypatch):
+    from brick_dnn_core import labeling_jobs
+    from brick_dnn_core.models import LabelJob
+
+    monkeypatch.setattr(labeling_jobs, "check_run", lambda label_set, run: None)
+    monkeypatch.setattr(labeling_jobs, "launch", lambda job: None)
+    client = _rest_agent(ada, approvals.Rule(training_cpu_minutes=0))
+    run = finished_run(ada, images)
+    response = client.post(
+        f"/api/labeling/sets/{images.pk}/suggest/", {"run_id": str(run.pk)}, format="json"
+    )
+    assert response.status_code == 403, response.data
+    response = client.post(
+        f"/api/labeling/sets/{images.pk}/jobs/", {"kind": "groups"}, format="json"
+    )
+    assert response.status_code == 403, response.data
+    assert not LabelJob.objects.exists()
+    generous = _rest_agent(ada, approvals.Rule(training_cpu_minutes=600))
+    response = generous.post(
+        f"/api/labeling/sets/{images.pk}/jobs/", {"kind": "groups"}, format="json"
+    )
+    assert response.status_code == 202, response.data

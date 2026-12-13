@@ -1235,6 +1235,8 @@ REST_ROUTES = {
     ("training-dataset-detail", "DELETE"): ("deleting", "Deleting a dataset"),
     ("data-source-detail", "DELETE"): ("deleting", "Deleting a data file"),
     ("data-prep-detail", "DELETE"): ("deleting", "Deleting a data preparation"),
+    ("label-set-share", "POST"): ("publishing", "Sharing a label set in a project"),
+    ("label-set-detail", "DELETE"): ("deleting", "Deleting a label set"),
 }
 REST_HINT = (
     "The REST API cannot ask for approval: use the MCP server, whose tools ask the user, or "

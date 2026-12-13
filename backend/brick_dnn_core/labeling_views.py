@@ -40,6 +40,25 @@ def _bad(exc: Exception) -> Response:
     return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
 
 
+def _refuse_rest_compute(request: Request, minutes: float, what: str) -> None:
+    """Suggestions and other jobs with an API token over REST: refused above the token's
+    approval limit for trainings (the REST API cannot ask; MCP's suggest_labels asks)."""
+    from .approvals import REST_HINT, _minutes, rule_of
+    from .models import ApiToken
+
+    token = getattr(request, "auth", None)
+    if not isinstance(token, ApiToken):
+        return
+    limit = rule_of(token).training_cpu_minutes
+    if limit is None or minutes <= limit:
+        return
+    raise PermissionDenied(
+        f"{what} needs the user's approval with this API token: the estimated CPU time "
+        f"({_minutes(minutes)}) is above the {_minutes(limit)} that may be used without "
+        f"approval. {REST_HINT}"
+    )
+
+
 class LabelSetViewSet(viewsets.GenericViewSet):
     """Label sets: list, create, read, change, delete; items and labels."""
 
@@ -343,6 +362,12 @@ class LabelSetViewSet(viewsets.GenericViewSet):
             run = None
         if run is None:
             raise Http404("This training does not exist (any more).")
+        limit = body.get("limit") if isinstance(body.get("limit"), int) else None
+        _refuse_rest_compute(
+            request,
+            labeling_jobs.estimate(label_set, limit, request.user)["cpu_minutes"],
+            "Getting suggestions",
+        )
         try:
             job = labeling_jobs.start(label_set, run, Actor.of(request), limit=body.get("limit"))
         except labeling_jobs.SuggestError as exc:
@@ -358,6 +383,9 @@ class LabelSetViewSet(viewsets.GenericViewSet):
 
         label_set = self.get_object()
         body = request.data if isinstance(request.data, dict) else {}
+        _refuse_rest_compute(
+            request, labeling_jobs.estimate_ml(label_set, body.get("kind"), body), "This job"
+        )
         try:
             job = labeling_jobs.start_ml(label_set, body.get("kind"), Actor.of(request), body)
         except labeling_jobs.SuggestError as exc:
