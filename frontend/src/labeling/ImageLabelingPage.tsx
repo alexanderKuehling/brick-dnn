@@ -180,6 +180,8 @@ function Workspace({ initial }: { initial: LabelSet }) {
   const [singleKeys, setSingleKeys] = useShortcutSetting();
   const [classesOpen, classesDrawer] = useDisclosure(false);
   const wide = useMediaQuery('(min-width: 62em)', true, { getInitialValueInEffect: false });
+  // Up to 1408 px "Get suggestions" is an icon with its name as tooltip: the bar keeps room.
+  const roomy = useMediaQuery('(min-width: 88em)', true, { getInitialValueInEffect: false });
   const phone = useMediaQuery('(max-width: 47.99em)', false, { getInitialValueInEffect: false });
   const area = useRef<HTMLDivElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
@@ -539,16 +541,29 @@ function Workspace({ initial }: { initial: LabelSet }) {
           {!phone && (
             <div className={classes.toolbarActions}>
               <Group gap="xs" wrap="nowrap">
-                {labelSet.kind === 'images' && (
-                  <Button
-                    variant="default"
-                    leftSection={<IconSparkles size={16} />}
-                    onClick={() => setSuggestOpen(true)}
-                    loading={labelJob.active}
-                  >
-                    {i18n.t('labeling.suggest.action')}
-                  </Button>
-                )}
+                {labelSet.kind === 'images' &&
+                  (roomy ? (
+                    <Button
+                      variant="default"
+                      leftSection={<IconSparkles size={16} />}
+                      onClick={() => setSuggestOpen(true)}
+                      loading={labelJob.active}
+                    >
+                      {i18n.t('labeling.suggest.action')}
+                    </Button>
+                  ) : (
+                    <Tooltip label={i18n.t('labeling.suggest.action')}>
+                      <ActionIcon
+                        variant="default"
+                        size={36}
+                        aria-label={i18n.t('labeling.suggest.action')}
+                        onClick={() => setSuggestOpen(true)}
+                        loading={labelJob.active}
+                      >
+                        <IconSparkles size={18} />
+                      </ActionIcon>
+                    </Tooltip>
+                  ))}
                 <ExportMenu labelSet={labelSet} size="md" />
                 <ActionBar primary={primary} more={more} />
               </Group>

@@ -141,6 +141,7 @@ export function TableLabeling({
   return (
     <RowLabeling
       labelSet={current}
+      columns={columns}
       onChanged={onChanged}
       trainingUse={trainingUse}
       onTrainingUseChange={onTrainingUseChange}
@@ -246,11 +247,14 @@ function StartLabeling({ prep, settings, columns, onStarted }: StartProps) {
 
 function RowLabeling({
   labelSet: initial,
+  columns,
   onChanged,
   trainingUse,
   onTrainingUseChange,
 }: {
   labelSet: LabelSet;
+  /** The columns of the table (for rules). */
+  columns: ColumnInfo[];
   onChanged?: () => void;
   trainingUse?: TrainingUse;
   onTrainingUseChange?: (value: TrainingUse) => void;
@@ -300,6 +304,7 @@ function RowLabeling({
   const [classList, setClassList] = useState(labelSet.classes);
   const [helpOpen, setHelpOpen] = useState(false);
   const [rulesOpen, setRulesOpen] = useState(false);
+  const [fasterOpen, setFasterOpen] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
   const [suggestOpen, setSuggestOpen] = useState(() =>
     new URLSearchParams(window.location.search).has('suggest')
@@ -461,15 +466,34 @@ function RowLabeling({
               </Popover.Dropdown>
             </Popover>
           )}
-          <Popover position="bottom-end" width={320} withinPortal shadow="md">
+          <Popover
+            position="bottom-end"
+            width={320}
+            withinPortal
+            shadow="md"
+            opened={fasterOpen}
+            onChange={setFasterOpen}
+          >
             <Popover.Target>
-              <Button size="sm" variant="subtle" rightSection={<IconChevronDown size={14} />}>
+              <Button
+                size="sm"
+                variant="subtle"
+                rightSection={<IconChevronDown size={14} />}
+                onClick={() => setFasterOpen((open) => !open)}
+              >
                 {i18n.t('labeling.more.menu')}
               </Button>
             </Popover.Target>
             <Popover.Dropdown>
               <Stack gap="md">
-                <Button size="sm" variant="default" onClick={() => setRulesOpen(true)}>
+                <Button
+                  size="sm"
+                  variant="default"
+                  onClick={() => {
+                    setFasterOpen(false);
+                    setRulesOpen(true);
+                  }}
+                >
                   {i18n.t('labeling.rules.open')}
                 </Button>
                 <GroupsPanel
@@ -738,9 +762,7 @@ function RowLabeling({
       >
         <RulesEditor
           labelSet={labelSet}
-          columns={Object.keys(session.items[0]?.values ?? {}).filter(
-            (name) => name !== labelSet.target
-          )}
+          columns={columns.map((column) => column.name).filter((name) => name !== labelSet.target)}
           onApplied={() => {
             session.reload();
             onChanged?.();

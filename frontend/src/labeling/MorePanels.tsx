@@ -76,22 +76,19 @@ export function GroupsPanel({
       <Text size="xs" c="dimmed">
         {i18n.t('labeling.groups.text')}
       </Text>
-      <Group gap="xs" align="flex-end" wrap="nowrap">
-        <NumberInput
-          size="xs"
-          label={i18n.t('labeling.groups.count')}
-          placeholder={i18n.t('labeling.groups.auto')}
-          min={2}
-          max={50}
-          value={count}
-          onChange={setCount}
-          allowDecimal={false}
-          w={110}
-        />
-        <Button size="sm" variant="default" onClick={start} loading={busy}>
-          {i18n.t('labeling.groups.make')}
-        </Button>
-      </Group>
+      <NumberInput
+        size="xs"
+        label={i18n.t('labeling.groups.count')}
+        placeholder={i18n.t('labeling.groups.auto')}
+        min={2}
+        max={50}
+        value={count}
+        onChange={setCount}
+        allowDecimal={false}
+      />
+      <Button size="sm" variant="default" onClick={start} loading={busy}>
+        {i18n.t('labeling.groups.make')}
+      </Button>
       {error && (
         <Alert color="red" icon={<StatusGlyph kind="failed" />}>
           <Text size="sm">{error}</Text>
