@@ -162,6 +162,23 @@ const PRIVATE_PAGES = [
       await page.getByRole('dialog').waitFor({ timeout: 5000 });
     },
   },
+  // Labeling together (phase E): the dialog of the first label set of images.
+  {
+    name: 'label-team',
+    path: '/data',
+    prepare: async (page) => {
+      await openLabelSet(page);
+      await page
+        .getByRole('button', { name: /^(More|Mehr|Weitere)/ })
+        .last()
+        .click();
+      await page
+        .getByRole('menuitem', { name: /^(Label together|Gemeinsam kennzeichnen)/ })
+        .click();
+      await page.getByRole('dialog').last().waitFor({ timeout: 5000 });
+      await page.waitForTimeout(1200);
+    },
+  },
   // The mask editor (phase D): the first label set of masks.
   { name: 'label-masks', path: '/data', prepare: (page) => openLabelSet(page, 'segmentation') },
   {
