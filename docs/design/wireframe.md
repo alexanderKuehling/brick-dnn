@@ -491,7 +491,10 @@ die Chips 48 px hoch und die Hauptaktion in der schwebenden `ActionBar`.
   hat. ⋯: Klassen bearbeiten, Bilder hinzufügen, Löschen … (Fehlerfarbe, mit Bestätigung).
 - In der linken Spalte der Datenseite steht die Gruppe **Bilder** zwischen den Aufbereitungen und
   den importierten Tabellen, mit „+“ zum Hochladen (Modal mit Hinweis „Nur eigene Bilder.“).
-- Abweichung vom Konzept: „Vorschläge holen“ und „Exportieren ▾“ kommen mit L4/L5 in die Leiste.
+- „Exportieren ▾“ (Sekundär: Kennzeichnungen als CSV, Bilder in Klassenordnern) steht links neben
+  der Hauptaktion, „Kennzeichnungen importieren …“ im ⋯; auf dem Telefon beides im ⋯. In der Gruppe
+  **Bilder** öffnet „+“ ein Menü: Bilder hochladen …, Übungsbestand anlegen. „Vorschläge holen“
+  kommt mit L5.
 
 Telefon:
 ```

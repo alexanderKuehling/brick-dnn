@@ -1,0 +1,323 @@
+"""Labels in and out of Brick DNN (labeling concept 3.3), and the practice set.
+
+- **CSV** (tables and image classes): ``item, value, source, state, confidence``; readable in
+  any spreadsheet. Downloading it is always one click away (also from the e-mail that warns
+  before a label set is deleted). Importing it sets labels with the source "import": as
+  suggestions (the default) or, by choice, as confirmed labels.
+- **ZIP of class folders**: the confirmed images, one folder per class: the format Brick DNN
+  and most training scripts read.
+- **Practice set** (concept 7.5): 300 images of the built-in Shapes, one shape each, without
+  classes; generated on the server, they do not count as the account's storage.
+"""
+
+from __future__ import annotations
+
+import csv
+import io
+import tempfile
+import zipfile
+from pathlib import Path, PurePosixPath
+from typing import Any
+
+from django.db import transaction
+
+from .models import Label, LabelSet
+
+CSV_COLUMNS = ("item", "value", "source", "state", "confidence")
+# Rows of an imported CSV file at most, and its size.
+MAX_IMPORT_ROWS = 1_000_000
+MAX_IMPORT_BYTES = 50 * 1024 * 1024
+PRACTICE_IMAGES = 300
+PRACTICE_CLASSES = ("square", "circle", "triangle")
+# A cell of a CSV file that a spreadsheet would run as a formula starts with one of these.
+FORMULA_START = ("=", "+", "-", "@", "\t", "\r")
+
+
+class ExchangeError(ValueError):
+    """A file that cannot be read or written as asked; the message is for the user."""
+
+
+def _safe_cell(value: Any) -> str:
+    """A cell that spreadsheets show as text (no formula injection), numbers unchanged."""
+    text = "" if value is None else str(value)
+    if text.startswith(FORMULA_START):
+        try:
+            float(text)
+        except ValueError:
+            return "'" + text
+    return text
+
+
+def labels_csv(label_set: LabelSet) -> bytes:
+    """Every label of the set as CSV (UTF-8 with BOM, so that spreadsheets read umlauts)."""
+    out = io.StringIO()
+    writer = csv.writer(out)
+    writer.writerow(CSV_COLUMNS)
+    for label in Label.objects.filter(label_set=label_set).order_by("item"):
+        writer.writerow(
+            [
+                _safe_cell(label.item),
+                _safe_cell(label.value),
+                label.source,
+                label.state,
+                "" if label.confidence is None else f"{label.confidence:.4f}",
+            ]
+        )
+    return ("﻿" + out.getvalue()).encode("utf-8")
+
+
+def folders_zip(label_set: LabelSet) -> Path:
+    """A temporary ZIP file of the confirmed images in one folder per class."""
+    from .labeling_images import IMAGES, read_index, set_dir
+
+    if label_set.kind != "images":
+        raise ExchangeError("Only images with classes can be downloaded in class folders.")
+    known = {entry["path"] for entry in read_index(label_set)}
+    labels = Label.objects.filter(
+        label_set=label_set, state="confirmed", value__isnull=False
+    ).order_by("value", "item")
+    root = set_dir(label_set) / IMAGES
+    handle = tempfile.NamedTemporaryFile(suffix=".zip", delete=False)  # noqa: SIM115
+    handle.close()
+    path = Path(handle.name)
+    used: set[str] = set()
+    with zipfile.ZipFile(path, "w", compression=zipfile.ZIP_STORED) as archive:
+        for label in labels:
+            if label.item not in known:
+                continue
+            folder = _folder_name(label.value)
+            name = PurePosixPath(label.item).name
+            target = f"{folder}/{name}"
+            number = 1
+            while target in used:
+                stem, suffix = PurePosixPath(name).stem, PurePosixPath(name).suffix
+                target = f"{folder}/{stem}-{number}{suffix}"
+                number += 1
+            used.add(target)
+            archive.write(root / label.item, target)
+        archive.writestr("classes.txt", "\n".join(c["name"] for c in label_set.classes) + "\n")
+    return path
+
+
+def _folder_name(value: str) -> str:
+    """A class name as a folder name: no path separators or leading dots."""
+    name = value.replace("/", "_").replace("\\", "_").strip().lstrip(".") or "class"
+    return name[:100]
+
+
+# --------------------------------------------------------------------------- #
+# Importing labels
+# --------------------------------------------------------------------------- #
+
+
+def _rows(content: bytes) -> list[dict[str, str]]:
+    try:
+        text = content.decode("utf-8-sig")
+    except UnicodeDecodeError:
+        try:
+            text = content.decode("cp1252")
+        except UnicodeDecodeError:
+            raise ExchangeError("The file is not text (UTF-8).") from None
+    sample = text[:65536]
+    try:
+        dialect = csv.Sniffer().sniff(sample, delimiters=",;\t")
+    except csv.Error:
+        dialect = csv.excel
+    reader = csv.DictReader(io.StringIO(text), dialect=dialect)
+    if not reader.fieldnames:
+        raise ExchangeError("The file is empty.")
+    names = {name.strip().lower(): name for name in reader.fieldnames if name}
+    item = names.get("item") or names.get("path") or names.get("file") or names.get("key")
+    value = names.get("value") or names.get("label") or names.get("class")
+    if not item or not value:
+        raise ExchangeError(
+            "The file needs the columns item and value (like the CSV download of a label set)."
+        )
+    confidence = names.get("confidence")
+    rows = []
+    for number, record in enumerate(reader, start=2):
+        if number > MAX_IMPORT_ROWS + 1:
+            raise ExchangeError(f"The file has more than {MAX_IMPORT_ROWS:,} rows.")
+        key = (record.get(item) or "").strip()
+        if key.startswith("'"):
+            key = key[1:]
+        if not key:
+            continue
+        rows.append(
+            {
+                "item": key,
+                "value": (record.get(value) or "").strip().lstrip("'"),
+                "confidence": (record.get(confidence) or "").strip() if confidence else "",
+            }
+        )
+    return rows
+
+
+def import_labels(label_set: LabelSet, content: bytes, as_state: str, user, origin: str) -> dict:
+    """Set labels from a CSV file (source "import"). ``as_state``: "suggested" (they never
+    replace a confirmed label) or "confirmed". Values that are no class yet become classes;
+    rows of unknown items or without a value are counted and skipped."""
+    from .labeling import (
+        _check_value,
+        all_items,
+        changed,
+        class_text,
+        clean_classes,
+        counts,
+    )
+
+    if as_state not in ("suggested", "confirmed"):
+        raise ExchangeError('state must be "suggested" or "confirmed".')
+    if len(content) > MAX_IMPORT_BYTES:
+        raise ExchangeError(f"The file is larger than {MAX_IMPORT_BYTES // 1024**2} MB.")
+    if label_set.kind == "segmentation":
+        raise ExchangeError("Masks are imported as COCO or Label Studio files.")
+    rows = _rows(content)
+    known = set(all_items(label_set))
+    unknown = empty = kept = 0
+    wanted: dict[str, tuple[str, float | None]] = {}
+    new_classes: list[str] = []
+    regression = label_set.kind == "table" and label_set.task == "regression"
+    for row in rows:
+        if row["item"] not in known:
+            unknown += 1
+            continue
+        if not row["value"]:
+            empty += 1
+            continue
+        try:
+            value = class_text(row["value"], "A value")
+        except Exception:
+            empty += 1
+            continue
+        names = [c["name"] for c in label_set.classes]
+        if not regression and value not in names and value not in new_classes:
+            new_classes.append(value)
+        confidence = None
+        if row["confidence"]:
+            try:
+                confidence = min(1.0, max(0.0, float(row["confidence"].replace(",", "."))))
+            except ValueError:
+                confidence = None
+        wanted[row["item"]] = (value, confidence)
+    with transaction.atomic():
+        if new_classes:
+            label_set.classes = clean_classes(
+                [*label_set.classes, *({"name": n} for n in new_classes)],
+                label_set.kind,
+                label_set.classes,
+            )
+            label_set.save(update_fields=["classes"])
+        existing = {
+            label.item: label
+            for label in Label.objects.select_for_update().filter(
+                label_set=label_set, item__in=list(wanted)
+            )
+        }
+        created: list[Label] = []
+        updated: list[Label] = []
+        for item, (raw, confidence) in wanted.items():
+            value = _check_value(label_set, raw, [])
+            label = existing.get(item)
+            if label is not None and label.state == "confirmed" and as_state == "suggested":
+                kept += 1  # suggestions never replace confirmed labels
+                continue
+            fields = {
+                "value": value,
+                "state": as_state,
+                "source": "import",
+                "confidence": confidence if as_state == "suggested" else None,
+                "margin": None,
+                "run": None,
+                "origin": origin[:120],
+                "note": "",
+                "updated_by": user,
+            }
+            if label is None:
+                created.append(Label(label_set=label_set, item=item, **fields))
+            else:
+                for key, field_value in fields.items():
+                    setattr(label, key, field_value)
+                updated.append(label)
+        Label.objects.bulk_create(created, batch_size=2000)
+        Label.objects.bulk_update(updated, list(_UPDATED_FIELDS), batch_size=2000)
+        changed(label_set)
+    return {
+        "imported": len(created) + len(updated),
+        "unknown_items": unknown,
+        "without_value": empty,
+        "kept_confirmed": kept,
+        "new_classes": new_classes,
+        "counts": counts(label_set),
+    }
+
+
+_UPDATED_FIELDS = (
+    "value",
+    "state",
+    "source",
+    "confidence",
+    "margin",
+    "run",
+    "origin",
+    "note",
+    "updated_by",
+)
+
+
+# --------------------------------------------------------------------------- #
+# The practice set
+# --------------------------------------------------------------------------- #
+
+
+def practice_images(count: int = PRACTICE_IMAGES) -> list[tuple[str, Any, str]]:
+    """``(file name, image array, true class)`` of Shapes images with exactly one shape."""
+    import numpy as np
+
+    from brickdnn.training.shapes import SHAPE_CLASSES, shapes_sample
+
+    found = []
+    index = 0
+    while len(found) < count:
+        image, mask = shapes_sample(index)
+        classes = set(np.unique(mask).tolist()) - {0}
+        if len(classes) == 1:
+            found.append((f"shape_{index:04d}.png", image, SHAPE_CLASSES[classes.pop()]))
+        index += 1
+    return found
+
+
+def create_practice_set(user, name: str) -> LabelSet:
+    """The practice set: 300 shapes without classes and the three classes to give them."""
+    from PIL import Image
+
+    from .labeling import clean_classes
+    from .labeling_images import add_images, set_dir
+
+    label_set = LabelSet.objects.create(
+        owner=user,
+        name=name,
+        kind="images",
+        builtin="shapes",
+        classes=clean_classes(list(PRACTICE_CLASSES), "images"),
+        guidelines=(
+            "Each image shows one shape: a square, a circle or a triangle. Its colour only "
+            "hints at the class; look at the outline."
+        ),
+    )
+    try:
+        set_dir(label_set).mkdir(parents=True, exist_ok=True)
+        sources = []
+        for filename, array, _truth in practice_images():
+            buffer = io.BytesIO()
+            Image.fromarray(array).save(buffer, "PNG")
+            data = buffer.getvalue()
+            sources.append((PurePosixPath(filename), lambda data=data: data))
+        add_images(label_set, sources, user, imported=False)
+        # Generated by the server: not the account's storage.
+        LabelSet.objects.filter(pk=label_set.pk).update(size_bytes=0)
+        label_set.refresh_from_db()
+    except BaseException:
+        label_set.delete()
+        raise
+    return label_set

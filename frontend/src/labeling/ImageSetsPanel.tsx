@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { IconPhotoPlus } from '@tabler/icons-react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ActionIcon, Alert, Button, Group, Loader, Text, Tooltip } from '@mantine/core';
+import { ActionIcon, Alert, Button, Group, Loader, Menu, Text, Tooltip } from '@mantine/core';
+import { notifications } from '@mantine/notifications';
 import { api, type LabelSet } from '@/api';
 import { StatusGlyph } from '@/components/status';
 import { i18n, useTranslation } from '@/i18n';
@@ -36,23 +37,56 @@ export function ImageSetsPanel({
     return () => controller.abort();
   }, [reloads]);
 
+  const practice = () =>
+    api.labeling.sets
+      .practice(i18n.t('labeling.images.practiceName'))
+      .then((created) => {
+        setSets((list) => [created, ...(list ?? [])]);
+        notifications.show({
+          color: 'green',
+          message: i18n.t('labeling.exchange.practiceCreated'),
+        });
+        navigate(`/data/labels/${created.id}`);
+      })
+      .catch((reason: Error) =>
+        notifications.show({
+          color: 'red',
+          title: i18n.t('labeling.exchange.practiceFailed'),
+          message: reason.message,
+        })
+      );
+
   return (
     <section aria-labelledby="image-sets-heading">
       <Group justify="space-between" wrap="nowrap" className={classes.sectionTitle}>
         <Text size="xs" fw={700} c="dimmed" tt="uppercase" id="image-sets-heading">
           {i18n.t('labeling.images.group')}
         </Text>
-        <Tooltip label={i18n.t('labeling.upload.title')}>
-          <ActionIcon
-            variant="subtle"
-            color="gray"
-            size="sm"
-            aria-label={i18n.t('labeling.upload.title')}
-            onClick={() => setUploading(true)}
-          >
-            <IconPhotoPlus size={14} />
-          </ActionIcon>
-        </Tooltip>
+        <Menu position="bottom-end" withinPortal>
+          <Tooltip label={i18n.t('labeling.images.newImages')}>
+            <Menu.Target>
+              <ActionIcon
+                variant="subtle"
+                color="gray"
+                size="sm"
+                aria-label={i18n.t('labeling.images.newImages')}
+              >
+                <IconPhotoPlus size={14} />
+              </ActionIcon>
+            </Menu.Target>
+          </Tooltip>
+          <Menu.Dropdown maw={280}>
+            <Menu.Item onClick={() => setUploading(true)}>
+              {i18n.t('labeling.upload.title')} …
+            </Menu.Item>
+            <Menu.Item onClick={practice}>
+              <Text size="sm">{i18n.t('labeling.exchange.practice')}</Text>
+              <Text size="xs" c="dimmed">
+                {i18n.t('labeling.exchange.practiceHelp')}
+              </Text>
+            </Menu.Item>
+          </Menu.Dropdown>
+        </Menu>
       </Group>
       {error && (
         <Alert icon={<StatusGlyph kind="failed" />} color="red" mx="sm">

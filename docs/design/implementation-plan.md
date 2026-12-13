@@ -1016,7 +1016,7 @@ Konzept stehen in [`docs/labeling.md`](../labeling.md) („Decisions“).
 | L1 | Datenmodell und API (`LabelSet`, `Label`, `/api/labeling/`), Speicher, Aufbewahrung mit Warn-Mail, Datenexport, Konto löschen, Glossar | A | ✅ |
 | L2 | Tabellen kennzeichnen: Filter „Ohne Zielwert“, Zeilen-Formular, Schritt „Kennzeichnungen übernehmen“, Fix „Zeilen kennzeichnen“, neue Zielspalte | A | ✅ |
 | L3 | Bilder kennzeichnen: Upload, Vorschaubilder mit signierten Adressen, `/data/labels/:id` (Einzeln/Raster), Tastatur, Klassen, Datensatz über `labels.csv`, Gruppe „Bilder“ | A | ✅ |
-| L4 | Austausch, einfach: CSV hinein und hinaus, ZIP mit Klassenordnern, Übungsbestand, Anleitung | A | offen |
+| L4 | Austausch, einfach: CSV hinein und hinaus, ZIP mit Klassenordnern, Übungsbestand, Anleitung | A | ✅ |
 | L5 | Vorschläge aus einem Training (Auftrag in der Warteschlange, „Unsichere zuerst“, „Offene Daten vorschlagen“, `label_suggest_items`) | B | offen |
 | L6 | Vorschläge gesammelt nutzen (ab … % übernehmen, „Vorschläge ins Training“, Schutzregeln, Zahlen je Quelle) | B | offen |
 | L7 | Assistenten: MCP-Werkzeuge, Freigabe „Kennzeichnen“, Aktivität, Label-Studio-JSON für Klassen | B | offen |

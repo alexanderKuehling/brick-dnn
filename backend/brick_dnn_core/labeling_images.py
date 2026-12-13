@@ -296,7 +296,8 @@ def add_images(
                 ignore_conflicts=True,
             )
         label_set.n_items = len(index)
-        label_set.size_bytes = budgets.folder_size(folder)
+        # A practice set of the server is not the account's storage.
+        label_set.size_bytes = 0 if label_set.builtin else budgets.folder_size(folder)
         label_set.save(update_fields=["classes", "n_items", "size_bytes", "updated_at"])
         changed(label_set)
     return {"added": added, "skipped": skipped, "labeled": len(labels), "bytes": written}

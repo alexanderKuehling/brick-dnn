@@ -105,6 +105,48 @@ labels are in it. Its split is stored with it (stratified, 70/15/15, seeded): va
 test images only hold confirmed labels. Unchanged labels give the dataset made before. While
 a dataset uses its images, the label set cannot be deleted.
 
+## Labels in and out
+
+Brick DNN does not run a labeling tool of its own next to it; it reads and writes their
+formats. Every label set has **Export ▾**:
+
+| Format | What | Direction |
+|---|---|---|
+| **CSV** `item, value, source, state, confidence` | every label of a table or of image classes, readable in any spreadsheet (UTF-8 with BOM; a value a spreadsheet would run as a formula is written as text) | in and out |
+| **ZIP of class folders** | the confirmed images in one folder per class plus `classes.txt`: the format Brick DNN and most training scripts read | out |
+
+**Importing a CSV file** (*⋯ → Import labels …*, or *Import* in the bar of the table rows)
+needs the columns `item` and `value` (`path`, `file` or `key` and `label` or `class` are
+understood too; `confidence` if there is one; comma, semicolon or tab). Labels come in with
+the source *import*: **as suggestions** by default, which never replace a confirmed label, or
+**as confirmed** labels, which replace the labels of the same items (e.g. a download of the
+same set). Values that are no class yet become classes; rows naming no item of the set, or
+without a value, are counted and skipped. API tokens can import suggestions only.
+
+## Practice set
+
+*Data → Images → + → Create a practice set* makes 300 images of the built-in Shapes with one
+shape each (square, circle or triangle) and those three classes, without labels. The server
+generates them: they take none of the account's storage. Labeling 40 of them, training a small
+CNN, getting suggestions (phase B) and confirming them shows the whole loop in ten minutes.
+
+## Guide: labeling data (Labeling)
+
+„Daten kennzeichnen (Labeling)“ in the German app; there, the words are *kennzeichnen*, *offen*,
+*Vorschlag* and *bestätigt*.
+
+1. **A table with missing target values.** Import it in the step Data, open its preparation and
+   choose the target. In *Data*, switch to *Without target value* (or use *Label rows* in the
+   readiness check), name the column that identifies a row if there is one, and press *Start
+   labeling*. Label with the number keys; `Enter` accepts a suggestion. The step *Apply labels*
+   is added for you; *Train with this data* makes the dataset.
+2. **Images without classes.** *Data → Images → + → Upload images …* takes a ZIP file; class
+   folders in it come in as labels. Add two classes on the right, label with `1`, `2` …, switch
+   to the grid (`G`) to label many at once. *Train with this data* is available once every
+   labeled class has five images.
+3. **Keep your work.** *Export → Labels as CSV* downloads every label; the same file can be
+   imported again as confirmed labels.
+
 ## Storage, plans and privacy
 
 Images, their thumbnails and masks count as the account's storage, like datasets; the labels
@@ -145,6 +187,9 @@ confirm them). Shapes: `frontend/src/api/types.ts`, section "Labeling".
 | POST | `sets/` (multipart) | Images to label: `file` (a ZIP file or one image), `name`, `kind` (`images` or `segmentation`); or JSON `{dataset_id, name?}` to open a dataset of class folders |
 | POST | `sets/<id>/files/` | More images: one or more `file` (ZIP files or images) |
 | POST | `sets/<id>/export/` | The training dataset of the labeled images (`reused` when nothing changed) |
+| GET | `sets/<id>/download/?format=csv\|folders` | The labels as CSV, or the confirmed images in class folders (ZIP) |
+| POST | `sets/<id>/import/` | A CSV file of labels (multipart `file`, `state` `suggested` or `confirmed`): counts of what was imported and skipped |
+| POST | `sets/` `{practice: true}` | The practice set (300 shapes, no storage) |
 | GET | `sets/<id>/file/?item=&size=&sig=` | An image, thumbnail or mask behind a signed link (no login; the listing hands them out) |
 | PUT | `sets/<id>/labels/` | `{labels: [{item, action, value?}]}`, up to 500: `set` (confirmed), `confirm` (accept the suggestion), `skip`, `clear`, `restore` (undo: `{label}` as it was). Answers with the new counts. People only |
 

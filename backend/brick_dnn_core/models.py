@@ -1208,6 +1208,9 @@ class LabelSet(models.Model):
     last_used_at = models.DateTimeField(default=timezone.now)
     # The last e-mail that warned that it will be deleted for not being used (retention.py).
     deletion_warned_at = models.DateTimeField(null=True, blank=True)
+    # A practice set the server generated ("shapes", labeling_exchange.py): its images do not
+    # count as the owner's storage. Empty for the user's own data.
+    builtin = models.CharField(max_length=20, blank=True, default="", db_default="")
 
     class Meta:
         ordering = ["-updated_at", "-id"]

@@ -37,6 +37,7 @@ import {
 import { StatusGlyph } from '@/components/status';
 import { i18n, useTranslation } from '@/i18n';
 import { ClassChips } from './ClassChips';
+import { ExportMenu, ImportLabelsDialog } from './Exchange';
 import { countsText, KeysHint, SaveStatus, ShortcutsDialog, SuggestionNote } from './parts';
 import { useLabelSession } from './useLabelSession';
 import { useLabelShortcuts, useShortcutSetting } from './useLabelShortcuts';
@@ -242,6 +243,7 @@ function RowLabeling({ labelSet, onChanged }: { labelSet: LabelSet; onChanged?: 
   const session = useLabelSession(labelSet, query, describe);
   const [classList, setClassList] = useState(labelSet.classes);
   const [helpOpen, setHelpOpen] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
   const [singleKeys, setSingleKeys] = useShortcutSetting();
   const [newValue, setNewValue] = useState('');
   const [number, setNumber] = useState<string | number>('');
@@ -346,6 +348,10 @@ function RowLabeling({ labelSet, onChanged }: { labelSet: LabelSet; onChanged?: 
           data={filters.map((value) => ({ value, label: i18n.t(`labeling.states.${value}`) }))}
         />
         <Group gap={4} ml="auto" wrap="nowrap">
+          <ExportMenu labelSet={labelSet} />
+          <Button size="sm" variant="subtle" onClick={() => setImportOpen(true)}>
+            {i18n.t('labeling.exchange.import')}
+          </Button>
           <SaveStatus state={session.save} error={session.saveError} />
           <Tooltip label={i18n.t('labeling.nav.undo')}>
             <ActionIcon
@@ -550,6 +556,15 @@ function RowLabeling({ labelSet, onChanged }: { labelSet: LabelSet; onChanged?: 
           )}
         </div>
       )}
+      <ImportLabelsDialog
+        opened={importOpen}
+        onClose={() => setImportOpen(false)}
+        labelSet={labelSet}
+        onImported={() => {
+          session.reload();
+          onChanged?.();
+        }}
+      />
       <ShortcutsDialog
         opened={helpOpen}
         onClose={() => setHelpOpen(false)}

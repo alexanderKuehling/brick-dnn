@@ -1501,6 +1501,8 @@ propose labels, never confirm them. See [labeling.md](labeling.md#api) for every
 | PUT | `/api/labeling/sets/<id>/labels/` | Set, confirm, skip, clear or restore up to 500 labels |
 | POST | `/api/labeling/sets/<id>/files/` | More images (ZIP files or images) |
 | POST | `/api/labeling/sets/<id>/export/` | A training dataset of the labeled images |
+| GET | `/api/labeling/sets/<id>/download/?format=csv\|folders` | The labels as CSV, or the images in class folders (ZIP) |
+| POST | `/api/labeling/sets/<id>/import/` | Labels from a CSV file (`file`, `state`) |
 | GET | `/api/labeling/sets/<id>/file/?item=&size=&sig=` | An image, thumbnail or mask behind a signed link (no login) |
 
 ## Rate limits

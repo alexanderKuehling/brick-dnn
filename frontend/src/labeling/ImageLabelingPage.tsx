@@ -6,12 +6,14 @@ import {
   IconChevronLeft,
   IconChevronRight,
   IconDots,
+  IconDownload,
   IconKeyboard,
   IconPhotoPlus,
   IconPlayerPlay,
   IconPlus,
   IconTag,
   IconTrash,
+  IconUpload,
 } from '@tabler/icons-react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
@@ -55,6 +57,7 @@ import { StatusGlyph } from '@/components/status';
 import { i18n, useTranslation } from '@/i18n';
 import { loadSource, saveSource } from '@/training/settings';
 import { ClassChips } from './ClassChips';
+import { downloadLabels, ExportMenu, ImportLabelsDialog } from './Exchange';
 import { countsText, KeysHint, SaveStatus, ShortcutsDialog, SuggestionNote } from './parts';
 import { AddImagesDialog } from './UploadImagesDialog';
 import { useLabelSession } from './useLabelSession';
@@ -156,6 +159,7 @@ function Workspace({ initial }: { initial: LabelSet }) {
   const [selected, setSelected] = useState<ReadonlySet<string>>(() => new Set());
   const [helpOpen, setHelpOpen] = useState(false);
   const [addOpen, setAddOpen] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [singleKeys, setSingleKeys] = useShortcutSetting();
   const [classesOpen, classesDrawer] = useDisclosure(false);
@@ -309,6 +313,24 @@ function Workspace({ initial }: { initial: LabelSet }) {
       onClick: () => setAddOpen(true),
     },
     {
+      label: i18n.t('labeling.exchange.importMenu'),
+      icon: <IconUpload size={16} />,
+      onClick: () => setImportOpen(true),
+    },
+    ...(phone
+      ? [
+          {
+            label: i18n.t('labeling.exchange.csv'),
+            icon: <IconDownload size={16} />,
+            onClick: () => void downloadLabels(labelSet, 'csv'),
+          },
+          {
+            label: i18n.t('labeling.exchange.folders'),
+            onClick: () => void downloadLabels(labelSet, 'folders'),
+          },
+        ]
+      : []),
+    {
       label: i18n.t('labeling.images.delete'),
       icon: <IconTrash size={16} />,
       onClick: remove,
@@ -406,7 +428,10 @@ function Workspace({ initial }: { initial: LabelSet }) {
           </Group>
           {!phone && (
             <div className={classes.toolbarActions}>
-              <ActionBar primary={primary} more={more} />
+              <Group gap="xs" wrap="nowrap">
+                <ExportMenu labelSet={labelSet} size="md" />
+                <ActionBar primary={primary} more={more} />
+              </Group>
               {blocked && labelSet.classes.length >= 2 && (
                 <Text size="xs" c="dimmed">
                   {blocked}
@@ -549,6 +574,15 @@ function Workspace({ initial }: { initial: LabelSet }) {
         singleKeys={singleKeys}
         onSingleKeysChange={setSingleKeys}
         images
+      />
+      <ImportLabelsDialog
+        opened={importOpen}
+        onClose={() => setImportOpen(false)}
+        labelSet={labelSet}
+        onImported={() => {
+          refreshSet();
+          session.reload();
+        }}
       />
       <AddImagesDialog
         opened={addOpen}

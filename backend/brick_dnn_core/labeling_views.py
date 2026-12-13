@@ -9,7 +9,7 @@ app, or for an assistant whose request its owner approved (MCP tool confirm_labe
 from __future__ import annotations
 
 from django.db.models import RestrictedError
-from django.http import FileResponse, Http404
+from django.http import FileResponse, Http404, HttpResponse
 from rest_framework import permissions, status, viewsets
 from rest_framework.decorators import (
     action,
@@ -25,6 +25,7 @@ from rest_framework.throttling import ScopedRateThrottle
 
 from . import labeling
 from .api_tokens import uses_api_token
+from .data_views import IgnoreFormatParam
 from .models import DataPrep, LabelSet
 from .parsers import SafeJSONParser
 from .views import Conflict
@@ -88,6 +89,15 @@ class LabelSetViewSet(viewsets.GenericViewSet):
         body = request.data if isinstance(request.data, dict) else {}
         if body.get("dataset_id") is not None:
             return labeling_images.create_from_dataset(request, body)
+        if body.get("practice") is True:
+            from .labeling_exchange import create_practice_set
+
+            try:
+                name = labeling.clean_name(body.get("name"), default="Practice: shapes")
+            except labeling.LabelingError as exc:
+                return _bad(exc)
+            label_set = create_practice_set(request.user, name)
+            return Response(labeling.set_data(label_set), status=status.HTTP_201_CREATED)
         prep_id = body.get("prep_id")
         prep = (
             DataPrep.objects.filter(pk=prep_id, owner=request.user).first()
@@ -196,6 +206,64 @@ class LabelSetViewSet(viewsets.GenericViewSet):
             {**answer, "reused": reused},
             status=status.HTTP_200_OK if reused else status.HTTP_201_CREATED,
         )
+
+    @action(detail=True, methods=["get"], content_negotiation_class=IgnoreFormatParam)
+    def download(self, request: Request, pk=None) -> HttpResponse:
+        """``?format=csv`` (every label) or ``folders`` (a ZIP of the confirmed images in one
+        folder per class)."""
+        from django.utils.text import slugify
+
+        from . import labeling_exchange
+
+        label_set = self.get_object()
+        fmt = request.query_params.get("format", "csv")
+        stem = slugify(label_set.name) or "labels"
+        try:
+            if fmt == "csv":
+                response = HttpResponse(
+                    labeling_exchange.labels_csv(label_set), content_type="text/csv; charset=utf-8"
+                )
+                response["Content-Disposition"] = f'attachment; filename="{stem}-labels.csv"'
+                return response
+            if fmt == "folders":
+                path = labeling_exchange.folders_zip(label_set)
+                handle = path.open("rb")
+                path.unlink()  # the open handle keeps the file until the download ends
+                return FileResponse(
+                    handle,
+                    as_attachment=True,
+                    filename=f"{stem}-classes.zip",
+                    content_type="application/zip",
+                )
+        except labeling_exchange.ExchangeError as exc:
+            return _bad(exc)
+        return _bad(labeling.LabelingError("format must be csv or folders."))
+
+    @action(detail=True, methods=["post"], url_path="import", parser_classes=[MultiPartParser])
+    def import_labels(self, request: Request, pk=None) -> Response:
+        """A CSV file of labels (``file``; ``state`` "suggested" or "confirmed")."""
+        from . import labeling_exchange
+
+        label_set = self.get_object()
+        upload = request.FILES.get("file")
+        if upload is None:
+            return _bad(labeling.LabelingError("Choose a CSV file."))
+        state = request.data.get("state") or "suggested"
+        if state == "confirmed":
+            self._people_only(request)
+        if int(upload.size or 0) > labeling_exchange.MAX_IMPORT_BYTES:
+            return _bad(labeling.LabelingError("The file is too large."))
+        try:
+            result = labeling_exchange.import_labels(
+                label_set,
+                b"".join(upload.chunks()),
+                state,
+                request.user,
+                origin=(upload.name or "import")[:120],
+            )
+        except (labeling_exchange.ExchangeError, labeling.LabelingError) as exc:
+            return _bad(exc)
+        return Response(result)
 
 
 class LabelFilesThrottle(ScopedRateThrottle):

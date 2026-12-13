@@ -3597,3 +3597,13 @@ export interface LabelSetChange {
   classes?: { name: string; color?: string; id?: number; renamed_from?: string }[];
   merge?: { from: string; into: string };
 }
+
+export interface LabelImportResult {
+  imported: number;
+  unknown_items: number;
+  without_value: number;
+  /** Suggestions that were not imported because the item has a confirmed label. */
+  kept_confirmed: number;
+  new_classes: string[];
+  counts: LabelCounts;
+}
