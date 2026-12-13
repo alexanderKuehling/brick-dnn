@@ -735,6 +735,11 @@ body {
   animation-delay: calc(var(--bd-stagger) * 5);
 }
 
+/* What a click opens in such a list (the trials of a search) comes at once. */
+.bd-stagger > [data-detail] {
+  animation-delay: 0s;
+}
+
 @keyframes bd-rise {
   from {
     opacity: 0;
@@ -804,14 +809,21 @@ body {
 @media (prefers-reduced-motion: reduce) {
   *,
   ::before,
-  ::after,
-  ::view-transition-group(*),
-  ::view-transition-old(*),
-  ::view-transition-new(*) {
+  ::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+
+  /*
+   * The pseudo-elements of view transitions in a rule of their own: a browser without view
+   * transitions drops a rule whose selector it does not know, and with it the rule above.
+   */
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation-duration: 0.01ms !important;
   }
 
   /* Without the wait of the later ones, too. */

@@ -68,7 +68,7 @@
  * colour of success and the check draws itself, 520 ms in all (`--bd-t4`): the ring in 0.6 of
  * it, the check in the rest. Both are dashes as long as their path (`pathLength` 1); like the
  * progress arc, `stroke-dashoffset` is the thin exception to "transform and opacity only". With
- * less motion the finished sign stands at once (global.css).
+ * less motion the finished sign stands at once (below).
  */
 .close {
   stroke-dasharray: 1 1;
@@ -97,6 +97,14 @@
 
   to {
     stroke-dashoffset: 0;
+  }
+}
+
+/* With less motion the ring and the check stand at once (the check without its wait, too). */
+@media (prefers-reduced-motion: reduce) {
+  .close,
+  .tick {
+    animation: none;
   }
 }
 

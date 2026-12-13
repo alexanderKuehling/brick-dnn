@@ -12,7 +12,7 @@
  */
 import { useLayoutEffect, type MouseEvent } from 'react';
 import { flushSync } from 'react-dom';
-import { useLocation, useNavigate, type To } from 'react-router-dom';
+import { resolvePath, useLocation, useNavigate, type To } from 'react-router-dom';
 import { DURATION, EASE } from '@/motion';
 
 /** Where the way goes: to a later step ("forward") or back. Read by global.css. */
@@ -40,10 +40,16 @@ const plainClick = (event: MouseEvent) =>
  */
 export function useStepNavigation() {
   const navigate = useNavigate();
+  const { pathname, search } = useLocation();
   return (to: To, state: unknown, direction: Direction, before?: (event: MouseEvent) => void) =>
     (event: MouseEvent) => {
       before?.(event);
       if (event.defaultPrevented || !plainClick(event) || reducedMotion()) {
+        return;
+      }
+      // The step of the page that is open: the page stays, nothing comes in.
+      const target = resolvePath(to, pathname);
+      if (target.pathname === pathname && target.search === search) {
         return;
       }
       if (!supportsViewTransitions()) {

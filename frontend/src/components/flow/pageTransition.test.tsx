@@ -14,6 +14,9 @@ function StepLinks() {
       <Link to="/runs" onClick={go('/runs', null, 'forward')}>
         Results
       </Link>
+      <Link to="/data" onClick={go('/data', null, 'forward')}>
+        Data
+      </Link>
       <Link
         to="/app"
         onClick={go('/app', null, 'back', (event) => {
@@ -68,6 +71,15 @@ describe('Changing the step', () => {
     document.startViewTransition = start as unknown as typeof document.startViewTransition;
     renderSteps();
     await userEvent.click(screen.getByRole('link', { name: 'Training' }));
+    expect(start).not.toHaveBeenCalled();
+    expect(screen.getByText('at /data')).toBeInTheDocument();
+  });
+
+  it('does not move the page of the step that is open', async () => {
+    const start = vi.fn();
+    document.startViewTransition = start as unknown as typeof document.startViewTransition;
+    renderSteps();
+    await userEvent.click(screen.getByRole('link', { name: 'Data' }));
     expect(start).not.toHaveBeenCalled();
     expect(screen.getByText('at /data')).toBeInTheDocument();
   });

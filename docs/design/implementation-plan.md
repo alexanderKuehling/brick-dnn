@@ -1016,21 +1016,27 @@ Anders oder zusätzlich:
   View Transitions (Firefox bis zur Unterstützung) kommt nur die neue Seite herein (Web
   Animations, 200 ms). Getestet in Chromium, Firefox ohne View Transitions nachgestellt
   (`startViewTransition` entfernt): keine Fehler. Ein echtes Firefox ließ sich im Container nicht
-  installieren.
+  installieren. Ein Klick auf den Schritt der offenen Seite bewegt nichts.
 - **Wizard:** der neue Schritt gleitet 16 px aus der Richtung des Wegs und blendet ein (200 ms),
   die Linien im Stepper füllen sich von links (200 ms); der erste Schritt beim Öffnen steht.
 - **Fortschrittsring je Epoche:** war mit Schritt 5 vorgezogen (`StatusGlyph`, 320 ms).
 - **Erfolg:** ein Zeichen, das „läuft“ war und „fertig“ wird, schließt den Bogen von seinem
   letzten Stand zum Ring und zeichnet den Haken (zusammen 520 ms; Status im Panel, Schritt-Leiste,
-  Trainings-Liste). Der Toast „Training fertig“ bestand schon.
+  Trainings-Liste). Der Toast „Training abgeschlossen“ und „1 neu“ an den Ergebnissen bestanden
+  schon; der Toast kommt, wenn man das Training nicht im Panel verfolgt (dort sagt es die Notiz
+  „Fertig.“), und führt mit „Ergebnisse anzeigen“ zur Ergebnisseite, deren Kennzahl hochzählt.
 - **Kennzahl zählt hoch:** die Hauptkennzahl der Ergebnisseite (`CountUp`), beim ersten
   Erscheinen im Bild (IntersectionObserver), im Format der Sprache; Screenreader hören den Wert
   sofort. Die Kacheln im Panel zählen nicht (sie wachsen während des Trainings schon mit).
 - **Gestaffeltes Einblenden:** die Klasse `.bd-stagger` an den Netz-Karten (und Zeilen auf dem
   Telefon) und den Zeilen der Trainings-Tabelle (und den gestapelten Zeilen): 8 px, 200 ms,
-  40 ms Abstand, höchstens sechs Stufen.
-- **Weniger Bewegung:** alles steht sofort (auch die Pseudo-Elemente der View Transitions in der
-  globalen Regel; `.bd-stagger` ohne Verzögerung), Informationsstand gleich.
+  40 ms Abstand, höchstens sechs Stufen. Was ein Klick in der Tabelle aufklappt (die Versuche
+  einer Suche), kommt ohne Wartezeit.
+- **Weniger Bewegung:** alles steht sofort, Informationsstand gleich: die Schritt-Links starten
+  keine View Transition, Ring und Haken des Erfolgs stehen ohne Wartezeit, `.bd-stagger` ohne
+  Verzögerung, die Kennzahl steht. Die Pseudo-Elemente der View Transitions stehen in einer
+  eigenen Regel neben der globalen: ein Browser ohne View Transitions verwirft eine Regel mit
+  einem Selektor, den er nicht kennt, und mit ihr wäre auch die globale Regel verloren.
 
 ### 15 · Fläche in Bewegung
 

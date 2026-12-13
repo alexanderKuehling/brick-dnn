@@ -528,7 +528,8 @@ export function RunsTable({
                     ))}
                   </Table.Tr>
                   {open && (
-                    <Table.Tr id={detailsId}>
+                    // Opened by a click: it comes at once, without the wait of the staggered rows.
+                    <Table.Tr id={detailsId} data-detail>
                       <Table.Td colSpan={span}>
                         <TrialsOfRun row={row} />
                       </Table.Td>

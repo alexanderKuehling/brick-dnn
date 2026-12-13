@@ -1004,7 +1004,7 @@ Werte aus dem Konzept (3.8, 7). Eine Quelle: `src/motion.ts` (Zahlen für Mantin
 | Wizard vor/zurück | der neue Schritt gleitet 16 px aus der Richtung des Wegs und blendet ein (200 ms); die Linien im Stepper füllen sich von links (`scaleX`, 200 ms) |
 | Erfolg (`StatusGlyph`) | „läuft“ → „fertig“: der Bogen schließt sich vom letzten Stand zum Ring (0,6 × 520 ms), dann zeichnet sich der Haken (0,4 × 520 ms) |
 | Kennzahl (`CountUp`) | die Hauptkennzahl der Ergebnisseite zählt beim ersten Erscheinen von 0 auf den Wert (520 ms, im Format der Sprache) |
-| Inhalt nach Skeletten (`.bd-stagger`) | Karten und Zeilen steigen 8 px und blenden ein, 200 ms, 40 ms Abstand (`--bd-stagger`), höchstens sechs Stufen |
+| Inhalt nach Skeletten (`.bd-stagger`) | Karten und Zeilen steigen 8 px und blenden ein, 200 ms, 40 ms Abstand (`--bd-stagger`), höchstens sechs Stufen; was ein Klick aufklappt (`data-detail`), kommt ohne Wartezeit |
 
 Regeln: Nur `transform` und `opacity` bewegen sich; Ausnahmen sind Farbe und Schatten beim
 Zustandswechsel von Buttons und Zeilen (120 ms), der dünne Fortschrittsbogen
@@ -1020,7 +1020,9 @@ Ausnahmen von „nur transform und opacity“ seit Schritt 14 zusätzlich: der R
 des Erfolgs (`stroke-dashoffset`, dünne Pfade von 16 px). Die Schritt-Links starten die View
 Transition selbst (`components/flow/pageTransition.ts`), weil `BrowserRouter` `<Link
 viewTransition>` übergeht. Mit `prefers-reduced-motion: reduce` stehen auch View Transitions,
-Wizard, Erfolg, Kennzahl und Staffel sofort.
+Wizard, Erfolg (Ring und Haken ohne Wartezeit), Kennzahl und Staffel sofort; die Pseudo-Elemente
+der View Transitions haben dafür eine eigene Regel, damit ein Browser ohne sie die globale Regel
+nicht mit verwirft.
 
 Später: die Fläche (Umsetzungsplan, Schritt 15).
 
