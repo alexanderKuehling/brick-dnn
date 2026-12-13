@@ -8,7 +8,7 @@ preparation is switched off or pandas is not installed.
 from __future__ import annotations
 
 from django.conf import settings
-from django.db.models import Prefetch, Q, RestrictedError
+from django.db.models import Prefetch, RestrictedError
 from django.http import FileResponse, HttpResponse
 from django.utils import translation
 from rest_framework import mixins, permissions, status, viewsets
@@ -134,10 +134,9 @@ class DataSourceViewSet(
         user = self.request.user
         if self.action == "retrieve":
             # Also the sources of preparations shared with you (read only).
-            from .shared_data import visible_preps
+            from .shared_data import visible_sources
 
-            used = visible_preps(user).values("source")
-            return DataSource.objects.filter(Q(owner=user) | Q(pk__in=used))
+            return visible_sources(user)
         return DataSource.objects.filter(owner=user)
 
     def get_throttles(self):
@@ -280,7 +279,7 @@ class DataPrepViewSet(
         """Run the (unsaved) pipeline: step reports, profile, sample and readiness."""
         prep = self.get_object()
         try:
-            return Response(data.preview(prep, request.data))
+            return Response(data.preview(prep, request.data, user=request.user))
         except data.DataInputError as exc:
             return _bad_request(exc)
 
@@ -290,7 +289,7 @@ class DataPrepViewSet(
         neighbours, groups of near twins, a projection (Analysis → Rows)."""
         prep = self.get_object()
         try:
-            return Response(data.row_analysis(prep, request.data))
+            return Response(data.row_analysis(prep, request.data, user=request.user))
         except data.DataInputError as exc:
             return _bad_request(exc)
 
@@ -299,7 +298,7 @@ class DataPrepViewSet(
         """The nearest rows of one row of the row analysis and a column comparison."""
         prep = self.get_object()
         try:
-            return Response(data.similar_rows(prep, request.data))
+            return Response(data.similar_rows(prep, request.data, user=request.user))
         except data.DataInputError as exc:
             return _bad_request(exc)
 
@@ -325,6 +324,7 @@ class DataPrepViewSet(
             result = data.export_or_reuse(
                 prep,
                 body.get("name"),
+                user=request.user,
                 force=force,
                 before_new=lambda: self._count_new_dataset(request),
             )
@@ -349,7 +349,7 @@ class DataPrepViewSet(
         """``?format=csv|recipe|python``: the prepared data, the recipe or a pandas script."""
         prep = self.get_object()
         try:
-            file = data.download(prep, request.query_params.get("format", "csv"))
+            file = data.download(prep, request.query_params.get("format", "csv"), user=request.user)
         except data.DataInputError as exc:
             return _bad_request(exc)
         if file.handle is not None:

@@ -49,6 +49,7 @@ from brickdnn.training import DatasetError, DatasetInfo, inspect_csv
 
 from . import budgets, url_import
 from . import training_service as training
+from .ids import parse_id
 from .models import DataPrep, Dataset, DataSource
 from .retention import touch
 
@@ -67,6 +68,8 @@ WRONG_FILE_MESSAGE = (
 URL_DISABLED_MESSAGE = "Importing from links is switched off on this server."
 MISSING_FILES_MESSAGE = "The imported data of this source is missing. Import the file again."
 GONE_MESSAGE = "This table does not exist (any more)."
+# For the members of a project a preparation is shared in (the same for a table that is gone).
+UNSHARED_MESSAGE = "This table does not exist (any more) or is not shared with you."
 ORIGINAL_FILE = "original.csv"
 TABLE_DIR = "table"
 # Form fields of an import, see brickdnn.data.io.ImportOptions.
@@ -455,20 +458,27 @@ def clean_settings(value: Any) -> dict[str, Any]:
 
 
 class _Sources:
-    """The data sources a preparation may use: its main source and other sources of the same
-    owner (join, append). Sources of other users are never found."""
+    """The data sources a preparation may use when ``reader`` runs it: its main source and
+    other sources of the same owner (join, append). For a member of a project it is shared in,
+    only those the member can see as well (shared_data.visible_sources). Sources of other
+    users are never found."""
 
-    def __init__(self, main: DataSource):
+    def __init__(self, main: DataSource, reader):
         self.owner_id = main.owner_id
+        self.member = reader if reader.pk != main.owner_id else None  # None: the owner
         self.found: dict[int, DataSource] = {main.pk: main}
 
     def get(self, source_id: Any) -> DataSource | None:
-        if isinstance(source_id, str) and source_id.isdigit():
-            source_id = int(source_id)
-        if not isinstance(source_id, int) or isinstance(source_id, bool):
+        source_id = parse_id(source_id)
+        if source_id is None:
             return None
         if source_id not in self.found:
-            source = DataSource.objects.filter(owner_id=self.owner_id, pk=source_id).first()
+            sources = DataSource.objects.filter(owner_id=self.owner_id, pk=source_id)
+            if self.member is not None:
+                from .shared_data import visible_sources
+
+                sources = sources.filter(pk__in=visible_sources(self.member).values("pk"))
+            source = sources.first()
             if source is None:
                 return None
             self.found[source_id] = source
@@ -491,8 +501,28 @@ class _Sources:
 
         source = self.get(source_id)
         if source is None:
-            raise DataError(GONE_MESSAGE)
+            raise DataError(GONE_MESSAGE if self.member is None else UNSHARED_MESSAGE)
         return source
+
+
+def check_step_sources(prep: DataPrep, steps: list[dict[str, Any]], user) -> None:
+    """Before ``user`` saves ``steps`` of ``prep``: a member of a project it is shared in may
+    only let join and append steps read the sources they can see (:class:`_Sources`), or keep
+    such a step of the owner unchanged. Otherwise anyone previewing or exporting it later
+    would read it. Raises :class:`DataInputError`."""
+    if user.pk == prep.owner_id:
+        return
+    try:
+        saved = clean_steps(prep.steps)
+    except DataInputError:
+        saved = []
+    sources = _Sources(prep.source, user)
+    for number, step in enumerate(steps, start=1):
+        if not _is_combine(step) or step in saved:
+            continue
+        wanted = (step.get("params") or {}).get("source")
+        if parse_id(wanted) is not None and sources.get(wanted) is None:
+            raise DataInputError(f"Step {number}: {UNSHARED_MESSAGE}")
 
 
 @dataclass
@@ -510,16 +540,19 @@ def _run(
     steps: Any = None,
     prep_settings: Any = None,
     upto: str | None = None,
+    *,
+    user,
 ) -> _Run:
-    """Run the (given or saved) steps of ``prep``. Other sources (join, append) are only
-    loaded if they belong to the owner of the preparation. Raises :class:`DataInputError`."""
+    """Run the (given or saved) steps of ``prep`` for ``user``. Other sources (join, append)
+    are only loaded if they belong to the owner of the preparation and ``user`` may see them
+    (see :class:`_Sources`). Raises :class:`DataInputError`."""
     from brickdnn.data.pipeline import run_pipeline
 
     steps = clean_steps(prep.steps if steps is None else steps)
     prep_settings = clean_settings(prep.settings if prep_settings is None else prep_settings)
     if upto is not None and upto not in {step["id"] for step in steps}:
         raise DataInputError(f"There is no step '{upto}' (any more).")
-    sources = _Sources(prep.source)
+    sources = _Sources(prep.source, user)
     with _user_errors():
         result = run_pipeline(
             _load_table(prep.source),
@@ -555,8 +588,9 @@ def _sample_rows(value: Any) -> int:
     return max(MIN_SAMPLE_ROWS, min(int(value), int(settings.DATA_MAX_SAMPLE_ROWS)))
 
 
-def preview(prep: DataPrep, body: Any) -> dict[str, Any]:
-    """``PreviewResult`` for a ``PreviewRequest`` (see frontend/src/api/types.ts)."""
+def preview(prep: DataPrep, body: Any, *, user) -> dict[str, Any]:
+    """``PreviewResult`` for a ``PreviewRequest`` (see frontend/src/api/types.ts) of
+    ``user``."""
     from brickdnn.data.pipeline import readiness
     from brickdnn.data.profile import profile_table, sample_table
     from brickdnn.data.relations import column_relations
@@ -572,7 +606,7 @@ def preview(prep: DataPrep, body: Any) -> dict[str, Any]:
     sample_rows = _sample_rows(body.get("sample_rows"))
     compare = body.get("compare") is True
 
-    run = _run(prep, body.get("steps"), body.get("settings"), upto)
+    run = _run(prep, body.get("steps"), body.get("settings"), upto, user=user)
     result, prep_settings = run.result, run.settings
     with _user_errors():
         # How the number columns relate (training rows): for the profile and the readiness.
@@ -724,7 +758,7 @@ def _threshold(body: dict[str, Any], key: str) -> float | None:
     return float(value)
 
 
-def _row_stats(prep: DataPrep, body: Any):
+def _row_stats(prep: DataPrep, body: Any, user):
     """Run the pipeline of a row analysis request and compute (or reuse) its row
     statistics. Returns ``(run, stats, settings)``."""
     from brickdnn.data import rows
@@ -737,7 +771,7 @@ def _row_stats(prep: DataPrep, body: Any):
     if upto is not None and (not isinstance(upto, str) or not upto):
         raise DataInputError("upto must be the id of a step.")
     options = _row_options(body)
-    run = _run(prep, body.get("steps"), body.get("settings"), upto)
+    run = _run(prep, body.get("steps"), body.get("settings"), upto, user=user)
     result = run.result
     target = run.settings.get("target")
     target = target if target in result.table.kinds else None
@@ -753,12 +787,12 @@ def _row_stats(prep: DataPrep, body: Any):
     return run, stats, target
 
 
-def row_analysis(prep: DataPrep, body: Any) -> dict[str, Any]:
+def row_analysis(prep: DataPrep, body: Any, *, user) -> dict[str, Any]:
     """``RowAnalysis`` for a ``RowAnalysisRequest`` (see frontend/src/api/types.ts)."""
     from brickdnn.data import rows
 
     started = time.perf_counter()
-    run, stats, target = _row_stats(prep, body)
+    run, stats, target = _row_stats(prep, body, user)
     body = body or {}
     with _user_errors():
         view = rows.analysis_view(
@@ -775,12 +809,12 @@ def row_analysis(prep: DataPrep, body: Any) -> dict[str, Any]:
     return view
 
 
-def similar_rows(prep: DataPrep, body: Any) -> dict[str, Any]:
+def similar_rows(prep: DataPrep, body: Any, *, user) -> dict[str, Any]:
     """``SimilarRows``: the nearest rows of one analysed row (``row``: its index in the
     analysis) and a column comparison with ``other`` (default: its nearest row)."""
     from brickdnn.data import rows
 
-    run, stats, target = _row_stats(prep, body)
+    run, stats, target = _row_stats(prep, body, user)
     body = body or {}
 
     def index(key: str) -> int | None:
@@ -827,13 +861,15 @@ def export_or_reuse(
     prep: DataPrep,
     name: Any = None,
     *,
+    user,
     force: bool = False,
     before_new: Callable[[], None] | None = None,
 ) -> Export:
     """Turn the saved preparation into a training dataset, or return the one made from it
     before if nothing that decides its files changed since (see :func:`export_fingerprint`;
     ``force`` makes a new one all the same). ``before_new`` runs before a new dataset is
-    made, e.g. the rate limit of new datasets. Raises :class:`DataInputError`."""
+    made, e.g. the rate limit of new datasets. ``user``: who exports it (see :func:`_run`).
+    Raises :class:`DataInputError`."""
     _dataset_name(prep, name)  # a wrong name is refused either way
     if not force:
         found = reusable_dataset(prep)
@@ -844,7 +880,7 @@ def export_or_reuse(
             return Export(found, reused=True)
     if before_new is not None:
         before_new()
-    return Export(export_dataset(prep, name), reused=False)
+    return Export(export_dataset(prep, name, user=user), reused=False)
 
 
 def export_fingerprint(prep: DataPrep) -> str:
@@ -870,8 +906,8 @@ def export_fingerprint(prep: DataPrep) -> str:
 
 def _source_versions(prep: DataPrep, steps: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """The versions of the main source and of the sources of the combine steps, in order (a
-    source that is gone as ``{"missing": <its id>}``)."""
-    sources = _Sources(prep.source)
+    source that is gone as ``{"missing": <its id>}``), as the owner's export reads them."""
+    sources = _Sources(prep.source, prep.owner)
     versions = [_source_version(prep.source)]
     for step in steps:
         if _is_combine(step):
@@ -939,7 +975,7 @@ def _dataset_name(prep: DataPrep, name: Any) -> str:
     return name
 
 
-def export_dataset(prep: DataPrep, name: Any = None) -> Dataset:
+def export_dataset(prep: DataPrep, name: Any = None, *, user) -> Dataset:
     """Run the saved preparation and store the result as a new training dataset (kind
     "csv") with its split and its fingerprint. Raises :class:`DataInputError` (with
     ``issues`` if not ready). :func:`export_or_reuse` reuses one if nothing changed."""
@@ -951,7 +987,7 @@ def export_dataset(prep: DataPrep, name: Any = None) -> Dataset:
     fingerprint = export_fingerprint(prep)
 
     budgets.check_storage(prep.owner)  # the dataset belongs to the owner of the preparation
-    run = _run(prep)
+    run = _run(prep, user=user)
     if (failed := _failed_step(run)) is not None:
         raise DataInputError(f"{failed} Fix it before creating a training dataset.")
     result = run.result
@@ -1059,20 +1095,20 @@ class Download:
     handle: Any = None
 
 
-def download(prep: DataPrep, fmt: Any) -> Download:
+def download(prep: DataPrep, fmt: Any, *, user) -> Download:
     """The prepared data (``csv``), the recipe (``recipe``, JSON) or a pandas script
-    (``python``) of the saved preparation."""
+    (``python``) of the saved preparation, for ``user``."""
     from brickdnn.data import export
 
     if fmt not in DOWNLOAD_FORMATS:
         raise DataInputError("Choose the format csv, recipe or python.")
-    run = _run(prep)
+    run = _run(prep, user=user)
     if (failed := _failed_step(run)) is not None:
         raise DataInputError(f"{failed} Fix it before downloading.")
     slug = slugify(prep.name) or "prepared-data"
     if fmt == "csv":
         return Download(f"{slug}.csv", "text/csv; charset=utf-8", handle=_csv_file(run))
-    for step in run.steps:  # the other sources of combine steps (own ones only)
+    for step in run.steps:  # the other sources of combine steps (those _Sources finds)
         if _is_combine(step):
             run.sources.get((step.get("params") or {}).get("source"))
     sources = {source_id: source_info(source) for source_id, source in run.sources.found.items()}

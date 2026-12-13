@@ -39,6 +39,7 @@ from rest_framework.views import APIView
 
 from . import data_service as data
 from . import training_service as training
+from .ids import parse_id
 from .oauth import site_url
 
 SALT = "brick_dnn_core.upload_links"
@@ -144,7 +145,7 @@ def _project_id(user, project_id: Any) -> int | None:
         return None
     from .shared_data import editable_projects
 
-    if isinstance(project_id, bool) or not isinstance(project_id, int):
+    if not isinstance(project_id, int) or parse_id(project_id) is None:
         raise UploadLinkError("'project_id' must be the number of a project.")
     if not editable_projects(user).filter(pk=project_id).exists():
         raise UploadLinkError(
