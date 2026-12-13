@@ -14,6 +14,9 @@ import { SettingsForm } from './SettingsForm';
 
 let latest: SettingsValues = DEFAULT_SETTINGS;
 
+/** Unfolds a group of settings ("Advanced settings", "Search"). */
+const openGroup = (name: string) => userEvent.click(screen.getByRole('button', { name }));
+
 function Harness({
   initial = DEFAULT_SETTINGS,
   builtin = false,
@@ -33,9 +36,6 @@ function Harness({
         validationRows: predefinedSplit ? predefinedSplit[1] : null,
       })}
       predefinedSplit={predefinedSplit}
-      name=""
-      namePlaceholder="Tiny MLP"
-      onNameChange={() => {}}
       devices={[]}
       defaultDevice={null}
       builtin={builtin}
@@ -44,44 +44,35 @@ function Harness({
 }
 
 describe('SettingsForm', () => {
-  it('groups the settings under headings and folds the advanced ones', async () => {
+  it('shows the main settings and folds the advanced ones and the search', async () => {
     render(<Harness />);
-    for (const name of [
-      'Model and optimizer',
-      'Epochs and early stopping',
-      'Validation and test data',
-      'Search',
-    ]) {
-      expect(screen.getByRole('heading', { name })).toBeInTheDocument();
+    for (const name of ['Epochs', 'Learning rate', 'Batch size']) {
+      expect(screen.getByLabelText(name)).toBeVisible();
     }
-    // Early stopping is part of the schedule, not of the folded settings.
-    expect(screen.getByLabelText('Early stopping')).toBeVisible();
     const advanced = screen.getByRole('button', { name: 'Advanced settings' });
     expect(advanced).toHaveAttribute('aria-expanded', 'false');
+    // The current choice is said next to it.
+    expect(advanced).toHaveAccessibleDescription('Adam');
+    expect(screen.getByRole('button', { name: 'Search' })).toHaveAccessibleDescription('Off');
     expect(screen.queryByRole('combobox', { name: 'Device' })).not.toBeInTheDocument();
 
     advanced.focus();
     await userEvent.keyboard('{Enter}');
     expect(advanced).toHaveAttribute('aria-expanded', 'true');
-    expect(await screen.findByRole('combobox', { name: 'Device' })).toBeInTheDocument();
-    await waitFor(() => expect(screen.getByLabelText('Weight decay')).toBeVisible());
+    for (const name of [
+      'Model and optimizer',
+      'Epochs and early stopping',
+      'Validation and test data',
+      'Device, rows and seed',
+    ]) {
+      expect(screen.getByRole('heading', { name })).toBeInTheDocument();
+    }
+    expect(screen.getByRole('combobox', { name: 'Device' })).toBeInTheDocument();
+    expect(screen.getByLabelText('Weight decay')).toBeVisible();
     expect(screen.getByLabelText('Seed')).toBeVisible();
 
     await userEvent.keyboard(' ');
     expect(advanced).toHaveAttribute('aria-expanded', 'false');
-  });
-
-  it('explains early stopping on demand', async () => {
-    render(<Harness />);
-    expect(screen.queryByText(/has not improved for this many epochs/)).not.toBeInTheDocument();
-    const info = screen.getByRole('button', { name: 'More about “Early stopping”' });
-    info.focus();
-    await userEvent.keyboard('{Enter}');
-    expect(await screen.findByText(/has not improved for this many epochs/)).toBeVisible();
-    await userEvent.keyboard('{Escape}');
-    await waitFor(() =>
-      expect(screen.queryByText(/has not improved for this many epochs/)).not.toBeInTheDocument()
-    );
   });
 
   it('keeps unfinished decimals while the learning rate is edited', async () => {
@@ -109,6 +100,7 @@ describe('SettingsForm', () => {
 
   it('accepts decimal validation splits', async () => {
     render(<Harness />);
+    await openGroup('Advanced settings');
     const input = screen.getByLabelText('Validation split');
     await userEvent.clear(input);
     await userEvent.type(input, '12.5');
@@ -117,6 +109,8 @@ describe('SettingsForm', () => {
 
   it('trains without validation data, but not with early stopping or a search', async () => {
     render(<Harness />);
+    await openGroup('Advanced settings');
+    await openGroup('Search');
     const input = screen.getByLabelText('Validation split');
     await userEvent.clear(input);
     await userEvent.type(input, '0');
@@ -148,18 +142,22 @@ describe('SettingsForm', () => {
     render(
       <Harness initial={{ ...DEFAULT_SETTINGS, patience: 3 }} predefinedSplit={[80, 0, 20]} />
     );
-    // The folded advanced settings open to show the error.
+    // The folded advanced settings open to show the error, and say how many there are.
+    expect(screen.getByRole('button', { name: 'Advanced settings' })).toHaveAccessibleDescription(
+      '1 problem'
+    );
     const patience = screen.getByLabelText('Early stopping');
     expect(patience).toBeVisible();
     expect(screen.getByText(/this dataset has no validation rows/)).toBeInTheDocument();
-    expect(screen.getByLabelText('Validation split')).toHaveAccessibleDescription(
-      /No validation data/
-    );
+    // The split of the dataset is said, not offered as fields.
+    expect(screen.queryByLabelText('Validation split')).not.toBeInTheDocument();
+    expect(screen.getByText(/Split from the Data tab: 80 \/ 0 \/ 20 rows/)).toBeInTheDocument();
     expect(validateSettings(latest, { validationRows: 20 })).toEqual({});
   });
 
   it('holds out a test set on request', async () => {
     render(<Harness />);
+    await openGroup('Advanced settings');
     expect(screen.queryByLabelText('Test split')).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole('switch', { name: /Hold out a test set/ }));
     const input = screen.getByLabelText('Test split');
@@ -172,23 +170,21 @@ describe('SettingsForm', () => {
     expect(toConfig(latest).test_split).toBe(0.1);
   });
 
-  it('always tests built-in datasets on their official test images', () => {
+  it('always tests built-in datasets on their official test images', async () => {
     render(<Harness builtin />);
+    await openGroup('Advanced settings');
     // Validation data is a share of the training images, the official test images are the
-    // test set: the switch is on and cannot be changed, and there is no test share.
+    // test set: a sentence says so instead of a switch that cannot be changed.
     expect(screen.getByLabelText('Validation split')).toBeInTheDocument();
-    const test = screen.getByRole('switch', { name: /official test images/ });
-    expect(test).toHaveAccessibleDescription(/always tested on their official test images/);
-    expect(test).toBeChecked();
-    expect(test).toBeDisabled();
+    expect(screen.getByText(/always tested on their official test images/)).toBeInTheDocument();
+    expect(screen.queryByRole('switch', { name: /test/ })).not.toBeInTheDocument();
     expect(screen.queryByLabelText('Test split')).not.toBeInTheDocument();
     expect(toConfig(latest, { builtin: true }).test_split).toBe(0);
   });
 
   it('offers early stopping and the choice of the kept weights', async () => {
     render(<Harness />);
-    // Wait until the section has opened: before that its fields are hidden (display: none)
-    // and typing into them can get lost while it opens.
+    await openGroup('Advanced settings');
     await waitFor(() => expect(screen.getByLabelText('Early stopping')).toBeVisible());
     const patience = screen.getByLabelText('Early stopping');
     expect(patience).toHaveAttribute('placeholder', 'Off');
@@ -205,7 +201,11 @@ describe('SettingsForm', () => {
   it('sets up a hyperparameter search', async () => {
     render(<Harness />);
     expect(screen.queryByText('Method')).not.toBeInTheDocument();
+    await openGroup('Search');
     await userEvent.click(screen.getByRole('switch', { name: /Hyperparameter search/ }));
+    expect(screen.getByRole('button', { name: 'Search' })).toHaveAccessibleDescription(
+      'On · 10 trials'
+    );
 
     // The searched settings replace their fixed fields.
     const learningRate = screen.getByRole('textbox', { name: 'Learning rate' });
@@ -258,9 +258,6 @@ describe('the objective metric', () => {
         values={values}
         onChange={setValues}
         errors={validateSettings(values, { metrics: metrics && metrics.map((m) => m.name) })}
-        name=""
-        namePlaceholder="Tiny MLP"
-        onNameChange={() => {}}
         devices={[]}
         defaultDevice={null}
         builtin={false}
@@ -322,9 +319,6 @@ describe('the search of a classical model', () => {
           metrics: ['loss', 'accuracy', 'balanced_accuracy', 'macro_f1', 'roc_auc', 'pr_auc'],
         })}
         predefinedSplit={validationRows === null ? null : [100, validationRows, 20]}
-        name=""
-        namePlaceholder="SVM"
-        onNameChange={() => {}}
         devices={[]}
         defaultDevice={null}
         builtin={false}
@@ -336,6 +330,7 @@ describe('the search of a classical model', () => {
 
   it('ticks parameters of the model brick with ranges and lists', async () => {
     render(<ClassicalHarness />);
+    await openGroup('Search');
     await userEvent.click(screen.getByRole('switch', { name: /Hyperparameter search/ }));
     expect(screen.getByRole('checkbox', { name: 'Search c' })).toBeChecked();
     expect(screen.getByRole('checkbox', { name: 'Search gamma' })).toBeChecked();
@@ -422,9 +417,6 @@ describe('the search of a classical model', () => {
         values={DEFAULT_SETTINGS}
         onChange={() => {}}
         errors={{}}
-        name=""
-        namePlaceholder="SVM"
-        onNameChange={() => {}}
         devices={[]}
         defaultDevice={null}
         builtin={false}

@@ -109,7 +109,7 @@ afterEach(() => {
 describe('The width of the training panel', () => {
   it('switches to the full width and back, and remembers it', async () => {
     const { unmount } = renderPanel();
-    expect(await screen.findByRole('dialog', { name: 'Train this network' })).toBeInTheDocument();
+    expect(await screen.findByRole('dialog', { name: 'Training Tiny MLP' })).toBeInTheDocument();
     expect(toggle()).toHaveAttribute('aria-pressed', 'false');
     expect(panelSize()).not.toBe('100%');
 

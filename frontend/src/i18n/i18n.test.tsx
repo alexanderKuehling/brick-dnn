@@ -5,6 +5,7 @@ import { formatCount, summarize } from '@/builder/format';
 import { NotFoundPage } from '@/pages/NotFoundPage';
 import { formatDate, formatInteger, formatNumber } from './format';
 import {
+  addLanguage,
   currentLanguage,
   detectLanguage,
   i18n,
@@ -137,6 +138,18 @@ describe('switching the language', () => {
     expect(localStorage.getItem(LANGUAGE_STORAGE_KEY)).toBe('en');
     expect(chosen).not.toHaveBeenCalled();
     stop();
+  });
+
+  it('loads the German texts when they are first needed', async () => {
+    // The app has only English at the start (the tests add German in vitest.setup.mjs).
+    i18n.removeResourceBundle('de', 'translation');
+    try {
+      expect(i18n.hasResourceBundle('de', 'translation')).toBe(false);
+      await setLanguage('de', { save: false });
+      expect(i18n.t('builder.toolbar.train')).toBe('Trainieren');
+    } finally {
+      addLanguage('de', de);
+    }
   });
 
   it('has a switch EN | DE', async () => {
