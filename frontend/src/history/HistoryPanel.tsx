@@ -123,10 +123,10 @@ function LabelForm({
         autoFocus
       />
       <Group justify="flex-end" gap="xs" mt="xs">
-        <Button variant="subtle" color="gray" size="xs" onClick={onCancel}>
+        <Button variant="subtle" color="gray" size="sm" onClick={onCancel}>
           {i18n.t('ui.history.HistoryPanel.cancel')}
         </Button>
-        <Button type="submit" size="xs" loading={saving}>
+        <Button type="submit" size="sm" loading={saving}>
           {submitLabel}
         </Button>
       </Group>
@@ -236,7 +236,7 @@ export function HistoryPanel({
           title={i18n.t('ui.history.HistoryPanel.couldNotLoadTheHistory')}
         >
           {error}{' '}
-          <Button variant="subtle" size="compact-xs" onClick={() => void reload()}>
+          <Button variant="subtle" size="compact-sm" onClick={() => void reload()}>
             {i18n.t('ui.history.HistoryPanel.tryAgain')}
           </Button>
         </Alert>

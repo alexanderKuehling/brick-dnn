@@ -129,7 +129,7 @@ export function CommentsPanel({ store, layerName, onFocusLayer }: CommentsPanelP
           title={i18n.t('ui.comments.CommentsPanel.couldNotLoadTheComments')}
         >
           {error}{' '}
-          <Button variant="subtle" size="compact-xs" onClick={() => void store.load()}>
+          <Button variant="subtle" size="compact-sm" onClick={() => void store.load()}>
             {i18n.t('ui.comments.CommentsPanel.tryAgain')}
           </Button>
         </Alert>

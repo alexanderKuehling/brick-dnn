@@ -35,7 +35,7 @@ export function BadgeSnippet({ url }: { url: string }) {
             {({ copied, copy }) => (
               <Button
                 variant="default"
-                size="xs"
+                size="sm"
                 onClick={copy}
                 leftSection={copied ? <IconCheck size={14} /> : <IconCopy size={14} />}
               >

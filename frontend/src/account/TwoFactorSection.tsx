@@ -67,7 +67,7 @@ function RecoveryCodes({ codes, username }: { codes: string[]; username: string 
           {({ copied, copy }) => (
             <Button
               variant="default"
-              size="xs"
+              size="sm"
               onClick={copy}
               leftSection={copied ? <IconCheck size={14} /> : <IconCopy size={14} />}
             >
@@ -79,7 +79,7 @@ function RecoveryCodes({ codes, username }: { codes: string[]; username: string 
         </CopyButton>
         <Button
           variant="default"
-          size="xs"
+          size="sm"
           leftSection={<IconDownload size={14} />}
           onClick={() =>
             downloadText(
@@ -195,7 +195,7 @@ function SetupDialog({
             </Code>
             <CopyButton value={setup.secret} timeout={1500}>
               {({ copied, copy }) => (
-                <Button variant="subtle" size="xs" onClick={copy}>
+                <Button variant="subtle" size="sm" onClick={copy}>
                   {copied
                     ? i18n.t('ui.account.TwoFactorSection.copied')
                     : i18n.t('ui.account.TwoFactorSection.copy')}

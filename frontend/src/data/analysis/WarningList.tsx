@@ -130,7 +130,7 @@ function GroupEntry({
           ))}
           {group.warnings.length > shown.length && (
             <Button
-              size="compact-xs"
+              size="compact-sm"
               variant="subtle"
               onClick={() => setAll(true)}
               style={{ alignSelf: 'flex-start' }}

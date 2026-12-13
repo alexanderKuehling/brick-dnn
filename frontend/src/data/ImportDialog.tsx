@@ -814,7 +814,7 @@ export function ImportDialog({
                       <Button
                         {...buttonProps}
                         variant="default"
-                        size="xs"
+                        size="sm"
                         disabled={busy}
                         leftSection={<IconUpload size={14} />}
                       >

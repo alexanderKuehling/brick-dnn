@@ -170,6 +170,10 @@
   instead of 2.6, the trainings and the data page 1.6 MB), and the German texts load only in
   German. On a throttled phone connection the editor shows its first content after 4.7 s
   instead of 6 s.
+- **Buttons in two sizes less.** No button is extra small (`xs`, `compact-xs`) any more: they
+  are `sm` in cards, forms and dialogs, and `compact-sm` where a small button stands in a line
+  of text (*Try again* in error notes, *Show all*, the rows of the data analysis, the fields of
+  a preparation step). They are a little larger and easier to hit.
 - **One look everywhere before the launch.** The last leftovers of the old look are gone: no
   more `light` buttons for actions (they are secondary buttons now, errors' *Try again*
   included; the drop and remove actions of the data analysis are red text buttons), no tinted

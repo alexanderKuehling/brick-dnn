@@ -631,7 +631,7 @@ function StepExtra(props: {
       return props.exampleDone ? (
         <Status ok>{t('tutorial.steps.example.loaded', { name: props.exampleName })}</Status>
       ) : (
-        <Button mt="sm" size="xs" onClick={props.onLoadExample}>
+        <Button mt="sm" size="sm" onClick={props.onLoadExample}>
           {t('tutorial.steps.example.load')}
         </Button>
       );
@@ -648,7 +648,7 @@ function StepExtra(props: {
     case 'train':
       if (!props.panelOpen && !props.started) {
         return (
-          <Button mt="sm" size="xs" variant="default" onClick={props.onOpenPanel}>
+          <Button mt="sm" size="sm" variant="default" onClick={props.onOpenPanel}>
             {t('tutorial.steps.train.open')}
           </Button>
         );
