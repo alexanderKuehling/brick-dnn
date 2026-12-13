@@ -7,6 +7,8 @@ Sources:
   strings in the Python files of ``brick_dnn_core`` (found with :mod:`ast`);
 - ``{% translate "…" %}`` in the e-mail templates;
 - the texts of the layer and step catalogues and the training options (catalog.py);
+- the sentences of the agent activity and the approvals (activity_texts.py), with the context
+  ``agent activity`` (objects with their case: ``agent activity (dative)``);
 - the message templates of the ``brickdnn`` package (messages.py), with the context
   ``brickdnn``, the parts it translates by themselves (step labels, metric names) and the
   nouns its messages count (``"3 rows"``), with their plural.
@@ -119,6 +121,17 @@ def collect() -> list[Message]:
     messages.extend(
         Message(singular, plural, context=package_messages.CONTEXT, where="brickdnn")
         for singular, plural in package_messages.counts()
+    )
+    # The sentences of the agent activity and the approvals (activity_texts.py).
+    from . import activity_texts
+
+    messages.extend(
+        Message(text, context=context, where="agent activity")
+        for text, context in activity_texts.messages()
+    )
+    messages.extend(
+        Message(singular, plural, context=activity_texts.CONTEXT, where="agent activity")
+        for singular, plural in activity_texts.COUNT_NOUNS
     )
     unique: dict[tuple[str | None, str], Message] = {}
     for message in messages:

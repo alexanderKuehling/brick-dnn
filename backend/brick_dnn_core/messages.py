@@ -193,6 +193,53 @@ LABEL_TEMPLATES = (
     "Impute {0} (median)",
     "Impute {0} (most frequent value)",
 )
+# The lines under a step of a preparation (``details[].text`` of a step's result, data/steps):
+# short facts about one column, parts joined with " · " ("bounds 1.2 … 3.4 · 16 outliers").
+# Each part is translated by itself: with one of these templates, or as a count ("3 values").
+# Their values are numbers, counts, names in quotes or one of DETAIL_WORDS.
+DETAIL_TEMPLATES = (
+    "was {0}",
+    "{0} → {1}",
+    "{0} → {1}, {2} became missing",
+    "{0} → {1} (format {2})",
+    "{0} → {1}, {2} became missing (format {3})",
+    "{0} replaced",
+    "parts taken: {0}",
+    "parts taken: {0} and {1} more",
+    "'{0}': {1}, {2}",
+    "{0}, their parts are missing too",
+    "{0} of {1}, the rest in '{2}'",
+    "{0}, '{1}' dropped",
+    "{0} of {1}, the rest in '{2}', '{3}' dropped",
+    "{0} with unseen categories",
+    "kept {0} of {1}",
+    "{0} … {1}",
+    "{0} … {1}, {2} missing",
+    "{0} missing",
+    "all missing",
+    "mean {0}",
+    "median {0}",
+    "most frequent {0}",
+    "value {0}",
+    "compared on {0} with {1} training rows",
+    "compared on {0} with {1} sampled training rows",
+    "bounds {0} … {1}",
+    "{0} clipped",
+    "constant",
+    "variance {0}",
+    "a single value",
+    "{0} {1}",
+    "{0} {1} with '{2}'",
+    "|r| = {0} with '{1}'",
+    "{0}: {1} → {2} rows",
+    "mean {0}, std {1}",
+    "min {0}, max {1}",
+    "median {0}, IQR {1}",
+    "max |x| {0}",
+)
+# Words that stand as values in the lines under a step: the kinds of a column (columns.py,
+# KIND_NAMES) and the measures of an association (selection.py).
+DETAIL_WORDS = ("numbers", "true/false", "dates", "categories", "text", "Cramér's V")
 # The metrics in the final message of a run: "validation accuracy 97.1%", "test loss 0.123,
 # RMSE 4.5, R² 0.912" (:func:`_translate_metrics`). The first metric of a group names the data
 # it was measured on.
@@ -396,6 +443,8 @@ def phrases() -> tuple[str, ...]:
         MORE_TEMPLATE,
         *SPLIT_WORDS,
         *DATE_PARTS,
+        *DETAIL_TEMPLATES,
+        *DETAIL_WORDS,
     )
 
 
@@ -677,6 +726,69 @@ def translate_message(text: str, depth: int = 0) -> str:
     )
 
 
+@functools.lru_cache(maxsize=1)
+def _detail_matchers() -> list[_Matcher]:
+    return _compile(DETAIL_TEMPLATES)
+
+
+_DECIMAL_VALUE = re.compile(r"-?[\d,]+(?:\.\d+)?")
+_NUMBER = re.compile(r"-?\d{1,3}(?:,\d{3})+(?:\.\d+)?|-?\d+\.\d+")
+
+
+def _detail_value(value: str) -> str:
+    """A value in a line under a step: a word, a count, a number, a name in quotes."""
+    if value in DETAIL_WORDS:
+        return pgettext(CONTEXT, value)
+    if value.startswith("'") or not value:
+        return value
+    count = _translate_value(value, 2)
+    if count != value:
+        return count
+    # Numbers inside the value ("1,234.5", "0.25 %"): German separators.
+    return _NUMBER.sub(lambda m: _swap_separators(m.group(0)), value)
+
+
+def _swap_separators(number: str) -> str:
+    """ "1,234.5" -> "1.234,5"."""
+    return number.replace(",", "\x00").replace(".", ",").replace("\x00", ".")
+
+
+def _known(template: str) -> bool:
+    """Whether the active language has ``template`` (some are the same in German)."""
+    from django.utils.translation import trans_real
+
+    catalog = trans_real.translation(translation.get_language() or "en")._catalog
+    return f"{CONTEXT}\x04{template}" in catalog
+
+
+def _detail_part(text: str) -> str:
+    count = _translate_value(text, 2)
+    if count != text:
+        return count
+    for word in DETAIL_WORDS:
+        if text.startswith(f"{word} ") and _DECIMAL_VALUE.fullmatch(text[len(word) + 1 :]):
+            # A measure and its value ("Cramér's V 0.05").
+            return f"{pgettext(CONTEXT, word)} {_detail_value(text[len(word) + 1 :])}"
+    for pattern, template, _inside in _detail_matchers():
+        match = pattern.match(text)
+        if not match:
+            continue
+        translated = pgettext(CONTEXT, template)
+        if translated == template and not _known(template):
+            return text
+        values = {int(name[1:]): _detail_value(value) for name, value in match.groupdict().items()}
+        return _PLACEHOLDER.sub(lambda m, v=values: v[int(m.group(1))], translated)
+    return _detail_value(text)
+
+
+def translate_detail(text: str) -> str:
+    """A line under a step of a preparation ("bounds 1.2 … 3.4 · 16 outliers"), in the
+    active language: part by part (DETAIL_TEMPLATES)."""
+    if not text or (translation.get_language() or "en").split("-")[0] == "en":
+        return text
+    return " · ".join(_detail_part(part) for part in text.split(" · "))
+
+
 def translate_label(text: str) -> str:
     """The label of a step that a readiness check offers ("Drop id"), in the active language."""
     if not text or (translation.get_language() or "en").split("-")[0] == "en":
@@ -699,6 +811,8 @@ def translate_response(data: Any, key: str | None = None, parent: str | None = N
         return {k: translate_response(v, k, key) for k, v in data.items()}
     if isinstance(data, list):
         return [translate_response(item, key, parent) for item in data]
+    if isinstance(data, str) and (parent, key) == ("details", "text"):
+        return translate_detail(data)
     if isinstance(data, str) and (parent, key) in NESTED_MESSAGE_KEYS:
         return translate_label(data)
     if isinstance(data, str) and key in MESSAGE_KEYS:

@@ -945,15 +945,21 @@ kein Zugriff auf fremde Daten (Tests); `axe-smoke` als Gast und angemeldet ohne 
 
 ### Aus der Durchsicht (Schritt 12)
 
-- **Agenten-Aktivität und Freigaben auf Deutsch.** Der Server schreibt ihre Sätze englisch und
+- ✅ **Agenten-Aktivität und Freigaben auf Deutsch.** Der Server schreibt ihre Sätze englisch und
   speichert sie („Listed the training runs“, „Generated code for a network of 7 layers
   (PyTorch)“, „The estimated CPU time … is above the 15 CPU min …“;
   `brick_dnn_core/agent_activity.py`, `approvals.py`). Übersetzen heißt Vorlagen je Werkzeug
-  (wie `messages.py`) oder Schlüssel mit Werten speichern. Mit Schritt 17.
-- **Zeilen unter den Schritten der Aufbereitung** (`details[].text`: „bounds 1.2 … 3.4 · 16
+  (wie `messages.py`) oder Schlüssel mit Werten speichern. Mit Schritt 17. Erledigt mit
+  Vorlagen: `brick_dnn_core/activity_texts.py` übersetzt die gespeicherten Sätze beim Lesen
+  (Objekte mit ihrem Fall, Zahlen, Status; deutsche Phrasen enden mit dem Verb, „erledigt“
+  mit dem Partizip), auch ältere Einträge; Agenten und der Export bleiben englisch.
+- ✅ **Zeilen unter den Schritten der Aufbereitung** (`details[].text`: „bounds 1.2 … 3.4 · 16
   outliers“, „was …“, „kept 3 of 8 categories“, „12 quantiles, median …“; zwölf Stellen in
   `brickdnn/data/steps`) und die übrigen holprigen Zusammenfassungen („{0} von {1} entfernt
-  {2}“, „{1} von Zeilen von {2} hinzugefügt“). Mit Schritt 17.
+  {2}“, „{1} von Zeilen von {2} hinzugefügt“). Mit Schritt 17. Erledigt: `details[].text`
+  Teil für Teil (`messages.DETAIL_TEMPLATES`), die Merkmalsauswahl schreibt ganze Sätze je
+  Verfahren („12 Merkmale geprüft, 2 davon … entfernt“), Oversampling „{1} von Zeilen aus {2}
+  hinzugefügt“.
 - **Gäste: „Registrieren“ gefüllt im Kopf** neben der Hauptaktion der Seite (Editor
   „Trainieren“, Anmelden, Registrieren, 404, geteilte Seiten): zwei gefüllte Buttons je Ansicht.
   Eine Entscheidung (Werbung für das Konto oder Regel 4.1), keine Korrektur.
