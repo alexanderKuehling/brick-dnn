@@ -3,6 +3,7 @@ import {
   IconArrowBackUp,
   IconBrush,
   IconBucketDroplet,
+  IconClick,
   IconEraser,
   IconPolygon,
 } from '@tabler/icons-react';
@@ -29,7 +30,7 @@ import classes from './ImageLabeling.module.css';
 export const OPEN = 255;
 const MAX_UNDO = 30;
 
-export type MaskTool = 'brush' | 'eraser' | 'fill' | 'polygon';
+export type MaskTool = 'brush' | 'eraser' | 'fill' | 'polygon' | 'click';
 
 /** A mask: one class id per pixel, row by row. */
 export interface MaskPixels {
@@ -148,7 +149,8 @@ export interface MaskEditorProps {
  * The mask editor (L12): the image with its mask over it; brush, eraser, fill, polygon and
  * undo; pixels nobody painted stay open (255) and the training ignores them, so a few strokes
  * per class are already a mask. Keys: 1–9 class, B brush, E eraser, F fill, P polygon (Enter
- * closes it, Escape drops it), [ and ] brush size, Ctrl+Z undo, Ctrl+S save.
+ * closes it, Escape drops it), K click to mask (phase E; Enter starts the next object), [ and ]
+ * brush size, Ctrl+Z undo, Ctrl+S save.
  */
 export function MaskEditor({
   labelSet,
@@ -169,6 +171,10 @@ export function MaskEditor({
   const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
   const [polygon, setPolygon] = useState<[number, number][]>([]);
+  // Click to mask (phase E): the clicks so far and the mask before the first of them.
+  const clicks = useRef<{ x: number; y: number; positive: boolean }[]>([]);
+  const clickBase = useRef<Uint8Array | null>(null);
+  const [finding, setFinding] = useState(false);
   const [announcement, setAnnouncement] = useState('');
   const undo = useRef<Uint8Array[]>([]);
   const drawing = useRef(false);
@@ -182,6 +188,8 @@ export function MaskEditor({
     setDirty(false);
     setPolygon([]);
     undo.current = [];
+    clicks.current = [];
+    clickBase.current = null;
     api.labeling.sets
       .mask(labelSet.id, item.item, controller.signal)
       .then((answer) =>
@@ -259,6 +267,11 @@ export function MaskEditor({
       setPolygon((list) => [...list, [x, y]]);
       return;
     }
+    if (tool === 'click') {
+      // Shift-click or the right button: outside the object.
+      clickAt(x, y, !(event.shiftKey || event.button === 2));
+      return;
+    }
     remember();
     if (tool === 'fill') {
       floodFill(mask, x, y, classId);
@@ -278,6 +291,43 @@ export function MaskEditor({
     const [x, y] = point(event);
     paintDisc(mask, x, y, radius, tool === 'eraser' ? OPEN : classId);
     changed();
+  };
+
+  /** A click of the click tool: the server finds the region, painted with the class. */
+  const clickAt = (x: number, y: number, positive: boolean) => {
+    if (!mask) {
+      return;
+    }
+    if (clicks.current.length === 0) {
+      remember();
+      clickBase.current = mask.data.slice();
+    }
+    clicks.current = [...clicks.current, { x, y, positive }];
+    setFinding(true);
+    api.labeling.sets
+      .clickMask(labelSet.id, item.item, clicks.current)
+      .then((answer) => {
+        const region = decode(answer.data);
+        const base = clickBase.current ?? mask.data;
+        const next = base.slice();
+        for (let i = 0; i < region.length; i += 1) {
+          if (region[i]) {
+            next[i] = classId;
+          }
+        }
+        mask.data.set(next);
+        setError(null);
+        changed();
+      })
+      .catch((reason: Error) => {
+        clicks.current = clicks.current.slice(0, -1);
+        setError(reason.message);
+      })
+      .finally(() => setFinding(false));
+  };
+  const endClicks = () => {
+    clicks.current = [];
+    clickBase.current = null;
   };
 
   const closePolygon = useCallback(() => {
@@ -332,8 +382,9 @@ export function MaskEditor({
       return;
     } else if (/^[1-9]$/.test(key) && labelSet.classes[Number(key) - 1]) {
       setClassId(labelSet.classes[Number(key) - 1].id);
-    } else if (key === 'b' || key === 'e' || key === 'f' || key === 'p') {
-      setTool(({ b: 'brush', e: 'eraser', f: 'fill', p: 'polygon' } as const)[key]);
+    } else if (key === 'b' || key === 'e' || key === 'f' || key === 'p' || key === 'k') {
+      endClicks();
+      setTool(({ b: 'brush', e: 'eraser', f: 'fill', p: 'polygon', k: 'click' } as const)[key]);
     } else if (key === '[') {
       setRadius((r) => Math.max(1, r - 1));
     } else if (key === ']') {
@@ -343,6 +394,10 @@ export function MaskEditor({
       closePolygon();
     } else if (key === 'escape' && polygon.length > 0) {
       setPolygon([]);
+    } else if (key === 'enter' && clicks.current.length > 0) {
+      event.preventDefault();
+      endClicks();
+      setAnnouncement(i18n.t('labeling.masks.clickDone'));
     } else {
       return;
     }
@@ -354,6 +409,7 @@ export function MaskEditor({
     { value: 'eraser', icon: IconEraser, key: 'E' },
     { value: 'fill', icon: IconBucketDroplet, key: 'F' },
     { value: 'polygon', icon: IconPolygon, key: 'P' },
+    { value: 'click', icon: IconClick, key: 'K' },
   ];
   const current = labelSet.classes.find((entry) => entry.id === classId);
   const suggested = item.label?.state === 'suggested' && item.label.has_mask;
@@ -376,7 +432,10 @@ export function MaskEditor({
           <SegmentedControl
             aria-label={i18n.t('labeling.masks.tool')}
             value={tool}
-            onChange={(value) => setTool(value as MaskTool)}
+            onChange={(value) => {
+              endClicks();
+              setTool(value as MaskTool);
+            }}
             data={tools.map(({ value, icon: Icon, key }) => ({
               value,
               label: (
@@ -425,6 +484,7 @@ export function MaskEditor({
               onPointerUp={() => (drawing.current = false)}
               onPointerLeave={() => (drawing.current = false)}
               onDoubleClick={tool === 'polygon' ? closePolygon : undefined}
+              onContextMenu={(event) => tool === 'click' && event.preventDefault()}
             />
           ) : (
             <Loader size="sm" className={classes.maskLoader} />
@@ -491,6 +551,12 @@ export function MaskEditor({
           <Button variant="default" onClick={save} loading={saving} disabled={!dirty}>
             {i18n.t('labeling.masks.save')}
           </Button>
+        )}
+        {finding && <Loader size="xs" aria-label={i18n.t('labeling.masks.finding')} />}
+        {tool === 'click' && (
+          <Text size="xs" c="dimmed">
+            {i18n.t('labeling.masks.clickHint')}
+          </Text>
         )}
         {tool === 'polygon' && polygon.length > 0 && (
           <Button variant="subtle" onClick={closePolygon}>

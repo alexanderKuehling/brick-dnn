@@ -326,6 +326,20 @@ painted stay open (255), so a few strokes per class are already a mask to train 
 and no layers, on purpose (concept 5.5). The masks are sent as class ids, one byte per pixel
 (`GET`/`PUT sets/<id>/mask/`), and stored as palette PNGs; a saved mask is confirmed.
 
+- **Click to mask (phase E).** The tool **Click** (K) marks a whole object with a few clicks:
+  a click inside it, Shift-click or a right click outside where too much was taken; every
+  click recomputes the region, which is painted with the chosen class (one undo step per
+  object; Enter starts the next). The server finds the region with a watershed from the clicks
+  on the colour gradient of the image (SciPy's `watershed_ift`, the image border counting as
+  outside; `POST sets/<id>/click-mask/`), in well under a second for 1024 × 1024 pixels and
+  without any model.
+
+  **Decision.** No larger worker is coming, so no segmentation model: SAM 2 "tiny" (39 million
+  parameters) needs too much memory and CPU time next to a training, and smaller interactive
+  models are not clearly good enough to justify their weights. GrabCut would need OpenCV,
+  which is not installed; a watershed from markers is classic interactive segmentation, comes
+  with SciPy (already a dependency) and works well on objects with visible edges. Low-contrast
+  edges need a few more clicks, or the brush.
 - **Suggestions from a U-Net.** *Get suggestions* with a finished segmentation training of the
   user: its class map, scaled to each image, becomes a suggested mask (classes by name, the
   others stay open); *Accept the suggested mask* confirms it, or paint over it and save.
@@ -387,6 +401,7 @@ confirm them). Shapes: `frontend/src/api/types.ts`, section "Labeling".
 | GET / PUT | `sets/<id>/rules/` | Tables: the rules and what they would do; PUT `{rules, apply?}` checks and keeps them, with `apply` also writes their suggestions |
 | GET | `sets/<id>/insights/` | What the newest groups and search for wrong labels found: `{groups: {job, embedding, summary: [{group, size, confirmed, majority, majority_share}]}, errors: {checked, flagged: [{item, label, model, probability, own}], conflicts, count}}` |
 | GET | `sets/<id>/items/?group=<n>` | The items of one group (also `order=diversity`: the groups in turn; `flagged=1`: what the search for wrong labels found) |
+| POST | `sets/<id>/click-mask/` | `{item, points: [{x, y, positive}]}`: the region a few clicks mean, `{width, height, data}` (one byte per pixel, 1 inside); nothing is saved |
 | GET / PUT | `sets/<id>/mask/` | Masks: GET `?item=` the mask as `{width, height, data}` (class ids, one byte per pixel, base64; `data` null without one); PUT `{item, width, height, data}` saves it as confirmed (people only) |
 | GET | `jobs/<id>/` | A job of the user's label sets: `queued`, `running`, `completed` (with `result`) or `failed` (with `message`) |
 | POST | `sets/<id>/accept/` | `{min_confidence, value?, dry_run?}`: confirm the suggestions from a confidence on (people only) |

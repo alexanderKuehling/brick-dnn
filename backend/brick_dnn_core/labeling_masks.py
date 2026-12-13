@@ -640,3 +640,73 @@ def export_dataset(label_set: LabelSet, user) -> tuple[Any, bool]:
             dataset.delete()
         raise
     return dataset, False
+
+
+# --------------------------------------------------------------------------- #
+# Click to mask (phase E): interactive segmentation on the existing worker
+# --------------------------------------------------------------------------- #
+
+CLICK_SIDE = 1024
+MAX_CLICKS = 30
+
+
+def click_region(label_set: LabelSet, item: str, points: Any):
+    """The region a few clicks mean: ``points`` ``[{x, y, positive}]`` in image pixels
+    (positive: inside the object; negative: outside). A watershed from these markers on the
+    colour gradient of the image (SciPy's ``watershed_ift``; the image border counts as
+    outside) grows the inside clicks up to the strongest edges between them and the outside.
+    Returns a boolean array of the image's size. No model, no new library: it runs in the web
+    process in well under a second for 1024 × 1024 pixels."""
+    import numpy as np
+    from PIL import Image
+    from scipy import ndimage
+
+    from .labeling_images import IMAGES, set_dir
+
+    if not isinstance(points, list) or not points or len(points) > MAX_CLICKS:
+        raise MaskError(f"Send 1 to {MAX_CLICKS} clicks.")
+    width, height = image_size(label_set, item)
+    with Image.open(set_dir(label_set) / IMAGES / item) as image:
+        rgb = image.convert("RGB")
+        scale = min(1.0, CLICK_SIDE / max(width, height))
+        if scale < 1:
+            rgb = rgb.resize((max(1, round(width * scale)), max(1, round(height * scale))))
+        pixels = np.asarray(rgb, dtype=np.float32) / 255.0
+    rows, columns = pixels.shape[:2]
+    gradient = np.zeros((rows, columns), dtype=np.float32)
+    for channel in range(3):
+        smooth = ndimage.gaussian_filter(pixels[:, :, channel], 1.0)
+        gradient = np.maximum(
+            gradient, np.hypot(ndimage.sobel(smooth, 0), ndimage.sobel(smooth, 1))
+        )
+    gradient = np.round(255 * gradient / max(float(gradient.max()), 1e-6)).astype(np.uint8)
+    markers = np.zeros((rows, columns), dtype=np.int16)
+    markers[0, :] = markers[-1, :] = markers[:, 0] = markers[:, -1] = 2
+    inside = False
+    for point in points:
+        if not isinstance(point, dict):
+            raise MaskError("A click is {x, y, positive}.")
+        try:
+            x = float(point.get("x")) * scale
+            y = float(point.get("y")) * scale
+        except (TypeError, ValueError):
+            raise MaskError("A click needs x and y in pixels.") from None
+        if not (0 <= x < columns and 0 <= y < rows):
+            raise MaskError("A click lies outside the image.")
+        positive = point.get("positive", True) is not False
+        inside = inside or positive
+        r, c = int(y), int(x)
+        markers[max(0, r - 2) : r + 3, max(0, c - 2) : c + 3] = 1 if positive else 2
+    if not inside:
+        raise MaskError("Click inside the object at least once.")
+    region = ndimage.binary_fill_holes(ndimage.watershed_ift(gradient, markers) == 1)
+    if scale < 1:
+        region = (
+            np.asarray(
+                Image.fromarray(region.astype(np.uint8) * 255).resize(
+                    (width, height), Image.NEAREST
+                )
+            )
+            > 0
+        )
+    return region

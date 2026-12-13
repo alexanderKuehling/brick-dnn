@@ -518,7 +518,8 @@ die Chips 48 px hoch und die Hauptaktion in der schwebenden `ActionBar`.
   dem Bild die Werkzeuge (Pinsel, Radierer, Füllen, Polygon als SegmentedControl mit Taste,
   Rückgängig), darunter Bild mit Maske, die Klassen als Chips („Malen mit Klasse“), Pinselgröße
   und Deckkraft, dann „Maske speichern“ (Sekundär; die Hauptaktion der Seite bleibt „Mit diesen
-  Daten trainieren“) und bei Vorschlägen „Vorgeschlagene Maske übernehmen“. Auf dem Telefon nur
+  Daten trainieren“) und bei Vorschlägen „Vorgeschlagene Maske übernehmen“. Phase E fügt das
+  Werkzeug „Klick“ (K) hinzu, mit einer Hinweiszeile unter den Knöpfen. Auf dem Telefon nur
   Ansehen und Übernehmen.
 - **Ergebnisseite** (2.2): „Offene Daten vorschlagen“ ist eine weitere Sekundär-Aktion neben
   „Gewichte“, nur wenn das Training aus einem Bestand mit offenen Einträgen gelernt hat; sie

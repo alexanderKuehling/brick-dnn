@@ -259,6 +259,30 @@ class LabelSetViewSet(viewsets.GenericViewSet):
         label = labeling.Label.objects.filter(label_set=label_set, item=item).first()
         return Response({"label": labeling.label_data(label), "counts": labeling.counts(label_set)})
 
+    @action(detail=True, methods=["post"], url_path="click-mask")
+    def click_mask(self, request: Request, pk=None) -> Response:
+        """``{item, points: [{x, y, positive}]}``: the region a few clicks mean (phase E), as
+        ``{width, height, data}`` (one byte per pixel, 1 inside; base64). Nothing is saved: the
+        editor paints the region with the chosen class."""
+        import base64
+
+        from . import labeling_masks
+
+        label_set = self.get_object()
+        if label_set.kind != "segmentation":
+            return _bad(labeling.LabelingError("Only label sets of masks have masks."))
+        body = request.data if isinstance(request.data, dict) else {}
+        item = body.get("item")
+        if not isinstance(item, str) or item not in set(labeling.all_items(label_set)):
+            raise Http404("This image is not in the label set.")
+        try:
+            region = labeling_masks.click_region(label_set, item, body.get("points"))
+        except labeling_masks.MaskError as exc:
+            return _bad(exc)
+        height, width = region.shape
+        data = base64.b64encode(region.astype("uint8").tobytes()).decode()
+        return Response({"width": width, "height": height, "data": data})
+
     @action(detail=True, methods=["get", "post"])
     def suggest(self, request: Request, pk=None) -> Response:
         """GET: the trainings that can suggest, the estimate and the latest jobs. POST

@@ -342,10 +342,14 @@ export const labeling = {
     start: 'Suggest',
   },
   masks: {
+    clickHint:
+      'Click inside the object; Shift-click or right-click outside it to keep a part out. Enter starts the next object.',
+    clickDone: 'Object done.',
+    finding: 'Finding the object …',
     needMasks: 'Paint and save the masks of at least two images first.',
     editor: 'Mask editor',
     tool: 'Tool',
-    tools: { brush: 'Brush', eraser: 'Eraser', fill: 'Fill', polygon: 'Polygon' },
+    tools: { brush: 'Brush', eraser: 'Eraser', fill: 'Fill', polygon: 'Polygon', click: 'Click' },
     undo: 'Undo (Ctrl+Z)',
     undone: 'Undone.',
     saved: 'Mask saved.',

@@ -7,7 +7,10 @@ import { fillPolygon, floodFill, MaskEditor, OPEN, paintDisc, type MaskPixels } 
 
 vi.mock('@/api', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/api')>();
-  return { ...actual, api: { labeling: { sets: { mask: vi.fn(), saveMask: vi.fn() } } } };
+  return {
+    ...actual,
+    api: { labeling: { sets: { mask: vi.fn(), saveMask: vi.fn(), clickMask: vi.fn() } } },
+  };
 });
 
 function blank(width = 8, height = 6): MaskPixels {
@@ -90,4 +93,15 @@ it('only shows the mask on phones', async () => {
   await screen.findByRole('img', { name: /Mask of cell_1.png/ });
   expect(screen.queryByRole('button', { name: 'Save mask' })).toBeNull();
   expect(screen.getByRole('button', { name: 'Accept the suggested mask' })).toBeVisible();
+});
+
+it('has the click tool for whole objects', async () => {
+  vi.mocked(api.labeling.sets.mask).mockResolvedValue({ width: 8, height: 6, data: null });
+  const user = userEvent.setup();
+  render(<MaskEditor labelSet={SEGMENTS} item={ITEM} onSaved={vi.fn()} onAccept={vi.fn()} />);
+  await screen.findByRole('img', { name: /Brush/ });
+  screen.getByRole('group', { name: 'Mask editor' }).focus();
+  await user.keyboard('k');
+  expect(await screen.findByRole('img', { name: /Click, class background/ })).toBeInTheDocument();
+  expect(screen.getByText(/Click inside the object/)).toBeVisible();
 });

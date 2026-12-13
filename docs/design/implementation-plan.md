@@ -1028,7 +1028,7 @@ Konzept stehen in [`docs/labeling.md`](../labeling.md) („Decisions“).
 | L12 | Masken-Editor | D | ✅ |
 | E1 | Gemeinsam kennzeichnen (Zuweisen, zweite Meinung, Übereinstimmung) | E | offen |
 | E2 | Vortrainierte Einbettungen für Gruppen | E | ✅ |
-| E3 | Klick-Masken auf dem vorhandenen Worker | E | offen |
+| E3 | Klick-Masken auf dem vorhandenen Worker | E | ✅ |
 
 ---
 

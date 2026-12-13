@@ -349,10 +349,20 @@ export const labeling: Messages<typeof en> = {
     start: 'Vorschlagen',
   },
   masks: {
+    clickHint:
+      'Klicken Sie ins Objekt; Umschalt-Klick oder Rechtsklick außerhalb hält einen Teil heraus. Enter beginnt das nächste Objekt.',
+    clickDone: 'Objekt fertig.',
+    finding: 'Objekt wird gesucht …',
     needMasks: 'Malen und speichern Sie zuerst die Masken von mindestens zwei Bildern.',
     editor: 'Masken-Editor',
     tool: 'Werkzeug',
-    tools: { brush: 'Pinsel', eraser: 'Radierer', fill: 'Füllen', polygon: 'Polygon' },
+    tools: {
+      brush: 'Pinsel',
+      eraser: 'Radierer',
+      fill: 'Füllen',
+      polygon: 'Polygon',
+      click: 'Klick',
+    },
     undo: 'Rückgängig (Strg+Z)',
     undone: 'Rückgängig gemacht.',
     saved: 'Maske gespeichert.',

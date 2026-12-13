@@ -279,3 +279,54 @@ def test_a_segmentation_network_suggests_masks(ada_client, cells, monkeypatch):
     assert pixels[0, 0] == ids["cell"] and pixels[29, 39] == ids["background"]
     label = Label.objects.get(label_set=cells, item="cell_2.png")
     assert (label.state, label.source, label.origin) == ("suggested", "model", "U-Net")
+
+
+@pytest.fixture
+def disc(ada_client):
+    """A bright disc on a dark background, and a dark square."""
+    from PIL import ImageDraw
+
+    picture = Image.new("RGB", (80, 60), (30, 30, 40))
+    draw = ImageDraw.Draw(picture)
+    draw.ellipse([10, 10, 40, 40], fill=(230, 120, 60))
+    draw.rectangle([55, 15, 72, 45], fill=(20, 200, 90))
+    out = io.BytesIO()
+    picture.save(out, format="PNG")
+    created = upload(ada_client, zip_of({"disc.png": out.getvalue()}), kind="segmentation").data
+    return LabelSet.objects.get(pk=created["id"])
+
+
+def click(client, label_set, points):
+    return client.post(
+        f"/api/labeling/sets/{label_set.pk}/click-mask/",
+        {"item": "disc.png", "points": points},
+        format="json",
+    )
+
+
+def test_a_click_finds_the_object_up_to_its_edge(ada_client, disc):
+    import base64
+
+    response = click(ada_client, disc, [{"x": 25, "y": 25, "positive": True}])
+    assert response.status_code == 200, response.data
+    assert (response.data["width"], response.data["height"]) == (80, 60)
+    region = np.frombuffer(base64.b64decode(response.data["data"]), dtype=np.uint8).reshape(60, 80)
+    assert region[25, 25] == 1 and region[12 + 13, 25] == 1  # inside the disc
+    assert region[5, 5] == 0 and region[30, 63] == 0  # background and the square
+    inside = region.sum()
+    assert 0.7 * np.pi * 15**2 < inside < 1.4 * np.pi * 15**2
+    # A click outside keeps the square out even when clicked in too.
+    both = click(
+        ada_client,
+        disc,
+        [{"x": 25, "y": 25}, {"x": 63, "y": 30}, {"x": 48, "y": 30, "positive": False}],
+    )
+    region = np.frombuffer(base64.b64decode(both.data["data"]), dtype=np.uint8).reshape(60, 80)
+    assert region[30, 63] == 1 and region[30, 48] == 0
+
+
+def test_clicks_are_checked(ada_client, mallory_client, disc):
+    assert click(mallory_client, disc, [{"x": 1, "y": 1}]).status_code == 404
+    assert click(ada_client, disc, []).status_code == 400
+    assert click(ada_client, disc, [{"x": 500, "y": 1}]).status_code == 400
+    assert click(ada_client, disc, [{"x": 5, "y": 5, "positive": False}]).status_code == 400

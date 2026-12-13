@@ -50,6 +50,9 @@
   "The prediction failed: PredictionError:".
 
 ### Added
+- **Click to mask (phase E).** The mask editor's *Click* tool marks a whole object with a
+  click inside and, where needed, a Shift-click outside: a watershed on the image's colour
+  edges (SciPy) finds the region, painted with the chosen class. No model, no larger worker.
 - **A pretrained model for photo groups (phase E).** Where the operator downloaded it once
   (`manage.py fetch_embedding_model`, checked against `BRICKDNN_EMBEDDING_MODEL_SHA256`),
   DINOv2 ViT-S/14 (Apache 2.0) describes photos for the groups, the search for wrong labels and

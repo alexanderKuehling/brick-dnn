@@ -1105,6 +1105,16 @@ const serverApi = {
           `/api/labeling/sets/${id}/mask/?item=${encodeURIComponent(item)}`,
           { auth: true, signal }
         ),
+      /** The region a few clicks on an image mean (phase E): one byte per pixel, 1 inside. */
+      clickMask: (
+        id: number,
+        item: string,
+        points: { x: number; y: number; positive: boolean }[]
+      ) =>
+        request<{ width: number; height: number; data: string }>(
+          `/api/labeling/sets/${id}/click-mask/`,
+          { method: 'POST', body: { item, points }, auth: true }
+        ),
       /** Save a mask painted in the editor (confirmed). */
       saveMask: (id: number, item: string, width: number, height: number, data: string) =>
         request<{ label: Label | null; counts: LabelCounts }>(`/api/labeling/sets/${id}/mask/`, {
