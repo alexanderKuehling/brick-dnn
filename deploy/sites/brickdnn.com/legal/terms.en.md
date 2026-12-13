@@ -1,6 +1,6 @@
 # Terms of use
 
-Last updated: 3 December 2026
+Last updated: 13 December 2026
 
 > This is a translation; the German version is legally binding.
 
@@ -23,6 +23,7 @@ The basic functions of Brick DNN are free of charge; there may be paid plans for
 - Your networks, data and results remain yours. You allow me to store and process them as far as the service requires (e.g. running trainings, showing content to the people you share it with).
 - You only upload content you are allowed to use.
 - **Do not upload personal data of third parties or confidential data.**
+- Suggestions for labeling your data (from your trainings, rules, imports or an AI assistant) are suggestions: check them before you confirm them.
 - Generated program code may be used freely.
 
 ## 5. Not allowed
@@ -36,7 +37,7 @@ In case of violations I can remove content and block or delete accounts.
 
 ## 6. End of use
 
-You can delete your account at any time under “Account”; all your content is deleted with it. I can terminate accounts with reasonable notice. If I discontinue the service as a whole, I will announce this at least 90 days in advance by e-mail and on the website; until the end you can export all content, periods paid in advance beyond the end are refunded pro rata, and the source code remains available under the Apache License 2.0. Accounts that have not been used for two years, and uploads and trainings that have not been used for 180 days, are deleted automatically (see the [privacy policy](/privacy)).
+You can delete your account at any time under “Account”; all your content is deleted with it. I can terminate accounts with reasonable notice. If I discontinue the service as a whole, I will announce this at least 90 days in advance by e-mail and on the website; until the end you can export all content, periods paid in advance beyond the end are refunded pro rata, and the source code remains available under the Apache License 2.0. Accounts that have not been used for two years, and uploads (label sets included) and trainings that have not been used for 180 days, are deleted automatically; label sets with many confirmed labels only after a reminder by e-mail 14 days before (see the [privacy policy](/privacy)).
 
 ## 7. Paid plans
 

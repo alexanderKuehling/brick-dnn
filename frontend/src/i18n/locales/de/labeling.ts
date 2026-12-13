@@ -192,12 +192,13 @@ export const labeling: Messages<typeof en> = {
     export: 'Exportieren',
     csv: 'Kennzeichnungen als CSV',
     folders: 'Bilder in Klassenordnern (ZIP)',
+    labelStudio: 'Label Studio (JSON)',
     downloadFailed: 'Nicht heruntergeladen.',
     importTitle: 'Kennzeichnungen importieren',
     importMenu: 'Kennzeichnungen importieren …',
     importText:
-      'Eine CSV-Datei mit den Spalten item und value (und confidence, falls vorhanden), etwa der Download eines Bestands oder der Export eines anderen Werkzeugs.',
-    file: 'CSV-Datei',
+      'Eine CSV-Datei mit den Spalten item und value (und confidence, falls vorhanden), etwa der Download eines Bestands oder der Export eines anderen Werkzeugs, oder ein Export aus Label Studio (JSON).',
+    file: 'CSV- oder JSON-Datei',
     as: 'Importieren als',
     asSuggestions: 'Vorschläge',
     asConfirmed: 'Bestätigt',
@@ -256,6 +257,12 @@ export const labeling: Messages<typeof en> = {
       'Standardmäßig aus. Sie gehen nur in Trainingszeilen; Validierung und Test enthalten nur Bestätigtes.',
     wouldAdd_one: '{{count}} Vorschlag käme dazu.',
     wouldAdd_other: '{{count}} Vorschläge kämen dazu.',
+  },
+  approvals: {
+    target: 'Bestand',
+    category: 'Kennzeichnen',
+    rule: 'Kennzeichnungen bestätigen',
+    ruleHelp: 'Fragt immer: Assistenten schlagen vor, Menschen bestätigen.',
   },
   results: {
     confirmed_one: 'Trainiert mit {{value}} bestätigten Kennzeichnung.',

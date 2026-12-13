@@ -116,6 +116,13 @@ export function ApprovalRuleEditor({ rule, label, onSave }: ApprovalRuleEditorPr
                 checked={deleting}
                 onChange={(event) => setDeleting(event.currentTarget.checked)}
               />
+              <Checkbox
+                label={i18n.t('labeling.approvals.rule')}
+                description={i18n.t('labeling.approvals.ruleHelp')}
+                checked
+                disabled
+                readOnly
+              />
               {error && (
                 <Text size="sm" c="red">
                   {error}

@@ -17,6 +17,9 @@ export const TARGET_LABELS: Record<AgentTargetKind, string> = {
   get data_prep() {
     return i18n.t('ui.activity.format.dataPreparation');
   },
+  get label_set() {
+    return i18n.t('labeling.approvals.target');
+  },
 };
 
 /** "42 ms", "1.3 s", "2 min 5 s". */

@@ -7,6 +7,7 @@ import {
   IconPlayerPlay,
   IconPlugConnected,
   IconShare,
+  IconTag,
   IconTrash,
   IconX,
 } from '@tabler/icons-react';
@@ -27,6 +28,7 @@ const CATEGORY_ICONS: Record<ApprovalCategory, typeof IconShare> = {
   training: IconPlayerPlay,
   publishing: IconShare,
   deleting: IconTrash,
+  labeling: IconTag,
 };
 
 const CATEGORY_LABELS: Record<ApprovalCategory, string> = {
@@ -38,6 +40,9 @@ const CATEGORY_LABELS: Record<ApprovalCategory, string> = {
   },
   get deleting() {
     return i18n.t('ui.approvals.ApprovalsPanel.deleting');
+  },
+  get labeling() {
+    return i18n.t('labeling.approvals.category');
   },
 };
 

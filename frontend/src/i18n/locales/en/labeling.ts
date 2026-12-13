@@ -188,12 +188,13 @@ export const labeling = {
     export: 'Export',
     csv: 'Labels as CSV',
     folders: 'Images in class folders (ZIP)',
+    labelStudio: 'Label Studio (JSON)',
     downloadFailed: 'Not downloaded.',
     importTitle: 'Import labels',
     importMenu: 'Import labels …',
     importText:
-      'A CSV file with the columns item and value (and confidence, if there is one), e.g. a download of a label set or the export of another tool.',
-    file: 'CSV file',
+      'A CSV file with the columns item and value (and confidence, if there is one), e.g. a download of a label set or the export of another tool, or a Label Studio export (JSON).',
+    file: 'CSV or JSON file',
     as: 'Import as',
     asSuggestions: 'Suggestions',
     asConfirmed: 'Confirmed',
@@ -250,6 +251,12 @@ export const labeling = {
       'Off by default. They only go into training rows; validation and test hold confirmed labels only.',
     wouldAdd_one: '{{count}} suggestion would come in.',
     wouldAdd_other: '{{count}} suggestions would come in.',
+  },
+  approvals: {
+    target: 'Label set',
+    category: 'Confirming labels',
+    rule: 'Confirming labels',
+    ruleHelp: 'Always asks: assistants propose labels, people confirm them.',
   },
   results: {
     confirmed_one: 'Trained with {{value}} confirmed label.',

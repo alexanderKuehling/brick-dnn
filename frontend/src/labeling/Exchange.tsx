@@ -12,16 +12,22 @@ import {
   Text,
 } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
-import { api, type LabelImportResult, type LabelSet } from '@/api';
+import { api, type LabelDownloadFormat, type LabelImportResult, type LabelSet } from '@/api';
 import { downloadBlob } from '@/builder/download';
 import { StatusGlyph } from '@/components/status';
 import { i18n, useTranslation } from '@/i18n';
 
-/** Download the labels (CSV) or, for images with classes, the class folders (ZIP). */
-export async function downloadLabels(labelSet: LabelSet, format: 'csv' | 'folders') {
+const FALLBACK_NAMES: Record<LabelDownloadFormat, string> = {
+  csv: 'labels.csv',
+  folders: 'classes.zip',
+  'label-studio': 'label-studio.json',
+};
+
+/** Download the labels (CSV, Label Studio JSON) or, for images, the class folders (ZIP). */
+export async function downloadLabels(labelSet: LabelSet, format: LabelDownloadFormat) {
   try {
     const file = await api.labeling.sets.download(labelSet.id, format);
-    downloadBlob(file.filename ?? (format === 'csv' ? 'labels.csv' : 'classes.zip'), file.blob);
+    downloadBlob(file.filename ?? FALLBACK_NAMES[format], file.blob);
   } catch (error) {
     notifications.show({
       color: 'red',
@@ -56,6 +62,11 @@ export function ExportMenu({ labelSet, size = 'sm' }: { labelSet: LabelSet; size
         {labelSet.kind === 'images' && (
           <Menu.Item onClick={() => void downloadLabels(labelSet, 'folders')}>
             {i18n.t('labeling.exchange.folders')}
+          </Menu.Item>
+        )}
+        {labelSet.kind !== 'segmentation' && (
+          <Menu.Item onClick={() => void downloadLabels(labelSet, 'label-studio')}>
+            {i18n.t('labeling.exchange.labelStudio')}
           </Menu.Item>
         )}
       </Menu.Dropdown>
@@ -120,7 +131,7 @@ export function ImportLabelsDialog({
         </Text>
         <FileInput
           label={i18n.t('labeling.exchange.file')}
-          accept=".csv,.tsv,.txt,text/csv"
+          accept=".csv,.tsv,.txt,.json,text/csv,application/json"
           value={file}
           onChange={setFile}
           clearable

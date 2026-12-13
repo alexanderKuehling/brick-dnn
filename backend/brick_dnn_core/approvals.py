@@ -10,8 +10,10 @@ A user sets per API token and per connected app what the agent may do on its own
   logging in: a link to the trained weights (get_weights_download), a dataset or a data
   preparation shared in a project (upload_dataset, create_data_prep and create_upload_link
   with ``project_id``), publishing a run to the Hugging Face Hub (publish_to_huggingface);
-- **deleting**: ask before deleting a network, a training run, a dataset, a data file or a
-  data preparation.
+- **deleting**: ask before deleting a network, a training run, a dataset, a data file, a
+  data preparation or a label set;
+- **labeling** (no switch): confirming labels (MCP confirm_labels) always asks, whatever the
+  rule says and also for tokens without one: an assistant proposes, a person confirms.
 
 The account has a default rule that new tokens and apps get a copy of (without one of its
 own, :data:`BUILTIN_DEFAULT`). Tokens and apps that existed before approvals have no rule and
@@ -197,7 +199,7 @@ def _who(token: ApiToken) -> str:
 class Gate:
     """A call that needs approval: what the server will do once approved."""
 
-    category: str  # training | publishing | deleting
+    category: str  # training | publishing | deleting | labeling
     action: str  # a tool, or share_dataset / share_data_prep
     arguments: dict[str, Any]
     phrase: str  # infinitive: 'start training “GP 1” on random demo data'
@@ -615,7 +617,84 @@ def _gate_delete_prep(request, args: dict[str, Any], rule: Rule) -> Gate | None:
     )
 
 
+# Tools that ask whatever the token's rule is (also tokens and apps without one).
+ALWAYS_ASK = ("confirm_labels",)
+
+
+def _gate_confirm_labels(request, args: dict[str, Any], rule: Rule) -> Gate | None:
+    from .labeling import owned
+
+    set_id = _int(args.get("id"))
+    label_set = owned(request.user).filter(pk=set_id).first() if set_id is not None else None
+    if label_set is None:
+        return None  # the tool explains it
+    ref = {"kind": "label_set", "id": label_set.pk, "name": label_set.name}
+    what = []
+    if isinstance(args.get("items"), list):
+        what.append(f"{len(args['items'])} suggested labels")
+    elif args.get("min_confidence") is not None:
+        what.append(f"the suggestions from a confidence of {args.get('min_confidence')}")
+    if isinstance(args.get("rename"), dict):
+        what.append("a renamed class")
+    if isinstance(args.get("merge"), dict):
+        what.append("two merged classes")
+    phrase = f"confirm {' and '.join(what) or 'labels'} in “{label_set.name}”"
+    return Gate(
+        "labeling",
+        "confirm_labels",
+        _plain(args),
+        phrase,
+        [ref],
+        "Assistants propose labels; confirming them needs the user's approval.",
+    )
+
+
+def _gate_suggest_labels(request, args: dict[str, Any], rule: Rule) -> Gate | None:
+    """Suggestions cost compute like a training would: the training threshold applies."""
+    from . import labeling_jobs
+    from .labeling import owned
+
+    if rule.training_cpu_minutes is None:
+        return None
+    set_id = _int(args.get("id"))
+    label_set = owned(request.user).filter(pk=set_id).first() if set_id is not None else None
+    if label_set is None:
+        return None
+    limit = args.get("limit") if isinstance(args.get("limit"), int) else None
+    minutes = labeling_jobs.estimate(label_set, limit, request.user)["cpu_minutes"]
+    if minutes <= rule.training_cpu_minutes:
+        return None
+    return Gate(
+        "training",
+        "suggest_labels",
+        _plain(args),
+        f"get suggestions for “{label_set.name}” (about {_minutes(minutes)})",
+        [{"kind": "label_set", "id": label_set.pk, "name": label_set.name}],
+        f"The estimated CPU time ({_minutes(minutes)}) is above the "
+        f"{_minutes(rule.training_cpu_minutes)} that may be used without approval.",
+        {"estimate": {"cpu_minutes": minutes}},
+    )
+
+
+def _gate_delete_label_set(request, args: dict[str, Any], rule: Rule) -> Gate | None:
+    from .labeling import owned
+
+    set_id = _int(args.get("id"))
+    if not rule.deleting or set_id is None:
+        return None
+    label_set = owned(request.user).filter(pk=set_id).first()
+    if label_set is None:
+        return None
+    ref = {"kind": "label_set", "id": label_set.pk, "name": label_set.name}
+    return _deleting(
+        "delete_label_set", f"delete the label set “{label_set.name}”", [ref], {"id": label_set.pk}
+    )
+
+
 GATES: dict[str, Callable[[Request, dict[str, Any], Rule], Gate | None]] = {
+    "confirm_labels": _gate_confirm_labels,
+    "suggest_labels": _gate_suggest_labels,
+    "delete_label_set": _gate_delete_label_set,
     "start_training": _gate_training,
     "get_weights_download": _gate_weights,
     "upload_dataset": _gate_upload,
@@ -630,7 +709,7 @@ GATES: dict[str, Callable[[Request, dict[str, Any], Rule], Gate | None]] = {
 }
 # For the docs and the web app: which tools each switch covers.
 GATED_TOOLS = {
-    "training": ["start_training"],
+    "training": ["start_training", "suggest_labels"],
     "publishing": [
         "get_weights_download",
         "upload_dataset (with project_id)",
@@ -644,7 +723,9 @@ GATED_TOOLS = {
         "delete_dataset",
         "delete_data_source",
         "delete_data_prep",
+        "delete_label_set",
     ],
+    "labeling": ["confirm_labels (always)"],
 }
 
 
@@ -782,7 +863,7 @@ def hold(request, tool, args: dict[str, Any], run: Callable[[dict], tuple[Any, s
     if any(args.get(name) is None for name in tool.required):
         return None
     rule = rule_of(token)
-    if rule == OFF:
+    if rule == OFF and tool.name not in ALWAYS_ASK:
         return None
     gate = gate_of(request, args, rule)
     if gate is None:

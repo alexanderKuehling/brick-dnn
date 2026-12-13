@@ -50,6 +50,11 @@
   "The prediction failed: PredictionError:".
 
 ### Added
+- **Assistants label, people confirm (L7).** MCP tools list label sets and items (table rows,
+  thumbnails of images), propose labels (never over confirmed ones), get suggestions of a
+  training, export a dataset of labeled images and delete a label set. Confirming labels always
+  waits for the user's approval in the new category *Confirming labels* („Kennzeichnen“), also
+  for tokens without an approval rule. Label Studio JSON (choices) can be exported and imported.
 - **Use suggestions in bulk (L6).** Accept every suggestion from a confidence on, per class or
   all; let a dataset take suggestions into its training rows only (off by default, with a
   threshold). Datasets count their confirmed labels and suggestions, and the results page of a

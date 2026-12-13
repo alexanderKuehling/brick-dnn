@@ -39,6 +39,7 @@ import type {
   ImportOptions,
   LabelAction,
   LabelCounts,
+  LabelDownloadFormat,
   LabelImportResult,
   LabelItemsQuery,
   LabelJob,
@@ -1055,10 +1056,16 @@ const serverApi = {
           body: options,
           auth: true,
         }),
-      /** The labels as CSV, or the confirmed images in one folder per class (ZIP). */
-      download: (id: number, format: 'csv' | 'folders') =>
+      /**
+       * The labels as CSV or Label Studio JSON, or the confirmed images in one folder per class
+       * (ZIP).
+       */
+      download: (id: number, format: LabelDownloadFormat) =>
         requestFile(`/api/labeling/sets/${id}/download/?format=${format}`, { auth: true }),
-      /** Labels from a CSV file (item, value[, confidence]) as suggestions or confirmed. */
+      /**
+       * Labels from a CSV file (item, value[, confidence]) or a Label Studio export (JSON) as
+       * suggestions or confirmed.
+       */
       importLabels: (id: number, file: File, state: 'suggested' | 'confirmed') => {
         const form = new FormData();
         form.append('file', file);

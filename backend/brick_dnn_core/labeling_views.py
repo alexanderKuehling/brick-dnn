@@ -278,6 +278,13 @@ class LabelSetViewSet(viewsets.GenericViewSet):
                 )
                 response["Content-Disposition"] = f'attachment; filename="{stem}-labels.csv"'
                 return response
+            if fmt == "label-studio":
+                response = HttpResponse(
+                    labeling_exchange.label_studio_json(label_set),
+                    content_type="application/json",
+                )
+                response["Content-Disposition"] = f'attachment; filename="{stem}-label-studio.json"'
+                return response
             if fmt == "folders":
                 path = labeling_exchange.folders_zip(label_set)
                 handle = path.open("rb")
@@ -290,7 +297,7 @@ class LabelSetViewSet(viewsets.GenericViewSet):
                 )
         except labeling_exchange.ExchangeError as exc:
             return _bad(exc)
-        return _bad(labeling.LabelingError("format must be csv or folders."))
+        return _bad(labeling.LabelingError("format must be csv, folders or label-studio."))
 
     @action(detail=True, methods=["post"], url_path="import", parser_classes=[MultiPartParser])
     def import_labels(self, request: Request, pk=None) -> Response:

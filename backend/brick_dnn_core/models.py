@@ -1108,6 +1108,8 @@ class ApprovalRequest(models.Model):
         ("training", "Training above the limit"),
         ("publishing", "Sharing or a public link"),
         ("deleting", "Deleting"),
+        # Confirming labels (labeling.py): an assistant only proposes; this always asks.
+        ("labeling", "Confirming labels"),
     ]
     AGENT_KINDS = AgentAction.AGENT_KINDS
 

@@ -1,4 +1,4 @@
-/** Labels in and out (L4): the export menu and the import dialog. */
+/** Labels in and out (L4, L7): the export menu and the import dialog. */
 import { render, screen, userEvent, waitFor } from '@test-utils';
 import { vi } from 'vitest';
 import { api } from '@/api';
@@ -25,6 +25,17 @@ it('downloads the labels as CSV or the class folders', async () => {
   await user.click(screen.getByRole('menuitem', { name: 'Labels as CSV' }));
   await waitFor(() => expect(downloadBlob).toHaveBeenCalledWith('parts-labels.csv', blob));
   expect(api.labeling.sets.download).toHaveBeenCalledWith(5, 'csv');
+});
+
+it('downloads the labels for Label Studio', async () => {
+  const blob = new Blob(['[]']);
+  vi.mocked(api.labeling.sets.download).mockResolvedValue({ blob, filename: null });
+  const user = userEvent.setup();
+  render(<ExportMenu labelSet={IMAGE_SET} />);
+  await user.click(screen.getByRole('button', { name: 'Export' }));
+  await user.click(screen.getByRole('menuitem', { name: 'Label Studio (JSON)' }));
+  await waitFor(() => expect(downloadBlob).toHaveBeenCalledWith('label-studio.json', blob));
+  expect(api.labeling.sets.download).toHaveBeenCalledWith(5, 'label-studio');
 });
 
 it('imports a CSV file as suggestions unless chosen otherwise', async () => {

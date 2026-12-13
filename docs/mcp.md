@@ -619,6 +619,28 @@ of each of the first 16 channels. A run on demo data takes a random input. A seg
 network also answers with `segmentation`: the share of each predicted class and, for a
 validation sample, the IoU, pixel accuracy and classes against its true mask.
 
+## Labeling
+
+Label sets are data the user labels in the step Data ([labeling.md](labeling.md)): rows of a
+table without a target value, images without classes, images for masks. **An assistant
+proposes, a person confirms.**
+
+| Tool | Access | Approval | What it does |
+|---|---|---|---|
+| `list_label_sets` | read | – | The user's label sets with their counts |
+| `get_label_set` | read | – | Classes, the notes on the classes (`guidelines`: read them first), counts |
+| `get_label_items` | read | – | A page of items: table rows with their cells (at most 50), or images; `images: true` adds at most 8 thumbnails (256 px, base64 JPEG). The rows and images go to the assistant's provider |
+| `propose_labels` | full | no | Up to 500 suggestions `[{item, value, confidence?, note?}]` with the source *assistant*; never over a confirmed label |
+| `suggest_labels` | full | above the training limit | Suggestions of a finished training (a job in the queue, lowest priority; counts as predictions; at most `label_suggest_items`) |
+| `confirm_labels` | full | **always** (category *labeling*) | Confirm suggestions (`items`, or from `min_confidence`, optionally of one `class`), rename (`rename: {from, to}`) or merge (`merge: {from, into}`) classes |
+| `export_labeled_dataset` | full | – | A training dataset of labeled images (`include_suggestions`, `min_confidence`); tables go through `export_training_dataset` |
+| `delete_label_set` | full | category *deleting* | Delete a label set (not while a dataset uses it) |
+
+`confirm_labels` waits for the user's approval whatever the token's rule says, and also for
+tokens and apps that have no rule: the call returns `approval_required` and the request shows
+under **Agent activity** as *Confirming labels*. Every call is in the activity log, with counts
+instead of contents (e.g. *Proposed labels for label set “Parts” (#4) (3 labels)*).
+
 ## Activity log
 
 Everything an assistant or script does with your tokens and connected apps is listed on the
@@ -677,7 +699,9 @@ app (API & agents, next to its budget):
   MCP has no tools for share links of networks or for inviting people; with an API token the
   REST API has (see below).
 - **Deleting** (optional): `delete_project`, `delete_training_run`, `delete_dataset`,
-  `delete_data_source` and `delete_data_prep` ask first.
+  `delete_data_source`, `delete_data_prep` and `delete_label_set` ask first.
+- **Labeling** (always on): `confirm_labels` asks every time; `suggest_labels` asks like a
+  training when its estimate is above the training limit.
 
 New tokens and apps get a copy of your account's default (under API & agents: *Approvals
 for new tokens and apps*). Without one of your own it is: trainings above 15 estimated CPU

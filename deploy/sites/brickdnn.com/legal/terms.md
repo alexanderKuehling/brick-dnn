@@ -1,6 +1,6 @@
 # Nutzungsbedingungen
 
-Stand: 3. Dezember 2026
+Stand: 13. Dezember 2026
 
 ## 1. Anbieter und Geltungsbereich
 
@@ -21,6 +21,7 @@ Brick DNN ist in den Grundfunktionen kostenlos; für mehr Rechenzeit und Speiche
 - Ihre Netze, Daten und Ergebnisse gehören weiterhin Ihnen. Sie erlauben mir, sie zu speichern und so zu verarbeiten, wie es für den Dienst nötig ist (z. B. Trainings ausführen, Inhalte den Personen zeigen, mit denen Sie sie teilen).
 - Sie laden nur Inhalte hoch, die Sie verwenden dürfen.
 - **Laden Sie keine personenbezogenen Daten Dritter und keine vertraulichen Daten hoch.**
+- Vorschläge zum Kennzeichnen Ihrer Daten (aus Ihren Trainings, Regeln, Importen oder von einem KI-Assistenten) sind Vorschläge: Prüfen Sie sie, bevor Sie sie bestätigen.
 - Erzeugter Programmcode darf frei verwendet werden.
 
 ## 5. Nicht erlaubt
@@ -34,7 +35,7 @@ Bei Verstößen kann ich Inhalte entfernen und Konten sperren oder löschen.
 
 ## 6. Ende der Nutzung
 
-Sie können Ihr Konto jederzeit unter „Konto“ löschen; alle Ihre Inhalte werden dabei gelöscht. Ich kann Konten mit angemessener Frist kündigen. Stelle ich den Dienst ganz ein, kündige ich das mindestens 90 Tage vorher per E-Mail und auf der Website an; bis zum Ende können Sie alle Inhalte exportieren, im Voraus bezahlte Zeiträume über das Ende hinaus erstatte ich anteilig, und der Quellcode bleibt unter der Apache-Lizenz 2.0 verfügbar. Konten, die zwei Jahre nicht genutzt wurden, und Uploads und Trainings, die 180 Tage nicht genutzt wurden, werden automatisch gelöscht (siehe [Datenschutzerklärung](/privacy)).
+Sie können Ihr Konto jederzeit unter „Konto“ löschen; alle Ihre Inhalte werden dabei gelöscht. Ich kann Konten mit angemessener Frist kündigen. Stelle ich den Dienst ganz ein, kündige ich das mindestens 90 Tage vorher per E-Mail und auf der Website an; bis zum Ende können Sie alle Inhalte exportieren, im Voraus bezahlte Zeiträume über das Ende hinaus erstatte ich anteilig, und der Quellcode bleibt unter der Apache-Lizenz 2.0 verfügbar. Konten, die zwei Jahre nicht genutzt wurden, und Uploads (auch Bestände zum Kennzeichnen) und Trainings, die 180 Tage nicht genutzt wurden, werden automatisch gelöscht; Bestände mit vielen bestätigten Kennzeichnungen erst nach einer Erinnerung per E-Mail 14 Tage vorher (siehe [Datenschutzerklärung](/privacy)).
 
 ## 7. Kostenpflichtige Tarife
 

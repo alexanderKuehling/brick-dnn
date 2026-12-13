@@ -172,7 +172,8 @@ def import_labels(label_set: LabelSet, content: bytes, as_state: str, user, orig
         raise ExchangeError(f"The file is larger than {MAX_IMPORT_BYTES // 1024**2} MB.")
     if label_set.kind == "segmentation":
         raise ExchangeError("Masks are imported as COCO or Label Studio files.")
-    rows = _rows(content)
+    stripped = content.lstrip(b"\xef\xbb\xbf \t\r\n")
+    rows = label_studio_rows(content, label_set) if stripped[:1] in (b"[", b"{") else _rows(content)
     known = set(all_items(label_set))
     unknown = empty = kept = 0
     wanted: dict[str, tuple[str, float | None]] = {}
@@ -323,3 +324,136 @@ def create_practice_set(user, name: str) -> LabelSet:
         label_set.delete()
         raise
     return label_set
+
+
+# --------------------------------------------------------------------------- #
+# Label Studio JSON (classes: "choices"; masks come with labeling_masks.py)
+# --------------------------------------------------------------------------- #
+
+FROM_NAME = "label"
+
+
+def label_studio_json(label_set: LabelSet) -> bytes:
+    """Every item as a Label Studio task: confirmed labels as annotations, suggestions as
+    predictions with their score; images by their path in the set, rows by their cells."""
+    import json
+
+    from .labeling import _row_values, all_items
+
+    if label_set.kind == "segmentation":
+        from .labeling_masks import label_studio_tasks
+
+        return json.dumps(label_studio_tasks(label_set), ensure_ascii=False).encode()
+    labels = {label.item: label for label in Label.objects.filter(label_set=label_set)}
+    items = all_items(label_set)
+    rows = _row_values(label_set, items) if label_set.kind == "table" else {}
+    to_name = "text" if label_set.kind == "table" else "image"
+    tasks = []
+    for number, item in enumerate(items, start=1):
+        data = {"item": item}
+        if label_set.kind == "table":
+            data.update({k: v for k, v in rows.get(item, {}).items() if k != label_set.target})
+        else:
+            data["image"] = item
+        task: dict[str, Any] = {"id": number, "data": data}
+        label = labels.get(item)
+        if label is not None and label.value is not None:
+            result = [
+                {
+                    "from_name": FROM_NAME,
+                    "to_name": to_name,
+                    "type": "choices",
+                    "value": {"choices": [label.value]},
+                }
+            ]
+            if label.state == "confirmed":
+                task["annotations"] = [{"result": result}]
+            elif label.state == "suggested":
+                task["predictions"] = [
+                    {
+                        "model_version": label.origin or label.source,
+                        "score": label.confidence,
+                        "result": result,
+                    }
+                ]
+        tasks.append(task)
+    return json.dumps(tasks, ensure_ascii=False, indent=1).encode()
+
+
+def _task_item(task: dict[str, Any], known: set[str], by_name: dict[str, str]) -> str | None:
+    data = task.get("data") if isinstance(task.get("data"), dict) else {}
+    for key in ("item", "image", "path", "file"):
+        value = data.get(key)
+        if isinstance(value, str) and value:
+            if value in known:
+                return value
+            # Label Studio stores uploads as /data/upload/1/abc123-photo.jpg.
+            name = value.rsplit("/", 1)[-1].split("?", 1)[0]
+            if name in by_name:
+                return by_name[name]
+            if "-" in name and name.split("-", 1)[1] in by_name:
+                return by_name[name.split("-", 1)[1]]
+    return None
+
+
+def _choice(results: Any) -> str | None:
+    for entry in results if isinstance(results, list) else []:
+        value = entry.get("value") if isinstance(entry, dict) else None
+        choices = value.get("choices") if isinstance(value, dict) else None
+        if isinstance(choices, list) and choices and isinstance(choices[0], str):
+            return choices[0]
+    return None
+
+
+def label_studio_rows(content: bytes, label_set: LabelSet) -> list[dict[str, str]]:
+    """The labels of a Label Studio export (JSON) as rows of :func:`import_labels`: the first
+    annotation's choice (or, without one, the best prediction with its score)."""
+    import json
+
+    from .labeling import all_items
+
+    try:
+        tasks = json.loads(content.decode("utf-8-sig"))
+    except (UnicodeDecodeError, ValueError):
+        raise ExchangeError("The file is not valid JSON.") from None
+    if isinstance(tasks, dict):
+        tasks = [tasks]
+    if not isinstance(tasks, list):
+        raise ExchangeError("A Label Studio export is a list of tasks.")
+    known = set(all_items(label_set))
+    by_name = {item.rsplit("/", 1)[-1]: item for item in known}
+    rows = []
+    for task in tasks[:MAX_IMPORT_ROWS]:
+        if not isinstance(task, dict):
+            continue
+        item = _task_item(task, known, by_name)
+        if item is None:
+            rows.append({"item": "\0unknown", "value": "x", "confidence": ""})
+            continue
+        annotations = task.get("annotations") or []
+        value = None
+        for annotation in annotations if isinstance(annotations, list) else []:
+            if isinstance(annotation, dict) and not annotation.get("was_cancelled"):
+                value = _choice(annotation.get("result"))
+                if value:
+                    rows.append({"item": item, "value": value, "confidence": "", "kind": "a"})
+                    break
+        if value:
+            continue
+        predictions = task.get("predictions") or []
+        best = None
+        for prediction in predictions if isinstance(predictions, list) else []:
+            if isinstance(prediction, dict) and _choice(prediction.get("result")):
+                score = prediction.get("score")
+                if best is None or (isinstance(score, (int, float)) and score > (best[1] or 0)):
+                    best = (_choice(prediction.get("result")), score)
+        if best is not None:
+            rows.append(
+                {
+                    "item": item,
+                    "value": best[0],
+                    "confidence": str(best[1]) if isinstance(best[1], (int, float)) else "",
+                    "kind": "p",
+                }
+            )
+    return rows

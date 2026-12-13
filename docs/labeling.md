@@ -190,6 +190,22 @@ labels only. The dataset records how many confirmed labels and suggestions it ho
 (`info.labels`), and the results page of a training says so: *Trained with 1,200 confirmed
 labels and 3,400 suggestions*.
 
+## Assistants (MCP)
+
+An AI assistant connected over MCP can read label sets and items, **propose** labels and get
+suggestions from a training; **confirming always needs the user's approval** (category
+*Labeling* / „Kennzeichnen“), also for tokens and apps without an approval rule. See
+[mcp.md](mcp.md#labeling). Table rows, and thumbnails of images when the assistant asks for
+them, go to the assistant's provider.
+
+## Label Studio
+
+*Export → Label Studio (JSON)* writes every item as a task: confirmed labels as annotations,
+suggestions as predictions with their score (`choices`, `from_name` "label"). Importing a
+Label Studio export (the same dialog as CSV) takes the first annotation's choice of a task, or
+the best prediction with its score; images are matched by their path, or by their file name
+after Label Studio's upload prefix (`/data/upload/1/ab12cd-photo.jpg`).
+
 ## Storage, plans and privacy
 
 Images, their thumbnails and masks count as the account's storage, like datasets; the labels
@@ -230,7 +246,7 @@ confirm them). Shapes: `frontend/src/api/types.ts`, section "Labeling".
 | POST | `sets/` (multipart) | Images to label: `file` (a ZIP file or one image), `name`, `kind` (`images` or `segmentation`); or JSON `{dataset_id, name?}` to open a dataset of class folders |
 | POST | `sets/<id>/files/` | More images: one or more `file` (ZIP files or images) |
 | POST | `sets/<id>/export/` | The training dataset of the labeled images (`reused` when nothing changed) |
-| GET | `sets/<id>/download/?format=csv\|folders` | The labels as CSV, or the confirmed images in class folders (ZIP) |
+| GET | `sets/<id>/download/?format=csv\|folders\|label-studio` | The labels as CSV, or the confirmed images in class folders (ZIP) |
 | POST | `sets/<id>/import/` | A CSV file of labels (multipart `file`, `state` `suggested` or `confirmed`): counts of what was imported and skipped |
 | POST | `sets/` `{practice: true}` | The practice set (300 shapes, no storage) |
 | GET / POST | `sets/<id>/suggest/` | GET: the trainings that can suggest, the estimate (items, plan limit, CPU minutes) and the latest jobs; POST `{run_id, limit?}`: queue suggestions (202 with the job) |

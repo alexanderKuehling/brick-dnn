@@ -652,7 +652,8 @@ export interface AgentRef {
   prefix: string | null;
 }
 
-export type AgentTargetKind = 'project' | 'run' | 'dataset' | 'data_source' | 'data_prep';
+export type AgentTargetKind =
+  'project' | 'run' | 'dataset' | 'data_source' | 'data_prep' | 'label_set';
 
 /** Something an action touched. `name` is missing when the user cannot see it (any more). */
 export interface AgentTarget {
@@ -744,11 +745,11 @@ export interface ApprovalRules {
   builtin_default: ApprovalRule;
   /** By "token:<id>" and "app:<id>". */
   agents: Partial<Record<AgentKey, ApprovalRule>>;
-  gated_tools: Record<ApprovalCategory, string[]>;
+  gated_tools: Partial<Record<ApprovalCategory, string[]>>;
   expiry_hours: number;
 }
 
-export type ApprovalCategory = 'training' | 'publishing' | 'deleting';
+export type ApprovalCategory = 'training' | 'publishing' | 'deleting' | 'labeling';
 export type ApprovalStatus = 'pending' | 'approved' | 'executed' | 'failed' | 'denied' | 'expired';
 
 export interface ApprovalEstimate {
@@ -3611,6 +3612,9 @@ export interface LabelImportResult {
   new_classes: string[];
   counts: LabelCounts;
 }
+
+/** What a label set downloads as: CSV, class folders (ZIP) or Label Studio JSON. */
+export type LabelDownloadFormat = 'csv' | 'folders' | 'label-studio';
 
 export type LabelJobStatus = 'queued' | 'running' | 'completed' | 'failed';
 
