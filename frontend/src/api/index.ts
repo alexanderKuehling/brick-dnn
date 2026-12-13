@@ -109,6 +109,7 @@ import type {
   TwoFactorEnabled,
   TwoFactorSetup,
   TwoFactorState,
+  UploadedLabelSet,
   Usage,
   User,
 } from './types';
@@ -1025,7 +1026,7 @@ const serverApi = {
         if (options.name) {
           form.append('name', options.name);
         }
-        return request<LabelSet>('/api/labeling/sets/', {
+        return request<UploadedLabelSet>('/api/labeling/sets/', {
           method: 'POST',
           body: form,
           auth: true,
@@ -1045,7 +1046,7 @@ const serverApi = {
         for (const file of files) {
           form.append('file', file);
         }
-        return request<LabelSet>(`/api/labeling/sets/${id}/files/`, {
+        return request<UploadedLabelSet>(`/api/labeling/sets/${id}/files/`, {
           method: 'POST',
           body: form,
           auth: true,

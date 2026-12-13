@@ -176,7 +176,8 @@ export const labeling: Messages<typeof en> = {
     title: 'Bilder hochladen',
     text: 'Eine ZIP-Datei mit Bildern, unsortiert oder in einem Ordner je Klasse (die Ordner werden Klassen). Metadaten der Fotos (Ort, Gerät) werden entfernt.',
     file: 'ZIP-Datei oder Bilder',
-    fileHelp: 'PNG, JPEG, WebP, GIF oder BMP; bis 20.000 Bilder.',
+    fileHelp:
+      'PNG, JPEG, WebP, GIF oder BMP; bis 20.000 Bilder mit bis zu 16 Megapixeln (größere JPEG-Fotos werden verkleinert).',
     name: 'Name',
     kind: 'Kennzeichnen mit',
     classes: 'Klassen',
@@ -188,6 +189,11 @@ export const labeling: Messages<typeof en> = {
     failed: 'Nicht hochgeladen.',
     submit: 'Hochladen',
     add: 'Hinzufügen',
+    partTitle: 'Ein Teil der Bilder ist hinzugefügt',
+    remaining_one:
+      '{{count}} Bild ist noch nicht hinzugefügt: Die Zeit reichte nicht. Laden Sie dieselbe Datei noch einmal hoch, um es hinzuzufügen (Bilder, die schon da sind, werden übersprungen).',
+    remaining_other:
+      '{{count}} Bilder sind noch nicht hinzugefügt: Die Zeit reichte nicht. Laden Sie dieselbe Datei noch einmal hoch, um sie hinzuzufügen (Bilder, die schon da sind, werden übersprungen).',
   },
   exchange: {
     export: 'Exportieren',

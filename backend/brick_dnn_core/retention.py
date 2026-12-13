@@ -288,8 +288,17 @@ def purge(
         kept = f"older than {agent_log_days} days" if agent_log_days > 0 else "(the log is off)"
         say(f"{verb} {result.agent_actions} entries of the agent activity log {kept}")
 
-    # Housekeeping that needs no setting: logins that have expired anyway.
+    # Housekeeping that needs no setting: logins that have expired anyway, and what
+    # interrupted uploads of images left behind (labeling_images.py).
     result.tokens = _expired_tokens(now, dry_run)
+    from .labeling_images import remove_abandoned
+
+    abandoned = remove_abandoned(now.timestamp(), dry_run)
+    if abandoned["folders"] or abandoned["label_sets"]:
+        say(
+            f"{verb} {abandoned['folders']} work folders of interrupted uploads and "
+            f"{abandoned['label_sets']} label sets whose upload was interrupted"
+        )
     return result
 
 

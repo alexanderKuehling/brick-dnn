@@ -3539,6 +3539,21 @@ export interface LabelSet {
   active_job?: LabelJob | null;
 }
 
+/** What an upload of images added (POST …/sets/ with a file, …/files/). */
+export interface LabelSetUpload {
+  added: number;
+  skipped: number;
+  labeled: number;
+  bytes: number;
+  /** Images the request had no time for: uploading the same file again adds them. */
+  remaining: number;
+}
+
+/** A label set as an upload of images answers: with what it added. */
+export interface UploadedLabelSet extends LabelSet {
+  added?: LabelSetUpload;
+}
+
 export interface Label {
   value: string | null;
   state: LabelState;

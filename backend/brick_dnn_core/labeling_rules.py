@@ -189,16 +189,31 @@ def evaluate(label_set: LabelSet, rules: list[dict[str, Any]]) -> dict[str, Any]
     suggestions: dict[str, tuple[str, str]] = {}
     contradictions = 0
     examples = []
-    for index, key in enumerate(keys):
-        values = [(value, name) for mask, value, name in votes if mask[index]]
-        if not values:
-            continue
-        if len({v for v, _ in values}) > 1:
-            contradictions += 1
-            if len(examples) < 20:
-                examples.append({"item": key, "rules": [n for _, n in values]})
-        if key not in decided:
-            suggestions[key] = values[0]
+    if votes:
+        # With numpy, not row by row: which rules match a row, the first of them, and how
+        # many different values the matching rules give.
+        matches = np.vstack([mask for mask, _, _ in votes])
+        any_match = matches.any(axis=0)
+        first = matches.argmax(axis=0)
+        values = [value for _, value, _ in votes]
+        distinct = np.zeros(len(frame), dtype=np.int32)
+        for value in dict.fromkeys(values):
+            rows = [i for i, v in enumerate(values) if v == value]
+            distinct += matches[rows].any(axis=0)
+        disagree = np.flatnonzero(distinct > 1)
+        contradictions = int(disagree.size)
+        for index in disagree[:20]:
+            examples.append(
+                {
+                    "item": keys[index],
+                    "rules": [votes[r][2] for r in np.flatnonzero(matches[:, index])],
+                }
+            )
+        for index in np.flatnonzero(any_match):
+            key = keys[index]
+            if key not in decided:
+                _, value, name = votes[int(first[index])]
+                suggestions[key] = (value, name)
     return {
         "rules": report,
         "covered": len(suggestions),
@@ -212,9 +227,11 @@ def apply(label_set: LabelSet, rules: list[dict[str, Any]], user) -> dict[str, A
     """Write the rules' suggestions (first matching rule wins) for rows without a confirmed
     label; old rule suggestions are replaced, other suggestions too."""
     from django.db import transaction
+    from django.utils import timezone
 
     from .labeling import changed, clean_classes, counts
 
+    now = timezone.now()
     result = evaluate(label_set, rules)
     suggestions = result.pop("suggestions")
     with transaction.atomic():
@@ -233,15 +250,45 @@ def apply(label_set: LabelSet, rules: list[dict[str, Any]], user) -> dict[str, A
                 label_set=label_set, item__in=list(suggestions)
             )
         }
-        written = 0
+        created: list[Label] = []
+        updated: list[Label] = []
         for item, (value, name) in suggestions.items():
-            label = existing.get(item) or Label(label_set=label_set, item=item)
-            if label.state in ("confirmed", "skipped"):
+            label = existing.get(item)
+            if label is not None and label.state in ("confirmed", "skipped"):
                 continue
-            label.value, label.state, label.source = value, "suggested", "rule"
-            label.confidence, label.margin, label.run = None, None, None
-            label.origin, label.note, label.updated_by = name[:120], "", user
-            label.save()
-            written += 1
+            fields = {
+                "value": value,
+                "state": "suggested",
+                "source": "rule",
+                "confidence": None,
+                "margin": None,
+                "run": None,
+                "origin": name[:120],
+                "note": "",
+                "updated_by": user,
+            }
+            if label is None:
+                created.append(Label(label_set=label_set, item=item, **fields))
+            else:
+                for key, field_value in fields.items():
+                    setattr(label, key, field_value)
+                label.updated_at = now  # bulk_update leaves auto_now alone
+                updated.append(label)
+        Label.objects.bulk_create(created, batch_size=2000)
+        Label.objects.bulk_update(updated, [*_FIELDS, "updated_at"], batch_size=2000)
+        written = len(created) + len(updated)
         changed(label_set)
     return {**result, "suggested": written, "counts": counts(label_set)}
+
+
+_FIELDS = (
+    "value",
+    "state",
+    "source",
+    "confidence",
+    "margin",
+    "run",
+    "origin",
+    "note",
+    "updated_by",
+)

@@ -173,7 +173,8 @@ export const labeling = {
     title: 'Upload images',
     text: 'A ZIP file of images, unsorted or in one folder per class (the folders become classes). Metadata of the photos (place, device) is removed.',
     file: 'ZIP file or images',
-    fileHelp: 'PNG, JPEG, WebP, GIF or BMP; up to 20,000 images.',
+    fileHelp:
+      'PNG, JPEG, WebP, GIF or BMP; up to 20,000 images of up to 16 megapixels (larger JPEG photos are made smaller).',
     name: 'Name',
     kind: 'Label with',
     classes: 'Classes',
@@ -184,6 +185,11 @@ export const labeling = {
     failed: 'Not uploaded.',
     submit: 'Upload',
     add: 'Add',
+    partTitle: 'Part of the images added',
+    remaining_one:
+      '{{count}} image is not added yet: there was no time left. Upload the same file again to add it (images already there are skipped).',
+    remaining_other:
+      '{{count}} images are not added yet: there was no time left. Upload the same file again to add them (images already there are skipped).',
   },
   exchange: {
     export: 'Export',

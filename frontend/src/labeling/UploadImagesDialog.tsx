@@ -12,9 +12,23 @@ import {
   Text,
   TextInput,
 } from '@mantine/core';
-import { api, type LabelSet } from '@/api';
+import { notifications } from '@mantine/notifications';
+import { api, type LabelSet, type UploadedLabelSet } from '@/api';
 import { StatusGlyph } from '@/components/status';
 import { i18n, useTranslation } from '@/i18n';
+
+/** Large uploads are added in parts: say how many images the server had no time for. */
+function reportRemaining(answer: UploadedLabelSet) {
+  const remaining = answer.added?.remaining ?? 0;
+  if (remaining > 0) {
+    notifications.show({
+      color: 'yellow',
+      autoClose: false,
+      title: i18n.t('labeling.upload.partTitle'),
+      message: i18n.t('labeling.upload.remaining', { count: remaining }),
+    });
+  }
+}
 
 export interface UploadImagesDialogProps {
   opened: boolean;
@@ -50,6 +64,7 @@ export function UploadImagesDialog({ opened, onClose, onCreated }: UploadImagesD
       .then((created) => {
         setFile(null);
         setName('');
+        reportRemaining(created);
         onCreated(created);
       })
       .catch((reason: Error) => setError(reason.message))
@@ -150,6 +165,7 @@ export function AddImagesDialog({ opened, onClose, labelSet, onAdded }: AddImage
       })
       .then((updated) => {
         setFiles([]);
+        reportRemaining(updated);
         onAdded(updated);
         onClose();
       })

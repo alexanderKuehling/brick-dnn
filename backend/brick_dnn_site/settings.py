@@ -377,6 +377,11 @@ LABEL_JOB_CPU_MINUTES = env_number("BRICKDNN_LABEL_JOB_CPU_MINUTES", 30)
 LABEL_JOBS_PER_ACCOUNT = int(env_number("BRICKDNN_LABEL_JOBS_PER_ACCOUNT", 1))
 LABEL_JOB_PROCESSES = int(env_number("BRICKDNN_LABEL_JOB_PROCESSES", 2))
 LABEL_JOB_MEMORY_MB = env_number("BRICKDNN_LABEL_JOB_MEMORY_MB", 6144)
+# Uploads of images to label: seconds one request works on the images (the rest is added by
+# uploading the same file again; gunicorn stops a request after 300 seconds). ZIP downloads
+# of a label set (images in class folders, images and masks) at most this many MB.
+LABEL_UPLOAD_SECONDS = env_number("BRICKDNN_LABEL_UPLOAD_SECONDS", 120)
+LABEL_DOWNLOAD_MAX_MB = env_number("BRICKDNN_LABEL_DOWNLOAD_MAX_MB", 2048)
 # The pretrained model for photo groups (embedding_model.py): where `manage.py
 # fetch_embedding_model` downloads it from, and the SHA-256 it must have to be used.
 EMBEDDING_MODEL_URL = (

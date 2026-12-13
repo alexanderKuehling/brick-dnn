@@ -152,6 +152,35 @@ export interface MaskEditorProps {
  * closes it, Escape drops it), K click to mask (phase E; Enter starts the next object), [ and ]
  * brush size, Ctrl+Z undo, Ctrl+S save.
  */
+/**
+ * Paint a region the server found (click to mask) with `value` over `base`: the region comes
+ * at the size the server worked at (at most 1024 px a side), each mask pixel takes the region
+ * pixel under its centre.
+ */
+export function paintRegion(
+  mask: MaskPixels,
+  base: Uint8Array,
+  region: { width: number; height: number; data: Uint8Array },
+  value: number
+): Uint8Array {
+  const next = base.slice();
+  const columns = new Int32Array(mask.width);
+  for (let x = 0; x < mask.width; x += 1) {
+    columns[x] = Math.min(region.width - 1, Math.floor(((x + 0.5) * region.width) / mask.width));
+  }
+  for (let y = 0; y < mask.height; y += 1) {
+    const row =
+      Math.min(region.height - 1, Math.floor(((y + 0.5) * region.height) / mask.height)) *
+      region.width;
+    for (let x = 0; x < mask.width; x += 1) {
+      if (region.data[row + columns[x]]) {
+        next[y * mask.width + x] = value;
+      }
+    }
+  }
+  return next;
+}
+
 export function MaskEditor({
   labelSet,
   item,
@@ -307,14 +336,8 @@ export function MaskEditor({
     api.labeling.sets
       .clickMask(labelSet.id, item.item, clicks.current)
       .then((answer) => {
-        const region = decode(answer.data);
-        const base = clickBase.current ?? mask.data;
-        const next = base.slice();
-        for (let i = 0; i < region.length; i += 1) {
-          if (region[i]) {
-            next[i] = classId;
-          }
-        }
+        const region = { width: answer.width, height: answer.height, data: decode(answer.data) };
+        const next = paintRegion(mask, clickBase.current ?? mask.data, region, classId);
         mask.data.set(next);
         setError(null);
         changed();

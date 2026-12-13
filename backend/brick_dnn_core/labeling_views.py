@@ -506,8 +506,7 @@ class LabelSetViewSet(viewsets.GenericViewSet):
                 return response
             if fmt == "folders":
                 path = labeling_exchange.folders_zip(label_set)
-                handle = path.open("rb")
-                path.unlink()  # the open handle keeps the file until the download ends
+                handle = path.open("rb")  # kept while the labels are unchanged
                 return FileResponse(
                     handle,
                     as_attachment=True,
@@ -519,7 +518,6 @@ class LabelSetViewSet(viewsets.GenericViewSet):
 
                 path = labeling_masks.masks_zip(label_set)
                 handle = path.open("rb")
-                path.unlink()
                 return FileResponse(
                     handle,
                     as_attachment=True,

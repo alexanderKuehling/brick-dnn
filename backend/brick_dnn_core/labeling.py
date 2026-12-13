@@ -915,9 +915,15 @@ def _merge(label_set: LabelSet, value: Any) -> None:
     if label_set.kind == "segmentation":
         from . import labeling_masks
 
-        labeling_masks.merge_class(
+        left = labeling_masks.merge_class(
             label_set, _class_id(label_set, source), _class_id(label_set, into)
         )
+        if left:
+            # The masks done so far keep the merge; the class stays until all are done.
+            raise LabelingError(
+                f"“{source}” was merged into “{into}” in part of the masks (up to {left} are "
+                "left). Merge again to finish."
+            )
     label_set.classes = clean_classes(
         [c for c in label_set.classes if c["name"] != source], label_set.kind, label_set.classes
     )
@@ -938,8 +944,11 @@ def in_use_message(label_set: LabelSet) -> str | None:
 @receiver(post_delete, sender=LabelSet)
 def _delete_files(sender, instance: LabelSet, **kwargs) -> None:
     def remove() -> None:
+        from .labeling_exchange import remove_downloads
+
         with contextlib.suppress(OSError):
             shutil.rmtree(set_dir(instance.pk), ignore_errors=True)
+            remove_downloads(instance.pk)
 
     transaction.on_commit(remove)
 

@@ -24,16 +24,32 @@ def remove_mask(label_set: LabelSet, item: str) -> None:
     path.unlink(missing_ok=True)
 
 
-def merge_class(label_set: LabelSet, source: int | None, into: int | None) -> None:
-    """Paint the pixels of class ``source`` with ``into`` in every mask."""
+# A merge of two classes rewrites the masks within one request for at most this long; the
+# rest is done by merging again (the class to merge stays until every mask is done).
+MERGE_SECONDS = 120
+
+
+def merge_class(
+    label_set: LabelSet, source: int | None, into: int | None, seconds: float | None = None
+) -> int:
+    """Paint the pixels of class ``source`` with ``into`` in every mask, for at most
+    ``seconds`` (default MERGE_SECONDS). Returns how many masks may be left (0: done)."""
     if source is None or into is None:
-        return
+        return 0
+    import time
+
     import numpy as np
     from PIL import Image
 
     from .labeling import set_dir
 
-    for path in sorted((set_dir(label_set.pk) / MASKS).rglob("*.png")):
+    deadline = time.monotonic() + (MERGE_SECONDS if seconds is None else seconds)
+    paths = sorted((set_dir(label_set.pk) / MASKS).rglob("*.png"))
+    done = 0
+    for position, path in enumerate(paths):
+        # Every call rewrites at least one mask: merging again always gets further.
+        if done and time.monotonic() > deadline:
+            return len(paths) - position
         with Image.open(path) as image:
             palette = image.getpalette()
             pixels = np.array(image)
@@ -44,6 +60,8 @@ def merge_class(label_set: LabelSet, source: int | None, into: int | None) -> No
         if palette:
             merged.putpalette(palette)
         merged.save(path)
+        done += 1
+    return 0
 
 
 # --------------------------------------------------------------------------- #
@@ -52,7 +70,13 @@ def merge_class(label_set: LabelSet, source: int | None, into: int | None) -> No
 
 # The training reads masks of class indices below this (brickdnn.training.segmentation).
 MAX_MASK_CLASSES = 32
+# Images for masks are stored at most this large a side (labeling_images.py scales them).
 MAX_MASK_SIDE = 4096
+# Imports of masks: points of one polygon, points of a file, and pixels of the masks one
+# file writes (a mask of 4096 × 4096 pixels takes about 0.2 seconds).
+MAX_POLYGON_POINTS = 10_000
+MAX_IMPORT_POINTS = 500_000
+MAX_IMPORT_PIXELS = 4_000_000_000
 
 
 class MaskError(ValueError):
@@ -248,8 +272,38 @@ def import_coco(label_set: LabelSet, data: dict, as_state: str, user, origin: st
             continue
         for polygon in polygons:
             if isinstance(polygon, list) and all(isinstance(v, (int, float)) for v in polygon):
-                shapes.setdefault(item, []).append((name, [float(v) for v in polygon]))
+                shapes.setdefault(item, []).append((name, _points(polygon)))
     return _write_shapes(label_set, shapes, {}, as_state, user, origin, skipped, unknown)
+
+
+def _points(values: list) -> list[float]:
+    """The coordinates of a polygon (x0, y0, x1, y1 …), at most MAX_POLYGON_POINTS points."""
+    if len(values) > 2 * MAX_POLYGON_POINTS:
+        raise MaskError(f"A polygon of the file has more than {MAX_POLYGON_POINTS:,} points.")
+    return [float(v) for v in values]
+
+
+def _check_import_size(
+    label_set: LabelSet,
+    shapes: dict[str, list[tuple[str, list[float]]]],
+    brushes: dict[str, list[tuple[str, Any]]],
+) -> None:
+    """Refuse files whose masks would take long to write (before anything is written)."""
+    from .labeling_images import read_index
+
+    points = sum(len(p) // 2 for found in shapes.values() for _, p in found)
+    if points > MAX_IMPORT_POINTS:
+        raise MaskError(
+            f"The polygons of the file have more than {MAX_IMPORT_POINTS:,} points. Import "
+            "them in several files."
+        )
+    sizes = {entry["path"]: entry for entry in read_index(label_set)}
+    pixels = sum(
+        int(sizes.get(item, {}).get("width") or 0) * int(sizes.get(item, {}).get("height") or 0)
+        for item in {*shapes, *brushes}
+    )
+    if pixels > MAX_IMPORT_PIXELS:
+        raise MaskError("The file holds the masks of too many images at once. Split it up.")
 
 
 def _write_shapes(
@@ -266,6 +320,7 @@ def _write_shapes(
 
     from .labeling import counts
 
+    _check_import_size(label_set, shapes, brushes)
     names = [n for found in shapes.values() for n, _ in found]
     names += [n for found in brushes.values() for n, _ in found]
     ids = _new_class_ids(label_set, names)
@@ -460,8 +515,16 @@ def import_label_studio(label_set: LabelSet, tasks: list, as_state: str, user, o
             width, height = image_size(label_set, item)
             if result.get("type") == "polygonlabels" and value.get("polygonlabels"):
                 points = []
-                for point in value.get("points") or []:
-                    points += [point[0] * width / 100, point[1] * height / 100]
+                corners = value.get("points") or []
+                if not isinstance(corners, list) or len(corners) > MAX_POLYGON_POINTS:
+                    raise MaskError(
+                        f"A polygon of the file has more than {MAX_POLYGON_POINTS:,} points."
+                    )
+                for point in corners:
+                    try:
+                        points += [float(point[0]) * width / 100, float(point[1]) * height / 100]
+                    except (TypeError, ValueError, IndexError, KeyError):
+                        raise MaskError("A polygon of the file has a broken point.") from None
                 shapes.setdefault(item, []).append((str(value["polygonlabels"][0]), points))
             elif result.get("type") == "brushlabels" and value.get("brushlabels"):
                 area = rle_decode(value.get("rle") or [], width, height)
@@ -523,10 +586,13 @@ def label_studio_tasks(label_set: LabelSet) -> list[dict]:
 
 def masks_zip(label_set: LabelSet) -> Path:
     """A ZIP of ``images/`` and ``masks/`` (the confirmed masks) with ``classes.txt``: the
-    folder layout of a segmentation dataset."""
-    import tempfile
+    folder layout of a segmentation dataset. Made once per version of the labels
+    (labeling_exchange.cached_zip); PNG and JPEG files are stored, not compressed again."""
+    import csv
+    import io
     import zipfile
 
+    from .labeling_exchange import _safe_cell, cached_zip, check_download_size
     from .labeling_images import IMAGES, set_dir
     from .models import Label
 
@@ -537,25 +603,36 @@ def masks_zip(label_set: LabelSet) -> Path:
     )
     if not items:
         raise MaskError("No image has a confirmed mask yet.")
-    handle = tempfile.NamedTemporaryFile(prefix="brickdnn-masks-", suffix=".zip", delete=False)  # noqa: SIM115
-    handle.close()
-    target = Path(handle.name)
+    folder = set_dir(label_set)
     names = {int(c["id"]): str(c["name"]) for c in label_set.classes}
-    with zipfile.ZipFile(target, "w", zipfile.ZIP_DEFLATED) as archive:
-        for number, item in enumerate(items):
-            stem = f"{number:05d}"
-            suffix = Path(item).suffix.lower() or ".png"
-            archive.write(set_dir(label_set) / IMAGES / item, f"images/{stem}{suffix}")
-            archive.write(mask_path(label_set, item), f"masks/{stem}.png")
-        top = max(names) if names else -1
-        archive.writestr(
-            "classes.txt", "".join(f"{names.get(i, f'class {i}')}\n" for i in range(top + 1))
-        )
-        archive.writestr(
-            "files.csv",
-            "image,item\n" + "".join(f"{n:05d},{item}\n" for n, item in enumerate(items)),
-        )
-    return target
+
+    def files() -> list[Path]:
+        return [folder / IMAGES / item for item in items] + [
+            mask_path(label_set, item) for item in items
+        ]
+
+    def build(target: Path) -> None:
+        with zipfile.ZipFile(target, "w", zipfile.ZIP_STORED) as archive:
+            for number, item in enumerate(items):
+                stem = f"{number:05d}"
+                suffix = Path(item).suffix.lower() or ".png"
+                archive.write(folder / IMAGES / item, f"images/{stem}{suffix}")
+                archive.write(mask_path(label_set, item), f"masks/{stem}.png")
+            top = max(names) if names else -1
+            archive.writestr(
+                "classes.txt",
+                "".join(f"{names.get(i, f'class {i}')}\n" for i in range(top + 1)),
+                compress_type=zipfile.ZIP_DEFLATED,
+            )
+            table = io.StringIO()
+            writer = csv.writer(table, lineterminator="\n")
+            writer.writerow(["image", "item"])
+            for number, item in enumerate(items):
+                writer.writerow([f"{number:05d}", _safe_cell(item)])
+            archive.writestr("files.csv", table.getvalue(), compress_type=zipfile.ZIP_DEFLATED)
+
+    check_download_size(files())
+    return cached_zip(label_set, "masks", build)
 
 
 # --------------------------------------------------------------------------- #
@@ -725,8 +802,9 @@ def click_region(label_set: LabelSet, item: str, points: Any):
     (positive: inside the object; negative: outside). A watershed from these markers on the
     colour gradient of the image (SciPy's ``watershed_ift``; the image border counts as
     outside) grows the inside clicks up to the strongest edges between them and the outside.
-    Returns a boolean array of the image's size. No model, no new library: it runs in the web
-    process in well under a second for 1024 × 1024 pixels."""
+    Returns a boolean array of at most CLICK_SIDE pixels a side (the image made smaller; the
+    editor scales it to the mask), so that a click on a large image answers with little.
+    No model, no new library: it runs in the web process in well under a second."""
     import numpy as np
     from PIL import Image
     from scipy import ndimage
@@ -736,11 +814,15 @@ def click_region(label_set: LabelSet, item: str, points: Any):
     if not isinstance(points, list) or not points or len(points) > MAX_CLICKS:
         raise MaskError(f"Send 1 to {MAX_CLICKS} clicks.")
     width, height = image_size(label_set, item)
+    scale = min(1.0, CLICK_SIDE / max(width, height))
     with Image.open(set_dir(label_set) / IMAGES / item) as image:
-        rgb = image.convert("RGB")
-        scale = min(1.0, CLICK_SIDE / max(width, height))
         if scale < 1:
-            rgb = rgb.resize((max(1, round(width * scale)), max(1, round(height * scale))))
+            # draft: a JPEG is read at a fraction of its size already.
+            size = (max(1, round(width * scale)), max(1, round(height * scale)))
+            image.draft("RGB", size)
+            rgb = image.convert("RGB").resize(size)
+        else:
+            rgb = image.convert("RGB")
         pixels = np.asarray(rgb, dtype=np.float32) / 255.0
     rows, columns = pixels.shape[:2]
     gradient = np.zeros((rows, columns), dtype=np.float32)
@@ -769,14 +851,4 @@ def click_region(label_set: LabelSet, item: str, points: Any):
         markers[max(0, r - 2) : r + 3, max(0, c - 2) : c + 3] = 1 if positive else 2
     if not inside:
         raise MaskError("Click inside the object at least once.")
-    region = ndimage.binary_fill_holes(ndimage.watershed_ift(gradient, markers) == 1)
-    if scale < 1:
-        region = (
-            np.asarray(
-                Image.fromarray(region.astype(np.uint8) * 255).resize(
-                    (width, height), Image.NEAREST
-                )
-            )
-            > 0
-        )
-    return region
+    return ndimage.binary_fill_holes(ndimage.watershed_ift(gradient, markers) == 1)

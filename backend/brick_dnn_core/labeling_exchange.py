@@ -5,20 +5,27 @@
   before a label set is deleted). Importing it sets labels with the source "import": as
   suggestions (the default) or, by choice, as confirmed labels.
 - **ZIP of class folders**: the confirmed images, one folder per class: the format Brick DNN
-  and most training scripts read.
+  and most training scripts read. ZIP downloads (also the masks) are made once per version of
+  the labels and kept in ``labelsets/.downloads`` for a day (:func:`cached_zip`), at most
+  ``BRICKDNN_LABEL_DOWNLOAD_MAX_MB`` each.
 - **Practice set** (concept 7.5): 300 images of the built-in Shapes, one shape each, without
   classes; generated on the server, they do not count as the account's storage.
 """
 
 from __future__ import annotations
 
+import contextlib
 import csv
 import io
-import tempfile
+import os
+import time
+import uuid
 import zipfile
+from collections.abc import Callable, Iterable
 from pathlib import Path, PurePosixPath
 from typing import Any
 
+from django.conf import settings
 from django.db import transaction
 
 from .models import Label, LabelSet
@@ -66,37 +73,109 @@ def labels_csv(label_set: LabelSet) -> bytes:
     return ("﻿" + out.getvalue()).encode("utf-8")
 
 
+def downloads_dir() -> Path:
+    from .labeling import labelsets_dir
+
+    return labelsets_dir() / ".downloads"
+
+
+# Downloads that nobody asked for again are removed by the daily clean-up after this long.
+DOWNLOAD_KEEP_SECONDS = 24 * 3600
+
+
+def max_download_bytes() -> int:
+    return int(float(getattr(settings, "LABEL_DOWNLOAD_MAX_MB", 2048)) * 1024 * 1024)
+
+
+def check_download_size(files: Iterable[Path]) -> None:
+    """Refuse a ZIP download of more than BRICKDNN_LABEL_DOWNLOAD_MAX_MB."""
+    total = 0
+    for path in files:
+        with contextlib.suppress(OSError):
+            total += path.stat().st_size
+    if total > max_download_bytes():
+        raise ExchangeError(
+            f"These files are larger than {max_download_bytes() // 1024**2:,} MB together: too "
+            "large for one download. Make a training dataset of them instead, or download the "
+            "labels as CSV."
+        )
+
+
+def cached_zip(label_set: LabelSet, kind: str, build: Callable[[Path], None]) -> Path:
+    """The ZIP file ``kind`` of the set at its current version: made by ``build(path)`` the
+    first time, then the same file while the labels are unchanged (older versions are
+    removed). The caller must not delete it."""
+    folder = downloads_dir()
+    folder.mkdir(parents=True, exist_ok=True)
+    final = folder / f"{label_set.pk}-{kind}-{label_set.version}.zip"
+    if final.is_file():
+        with contextlib.suppress(OSError):
+            os.utime(final)  # used now: kept for another day
+        return final
+    work = folder / f".{final.stem}.{uuid.uuid4().hex}.zip"
+    try:
+        build(work)
+        os.replace(work, final)
+    finally:
+        work.unlink(missing_ok=True)
+    for old in folder.glob(f"{label_set.pk}-{kind}-*.zip"):
+        if old != final:
+            old.unlink(missing_ok=True)
+    return final
+
+
+def remove_downloads(set_id: int | None = None, now: float | None = None) -> int:
+    """Delete the cached downloads of a set (``set_id``) or those older than a day."""
+    folder = downloads_dir()
+    if not folder.is_dir():
+        return 0
+    removed = 0
+    cutoff = (now if now is not None else time.time()) - DOWNLOAD_KEEP_SECONDS
+    pattern = f"{set_id}-*.zip" if set_id is not None else "*.zip"
+    for path in [*folder.glob(pattern), *(folder.glob(".*.zip") if set_id is None else [])]:
+        with contextlib.suppress(OSError):
+            if set_id is not None or path.stat().st_mtime < cutoff:
+                path.unlink()
+                removed += 1
+    return removed
+
+
 def folders_zip(label_set: LabelSet) -> Path:
-    """A temporary ZIP file of the confirmed images in one folder per class."""
-    from .labeling_images import IMAGES, read_index, set_dir
+    """The ZIP file of the confirmed images in one folder per class (:func:`cached_zip`)."""
+    from .labeling_images import IMAGES, index_paths, set_dir
 
     if label_set.kind != "images":
         raise ExchangeError("Only images with classes can be downloaded in class folders.")
-    known = {entry["path"] for entry in read_index(label_set)}
-    labels = Label.objects.filter(
-        label_set=label_set, state="confirmed", value__isnull=False
-    ).order_by("value", "item")
+    known = index_paths(label_set)
+    labels = [
+        (item, value)
+        for item, value in Label.objects.filter(
+            label_set=label_set, state="confirmed", value__isnull=False
+        )
+        .order_by("value", "item")
+        .values_list("item", "value")
+        if item in known
+    ]
     root = set_dir(label_set) / IMAGES
-    handle = tempfile.NamedTemporaryFile(suffix=".zip", delete=False)  # noqa: SIM115
-    handle.close()
-    path = Path(handle.name)
-    used: set[str] = set()
-    with zipfile.ZipFile(path, "w", compression=zipfile.ZIP_STORED) as archive:
-        for label in labels:
-            if label.item not in known:
-                continue
-            folder = _folder_name(label.value)
-            name = PurePosixPath(label.item).name
-            target = f"{folder}/{name}"
-            number = 1
-            while target in used:
-                stem, suffix = PurePosixPath(name).stem, PurePosixPath(name).suffix
-                target = f"{folder}/{stem}-{number}{suffix}"
-                number += 1
-            used.add(target)
-            archive.write(root / label.item, target)
-        archive.writestr("classes.txt", "\n".join(c["name"] for c in label_set.classes) + "\n")
-    return path
+    check_download_size(root / item for item, _ in labels)
+
+    def build(path: Path) -> None:
+        used: set[str] = set()
+        with zipfile.ZipFile(path, "w", compression=zipfile.ZIP_STORED) as archive:
+            for item, value in labels:
+                folder = _folder_name(value)
+                name = PurePosixPath(item).name
+                target = f"{folder}/{name}"
+                number = 1
+                while target in used:
+                    stem, suffix = PurePosixPath(name).stem, PurePosixPath(name).suffix
+                    target = f"{folder}/{stem}-{number}{suffix}"
+                    number += 1
+                used.add(target)
+                archive.write(root / item, target)
+            archive.writestr("classes.txt", "\n".join(c["name"] for c in label_set.classes) + "\n")
+
+    return cached_zip(label_set, "classes", build)
 
 
 def _folder_name(value: str) -> str:

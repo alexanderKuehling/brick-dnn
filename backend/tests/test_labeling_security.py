@@ -458,3 +458,261 @@ def test_the_features_of_wide_tables_are_capped(monkeypatch):
     matrix = labeling_ml.feature_matrix(frame, kinds, skip=set())
     assert matrix.shape[0] == 100 and matrix.shape[0] * matrix.shape[1] <= 1000
     assert matrix.dtype == np.float32
+
+
+# --------------------------------------------------------------------------- #
+# M4: heavy work in the web process is bounded
+# --------------------------------------------------------------------------- #
+
+
+def _png(size, mode="RGB"):
+    import io
+
+    from PIL import Image
+
+    out = io.BytesIO()
+    Image.new(mode, size).save(out, "PNG")
+    return out.getvalue()
+
+
+def _jpeg(size):
+    import io
+
+    from PIL import Image
+
+    out = io.BytesIO()
+    Image.new("RGB", size, (120, 40, 200)).save(out, "JPEG")
+    return out.getvalue()
+
+
+def test_a_zip_is_opened_once_per_upload(ada_client, monkeypatch):
+    import zipfile
+
+    from .test_labeling_images import image_bytes, upload, zip_of
+
+    opened = []
+    original = zipfile.ZipFile
+
+    class Counting(original):
+        def __init__(self, *args, **kwargs):
+            if (args[1] if len(args) > 1 else kwargs.get("mode", "r")) == "r":
+                opened.append(1)
+            super().__init__(*args, **kwargs)
+
+    monkeypatch.setattr(zipfile, "ZipFile", Counting)
+    entries = {f"img_{i:02d}.png": image_bytes() for i in range(15)}
+    assert upload(ada_client, zip_of(entries)).status_code == 201
+    assert len(opened) <= 2
+
+
+def test_large_photos_are_stored_smaller_and_other_large_images_refused(ada_client, monkeypatch):
+    from brick_dnn_core import labeling_images
+
+    from .test_labeling_images import upload, zip_of
+
+    monkeypatch.setattr(labeling_images, "MAX_PIXELS", 10_000)
+    monkeypatch.setattr(labeling_images, "MAX_JPEG_PIXELS", 40_000)
+    response = upload(ada_client, zip_of({"photo.jpg": _jpeg((200, 150))}))
+    assert response.status_code == 201, response.data
+    entry = labeling_images.read_index(response.data["id"])[0]
+    assert entry["width"] * entry["height"] <= 10_000 and entry["width"] / entry["height"] == 4 / 3
+    assert upload(ada_client, zip_of({"wide.png": _png((120, 100))})).status_code == 400
+    assert upload(ada_client, zip_of({"huge.jpg": _jpeg((250, 200))})).status_code == 400
+
+
+def test_images_for_masks_are_stored_within_the_largest_mask(ada_client, monkeypatch):
+    from brick_dnn_core import labeling_images, labeling_masks
+
+    from .test_labeling_images import upload, zip_of
+
+    monkeypatch.setattr(labeling_masks, "MAX_MASK_SIDE", 32)
+    response = upload(ada_client, zip_of({"cell.png": _png((80, 60))}), kind="segmentation")
+    entry = labeling_images.read_index(response.data["id"])[0]
+    assert (entry["width"], entry["height"]) == (32, 24)
+
+
+def test_an_upload_stops_in_time_and_the_same_file_adds_the_rest(ada_client, settings):
+    from .test_labeling_images import image_bytes, upload, zip_of
+
+    settings.LABEL_UPLOAD_SECONDS = 0
+    content = zip_of({f"img_{i}.png": image_bytes() for i in range(3)})
+    created = upload(ada_client, content)
+    assert created.status_code == 201
+    assert (created.data["n_items"], created.data["added"]["remaining"]) == (1, 2)
+    assert LabelSet.objects.get(pk=created.data["id"]).size_bytes > 0
+    more = ada_client.post(
+        f"/api/labeling/sets/{created.data['id']}/files/",
+        {"file": _upload_file(content)},
+        format="multipart",
+    )
+    assert (more.data["n_items"], more.data["added"]["remaining"]) == (2, 1)
+
+
+def _upload_file(content, name="parts.zip"):
+    from django.core.files.uploadedfile import SimpleUploadedFile
+
+    return SimpleUploadedFile(name, content)
+
+
+def test_a_failing_image_keeps_what_was_added_counted(ada_client, images):
+    from .test_labeling_images import image_bytes, zip_of
+
+    before = LabelSet.objects.get(pk=images.pk)
+    content = zip_of({"new_1.png": image_bytes(), "new_2.png": b"not an image"})
+    response = ada_client.post(
+        f"/api/labeling/sets/{images.pk}/files/",
+        {"file": _upload_file(content)},
+        format="multipart",
+    )
+    assert response.status_code == 400
+    after = LabelSet.objects.get(pk=images.pk)
+    assert after.n_items == before.n_items + 1 and after.size_bytes > before.size_bytes
+
+
+def test_the_index_is_read_once_while_it_is_unchanged(ada_client, images, monkeypatch):
+    from brick_dnn_core import labeling_images
+
+    calls = []
+    real = labeling_images.json
+
+    class Counting:
+        dumps = staticmethod(real.dumps)
+
+        @staticmethod
+        def loads(text):
+            calls.append(1)
+            return real.loads(text)
+
+    monkeypatch.setattr(labeling_images, "json", Counting)
+    labeling_images._INDEX_CACHE.clear()
+    for _ in range(5):
+        assert "img_01.png" in labeling_images.index_paths(images)
+    assert len(calls) == 1
+
+
+def test_the_daily_clean_up_removes_what_interrupted_uploads_left(ada, images, label_dirs):
+    import os
+    from datetime import timedelta
+
+    from django.utils import timezone
+
+    from brick_dnn_core import labeling, labeling_exchange, retention
+
+    old = time.time() - 7 * 3600
+    work = labeling.labelsets_dir() / ".upload-abc"
+    work.mkdir(parents=True)
+    os.utime(work, (old, old))
+    fresh = labeling.labelsets_dir() / ".upload-new"
+    fresh.mkdir()
+    download = labeling_exchange.downloads_dir() / "99-classes-3.zip"
+    download.parent.mkdir(parents=True, exist_ok=True)
+    download.write_bytes(b"zip")
+    os.utime(download, (old - 86400, old - 86400))
+    broken = LabelSet.objects.create(owner=ada, name="Broken", kind="images")
+    LabelSet.objects.filter(pk=broken.pk).update(created_at=timezone.now() - timedelta(hours=7))
+    retention.purge(0, 0)
+    assert not work.exists() and fresh.exists() and not download.exists()
+    assert not LabelSet.objects.filter(pk=broken.pk).exists()
+    assert LabelSet.objects.filter(pk=images.pk).exists()
+
+
+def test_rules_write_their_suggestions_in_bulk(ada_client, django_assert_max_num_queries):
+    from .labeling_helpers import churn_csv, import_table, make_table_set
+
+    source = import_table(ada_client, churn_csv(rows=600, missing_every=2))
+    prep = ada_client.post(
+        "/api/data/preps/",
+        {"name": "Churn", "source": source["id"], "settings": {"target": "churn"}},
+        format="json",
+    ).data
+    label_set = make_table_set(ada_client, prep["id"], key_column="customer")
+    rules = [{"value": "leave", "conditions": [{"column": "plan", "op": "==", "value": "pro"}]}]
+    with django_assert_max_num_queries(80):
+        response = ada_client.put(
+            f"/api/labeling/sets/{label_set['id']}/rules/",
+            {"rules": rules, "apply": True},
+            format="json",
+        )
+    assert response.status_code == 200, response.data
+    assert response.data["suggested"] == 300
+
+
+def test_polygons_are_limited(ada_client, cells, monkeypatch):
+    monkeypatch.setattr(labeling_masks, "MAX_POLYGON_POINTS", 4)
+    data = _coco_square()
+    data["annotations"][0]["segmentation"] = [[1, 1, 9, 1, 9, 9, 5, 12, 1, 9]]
+    assert import_file(ada_client, cells, data).status_code == 400
+    monkeypatch.setattr(labeling_masks, "MAX_POLYGON_POINTS", 100)
+    monkeypatch.setattr(labeling_masks, "MAX_IMPORT_POINTS", 4)
+    assert import_file(ada_client, cells, data).status_code == 400
+    monkeypatch.setattr(labeling_masks, "MAX_IMPORT_POINTS", 100)
+    monkeypatch.setattr(labeling_masks, "MAX_IMPORT_PIXELS", 100)
+    assert import_file(ada_client, cells, data).status_code == 400
+    assert not Label.objects.filter(label_set=cells).exists()
+
+
+def test_downloads_are_made_once_per_version_and_limited(ada_client, images, settings):
+    from brick_dnn_core import labeling_exchange
+
+    url = f"/api/labeling/sets/{images.pk}/download/?format=folders"
+    first = ada_client.get(url)
+    assert first.status_code == 200
+    b"".join(first.streaming_content)
+    made = list(labeling_exchange.downloads_dir().glob(f"{images.pk}-classes-*.zip"))
+    assert len(made) == 1
+    stamp = made[0].stat().st_mtime_ns
+    b"".join(ada_client.get(url).streaming_content)
+    assert made[0].stat().st_ino == made[0].stat().st_ino and made[0].exists()
+    assert list(labeling_exchange.downloads_dir().glob(f"{images.pk}-classes-*.zip")) == made
+    assert made[0].stat().st_mtime_ns >= stamp
+    settings.LABEL_DOWNLOAD_MAX_MB = 0.0001
+    from .labeling_helpers import put_labels
+
+    put_labels(ada_client, images.pk, [{"item": "img_09.png", "value": "good"}])
+    assert ada_client.get(url).status_code == 400
+
+
+def test_a_click_on_a_large_image_answers_at_a_smaller_size(ada_client):
+    import io
+
+    from PIL import Image, ImageDraw
+
+    from .test_labeling_images import upload, zip_of
+
+    picture = Image.new("RGB", (2400, 1800), (20, 20, 20))
+    ImageDraw.Draw(picture).ellipse([800, 600, 1600, 1400], fill=(240, 200, 30))
+    out = io.BytesIO()
+    picture.save(out, "PNG")
+    created = upload(ada_client, zip_of({"big.png": out.getvalue()}), kind="segmentation").data
+    response = ada_client.post(
+        f"/api/labeling/sets/{created['id']}/click-mask/",
+        {"item": "big.png", "points": [{"x": 1200, "y": 1000}]},
+        format="json",
+    )
+    assert response.status_code == 200, response.data
+    assert (response.data["width"], response.data["height"]) == (1024, 768)
+
+
+def test_a_long_merge_of_mask_classes_goes_on_when_asked_again(ada_client, cells, monkeypatch):
+    for item in ("cell_1.png", "cell_2.png"):
+        data = _coco_square()
+        data["images"][0]["file_name"] = item
+        assert import_file(ada_client, cells, data).status_code == 200
+    ada_client.patch(
+        f"/api/labeling/sets/{cells.pk}/",
+        {"classes": [*LabelSet.objects.get(pk=cells.pk).classes, {"name": "other"}]},
+        format="json",
+    )
+    monkeypatch.setattr(labeling_masks, "MERGE_SECONDS", 0)
+    url = f"/api/labeling/sets/{cells.pk}/"
+    merge = {"merge": {"from": "cell", "into": "other"}}
+    first = ada_client.patch(url, merge, format="json")
+    assert first.status_code == 400 and "Merge again" in first.data["detail"]
+    assert "cell" in [c["name"] for c in LabelSet.objects.get(pk=cells.pk).classes]
+    second = ada_client.patch(url, merge, format="json")
+    assert second.status_code == 200, second.data
+    label_set = LabelSet.objects.get(pk=cells.pk)
+    assert "cell" not in [c["name"] for c in label_set.classes]
+    other = labeling_masks.class_ids(label_set)["other"]
+    for item in ("cell_1.png", "cell_2.png"):
+        assert (labeling_masks.read_mask(label_set, item) == other).any()

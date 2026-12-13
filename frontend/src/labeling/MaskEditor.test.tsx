@@ -3,7 +3,15 @@ import { render, screen, userEvent, waitFor } from '@test-utils';
 import { vi } from 'vitest';
 import { api, type LabelItem } from '@/api';
 import { IMAGE_SET } from './fixtures';
-import { fillPolygon, floodFill, MaskEditor, OPEN, paintDisc, type MaskPixels } from './MaskEditor';
+import {
+  fillPolygon,
+  floodFill,
+  MaskEditor,
+  OPEN,
+  paintDisc,
+  paintRegion,
+  type MaskPixels,
+} from './MaskEditor';
 
 vi.mock('@/api', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/api')>();
@@ -16,6 +24,28 @@ vi.mock('@/api', async (importOriginal) => {
 function blank(width = 8, height = 6): MaskPixels {
   return { width, height, data: new Uint8Array(width * height).fill(OPEN) };
 }
+
+it('paints a region found at a smaller size onto the whole mask', () => {
+  const mask = blank(8, 6);
+  // The server worked at half the size: 4 × 3, the region is its right half.
+  const region = {
+    width: 4,
+    height: 3,
+    data: new Uint8Array([0, 0, 1, 1, 0, 0, 1, 1, 0, 0, 1, 1]),
+  };
+  const next = paintRegion(mask, mask.data, region, 3);
+  expect(Array.from(next.slice(0, 8))).toEqual([OPEN, OPEN, OPEN, OPEN, 3, 3, 3, 3]);
+  expect(next[5 * 8 + 7]).toBe(3);
+  expect(next[5 * 8 + 3]).toBe(OPEN);
+  // The same size: pixel for pixel.
+  const same = paintRegion(
+    blank(2, 1),
+    new Uint8Array([7, 7]),
+    { width: 2, height: 1, data: new Uint8Array([1, 0]) },
+    1
+  );
+  expect(Array.from(same)).toEqual([1, 7]);
+});
 
 it('paints discs, fills areas and polygons, and leaves the rest open', () => {
   const mask = blank();
