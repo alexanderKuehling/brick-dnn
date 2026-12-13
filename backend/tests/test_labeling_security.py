@@ -3,12 +3,17 @@
 
 from __future__ import annotations
 
+import json
+import tracemalloc
+
+import numpy as np
 import pytest
 from rest_framework.test import APIClient
 
-from brick_dnn_core import api_tokens, approvals
+from brick_dnn_core import api_tokens, approvals, labeling_masks
 from brick_dnn_core.models import ApprovalRequest, Label, LabelSet
 
+from .test_labeling_masks import cells, import_file  # noqa: F401
 from .test_labeling_mcp import mcp
 from .test_labeling_suggest import images  # noqa: F401
 
@@ -63,3 +68,119 @@ def test_deleting_with_a_padded_id_waits_for_approval(ada, agent, images):
 def test_a_gate_that_cannot_find_the_set_refuses(ada, agent, images):
     result = mcp(agent, "confirm_labels", {"id": 999999, "items": ["img_05.png"]})
     assert result["isError"] is True and not ApprovalRequest.objects.exists()
+
+
+# --------------------------------------------------------------------------- #
+# H2: brush masks of Label Studio
+# --------------------------------------------------------------------------- #
+
+
+def _brush_task(rle, width, height, item="cell_1.png"):
+    return {
+        "data": {"image": item},
+        "annotations": [
+            {
+                "result": [
+                    {
+                        "type": "brushlabels",
+                        "original_width": width,
+                        "original_height": height,
+                        "value": {"format": "rle", "rle": rle, "brushlabels": ["cell"]},
+                    }
+                ]
+            }
+        ],
+    }
+
+
+def _header(total: int) -> list[int]:
+    """The start of a brush whose pixels say ``total`` (and nothing after it)."""
+    bits = f"{total:032b}" + f"{7:05b}" + "".join(f"{s - 1:04b}" for s in (3, 6, 10, 16))
+    bits += "1" + "11" + f"{(1 << 16) - 1:016b}" + "11111111"
+    bits += "0" * (-len(bits) % 8)
+    return [int(bits[k : k + 8], 2) for k in range(0, len(bits), 8)]
+
+
+def test_a_brush_cannot_claim_a_size_of_its_own(ada_client, cells):
+    # The file says 6000 x 6000 pixels; the image has 40 x 30. Nothing that large is made.
+    tracemalloc.start()
+    try:
+        response = import_file(
+            ada_client, cells, [_brush_task(_header(6000 * 6000 * 4), 6000, 6000)]
+        )
+        _, peak = tracemalloc.get_traced_memory()
+    finally:
+        tracemalloc.stop()
+    assert response.status_code == 400
+    assert peak < 20 * 1024**2
+
+
+def test_brushes_of_other_sizes_than_the_image_are_refused():
+    area = np.zeros((30, 40), dtype=bool)
+    area[2:5, 3:9] = True
+    rle = labeling_masks.rle_encode(area)
+    with pytest.raises(labeling_masks.MaskError):
+        labeling_masks.rle_decode(rle, 41, 30)
+
+
+def test_masks_above_the_largest_side_are_refused(monkeypatch):
+    monkeypatch.setattr(labeling_masks, "MAX_MASK_SIDE", 32)
+    area = np.zeros((30, 40), dtype=bool)
+    with pytest.raises(labeling_masks.MaskError):
+        labeling_masks.rle_decode(labeling_masks.rle_encode(area), 40, 30)
+    with pytest.raises(labeling_masks.MaskError):
+        labeling_masks.rle_encode(area)
+
+
+def test_brushes_with_too_many_runs_are_refused(monkeypatch):
+    monkeypatch.setattr(labeling_masks, "MAX_RLE_RUNS", 100)
+    checkerboard = (np.indices((30, 40)).sum(axis=0) % 2).astype(bool)
+    with pytest.raises(labeling_masks.MaskError):
+        labeling_masks.rle_encode(checkerboard)
+    monkeypatch.setattr(labeling_masks, "MAX_RLE_RUNS", 10_000)
+    rle = labeling_masks.rle_encode(checkerboard)
+    monkeypatch.setattr(labeling_masks, "MAX_RLE_RUNS", 100)
+    with pytest.raises(labeling_masks.MaskError):
+        labeling_masks.rle_decode(rle, 40, 30)
+
+
+@pytest.mark.parametrize("seed", [0, 1, 2])
+def test_the_brush_codec_round_trips_any_mask(seed):
+    rng = np.random.default_rng(seed)
+    height, width = rng.integers(1, 90, size=2)
+    area = rng.random((height, width)) < rng.random()
+    # Long runs too (longer than the largest run of the code).
+    big = np.zeros((300, 300), dtype=bool)
+    big[100:, :] = True
+    for mask in (area, big, ~big):
+        rle = labeling_masks.rle_encode(mask)
+        assert (labeling_masks.rle_decode(rle, mask.shape[1], mask.shape[0]) == mask).all()
+
+
+def test_literal_runs_of_other_tools_are_read():
+    # Runs that list each value (repeat bit 0), as other tools may write them: 3 pixels in
+    # one literal run of 8 values (index 0: 3 bits) and one of 4 (index 1: 6 bits).
+    values = [0, 0, 0, 0, 255, 255, 255, 255, 0, 0, 0, 0]
+    bits = f"{len(values):032b}" + f"{7:05b}" + "".join(f"{s - 1:04b}" for s in (3, 6, 10, 16))
+    bits += "0" + "00" + f"{8 - 1:03b}" + "".join(f"{v:08b}" for v in values[:8])
+    bits += "0" + "01" + f"{4 - 1:06b}" + "".join(f"{v:08b}" for v in values[8:])
+    bits += "0" * (-len(bits) % 8)
+    rle = [int(bits[k : k + 8], 2) for k in range(0, len(bits), 8)]
+    assert labeling_masks.rle_decode(rle, 3, 1).tolist() == [[False, True, False]]
+
+
+def test_the_label_studio_export_is_limited(ada_client, cells, monkeypatch):
+    import_file(ada_client, cells, json.loads(json.dumps(_coco_square())))
+    monkeypatch.setattr(labeling_masks, "MAX_EXPORT_RLE_BYTES", 3)
+    response = ada_client.get(f"/api/labeling/sets/{cells.pk}/download/?format=label-studio")
+    assert response.status_code == 400
+
+
+def _coco_square():
+    return {
+        "images": [{"id": 1, "file_name": "cell_1.png"}],
+        "categories": [{"id": 1, "name": "cell"}],
+        "annotations": [
+            {"image_id": 1, "category_id": 1, "segmentation": [[2, 2, 20, 2, 20, 20, 2, 20]]}
+        ],
+    }

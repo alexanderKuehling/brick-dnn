@@ -303,64 +303,128 @@ def _write_shapes(
 
 # Label Studio's brush masks: a run-length code of the RGBA pixels, bit-packed
 # (label-studio-converter, brush.py). Each class of an image is one "brushlabels" result.
+# The size of a brush is always the size of the image in the set, never what the file says,
+# and both ways are limited: masks of at most MAX_MASK_SIDE pixels a side, MAX_RLE_RUNS runs
+# per brush, and MAX_EXPORT_RLE_BYTES of brushes in one export.
+
+RLE_SIZES = (3, 6, 10, 16)
+MAX_RLE_RUNS = 1_000_000
+MAX_EXPORT_RLE_BYTES = 32 * 1024 * 1024
 
 
-def rle_decode(rle: list[int], width: int, height: int):
-    """The pixels a Label Studio brush covers, as a boolean array (height, width)."""
+def check_side(width: int, height: int) -> None:
+    if width < 1 or height < 1 or max(width, height) > MAX_MASK_SIDE:
+        raise MaskError(f"Masks can be at most {MAX_MASK_SIDE} pixels wide and high.")
+
+
+def rle_decode(rle: Any, width: int, height: int):
+    """The pixels a Label Studio brush covers, as a boolean array (height, width), for an
+    image of ``width`` × ``height`` pixels (the brush must have exactly its size)."""
     import numpy as np
 
-    bits = "".join(f"{int(b) & 0xFF:08b}" for b in rle)
+    check_side(width, height)
+    total = width * height * 4
+    broken = MaskError("A brush mask of the Label Studio file is broken.")
+    # Even a brush that lists every value one by one needs no more bytes than this.
+    if not isinstance(rle, list) or len(rle) > total + 3 * MAX_RLE_RUNS + 16:
+        raise broken
+    try:
+        packed = np.asarray(rle, dtype=np.int64) & 0xFF
+    except (TypeError, ValueError, OverflowError):
+        raise broken from None
+    bits = np.unpackbits(packed.astype(np.uint8))
+    text = (bits + ord("0")).tobytes().decode("ascii")
     position = 0
 
     def read(n: int) -> int:
         nonlocal position
-        if position + n > len(bits):
-            raise MaskError("A brush mask of the Label Studio file is broken.")
-        value = int(bits[position : position + n], 2) if n else 0
+        if position + n > len(text):
+            raise broken
+        value = int(text[position : position + n], 2) if n else 0
         position += n
         return value
 
-    total = read(32)
-    if total != width * height * 4:
+    if read(32) != total:
         raise MaskError("A brush mask of the Label Studio file does not fit its image.")
     word = read(5) + 1
     sizes = [read(4) + 1 for _ in range(4)]
-    out = np.zeros(total, dtype=np.uint8)
-    i = 0
+    # The alpha value of pixel p is value 4p + 3; a run of values [i, j) covers the pixels
+    # [i // 4, j // 4).
+    alpha = np.zeros(width * height, dtype=bool)
+    i = runs = 0
     while i < total:
+        runs += 1
+        if runs > MAX_RLE_RUNS:
+            raise MaskError(
+                f"A brush mask of the Label Studio file has more than {MAX_RLE_RUNS:,} runs."
+            )
         repeat = read(1)
         j = i + 1 + read(sizes[read(2)])
+        if j > total:
+            raise broken
         if repeat:
-            out[i:j] = read(word)
-            i = j
+            if read(word):
+                alpha[i // 4 : j // 4] = True
         else:
-            while i < j:
-                out[i] = read(word)
-                i += 1
-    return out.reshape(height, width, 4)[:, :, 3] > 0
+            end = position + (j - i) * word
+            if end > len(bits):
+                raise broken
+            values = bits[position:end].reshape(j - i, word)
+            first = (3 - i) % 4  # the first alpha value of the run
+            covered = values[first::4].any(axis=1)
+            start = (i + first) // 4
+            alpha[start : start + covered.size] = covered
+            position = end
+        i = j
+    return alpha.reshape(height, width)
 
 
 def rle_encode(area) -> list[int]:
     """A boolean array (height, width) as a Label Studio brush (white, opaque pixels)."""
     import numpy as np
 
-    flat = np.repeat(np.where(area, 255, 0).astype(np.uint8).reshape(-1), 4)
-    sizes = (3, 6, 10, 16)
-    out = [f"{flat.size:032b}", f"{7:05b}", *(f"{s - 1:04b}" for s in sizes)]
-    i, total = 0, flat.size
-    changes = np.flatnonzero(np.diff(flat)) + 1
-    bounds = [0, *changes.tolist(), total]
-    for start, end in zip(bounds[:-1], bounds[1:], strict=True):
-        value = int(flat[start])
-        i = start
-        while i < end:
-            run = min(end - i, 1 << sizes[-1])
-            index = next(k for k, s in enumerate(sizes) if run - 1 < (1 << s))
-            out.append("1" + f"{index:02b}" + f"{run - 1:0{sizes[index]}b}" + f"{value:08b}")
-            i += run
-    bits = "".join(out)
-    bits += "0" * (-len(bits) % 8)
-    return [int(bits[k : k + 8], 2) for k in range(0, len(bits), 8)]
+    height, width = area.shape
+    check_side(width, height)
+    flat = np.asarray(area, dtype=bool).reshape(-1)
+    changes = np.flatnonzero(flat[1:] != flat[:-1]) + 1
+    starts = np.concatenate(([0], changes))
+    ends = np.concatenate((changes, [flat.size]))
+    values = flat[starts].astype(np.uint64) * 255
+    lengths = (ends - starts).astype(np.int64) * 4  # RGBA values per run
+    longest = 1 << RLE_SIZES[-1]
+    pieces = (lengths + longest - 1) // longest
+    if int(pieces.sum()) > MAX_RLE_RUNS:
+        raise MaskError(
+            f"A mask has more than {MAX_RLE_RUNS:,} runs, too many for Label Studio's format. "
+            "Download the masks as a ZIP file instead."
+        )
+    # Runs longer than the code allows are split: full pieces, then the rest.
+    last = np.repeat(np.cumsum(pieces) - 1, pieces)
+    run_lengths = np.where(
+        np.arange(int(pieces.sum())) == last,
+        np.repeat(lengths - (pieces - 1) * longest, pieces),
+        longest,
+    ).astype(np.uint64)
+    run_values = np.repeat(values, pieces)
+    size_bits = np.asarray(RLE_SIZES, dtype=np.uint64)
+    index = np.searchsorted(np.left_shift(np.uint64(1), size_bits), run_lengths, side="left")
+    width_bits = size_bits[index]
+    codes = (
+        (np.uint64(1) << (width_bits + np.uint64(10)))
+        | (index.astype(np.uint64) << (width_bits + np.uint64(8)))
+        | ((run_lengths - np.uint64(1)) << np.uint64(8))
+        | run_values
+    )
+    lengths_bits = (width_bits + np.uint64(11)).astype(np.int64)
+    widest = 11 + RLE_SIZES[-1]
+    shifts = np.arange(widest - 1, -1, -1, dtype=np.uint64)
+    table = ((codes[:, None] >> shifts[None, :]) & np.uint64(1)).astype(np.uint8)
+    keep = np.arange(widest)[None, :] >= (widest - lengths_bits)[:, None]
+    header = f"{flat.size * 4:032b}" + f"{7:05b}" + "".join(f"{s - 1:04b}" for s in RLE_SIZES)
+    stream = np.concatenate(
+        (np.frombuffer(header.encode("ascii"), dtype=np.uint8) - ord("0"), table[keep])
+    )
+    return np.packbits(stream).tolist()
 
 
 def import_label_studio(label_set: LabelSet, tasks: list, as_state: str, user, origin: str):
@@ -392,9 +456,8 @@ def import_label_studio(label_set: LabelSet, tasks: list, as_state: str, user, o
             value = result.get("value") if isinstance(result, dict) else None
             if not isinstance(value, dict):
                 continue
-            width, height = result.get("original_width"), result.get("original_height")
-            if not (isinstance(width, int) and isinstance(height, int)):
-                width, height = image_size(label_set, item)
+            # The size of the image in the set, never the one the file claims.
+            width, height = image_size(label_set, item)
             if result.get("type") == "polygonlabels" and value.get("polygonlabels"):
                 points = []
                 for point in value.get("points") or []:
@@ -419,28 +482,35 @@ def label_studio_tasks(label_set: LabelSet) -> list[dict]:
     }
     names = {int(c["id"]): str(c["name"]) for c in label_set.classes}
     tasks = []
+    written = 0
     for number, item in enumerate(all_items(label_set), start=1):
         task: dict[str, Any] = {"id": number, "data": {"image": item, "item": item}}
         label = labels.get(item)
         pixels = read_mask(label_set, item) if label is not None else None
         if pixels is not None:
             height, width = pixels.shape
-            result = [
-                {
-                    "from_name": "tag",
-                    "to_name": "image",
-                    "type": "brushlabels",
-                    "original_width": width,
-                    "original_height": height,
-                    "value": {
-                        "format": "rle",
-                        "rle": rle_encode(pixels == cid),
-                        "brushlabels": [name],
-                    },
-                }
-                for cid, name in names.items()
-                if (pixels == cid).any()
-            ]
+            result = []
+            for cid, name in names.items():
+                area = pixels == cid
+                if not area.any():
+                    continue
+                rle = rle_encode(area)
+                written += len(rle)
+                if written > MAX_EXPORT_RLE_BYTES:
+                    raise MaskError(
+                        "The masks are too large for one Label Studio file. Download them as "
+                        "a ZIP file instead."
+                    )
+                result.append(
+                    {
+                        "from_name": "tag",
+                        "to_name": "image",
+                        "type": "brushlabels",
+                        "original_width": width,
+                        "original_height": height,
+                        "value": {"format": "rle", "rle": rle, "brushlabels": [name]},
+                    }
+                )
             if label.state == "confirmed":
                 task["annotations"] = [{"result": result}]
             else:
