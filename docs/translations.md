@@ -216,8 +216,8 @@ Still English in the German app:
 - messages of the package outside the translated modules: reading and importing files
   (`brickdnn/data/io.py`, `readers.py`), frozen datasets, training data loading and
   estimates, predictions of a file, and the explanation and inference modules; the Django
-  side's own messages of billing, budgets, approvals (what agents are told), sharing and the training service
-  (`training_service.py`, `data_service.py`) beyond the account and sign-up;
+  side's own messages of billing, budgets, approvals (what agents are told), sharing and the
+  training service (`training_service.py`, `data_service.py`) beyond the account and sign-up;
 - a few composed sentences in the frontend whose parts come from separate texts read in
   German word order but are put together in English order (e.g. lists of counts);
 - the test e-mail of `manage.py send_test_email` (for the operator).
