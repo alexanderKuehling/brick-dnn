@@ -256,9 +256,17 @@ def test_translations_keep_their_placeholders():
     catalog = po.read(translations.po_path("de"))
     placeholder = re.compile(r"%\(\w+\)[sd]|\{\w+\}")
     for entry in catalog.entries:
-        assert sorted(placeholder.findall(entry.msgid)) == sorted(
-            placeholder.findall(entry.msgstr)
-        ), entry.msgid
+        # A plural: the singular and every plural form keep the placeholders.
+        pairs = (
+            [(entry.msgid, entry.msgstr_plural.get(0, ""))]
+            + [(entry.msgid_plural, text) for n, text in entry.msgstr_plural.items() if n > 0]
+            if entry.msgid_plural
+            else [(entry.msgid, entry.msgstr)]
+        )
+        for source, translated in pairs:
+            assert sorted(placeholder.findall(source)) == sorted(placeholder.findall(translated)), (
+                entry.msgid
+            )
 
 
 def test_po_round_trip_and_mo(tmp_path):
