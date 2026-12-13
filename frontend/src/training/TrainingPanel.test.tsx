@@ -91,7 +91,7 @@ const csv = () => new File(['a,b\n1,2\n'], 'data.csv', { type: 'text/csv' });
 
 async function openUploads() {
   await userEvent.click(screen.getByRole('button', { name: 'open panel' }));
-  await userEvent.click(await screen.findByText('Your datasets'));
+  await userEvent.click(await screen.findByRole('radio', { name: 'Your datasets' }));
   await screen.findByText(/not uploaded any data yet/);
 }
 

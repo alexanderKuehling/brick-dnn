@@ -47,9 +47,6 @@ function Harness({
           loss,
           segmentation: segmentation ? { maxBatch: null } : null,
         })}
-        name=""
-        namePlaceholder="Net"
-        onNameChange={() => {}}
         devices={[]}
         defaultDevice={null}
         builtin={false}
@@ -62,6 +59,10 @@ function Harness({
   );
 }
 
+/** Unfolds the advanced settings, where the loss is. */
+const openAdvanced = () =>
+  userEvent.click(screen.getByRole('button', { name: 'Advanced settings' }));
+
 const config = () => JSON.parse(screen.getByRole('status').textContent ?? '{}');
 
 async function choose(name: string, option: string) {
@@ -72,6 +73,7 @@ async function choose(name: string, option: string) {
 describe('the loss of the settings', () => {
   it('offers the losses of the task of the data', async () => {
     const { unmount } = render(<Harness loss={FRAUD} />);
+    await openAdvanced();
     const select = screen.getByRole('combobox', { name: 'Loss' });
     expect(select).toHaveValue('Cross-entropy');
     await userEvent.click(select);
@@ -81,6 +83,7 @@ describe('the loss of the settings', () => {
     unmount();
 
     render(<Harness loss={PRICES} />);
+    await openAdvanced();
     expect(screen.getByRole('combobox', { name: 'Loss' })).toHaveValue('Mean squared error');
     await userEvent.click(screen.getByRole('combobox', { name: 'Loss' }));
     expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual([
@@ -90,14 +93,16 @@ describe('the loss of the settings', () => {
     ]);
   });
 
-  it('is not offered while the task is not known, and keeps the default', () => {
+  it('is not offered while the task is not known, and keeps the default', async () => {
     render(<Harness loss={null} />);
+    await openAdvanced();
     expect(screen.queryByRole('combobox', { name: 'Loss' })).not.toBeInTheDocument();
     expect(config()).not.toHaveProperty('loss');
   });
 
-  it('sends nothing new for the default loss', () => {
+  it('sends nothing new for the default loss', async () => {
     render(<Harness loss={FRAUD} />);
+    await openAdvanced();
     expect(config()).not.toHaveProperty('loss');
     expect(config()).not.toHaveProperty('label_smoothing');
     expect(config()).not.toHaveProperty('class_weights');
@@ -109,6 +114,7 @@ describe('the loss of the settings', () => {
 
   it('shows the settings of the weighted cross-entropy and sends its class weights', async () => {
     render(<Harness loss={FRAUD} />);
+    await openAdvanced();
     expect(screen.getByLabelText('Label smoothing')).toBeInTheDocument();
     expect(screen.queryByRole('combobox', { name: 'Class weights' })).not.toBeInTheDocument();
     await choose('Loss', 'Weighted cross-entropy');
@@ -134,6 +140,7 @@ describe('the loss of the settings', () => {
 
   it('shows gamma and optional weights for the focal loss', async () => {
     render(<Harness loss={FRAUD} />);
+    await openAdvanced();
     await choose('Loss', 'Focal loss');
     expect(screen.queryByLabelText('Label smoothing')).not.toBeInTheDocument();
     expect(screen.getByLabelText('Focal gamma')).toHaveValue('2');
@@ -148,6 +155,7 @@ describe('the loss of the settings', () => {
 
   it("shows Huber's delta in standard deviations", async () => {
     render(<Harness loss={PRICES} />);
+    await openAdvanced();
     expect(screen.queryByLabelText('Huber delta')).not.toBeInTheDocument();
     await choose('Loss', 'Huber loss');
     const delta = screen.getByLabelText('Huber delta');
@@ -169,6 +177,7 @@ describe('the loss of the settings', () => {
 
   it('offers the weighted cross-entropy of pixels for a segmentation', async () => {
     render(<Harness loss={null} segmentation />);
+    await openAdvanced();
     await choose('Loss', 'Weighted cross-entropy');
     expect(config()).toMatchObject({ loss: 'weighted_cross_entropy', class_weights: 'balanced' });
     expect(screen.getByText(/pixels of the training images/)).toBeInTheDocument();
@@ -218,6 +227,7 @@ describe('a search over the loss', () => {
 
   it('has rows for the loss and the settings of the losses it tries', async () => {
     render(<Harness loss={FRAUD} initial={SEARCH} />);
+    await openAdvanced();
     const loss = screen.getByRole('checkbox', { name: 'Search loss' });
     expect(screen.queryByRole('checkbox', { name: 'Search focal gamma' })).not.toBeInTheDocument();
     expect(screen.getByRole('checkbox', { name: 'Search label smoothing' })).toBeInTheDocument();
@@ -246,6 +256,7 @@ describe('a search over the loss', () => {
   it('of a regression varies the Huber delta', async () => {
     const initial = { ...SEARCH, loss: 'huber' as const, metric: 'rmse' as const };
     render(<Harness loss={PRICES} initial={initial} />);
+    await openAdvanced();
     const row = screen.getByRole('checkbox', { name: 'Search Huber delta' });
     await userEvent.click(row);
     expect(screen.getByRole('textbox', { name: 'Huber delta' })).toBeDisabled();

@@ -1,5 +1,5 @@
 /** Training classical models (scikit-learn): fitted once, with their own settings and results. */
-import { render, screen, userEvent, waitFor, within } from '@test-utils';
+import { openSetupStep, render, screen, userEvent, waitFor, within } from '@test-utils';
 import { beforeEach, vi } from 'vitest';
 import { ModalsProvider } from '@mantine/modals';
 import { api, type ClassicalTuningLimits, type Compatibility } from '@/api';
@@ -152,16 +152,23 @@ describe('Setting up a classical model', () => {
 
     expect(await screen.findByText(/Demo data: random features/)).toBeInTheDocument();
     expect(screen.queryByText('PyTorch is not installed on the server.')).not.toBeInTheDocument();
+    await openSetupStep('settings');
+    expect(
+      screen.getByRole('heading', { name: 'How should the model be fitted?' })
+    ).toBeInTheDocument();
     for (const label of ['Epochs', 'Batch size', 'Learning rate', 'Optimizer', 'Device']) {
       expect(screen.queryByLabelText(label)).not.toBeInTheDocument();
     }
     expect(screen.queryByText('Hyperparameter search')).not.toBeInTheDocument();
     expect(screen.queryByText('Advanced settings')).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Validation and test data' }));
     expect(screen.getByLabelText('Validation split')).toBeInTheDocument();
     expect(screen.getByText(/fitted on at most 5,000 training rows on this server/)).toBeVisible();
     await userEvent.click(screen.getByRole('button', { name: 'More about “Fitting”' }));
     expect(await screen.findByText(/fitted once with scikit-learn/)).toBeInTheDocument();
     await userEvent.keyboard('{Escape}');
+
+    await openSetupStep('review');
 
     await waitFor(() => expect(startButton()).toBeEnabled());
     await userEvent.click(startButton());
@@ -185,6 +192,8 @@ describe('Setting up a classical model', () => {
     vi.mocked(api.training.runs.create).mockResolvedValue(gpDetail({ status: 'starting' }));
     renderDrawer({ training: controller({ status }) });
     expect(await screen.findByText(/Demo data: random features/)).toBeInTheDocument();
+    await openSetupStep('settings');
+    await userEvent.click(screen.getByRole('button', { name: 'Search' }));
     await userEvent.click(screen.getByRole('switch', { name: /Hyperparameter search/ }));
     expect(
       screen.getByText(/The fit optimises the kernel hyperparameters itself/)
@@ -193,6 +202,8 @@ describe('Setting up a classical model', () => {
     expect(screen.getByRole('checkbox', { name: 'Search normalize targets' })).not.toBeChecked();
     await userEvent.click(screen.getByRole('combobox', { name: 'Objective metric' }));
     await userEvent.click(await screen.findByRole('option', { name: 'R²' }));
+
+    await openSetupStep('review');
 
     const start = screen.getByRole('button', { name: 'Start search' });
     await waitFor(() => expect(start).toBeEnabled());
@@ -212,9 +223,11 @@ describe('Setting up a classical model', () => {
   it('caps Max. samples at the row limit of the model', async () => {
     saveSettings({ ...DEFAULT_SETTINGS, max_samples: 6000 });
     renderDrawer();
-    expect(await screen.findByText('At most 5,000 on this server')).toBeInTheDocument();
     await screen.findByText(/Demo data: random features/);
-    expect(startButton()).toBeDisabled();
+    await openSetupStep('settings');
+    expect(await screen.findByText('At most 5,000 on this server')).toBeInTheDocument();
+    // The last step stays closed while a setting has a problem.
+    expect(screen.getByRole('button', { name: 'Next' })).toBeDisabled();
   });
 
   it('shows why a classical model does not fit image data', async () => {
@@ -230,7 +243,7 @@ describe('Setting up a classical model', () => {
     renderDrawer();
     expect(await screen.findByText(message)).toBeInTheDocument();
     expect(screen.getByText('Does not fit the data')).toBeInTheDocument();
-    expect(startButton()).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Next' })).toBeDisabled();
   });
 
   it('needs PyTorch for neural networks on the same server', () => {

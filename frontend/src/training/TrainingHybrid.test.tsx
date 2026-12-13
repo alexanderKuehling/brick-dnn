@@ -3,7 +3,7 @@
  * settings have both parts; the run view shows the curves of the features (phase 1) and the
  * results of the classical model (phase 2).
  */
-import { render, screen, userEvent, waitFor } from '@test-utils';
+import { openSetupStep, render, screen, userEvent, waitFor } from '@test-utils';
 import { beforeEach, vi } from 'vitest';
 import { ModalsProvider } from '@mantine/modals';
 import { api, type ClassicalTuningLimits, type Compatibility } from '@/api';
@@ -150,8 +150,9 @@ describe('Setting up a hybrid network', () => {
     renderDrawer();
 
     expect(await screen.findByText(/neural layers learn 3 features/)).toBeInTheDocument();
-    // The two phases are explained next to the heading of the network settings.
-    await userEvent.click(screen.getByRole('button', { name: 'More about “Model and optimizer”' }));
+    await openSetupStep('settings');
+    // The two phases are explained next to the choice of the features.
+    await userEvent.click(screen.getByRole('button', { name: 'More about “Features”' }));
     expect(await screen.findByText(/temporary linear head on the target/)).toBeVisible();
     await userEvent.keyboard('{Escape}');
     for (const label of ['Epochs', 'Batch size', 'Learning rate']) {
@@ -161,6 +162,7 @@ describe('Setting up a hybrid network', () => {
       'Learn them (temporary head on the target)'
     );
     // The search varies the classical model; the training settings only when asked.
+    await userEvent.click(screen.getByRole('button', { name: 'Search' }));
     await userEvent.click(screen.getByRole('switch', { name: /Hyperparameter search/ }));
     expect(screen.getByRole('checkbox', { name: 'Search learning rate' })).toBeChecked();
     expect(screen.queryByRole('checkbox', { name: 'Search batch size' })).not.toBeInTheDocument();
@@ -168,6 +170,8 @@ describe('Setting up a hybrid network', () => {
       screen.getByRole('checkbox', { name: /Search the training settings of the neural layers/ })
     ).not.toBeChecked();
     expect(screen.getByRole('textbox', { name: 'Learning rate' })).toBeEnabled();
+
+    await openSetupStep('review');
 
     const start = screen.getByRole('button', { name: 'Start search' });
     await waitFor(() => expect(start).toBeEnabled());
@@ -187,21 +191,25 @@ describe('Setting up a hybrid network', () => {
     vi.mocked(api.training.runs.create).mockResolvedValue(hybridDetail({ status: 'starting' }));
     renderDrawer();
     await screen.findByText(/neural layers learn 3 features/);
-    expect(screen.getByLabelText('Epochs')).toBeDisabled();
-    expect(screen.getByText('Not used: the features stay random')).toBeInTheDocument();
-    // Every training setting of the neural layers, and why.
-    for (const label of ['Batch size', 'Learning rate', 'Weight decay', 'Early stopping']) {
-      expect(screen.getByLabelText(label)).toBeDisabled();
-    }
-    expect(screen.getByRole('combobox', { name: 'Optimizer' })).toBeDisabled();
-    expect(screen.getByLabelText(/Keep the weights of the best/)).toBeDisabled();
-    expect(screen.getByText(/Nothing is trained: the training settings below/)).toBeVisible();
-    expect(screen.getAllByText('Not used: frozen features are not trained').length).toBeGreaterThan(
-      3
-    );
-    // The device and the seed still apply: the features are computed with the random weights.
+    await openSetupStep('settings');
+    // The training settings of the neural layers do not apply: left out, and a sentence says why.
+    expect(screen.getByText(/Frozen features are not trained/)).toBeVisible();
     await userEvent.click(screen.getByRole('button', { name: 'Advanced settings' }));
-    expect(await screen.findByRole('combobox', { name: 'Device' })).toBeEnabled();
+    for (const label of [
+      'Epochs',
+      'Batch size',
+      'Learning rate',
+      'Weight decay',
+      'Early stopping',
+    ]) {
+      expect(screen.queryByLabelText(label)).not.toBeInTheDocument();
+    }
+    expect(screen.queryByRole('combobox', { name: 'Optimizer' })).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/Keep the weights of the best/)).not.toBeInTheDocument();
+    // The device and the seed still apply: the features are computed with the random weights.
+    expect(screen.getByRole('combobox', { name: 'Device' })).toBeEnabled();
+    expect(screen.getByLabelText('Seed')).toBeEnabled();
+    await openSetupStep('review');
     const start = screen.getByRole('button', { name: 'Start training' });
     await waitFor(() => expect(start).toBeEnabled());
     await userEvent.click(start);
@@ -217,6 +225,7 @@ describe('Setting up a hybrid network', () => {
     vi.mocked(api.training.runs.create).mockResolvedValue(hybridDetail({ status: 'starting' }));
     renderDrawer();
     await screen.findByText(/neural layers learn 3 features/);
+    await openSetupStep('settings');
     await userEvent.click(
       screen.getByRole('checkbox', { name: /Search the training settings of the neural layers/ })
     );
@@ -231,6 +240,8 @@ describe('Setting up a hybrid network', () => {
     await userEvent.click(screen.getByRole('checkbox', { name: 'Search min. rows per leaf' }));
     // 3 learning rates × 3 batch sizes, nothing of the model.
     expect(screen.getByText(/^9 trials: each learns the features \(5 epochs\)/)).toBeVisible();
+
+    await openSetupStep('review');
 
     const start = screen.getByRole('button', { name: 'Start search' });
     await waitFor(() => expect(start).toBeEnabled());
