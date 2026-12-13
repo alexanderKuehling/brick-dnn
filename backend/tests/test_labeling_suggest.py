@@ -253,3 +253,16 @@ def test_table_suggestions_need_a_dataset_of_the_preparation(ada, ada_client):
     assert reason is not None
     assert labeling.counts(label_set)["open"] == 10
     assert training_service is not None
+
+
+def test_rows_with_a_target_value_and_skipped_items_get_no_suggestion(ada, ada_client):
+    prep = make_prep(ada_client)
+    label_set = LabelSet.objects.get(
+        pk=make_table_set(ada_client, prep["id"], key_column="customer")["id"]
+    )
+    counts = labeling.counts(label_set)
+    assert counts["given"] > 0
+    waiting = labeling_jobs.items_to_suggest(label_set)
+    assert len(waiting) == counts["open"]
+    put_labels(ada_client, label_set.pk, [{"item": waiting[0], "action": "skip"}])
+    assert labeling_jobs.items_to_suggest(label_set) == waiting[1:]

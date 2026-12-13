@@ -164,13 +164,18 @@ def candidates(label_set: LabelSet) -> list[dict[str, Any]]:
 
 
 def items_to_suggest(label_set: LabelSet) -> list[str]:
-    """Items without a confirmed label, in the set's order."""
-    from .labeling import all_items
+    """Items without a confirmed label, in the set's order. Skipped items stay skipped, and
+    rows of a table that have a target value of their own ("given") need no suggestion."""
+    from .labeling import _given_items, all_items
 
-    confirmed = set(
-        Label.objects.filter(label_set=label_set, state="confirmed").values_list("item", flat=True)
+    decided = set(
+        Label.objects.filter(label_set=label_set, state__in=("confirmed", "skipped")).values_list(
+            "item", flat=True
+        )
     )
-    return [item for item in all_items(label_set) if item not in confirmed]
+    if label_set.kind == "table":
+        decided |= _given_items(label_set)
+    return [item for item in all_items(label_set) if item not in decided]
 
 
 def estimate(label_set: LabelSet, limit: int | None = None, user=None) -> dict[str, Any]:
