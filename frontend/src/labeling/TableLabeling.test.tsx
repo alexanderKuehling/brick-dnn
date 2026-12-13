@@ -12,6 +12,7 @@ vi.mock('@/api', async (importOriginal) => {
       labeling: {
         sets: {
           list: vi.fn(),
+          get: vi.fn(() => new Promise(() => undefined)),
           createForTable: vi.fn(),
           items: vi.fn(),
           labels: vi.fn(),

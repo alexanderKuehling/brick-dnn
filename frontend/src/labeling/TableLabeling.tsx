@@ -38,7 +38,10 @@ import { StatusGlyph } from '@/components/status';
 import { i18n, useTranslation } from '@/i18n';
 import { ClassChips } from './ClassChips';
 import { ExportMenu, ImportLabelsDialog } from './Exchange';
+import { JobNote } from './JobNote';
 import { countsText, KeysHint, SaveStatus, ShortcutsDialog, SuggestionNote } from './parts';
+import { SuggestDialog } from './SuggestDialog';
+import { useLabelJob } from './useLabelJob';
 import { useLabelSession } from './useLabelSession';
 import { useLabelShortcuts, useShortcutSetting } from './useLabelShortcuts';
 import classes from './Labeling.module.css';
@@ -244,11 +247,21 @@ function RowLabeling({ labelSet, onChanged }: { labelSet: LabelSet; onChanged?: 
   const [classList, setClassList] = useState(labelSet.classes);
   const [helpOpen, setHelpOpen] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
+  const [suggestOpen, setSuggestOpen] = useState(() =>
+    new URLSearchParams(window.location.search).has('suggest')
+  );
+  const presetRun = new URLSearchParams(window.location.search).get('run');
   const [singleKeys, setSingleKeys] = useShortcutSetting();
   const [newValue, setNewValue] = useState('');
   const [number, setNumber] = useState<string | number>('');
   const area = useRef<HTMLDivElement>(null);
   const regression = labelSet.task === 'regression';
+  const labelJob = useLabelJob(labelSet.active_job ?? null, (job) => {
+    if (job.status === 'completed') {
+      session.reload();
+      onChanged?.();
+    }
+  });
   const current = session.current;
   const listRef = useRef<HTMLTableSectionElement>(null);
 
@@ -348,6 +361,14 @@ function RowLabeling({ labelSet, onChanged }: { labelSet: LabelSet; onChanged?: 
           data={filters.map((value) => ({ value, label: i18n.t(`labeling.states.${value}`) }))}
         />
         <Group gap={4} ml="auto" wrap="nowrap">
+          <Button
+            size="sm"
+            variant="default"
+            onClick={() => setSuggestOpen(true)}
+            loading={labelJob.active}
+          >
+            {i18n.t('labeling.suggest.action')}
+          </Button>
           <ExportMenu labelSet={labelSet} />
           <Button size="sm" variant="subtle" onClick={() => setImportOpen(true)}>
             {i18n.t('labeling.exchange.import')}
@@ -397,6 +418,16 @@ function RowLabeling({ labelSet, onChanged }: { labelSet: LabelSet; onChanged?: 
         >
           <Text size="sm">{session.saveError}</Text>
         </Alert>
+      )}
+      {labelJob.job && (
+        <JobNote
+          job={labelJob.job}
+          onShow={() => {
+            setFilter('suggested');
+            labelJob.dismiss();
+          }}
+          onClose={labelJob.dismiss}
+        />
       )}
       <VisuallyHidden aria-live="polite">{session.announcement}</VisuallyHidden>
       {session.loading && session.items.length === 0 ? (
@@ -563,6 +594,13 @@ function RowLabeling({ labelSet, onChanged }: { labelSet: LabelSet; onChanged?: 
           )}
         </div>
       )}
+      <SuggestDialog
+        opened={suggestOpen}
+        onClose={() => setSuggestOpen(false)}
+        labelSet={labelSet}
+        runId={presetRun}
+        onStarted={labelJob.follow}
+      />
       <ImportLabelsDialog
         opened={importOpen}
         onClose={() => setImportOpen(false)}

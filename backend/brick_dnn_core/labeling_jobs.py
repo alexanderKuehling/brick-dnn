@@ -1,0 +1,594 @@
+"""Suggestions from a finished training (labeling concept 4, 6.5, L5).
+
+A finished run of the owner predicts the items of a label set that have no confirmed label:
+the most likely class becomes a suggestion with its probability (``confidence``) and the gap
+to the second class (``margin``, for "uncertain first"); regression suggests the number. It
+runs as a :class:`LabelJob`:
+
+- **Queue.** With a training worker (``BRICKDNN_TRAINING_WORKER``) the job waits until a worker
+  has a free slot and no training is waiting: suggestions have the lowest priority of the
+  queue (training_worker.py). Without a worker the web server starts it in a process of its
+  own (``manage.py run_label_job``), at a low priority.
+- **Limits.** At most ``label_suggest_items`` items of the plan per run (budgets.py); the
+  compute counts as a prediction of who started it (``UsageRecord``), and nothing starts
+  while a budget is used up. A job may use ``BRICKDNN_LABEL_JOB_CPU_MINUTES`` (default 30) of
+  CPU time.
+- **Rules.** Suggestions never replace a confirmed label; a new run replaces old suggestions.
+  Tables predict raw rows of the preparation's table (the run must have been trained on a
+  dataset exported from that preparation); images go through the image prediction of the run,
+  restricted to the classes of the set.
+"""
+
+from __future__ import annotations
+
+import base64
+import contextlib
+import csv
+import json
+import logging
+import math
+import os
+import resource
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+from datetime import timedelta
+from pathlib import Path
+from typing import Any
+
+from django.conf import settings
+from django.db import transaction
+from django.db.models import Q
+from django.utils import timezone
+
+from . import budgets
+from .budgets import Actor
+from .models import Label, LabelJob, LabelSet, TrainingRun
+
+logger = logging.getLogger(__name__)
+
+# The CPU seconds a suggestion takes per item, for the estimate shown before it starts.
+SECONDS_PER_ROW = 0.0005
+SECONDS_PER_IMAGE = 0.01
+# Images predicted at a time (predict.py reads at most this many files per request).
+IMAGE_BATCH = 8
+ITEM_COLUMN = "__brickdnn_item__"
+ACTIVE = ("queued", "running")
+
+
+class SuggestError(ValueError):
+    """Suggestions cannot be made as asked; the message is for the user."""
+
+
+def cpu_limit_seconds() -> float:
+    return float(getattr(settings, "LABEL_JOB_CPU_MINUTES", 30)) * 60
+
+
+# --------------------------------------------------------------------------- #
+# Which runs can suggest
+# --------------------------------------------------------------------------- #
+
+
+def _preprocessing(run: TrainingRun) -> dict[str, Any]:
+    from .training_service import state_of
+
+    return (state_of(run) or {}).get("preprocessing") or {}
+
+
+def _class_names(run: TrainingRun) -> list[str] | None:
+    from brickdnn.training import inference
+
+    try:
+        return inference.class_names(run.plan, _preprocessing(run))
+    except Exception:
+        return None
+
+
+def check_run(label_set: LabelSet, run: TrainingRun) -> str | None:
+    """Why ``run`` cannot suggest labels for ``label_set``, or None."""
+    from brickdnn.training import inference
+
+    from .training_service import weights_path
+
+    if run.owner_id != label_set.owner_id:
+        return "Only your own trainings can suggest labels."
+    if run.status != "completed" or run.kind == "external" or weights_path(run) is None:
+        return "Choose a finished training with trained weights."
+    plan = run.plan if isinstance(run.plan, dict) else {}
+    if label_set.kind == "segmentation":
+        if not inference.is_segmentation(plan):
+            return "Masks are suggested by a segmentation network (one class per pixel)."
+        from . import labeling_masks
+
+        if not hasattr(labeling_masks, "suggest_masks"):
+            return "Masks cannot be suggested on this server yet."
+        return None
+    if inference.is_segmentation(plan):
+        return "A segmentation network suggests masks, not classes."
+    try:
+        kind = inference.kind_of(plan, _preprocessing(run))
+    except inference.UnknownPreprocessing as exc:
+        return str(exc)
+    if label_set.kind == "images":
+        if kind != "image":
+            return "This training did not learn from images."
+        names = set(_class_names(run) or [])
+        shared = names & {c["name"] for c in label_set.classes}
+        if len(shared) < 2:
+            return "This training knows fewer than two of the classes of these images."
+        return None
+    # A table: raw rows of the preparation's table.
+    if kind != "tabular":
+        return "This training did not learn from a table."
+    upload = run.upload
+    if upload is None or upload.prepared_from_id != label_set.prep_id:
+        return (
+            "Choose a training on a dataset made from this preparation: it prepares the rows "
+            "of the table like its training data."
+        )
+    from . import raw_predictions
+
+    if raw_predictions.frozen_dir(run) is None:
+        return "This training cannot prepare raw rows (its dataset was made before that existed)."
+    task = plan.get("task")
+    wanted = "regression" if label_set.task == "regression" else "classification"
+    if task != wanted:
+        return f"This training does {task}; the labels are {wanted}."
+    return None
+
+
+def candidates(label_set: LabelSet) -> list[dict[str, Any]]:
+    """The owner's finished runs that can suggest, newest first, with or without a reason."""
+    runs = (
+        TrainingRun.objects.filter(owner_id=label_set.owner_id, status="completed")
+        .exclude(kind="external")
+        .select_related("upload")
+        .order_by("-finished_at", "-created_at")[:50]
+    )
+    result = []
+    for run in runs:
+        reason = check_run(label_set, run)
+        if reason is None:
+            result.append(
+                {
+                    "id": str(run.pk),
+                    "name": run.name,
+                    "finished_at": run.finished_at.isoformat() if run.finished_at else None,
+                    "summary": run.summary,
+                    "dataset": (run.dataset or {}).get("name"),
+                }
+            )
+    return result
+
+
+def items_to_suggest(label_set: LabelSet) -> list[str]:
+    """Items without a confirmed label, in the set's order."""
+    from .labeling import all_items
+
+    confirmed = set(
+        Label.objects.filter(label_set=label_set, state="confirmed").values_list("item", flat=True)
+    )
+    return [item for item in all_items(label_set) if item not in confirmed]
+
+
+def estimate(label_set: LabelSet, limit: int | None = None, user=None) -> dict[str, Any]:
+    """How many items a run would predict, the plan's limit and the CPU time it takes."""
+    waiting = len(items_to_suggest(label_set))
+    plan_limit = budgets.plan_limit(user or label_set.owner, "label_suggest_items")
+    count = waiting if limit is None else min(waiting, max(0, int(limit)))
+    per_item = SECONDS_PER_ROW if label_set.kind == "table" else SECONDS_PER_IMAGE
+    return {
+        "items": count,
+        "waiting": waiting,
+        "plan_limit": int(plan_limit) if plan_limit is not None else None,
+        "cpu_minutes": round(count * per_item / 60 + 0.05, 2),
+    }
+
+
+# --------------------------------------------------------------------------- #
+# Starting, the queue, the process
+# --------------------------------------------------------------------------- #
+
+
+def job_data(job: LabelJob) -> dict[str, Any]:
+    """``LabelJob`` in frontend/src/api/types.ts."""
+    return {
+        "id": job.pk,
+        "label_set": job.label_set_id,
+        "kind": job.kind,
+        "run": {"id": str(job.run_id), "name": job.run.name} if job.run_id else None,
+        "status": job.status,
+        "message": job.message,
+        "items": job.items,
+        "result": job.result,
+        "cpu_seconds": round(job.cpu_seconds, 2),
+        "created_at": job.created_at.isoformat(),
+        "started_at": job.started_at.isoformat() if job.started_at else None,
+        "finished_at": job.finished_at.isoformat() if job.finished_at else None,
+    }
+
+
+def start(
+    label_set: LabelSet, run: TrainingRun, actor: Actor, limit: int | None = None
+) -> LabelJob:
+    """Check everything and queue (or start) a suggestion job. Raises :class:`SuggestError`
+    or a budget error (no compute left, more items than the plan allows)."""
+    reason = check_run(label_set, run)
+    if reason is not None:
+        raise SuggestError(reason)
+    if LabelJob.objects.filter(label_set=label_set, status__in=ACTIVE).exists():
+        raise SuggestError("Suggestions for these data are being made already.")
+    if limit is not None and (not isinstance(limit, int) or isinstance(limit, bool) or limit < 1):
+        raise SuggestError("limit must be a whole number of at least 1.")
+    planned = estimate(label_set, limit, actor.user)
+    if planned["items"] == 0:
+        raise SuggestError("Every item has a confirmed label: there is nothing to suggest.")
+    budgets.check_plan_limit(
+        actor.user,
+        "label_suggest_items",
+        planned["items"],
+        "Your plan ({plan}) suggests at most {limit} items per run. Choose fewer, or label "
+        "some first.",
+    )
+    budgets.check_compute(actor)
+    job = LabelJob.objects.create(
+        owner=label_set.owner,
+        label_set=label_set,
+        run=run,
+        kind="suggest",
+        items=planned["items"],
+        params={
+            "limit": planned["items"],
+            "token": actor.token.pk if actor.token else None,
+            "connection": actor.connection.pk if actor.connection else None,
+        },
+    )
+    from .labeling import touch
+
+    touch(label_set)
+    launch(job)
+    return job
+
+
+def launch(job: LabelJob) -> None:
+    """Without a training worker the web server starts the job's process itself; with one,
+    a worker takes it when it has room (training_worker.py)."""
+    if settings.TRAINING_WORKER:
+        return
+    start_process(job)
+
+
+def command(job_id: int) -> list[str]:
+    manage = Path(settings.BASE_DIR) / "manage.py"
+    return [sys.executable, str(manage), "run_label_job", str(job_id)]
+
+
+def start_process(job: LabelJob) -> subprocess.Popen:
+    """The job's process, detached and at a low priority (it must not slow trainings)."""
+    log = Path(tempfile.gettempdir()) / f"brickdnn-label-job-{job.pk}.log"
+    with log.open("ab") as out:
+        return subprocess.Popen(  # noqa: S603 (our own command)
+            command(job.pk),
+            stdout=out,
+            stderr=subprocess.STDOUT,
+            start_new_session=True,
+            preexec_fn=lambda: os.nice(19) if hasattr(os, "nice") else None,  # noqa: PLW1509
+        )
+
+
+def claim(worker) -> LabelJob | None:
+    """The oldest queued job for a worker, if no training waits (the lowest priority)."""
+    from brickdnn.training import QUEUED
+
+    if TrainingRun.objects.filter(status=QUEUED).exists():
+        return None
+    for job in LabelJob.objects.filter(status="queued").order_by("created_at", "pk")[:5]:
+        taken = LabelJob.objects.filter(pk=job.pk, status="queued").update(
+            status="running", worker=worker, started_at=timezone.now()
+        )
+        if taken:
+            job.refresh_from_db()
+            return job
+    return None
+
+
+def expire_stale(label_set: LabelSet | None = None) -> None:
+    """Jobs whose process is long gone (the server restarted): they end as failed."""
+    cutoff = timezone.now() - timedelta(seconds=2 * cpu_limit_seconds() + 600)
+    stale = LabelJob.objects.filter(status="running", started_at__lt=cutoff)
+    if label_set is not None:
+        stale = stale.filter(label_set=label_set)
+    stale.update(
+        status="failed",
+        message="The job did not finish (the server restarted). Start it again.",
+        finished_at=timezone.now(),
+    )
+
+
+def finish_lost(job_id: int, message: str) -> None:
+    """A job whose process ended without saying how it went."""
+    LabelJob.objects.filter(pk=job_id, status__in=ACTIVE).update(
+        status="failed", message=message, finished_at=timezone.now()
+    )
+
+
+# --------------------------------------------------------------------------- #
+# Making the suggestions (in the job's process)
+# --------------------------------------------------------------------------- #
+
+
+def run_job(job_id: int) -> LabelJob:
+    """Do the job ``job_id`` (``manage.py run_label_job``): predict, write suggestions, count
+    the compute. Never raises for a problem of the job: it ends ``failed`` with a message."""
+    job = LabelJob.objects.select_related("label_set", "run", "owner").get(pk=job_id)
+    if job.status not in ACTIVE:
+        return job
+    LabelJob.objects.filter(pk=job.pk).update(
+        status="running", started_at=job.started_at or timezone.now()
+    )
+    limit = cpu_limit_seconds()
+    with contextlib.suppress(ValueError, OSError):
+        soft = int(limit) + 1
+        resource.setrlimit(resource.RLIMIT_CPU, (soft, soft + 5))
+    started = time.process_time()
+    try:
+        result = suggest(job)
+    except SuggestError as exc:
+        _end(job, "failed", str(exc), started)
+    except Exception as exc:  # a bug must not leave the job running
+        logger.exception("Label job %s failed", job.pk)
+        _end(job, "failed", f"The suggestions failed: {type(exc).__name__}: {exc}"[:500], started)
+    else:
+        _end(job, "completed", "", started, result)
+    job.refresh_from_db()
+    return job
+
+
+def _end(
+    job: LabelJob, status: str, message: str, started: float, result: dict | None = None
+) -> None:
+    seconds = max(0.0, time.process_time() - started)
+    LabelJob.objects.filter(pk=job.pk).update(
+        status=status,
+        message=message,
+        result=result,
+        cpu_seconds=seconds,
+        finished_at=timezone.now(),
+    )
+    if job.run_id is not None and seconds > 0:
+        try:
+            budgets.record_prediction(_actor(job), job.run, seconds)
+        except Exception:
+            logger.exception("Could not record the compute of label job %s", job.pk)
+
+
+def _actor(job: LabelJob) -> Actor:
+    from .models import ApiToken, OAuthConnection
+
+    params = job.params or {}
+    token = ApiToken.objects.filter(pk=params.get("token")).first() if params.get("token") else None
+    connection = (
+        OAuthConnection.objects.filter(pk=params.get("connection")).first()
+        if params.get("connection")
+        else None
+    )
+    return Actor(job.owner, token=token, connection=connection)
+
+
+def suggest(job: LabelJob) -> dict[str, Any]:
+    label_set, run = job.label_set, job.run
+    if run is None:
+        raise SuggestError("The training was deleted.")
+    reason = check_run(label_set, run)
+    if reason is not None:
+        raise SuggestError(reason)
+    items = items_to_suggest(label_set)[: int((job.params or {}).get("limit") or job.items)]
+    if label_set.kind == "table":
+        predictions = _predict_rows(label_set, run, items)
+    elif label_set.kind == "images":
+        predictions = _predict_images(label_set, run, items)
+    else:
+        from .labeling_masks import suggest_masks
+
+        return suggest_masks(label_set, run, items, job)
+    return write_suggestions(label_set, run, predictions)
+
+
+def write_suggestions(
+    label_set: LabelSet,
+    run: TrainingRun,
+    predictions: dict[str, tuple[str, float | None, float | None]],
+) -> dict[str, Any]:
+    """Store ``{item: (value, confidence, margin)}`` as suggestions of ``run``: never over a
+    confirmed label (rule 3), old suggestions are replaced."""
+    from .labeling import changed, clean_classes
+
+    with transaction.atomic():
+        existing = {
+            label.item: label
+            for label in Label.objects.select_for_update().filter(
+                label_set=label_set, item__in=list(predictions)
+            )
+        }
+        if label_set.kind == "table" and label_set.task != "regression":
+            names = [c["name"] for c in label_set.classes]
+            new = sorted({v for v, _, _ in predictions.values()} - set(names))
+            if new:
+                label_set.classes = clean_classes([*names, *new], "table", label_set.classes)
+                label_set.save(update_fields=["classes"])
+        created, updated = [], []
+        for item, (value, confidence, margin) in predictions.items():
+            label = existing.get(item)
+            if label is not None and label.state == "confirmed":
+                continue
+            fields = {
+                "value": value,
+                "state": "suggested",
+                "source": "model",
+                "confidence": confidence,
+                "margin": margin,
+                "run": run,
+                "origin": run.name[:120],
+                "note": "",
+                "updated_by": None,
+            }
+            if label is None:
+                created.append(Label(label_set=label_set, item=item, **fields))
+            else:
+                for key, field_value in fields.items():
+                    setattr(label, key, field_value)
+                updated.append(label)
+        Label.objects.bulk_create(created, batch_size=2000)
+        Label.objects.bulk_update(updated, list(_FIELDS), batch_size=2000)
+        changed(label_set)
+    by_class: dict[str, int] = {}
+    for value, _, _ in predictions.values():
+        by_class[value] = by_class.get(value, 0) + 1
+    return {"suggested": len(created) + len(updated), "by_class": by_class}
+
+
+_FIELDS = (
+    "value",
+    "state",
+    "source",
+    "confidence",
+    "margin",
+    "run",
+    "origin",
+    "note",
+    "updated_by",
+)
+
+
+def _top_two(probabilities: dict[str, float]) -> tuple[str, float, float]:
+    ordered = sorted(probabilities.items(), key=lambda kv: kv[1], reverse=True)
+    best, p1 = ordered[0]
+    p2 = ordered[1][1] if len(ordered) > 1 else 0.0
+    return best, p1, p1 - p2
+
+
+def _predict_rows(
+    label_set: LabelSet, run: TrainingRun, items: list[str]
+) -> dict[str, tuple[str, float | None, float | None]]:
+    """Raw rows of the table through the run's file prediction, with all class probabilities."""
+    from brickdnn.training.predict_file import predict_file
+
+    from . import predict_files
+    from .labeling import _cell_key, _row_keys, table_of
+
+    table = table_of(label_set)
+    keys = _row_keys(table, label_set.key_column)
+    wanted = set(items)
+    rows = [i for i, key in enumerate(keys) if key in wanted]
+    job = predict_files.describe(run)
+    regression = job.get("task") == "regression"
+    work = Path(tempfile.mkdtemp(prefix="brickdnn-suggest-"))
+    try:
+        source = work / "input.csv"
+        frame = table.df.iloc[rows].copy()
+        if label_set.target in frame.columns:
+            frame = frame.drop(columns=[label_set.target])
+        frame.insert(0, ITEM_COLUMN, [keys[i] for i in rows])
+        frame.to_csv(source, index=False)
+        job.update(
+            {
+                "input": str(source),
+                "output": str(work / "result.csv"),
+                "input_format": "raw",
+                "options": {
+                    "columns": [ITEM_COLUMN],
+                    "output": "value" if regression else "probabilities",
+                    "prediction_column": "brickdnn_prediction",
+                },
+                "max_rows": len(rows) + 1,
+            }
+        )
+        try:
+            predict_file(job)
+        except Exception as exc:
+            raise SuggestError(f"The training could not predict the rows: {exc}") from None
+        names = job.get("class_names") or []
+        result: dict[str, tuple[str, float | None, float | None]] = {}
+        with (work / "result.csv").open(newline="", encoding="utf-8") as handle:
+            for record in csv.DictReader(handle):
+                item = record.get(ITEM_COLUMN)
+                if not item:
+                    continue
+                if regression:
+                    value = record.get("brickdnn_prediction") or ""
+                    try:
+                        number = float(value)
+                    except ValueError:
+                        continue
+                    if math.isfinite(number):
+                        result[item] = (_cell_key(round(number, 6)), None, None)
+                    continue
+                probabilities = {}
+                for name in names:
+                    cell = record.get(name) or record.get(f"brickdnn_prediction_{name}") or ""
+                    with contextlib.suppress(ValueError):
+                        probabilities[str(name)] = float(cell)
+                if probabilities:
+                    best, confidence, margin = _top_two(probabilities)
+                    result[item] = (best, round(confidence, 4), round(margin, 4))
+        return result
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
+
+
+def _predict_images(
+    label_set: LabelSet, run: TrainingRun, items: list[str]
+) -> dict[str, tuple[str, float | None, float | None]]:
+    """The images through the run's network, restricted to the classes of the set."""
+    import numpy as np
+
+    from brickdnn.training import inference
+    from brickdnn.training.predict import load
+
+    from .labeling_images import IMAGES, set_dir
+    from .training_service import run_dir
+
+    preprocessing = _preprocessing(run)
+    names = _class_names(run) or []
+    allowed = [i for i, name in enumerate(names) if name in {c["name"] for c in label_set.classes}]
+    predictor = load(run_dir(run.pk))
+    image = inference.image_request(preprocessing)
+    folder = set_dir(label_set) / IMAGES
+    result: dict[str, tuple[str, float | None, float | None]] = {}
+    for start in range(0, len(items), IMAGE_BATCH):
+        batch = items[start : start + IMAGE_BATCH]
+        files = [base64.b64encode((folder / item).read_bytes()).decode() for item in batch]
+        answer = predictor({"images": files, "image": image})
+        outputs = np.asarray(answer["outputs"][0], dtype=float)
+        if outputs.ndim == 1:
+            outputs = outputs[:, None]
+        if outputs.shape[1] == 1:  # binary: one logit
+            p = 1 / (1 + np.exp(-outputs[:, 0]))
+            outputs = np.stack([1 - p, p], axis=1)
+        else:
+            outputs = outputs - outputs.max(axis=1, keepdims=True)
+            outputs = np.exp(outputs)
+            outputs = outputs / outputs.sum(axis=1, keepdims=True)
+        for item, row in zip(batch, outputs, strict=True):
+            kept = {names[i]: float(row[i]) for i in allowed}
+            total = sum(kept.values()) or 1.0
+            kept = {k: v / total for k, v in kept.items()}
+            best, confidence, margin = _top_two(kept)
+            result[item] = (best, round(confidence, 4), round(margin, 4))
+    return result
+
+
+def jobs_of(label_set: LabelSet) -> list[dict[str, Any]]:
+    expire_stale(label_set)
+    jobs = LabelJob.objects.filter(label_set=label_set).select_related("run").order_by("-pk")[:5]
+    return [job_data(job) for job in jobs]
+
+
+def active_q() -> Q:
+    return Q(status__in=ACTIVE)
+
+
+def dump(job: LabelJob) -> str:
+    return json.dumps(job_data(job))

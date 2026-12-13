@@ -210,6 +210,32 @@ export const labeling = {
     practiceCreated: 'The practice set is ready.',
     practiceFailed: 'The practice set could not be created.',
   },
+  suggest: {
+    action: 'Get suggestions',
+    title: 'Get suggestions from a training',
+    text: 'A finished training of yours predicts the items without a confirmed label. The most likely class becomes a suggestion with its confidence; you confirm or correct it.',
+    run: 'Training',
+    noRunsTitle: 'No training can suggest yet.',
+    noRunsTable:
+      'Train a network or model on a dataset made from this preparation first (with the rows labeled so far).',
+    noRunsImages:
+      'Train a network on a dataset of these images first (Train with this data), or on images with the same classes.',
+    count: 'Items',
+    countHelp: '{{waiting}} items have no confirmed label.',
+    countHelpPlan:
+      '{{waiting}} items have no confirmed label; your plan suggests up to {{limit}} per run.',
+    cost: 'About {{minutes}} CPU minutes of your compute, like predictions.',
+    start: 'Get suggestions',
+    failed: 'No suggestions.',
+    queued: 'Suggestions are waiting for a free slot …',
+    running: 'Suggestions are being made …',
+    completed_one: '{{count}} suggestion from “{{name}}”.',
+    completed_other: '{{count}} suggestions from “{{name}}”.',
+    jobFailed: 'The suggestions failed: {{message}}',
+    show: 'Show suggestions',
+    fromResults: 'Suggest open data',
+    fromResultsHelp: 'Let this training suggest labels for the data it was trained on.',
+  },
   readiness: {
     labelRows: 'Label rows',
   },

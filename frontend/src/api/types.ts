@@ -3524,6 +3524,8 @@ export interface LabelSet {
   class_counts: Record<string, number>;
   /** Suggestions per class. */
   suggested_class_counts: Record<string, number>;
+  /** A job of the set that is queued or running (suggestions …). Missing on older servers. */
+  active_job?: LabelJob | null;
 }
 
 export interface Label {
@@ -3606,4 +3608,28 @@ export interface LabelImportResult {
   kept_confirmed: number;
   new_classes: string[];
   counts: LabelCounts;
+}
+
+export type LabelJobStatus = 'queued' | 'running' | 'completed' | 'failed';
+
+/** Suggestions (or groups, error search …) being made for a label set, in the queue. */
+export interface LabelJob {
+  id: number;
+  label_set: number;
+  kind: 'suggest' | 'groups' | 'errors' | 'rules' | 'semi';
+  run: { id: string; name: string } | null;
+  status: LabelJobStatus;
+  message: string;
+  items: number;
+  result: { suggested?: number; by_class?: Record<string, number>; [key: string]: unknown } | null;
+  cpu_seconds: number;
+  created_at: string;
+  started_at: string | null;
+  finished_at: string | null;
+}
+
+export interface SuggestOptions {
+  runs: { id: string; name: string; finished_at: string | null; dataset: string | null }[];
+  estimate: { items: number; waiting: number; plan_limit: number | null; cpu_minutes: number };
+  jobs: LabelJob[];
 }

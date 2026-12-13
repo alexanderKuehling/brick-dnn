@@ -147,6 +147,35 @@ CNN, getting suggestions (phase B) and confirming them shows the whole loop in t
 3. **Keep your work.** *Export → Labels as CSV* downloads every label; the same file can be
    imported again as confirmed labels.
 
+## Suggestions from a training (phase B)
+
+**Get suggestions** (in the bar of the image view and of the table rows) lets a finished
+training of the user predict every item without a confirmed label. The most likely class
+becomes a suggestion with its probability (*confidence*) and the gap to the second class
+(*margin*); regression suggests the number. The dialog lists the trainings that fit, says how
+many items have no confirmed label, how many the plan allows per run and about how many CPU
+minutes it costs. On the results page of a training, **Suggest open data** opens the data the
+training learned from with that training chosen (only when there are open items).
+
+- **Which trainings.** Only the user's own finished runs with weights. Tables: a run trained on
+  a dataset exported from the same preparation (it prepares the raw rows of the table like its
+  training data, through the file prediction). Images: a run on images that knows at least two
+  of the set's classes; its probabilities are restricted to the classes of the set.
+- **The queue.** Suggestions run as a *label job*. With a training worker the job waits until
+  a worker has a free slot **and no training waits**: the lowest priority of the queue. Without
+  a worker the web server starts `manage.py run_label_job <id>` in a process of its own at the
+  lowest CPU priority (`nice 19`). A job may use `BRICKDNN_LABEL_JOB_CPU_MINUTES` (30) of CPU
+  time. Its CPU time counts as a prediction of whoever started it (web app, token or app).
+- **Limits.** At most `label_suggest_items` items per run (Free 2,000, Starter 20,000, Plus
+  100,000, Pro 200,000 on brickdnn.com); the dialog asks for that many by default. Nothing
+  starts while a compute budget is used up.
+- **Rules.** Suggestions never replace a confirmed label; a new run replaces old suggestions.
+  Each suggestion names its training, and whether that training learned from suggestions
+  itself (rule 4 of the concept).
+
+**Uncertain first** orders suggestions by their margin, the classes taking turns, so that the
+same class does not come fifty times in a row.
+
 ## Storage, plans and privacy
 
 Images, their thumbnails and masks count as the account's storage, like datasets; the labels
@@ -190,6 +219,9 @@ confirm them). Shapes: `frontend/src/api/types.ts`, section "Labeling".
 | GET | `sets/<id>/download/?format=csv\|folders` | The labels as CSV, or the confirmed images in class folders (ZIP) |
 | POST | `sets/<id>/import/` | A CSV file of labels (multipart `file`, `state` `suggested` or `confirmed`): counts of what was imported and skipped |
 | POST | `sets/` `{practice: true}` | The practice set (300 shapes, no storage) |
+| GET / POST | `sets/<id>/suggest/` | GET: the trainings that can suggest, the estimate (items, plan limit, CPU minutes) and the latest jobs; POST `{run_id, limit?}`: queue suggestions (202 with the job) |
+| GET | `jobs/<id>/` | A job of the user's label sets: `queued`, `running`, `completed` (with `result`) or `failed` (with `message`) |
+| GET | `sets/?run=<id>` | The label sets a training learned from |
 | GET | `sets/<id>/file/?item=&size=&sig=` | An image, thumbnail or mask behind a signed link (no login; the listing hands them out) |
 | PUT | `sets/<id>/labels/` | `{labels: [{item, action, value?}]}`, up to 500: `set` (confirmed), `confirm` (accept the suggestion), `skip`, `clear`, `restore` (undo: `{label}` as it was). Answers with the new counts. People only |
 

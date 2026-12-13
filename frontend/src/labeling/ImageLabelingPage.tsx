@@ -11,6 +11,7 @@ import {
   IconPhotoPlus,
   IconPlayerPlay,
   IconPlus,
+  IconSparkles,
   IconTag,
   IconTrash,
   IconUpload,
@@ -58,8 +59,11 @@ import { i18n, useTranslation } from '@/i18n';
 import { loadSource, saveSource } from '@/training/settings';
 import { ClassChips } from './ClassChips';
 import { downloadLabels, ExportMenu, ImportLabelsDialog } from './Exchange';
+import { JobNote } from './JobNote';
 import { countsText, KeysHint, SaveStatus, ShortcutsDialog, SuggestionNote } from './parts';
+import { SuggestDialog } from './SuggestDialog';
 import { AddImagesDialog } from './UploadImagesDialog';
+import { useLabelJob } from './useLabelJob';
 import { useLabelSession } from './useLabelSession';
 import { useLabelShortcuts, useShortcutSetting } from './useLabelShortcuts';
 import classes from './ImageLabeling.module.css';
@@ -160,6 +164,10 @@ function Workspace({ initial }: { initial: LabelSet }) {
   const [helpOpen, setHelpOpen] = useState(false);
   const [addOpen, setAddOpen] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
+  const [suggestOpen, setSuggestOpen] = useState(() =>
+    new URLSearchParams(window.location.search).has('suggest')
+  );
+  const presetRun = new URLSearchParams(window.location.search).get('run');
   const [exporting, setExporting] = useState(false);
   const [singleKeys, setSingleKeys] = useShortcutSetting();
   const [classesOpen, classesDrawer] = useDisclosure(false);
@@ -190,6 +198,17 @@ function Workspace({ initial }: { initial: LabelSet }) {
       .then(setLabelSet)
       .catch(() => undefined);
   }, [labelSet.id]);
+  const labelJob = useLabelJob(labelSet.active_job ?? null, (job) => {
+    if (job.status === 'completed') {
+      refreshSet();
+      session.reload();
+    }
+  });
+  const showSuggestions = () => {
+    setFilter('suggested');
+    setOrder('uncertain');
+    labelJob.dismiss();
+  };
   const lastCounts = useRef(session.counts);
   useEffect(() => {
     if (session.counts && lastCounts.current && session.counts !== lastCounts.current) {
@@ -317,6 +336,15 @@ function Workspace({ initial }: { initial: LabelSet }) {
       icon: <IconUpload size={16} />,
       onClick: () => setImportOpen(true),
     },
+    ...(phone && labelSet.kind === 'images'
+      ? [
+          {
+            label: i18n.t('labeling.suggest.action'),
+            icon: <IconSparkles size={16} />,
+            onClick: () => setSuggestOpen(true),
+          },
+        ]
+      : []),
     ...(phone
       ? [
           {
@@ -429,6 +457,16 @@ function Workspace({ initial }: { initial: LabelSet }) {
           {!phone && (
             <div className={classes.toolbarActions}>
               <Group gap="xs" wrap="nowrap">
+                {labelSet.kind === 'images' && (
+                  <Button
+                    variant="default"
+                    leftSection={<IconSparkles size={16} />}
+                    onClick={() => setSuggestOpen(true)}
+                    loading={labelJob.active}
+                  >
+                    {i18n.t('labeling.suggest.action')}
+                  </Button>
+                )}
                 <ExportMenu labelSet={labelSet} size="md" />
                 <ActionBar primary={primary} more={more} />
               </Group>
@@ -460,6 +498,9 @@ function Workspace({ initial }: { initial: LabelSet }) {
           </Group>
         )}
 
+        {labelJob.job && (
+          <JobNote job={labelJob.job} onShow={showSuggestions} onClose={labelJob.dismiss} />
+        )}
         <div
           ref={area}
           tabIndex={-1}
@@ -574,6 +615,13 @@ function Workspace({ initial }: { initial: LabelSet }) {
         singleKeys={singleKeys}
         onSingleKeysChange={setSingleKeys}
         images
+      />
+      <SuggestDialog
+        opened={suggestOpen}
+        onClose={() => setSuggestOpen(false)}
+        labelSet={labelSet}
+        runId={presetRun}
+        onStarted={labelJob.follow}
       />
       <ImportLabelsDialog
         opened={importOpen}

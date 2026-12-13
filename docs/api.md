@@ -1503,6 +1503,8 @@ propose labels, never confirm them. See [labeling.md](labeling.md#api) for every
 | POST | `/api/labeling/sets/<id>/export/` | A training dataset of the labeled images |
 | GET | `/api/labeling/sets/<id>/download/?format=csv\|folders` | The labels as CSV, or the images in class folders (ZIP) |
 | POST | `/api/labeling/sets/<id>/import/` | Labels from a CSV file (`file`, `state`) |
+| GET / POST | `/api/labeling/sets/<id>/suggest/` | The trainings that can suggest and the estimate / queue suggestions `{run_id, limit?}` |
+| GET | `/api/labeling/jobs/<id>/` | A job (suggestions …) of a label set |
 | GET | `/api/labeling/sets/<id>/file/?item=&size=&sig=` | An image, thumbnail or mask behind a signed link (no login) |
 
 ## Rate limits

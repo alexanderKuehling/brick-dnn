@@ -493,8 +493,16 @@ die Chips 48 px hoch und die Hauptaktion in der schwebenden `ActionBar`.
   den importierten Tabellen, mit „+“ zum Hochladen (Modal mit Hinweis „Nur eigene Bilder.“).
 - „Exportieren ▾“ (Sekundär: Kennzeichnungen als CSV, Bilder in Klassenordnern) steht links neben
   der Hauptaktion, „Kennzeichnungen importieren …“ im ⋯; auf dem Telefon beides im ⋯. In der Gruppe
-  **Bilder** öffnet „+“ ein Menü: Bilder hochladen …, Übungsbestand anlegen. „Vorschläge holen“
-  kommt mit L5.
+  **Bilder** öffnet „+“ ein Menü: Bilder hochladen …, Übungsbestand anlegen.
+- **Vorschläge** (L5, L6): „Vorschläge holen“ ist eine Sekundär-Aktion vor „Exportieren ▾“ (auf
+  dem Telefon im ⋯); der Dialog nennt das Training, die Zahl der Einträge (vorbelegt mit der
+  Tarifgrenze), die Rechenzeit und hat „Vorschläge holen“ als Hauptaktion des Dialogs. Solange
+  der Auftrag wartet oder läuft, steht unter der Werkzeugleiste eine Zeile mit Lade-Zeichen,
+  danach eine Notiz („41 Vorschläge aus „Training 3“.“) mit „Vorschläge zeigen“ (Filter
+  Vorschläge, Reihenfolge „Unsichere zuerst“).
+- **Ergebnisseite** (2.2): „Offene Daten vorschlagen“ ist eine weitere Sekundär-Aktion neben
+  „Gewichte“, nur wenn das Training aus einem Bestand mit offenen Einträgen gelernt hat; sie
+  öffnet den Bestand mit dem Dialog und diesem Training. Die Hauptaktion bleibt „Vorhersagen“.
 
 Telefon:
 ```

@@ -40,6 +40,7 @@ import type {
   LabelAction,
   LabelImportResult,
   LabelItemsQuery,
+  LabelJob,
   LabelPage,
   LabelSet,
   LabelSetChange,
@@ -90,6 +91,7 @@ import type {
   SimilarRows,
   SimilarRowsRequest,
   StepCatalog,
+  SuggestOptions,
   TableLabelSetInput,
   Tokens,
   TrainingConfig,
@@ -958,12 +960,26 @@ const serverApi = {
   },
   /** Labeling data (docs/labeling.md): label sets, their items and labels. */
   labeling: {
+    jobs: {
+      get: (id: number, signal?: AbortSignal) =>
+        request<LabelJob>(`/api/labeling/jobs/${id}/`, { auth: true, signal }),
+    },
     sets: {
-      list: (query: { prep?: number } = {}, signal?: AbortSignal) =>
-        request<LabelSet[]>(
-          `/api/labeling/sets/${query.prep !== undefined ? `?prep=${query.prep}` : ''}`,
-          { auth: true, signal }
-        ),
+      /** Own label sets; `prep`: of one preparation; `run`: whose data a training learned. */
+      list: (query: { prep?: number; run?: string } = {}, signal?: AbortSignal) => {
+        const params = new URLSearchParams();
+        if (query.prep !== undefined) {
+          params.set('prep', String(query.prep));
+        }
+        if (query.run !== undefined) {
+          params.set('run', query.run);
+        }
+        const search = params.toString();
+        return request<LabelSet[]>(`/api/labeling/sets/${search ? `?${search}` : ''}`, {
+          auth: true,
+          signal,
+        });
+      },
       get: (id: number, signal?: AbortSignal) =>
         request<LabelSet>(`/api/labeling/sets/${id}/`, { auth: true, signal }),
       createForTable: (data: TableLabelSetInput) =>
@@ -1057,6 +1073,16 @@ const serverApi = {
         request<LabelSet>('/api/labeling/sets/', {
           method: 'POST',
           body: { practice: true, ...(name ? { name } : {}) },
+          auth: true,
+        }),
+      /** The trainings that can suggest, what a run would cost, the latest jobs. */
+      suggestOptions: (id: number, signal?: AbortSignal) =>
+        request<SuggestOptions>(`/api/labeling/sets/${id}/suggest/`, { auth: true, signal }),
+      /** Queue suggestions of a finished training for at most `limit` items. */
+      suggest: (id: number, runId: string, limit?: number) =>
+        request<LabelJob>(`/api/labeling/sets/${id}/suggest/`, {
+          method: 'POST',
+          body: { run_id: runId, ...(limit ? { limit } : {}) },
           auth: true,
         }),
       /** Set, confirm, skip, clear or restore up to 500 labels. */

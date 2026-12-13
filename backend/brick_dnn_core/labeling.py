@@ -918,6 +918,10 @@ def set_data(label_set: LabelSet, with_counts: bool = True) -> dict[str, Any]:
         "updated_at": label_set.updated_at.isoformat() if label_set.updated_at else None,
         "last_used_at": label_set.last_used_at.isoformat() if label_set.last_used_at else None,
     }
+    from .labeling_jobs import ACTIVE, job_data
+
+    active = label_set.jobs.filter(status__in=ACTIVE).select_related("run").first()
+    data["active_job"] = job_data(active) if active is not None else None
     if with_counts:
         data["counts"] = counts(label_set)
         data["class_counts"] = class_counts(label_set)
@@ -944,6 +948,22 @@ def labels_for_step(owner_id: int, label_set_id: Any) -> dict[str, Any] | None:
         "version": label_set.version,
         "labels": [list(row) for row in labels],
     }
+
+
+def sets_of_run(user, run_id: Any, sets: QuerySet[LabelSet]) -> QuerySet[LabelSet]:
+    """The label sets whose data the run ``run_id`` of ``user`` learned from: the images of
+    its dataset, or the rows of the preparation its dataset was made from."""
+    try:
+        run = TrainingRun.objects.select_related("upload").filter(pk=run_id, owner=user).first()
+    except Exception:  # not a valid id
+        run = None
+    upload = run.upload if run is not None else None
+    if upload is None:
+        return sets.none()
+    query = Q(pk=upload.label_set_id) if upload.label_set_id else Q()
+    if upload.prepared_from_id:
+        query |= Q(kind="table", prep_id=upload.prepared_from_id)
+    return sets.filter(query) if query else sets.none()
 
 
 def owned_q(user) -> Q:

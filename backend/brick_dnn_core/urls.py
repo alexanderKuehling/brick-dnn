@@ -253,6 +253,8 @@ urlpatterns = [
         experiments_views.SharedComparisonView.as_view(),
         name="shared-comparison",
     ),
+    # A job of a label set: suggestions of a training … (labeling_jobs.py).
+    path("labeling/jobs/<int:pk>/", labeling_views.label_job, name="label-job"),
     # An image, thumbnail or mask of a label set behind a signed link (labeling_images.py).
     path(
         "labeling/sets/<int:pk>/file/",

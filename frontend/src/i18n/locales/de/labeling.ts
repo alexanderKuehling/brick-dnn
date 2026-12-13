@@ -215,6 +215,33 @@ export const labeling: Messages<typeof en> = {
     practiceCreated: 'Der Übungsbestand ist bereit.',
     practiceFailed: 'Der Übungsbestand konnte nicht angelegt werden.',
   },
+  suggest: {
+    action: 'Vorschläge holen',
+    title: 'Vorschläge aus einem Training holen',
+    text: 'Ein fertiges Training von Ihnen sagt die Einträge ohne bestätigte Kennzeichnung vorher. Die wahrscheinlichste Klasse wird ein Vorschlag mit ihrer Sicherheit; Sie bestätigen oder korrigieren ihn.',
+    run: 'Training',
+    noRunsTitle: 'Noch kein Training kann Vorschläge machen.',
+    noRunsTable:
+      'Trainieren Sie zuerst ein Netz oder Modell auf einem Datensatz aus dieser Aufbereitung (mit den bisher gekennzeichneten Zeilen).',
+    noRunsImages:
+      'Trainieren Sie zuerst ein Netz auf einem Datensatz dieser Bilder (Mit diesen Daten trainieren) oder auf Bildern mit denselben Klassen.',
+    count: 'Einträge',
+    countHelp: '{{waiting}} Einträge haben keine bestätigte Kennzeichnung.',
+    countHelpPlan:
+      '{{waiting}} Einträge haben keine bestätigte Kennzeichnung; Ihr Tarif schlägt bis {{limit}} auf einmal vor.',
+    cost: 'Etwa {{minutes}} CPU-Minuten Ihrer Rechenzeit, wie Vorhersagen.',
+    start: 'Vorschläge holen',
+    failed: 'Keine Vorschläge.',
+    queued: 'Vorschläge warten auf einen freien Platz …',
+    running: 'Vorschläge werden gemacht …',
+    completed_one: '{{count}} Vorschlag aus „{{name}}“.',
+    completed_other: '{{count}} Vorschläge aus „{{name}}“.',
+    jobFailed: 'Die Vorschläge sind fehlgeschlagen: {{message}}',
+    show: 'Vorschläge zeigen',
+    fromResults: 'Offene Daten vorschlagen',
+    fromResultsHelp:
+      'Dieses Training Kennzeichnungen für die Daten vorschlagen lassen, auf denen es trainiert wurde.',
+  },
   readiness: {
     labelRows: 'Zeilen kennzeichnen',
   },

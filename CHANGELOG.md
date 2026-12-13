@@ -50,6 +50,13 @@
   "The prediction failed: PredictionError:".
 
 ### Added
+- **Suggestions from a training (L5).** A finished training of the user predicts the items
+  without a confirmed label; the most likely class becomes a suggestion with its confidence and
+  its training. It runs in the training queue at the lowest priority (only when no training
+  waits) and counts as predictions; a plan limits the items per run (`label_suggest_items`:
+  2,000 / 20,000 / 100,000 / 200,000). *Uncertain first* orders by the gap between the two most
+  likely classes, the classes taking turns. The results page of a training offers *Suggest open
+  data* for the data it learned from.
 - **Labels in and out, and a practice set (L4).** Every label set downloads its labels as CSV
   (item, value, source, state, confidence; formulas are written as text) and image classes as a
   ZIP of class folders. A CSV file can be imported as suggestions (they never replace confirmed

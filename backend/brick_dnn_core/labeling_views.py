@@ -76,6 +76,9 @@ class LabelSetViewSet(viewsets.GenericViewSet):
         prep = request.query_params.get("prep")
         if prep and prep.isdigit():
             sets = sets.filter(prep_id=int(prep))
+        run_id = request.query_params.get("run")
+        if run_id:
+            sets = labeling.sets_of_run(request.user, run_id, sets)
         return Response([labeling.set_data(s) for s in sets])
 
     def create(self, request: Request) -> Response:
@@ -207,6 +210,37 @@ class LabelSetViewSet(viewsets.GenericViewSet):
             status=status.HTTP_200_OK if reused else status.HTTP_201_CREATED,
         )
 
+    @action(detail=True, methods=["get", "post"])
+    def suggest(self, request: Request, pk=None) -> Response:
+        """GET: the trainings that can suggest, the estimate and the latest jobs. POST
+        ``{"run_id", "limit"?}``: queue suggestions of that training."""
+        from . import labeling_jobs
+        from .budgets import Actor
+
+        label_set = self.get_object()
+        if request.method == "GET":
+            return Response(
+                {
+                    "runs": labeling_jobs.candidates(label_set),
+                    "estimate": labeling_jobs.estimate(label_set, user=request.user),
+                    "jobs": labeling_jobs.jobs_of(label_set),
+                }
+            )
+        body = request.data if isinstance(request.data, dict) else {}
+        from .models import TrainingRun
+
+        try:
+            run = TrainingRun.objects.filter(pk=body.get("run_id"), owner=request.user).first()
+        except Exception:
+            run = None
+        if run is None:
+            raise Http404("This training does not exist (any more).")
+        try:
+            job = labeling_jobs.start(label_set, run, Actor.of(request), limit=body.get("limit"))
+        except labeling_jobs.SuggestError as exc:
+            return _bad(exc)
+        return Response(labeling_jobs.job_data(job), status=status.HTTP_202_ACCEPTED)
+
     @action(detail=True, methods=["get"], content_negotiation_class=IgnoreFormatParam)
     def download(self, request: Request, pk=None) -> HttpResponse:
         """``?format=csv`` (every label) or ``folders`` (a ZIP of the confirmed images in one
@@ -288,3 +322,16 @@ def label_set_file(request: Request, pk: int) -> FileResponse:
         request.query_params.get("size", ""),
         request.query_params.get("sig", ""),
     )
+
+
+@api_view(["GET"])
+@permission_classes([permissions.IsAuthenticated])
+def label_job(request: Request, pk: int) -> Response:
+    """One job of the user's label sets (others: 404)."""
+    from . import labeling_jobs
+    from .models import LabelJob
+
+    job = LabelJob.objects.filter(pk=pk, owner=request.user).select_related("run").first()
+    if job is None:
+        raise Http404("This job does not exist.")
+    return Response(labeling_jobs.job_data(job))

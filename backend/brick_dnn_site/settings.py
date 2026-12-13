@@ -369,6 +369,8 @@ HUGGINGFACE_URL = os.environ.get("BRICKDNN_HUGGINGFACE_URL", "").strip() or "htt
 HUGGINGFACE_PROXY = os.environ.get("BRICKDNN_HUGGINGFACE_PROXY", "").strip()
 # The files of one publish together (weights, script, model card ...), in megabytes.
 HUGGINGFACE_MAX_UPLOAD_MB = env_number("BRICKDNN_HUGGINGFACE_MAX_UPLOAD_MB", 250)
+# Labeling (labeling_jobs.py): the CPU minutes a job of a label set (suggestions …) may use.
+LABEL_JOB_CPU_MINUTES = env_number("BRICKDNN_LABEL_JOB_CPU_MINUTES", 30)
 # Rows in a preview sample (the data table and the charts): default and maximum.
 DATA_SAMPLE_ROWS = 5000
 DATA_MAX_SAMPLE_ROWS = 20000

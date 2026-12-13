@@ -1280,3 +1280,52 @@ class Label(models.Model):
 
     def __str__(self) -> str:
         return f"{self.item}: {self.value} ({self.state}, {self.source})"
+
+
+class LabelJob(models.Model):
+    """Work on a label set that runs in the queue (labeling_jobs.py): suggestions of a finished
+    training, and later groups, rules and the search for wrong labels. With a training worker
+    it waits until a worker has room and no training waits (the lowest priority)."""
+
+    KINDS = [
+        ("suggest", "Suggestions of a training"),
+        ("groups", "Groups of similar items"),
+        ("errors", "Labels a model disagrees with"),
+        ("rules", "Rules"),
+        ("semi", "Semi-supervised suggestions"),
+    ]
+    STATUSES = [
+        ("queued", "Queued"),
+        ("running", "Running"),
+        ("completed", "Completed"),
+        ("failed", "Failed"),
+    ]
+
+    owner = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="label_jobs"
+    )
+    label_set = models.ForeignKey(LabelSet, on_delete=models.CASCADE, related_name="jobs")
+    run = models.ForeignKey(
+        TrainingRun, on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
+    )
+    kind = models.CharField(max_length=10, choices=KINDS, default="suggest")
+    status = models.CharField(max_length=10, choices=STATUSES, default="queued")
+    # What to do (limit, the token or app that started it …) and what came of it.
+    params = models.JSONField(default=dict, blank=True)
+    result = models.JSONField(null=True, blank=True)
+    message = models.CharField(max_length=500, blank=True)
+    items = models.PositiveIntegerField(default=0)
+    cpu_seconds = models.FloatField(default=0)
+    worker = models.ForeignKey(
+        TrainingWorker, on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    started_at = models.DateTimeField(null=True, blank=True)
+    finished_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-created_at", "-id"]
+        indexes = [models.Index(fields=["status", "created_at"], name="label_job_status")]
+
+    def __str__(self) -> str:
+        return f"{self.kind} for {self.label_set_id} ({self.status})"

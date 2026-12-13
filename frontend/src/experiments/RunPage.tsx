@@ -70,6 +70,7 @@ import { ExplainButton } from '@/explain/ExplainButton';
 import { RunExplanations } from '@/explain/RunExplanations';
 import { PublishButton } from '@/huggingface/PublishButton';
 import { i18n, useLanguage, useTranslation } from '@/i18n';
+import { useSuggestTarget } from '@/labeling/useSuggestTarget';
 import {
   canDeleteRun,
   canStopRun,
@@ -638,6 +639,8 @@ function useRunActions({
 
   const present = (actions: (PageAction | null)[]) =>
     actions.filter((action): action is PageAction => action !== null);
+  // Labeling: let this training suggest labels for the data it learned from.
+  const suggest = useSuggestTarget(run, !example && !active && !ended);
   const bar = example
     ? // An example: look at it, take its network into the editor and its code.
       signIn
@@ -653,7 +656,7 @@ function useRunActions({
           }
         : {
             primary: predict ?? undefined,
-            secondary: present([weights]),
+            secondary: present([weights, suggest]),
             more: present([script, load, remove]),
           };
   const empty = !bar.primary && bar.secondary.length === 0 && bar.more.length === 0;

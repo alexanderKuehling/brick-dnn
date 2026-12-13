@@ -4,7 +4,7 @@ import { vi } from 'vitest';
 import { api } from '@/api';
 import { downloadBlob } from '@/builder/download';
 import { ExportMenu, ImportLabelsDialog } from './Exchange';
-import { IMAGE_SET } from './ImageLabelingPage.test';
+import { IMAGE_SET } from './fixtures';
 
 vi.mock('@/api', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/api')>();

@@ -1547,6 +1547,16 @@ training_queue` prints the same in a terminal (`--days 30`, `--recover`).
 
 [scaling.md](scaling.md) describes what this setup is meant for and what comes after it.
 
+### Jobs of labeling
+
+Suggestions of a training for a label set ([labeling.md](labeling.md#suggestions-from-a-training-phase-b))
+are jobs of the same queue with the lowest priority: a worker only takes one when it has a
+free slot and no training waits, and runs it as `manage.py run_label_job <id>` at the lowest CPU
+priority. A job that a worker was running when it stopped goes back into the queue; one whose
+process ended without finishing fails with a message. Without a worker the web server starts
+the same command itself. `BRICKDNN_LABEL_JOB_CPU_MINUTES` (default 30) limits the CPU time of a
+job.
+
 ## Usage and budgets
 
 Trainings and predictions use **compute**, measured as CPU time (all threads of the process).
