@@ -3410,6 +3410,42 @@ msgid "Undersample (drop rows of larger classes)"
 msgstr "Undersampling (Zeilen größerer Klassen entfernen)"
 
 #: catalog
+msgid "Apply labels"
+msgstr "Kennzeichnungen übernehmen"
+
+#: catalog
+msgid ""
+"Write the target values labeled in the step Data (Label rows) into the target column, before the rows are split. Rows still without a value stay open. Suggestions only go into training rows, never into validation or test rows."
+msgstr ""
+"Schreibt die im Schritt Daten gekennzeichneten Zielwerte in die Zielspalte, bevor die Zeilen aufgeteilt werden. Zeilen ohne Wert bleiben offen. Vorschläge gehen nur in Trainingszeilen, nie in Validierung oder Test."
+
+#: catalog
+msgid "Label set"
+msgstr "Bestand"
+
+#: catalog
+msgid "Use"
+msgstr "Verwenden"
+
+#: catalog
+msgid ""
+"Suggestions (of a model, a rule or an assistant) are only used for training rows: validation and test rows hold confirmed values only."
+msgstr ""
+"Vorschläge (eines Modells, einer Regel oder eines Assistenten) gehen nur in Trainingszeilen: Validierung und Test enthalten nur bestätigte Werte."
+
+#: catalog
+msgid "Confirmed labels only"
+msgstr "Nur bestätigte Kennzeichnungen"
+
+#: catalog
+msgid "Also suggestions from a confidence on"
+msgstr "Auch Vorschläge ab einer Sicherheit"
+
+#: catalog
+msgid "From a confidence of"
+msgstr "Ab einer Sicherheit von"
+
+#: catalog
 msgid "Select features"
 msgstr "Merkmale auswählen"
 
@@ -7628,6 +7664,18 @@ msgstr ""
 
 #: brickdnn
 msgctxt "brickdnn"
+msgid ""
+"Set {0} target values: {1} confirmed, {2} suggestions from {3} on (training rows only). {4} still without a target value."
+msgstr ""
+"{0} Zielwerte gesetzt: {1} bestätigt, {2} Vorschläge ab {3} (nur Trainingszeilen). {4} weiter ohne Zielwert."
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "Set {0}. {1} still without a target value."
+msgstr "{0} gesetzt. {1} weiter ohne Zielwert."
+
+#: brickdnn
+msgctxt "brickdnn"
 msgid "The training rows have only one class of '{0}'."
 msgstr "Die Trainingszeilen haben nur eine Klasse von '{0}'."
 
@@ -7635,6 +7683,34 @@ msgstr "Die Trainingszeilen haben nur eine Klasse von '{0}'."
 msgctxt "brickdnn"
 msgid "Training rows without a target value ({0}) were left as they are."
 msgstr "Trainingszeilen ohne Zielwert ({0}) blieben unverändert."
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "Label set: choose the labels to apply (Data → Label rows)."
+msgstr ""
+"Bestand: Wählen Sie die Kennzeichnungen, die übernommen werden sollen (Daten → Zeilen kennzeichnen)."
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "Labels are not available here."
+msgstr "Kennzeichnungen sind hier nicht verfügbar."
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "These labels do not exist (any more). Remove this step."
+msgstr ""
+"Diese Kennzeichnungen gibt es nicht (mehr). Entfernen Sie diesen Schritt."
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "The key column '{0}' of the labels does not exist (any more)."
+msgstr "Die Schlüsselspalte „{0}“ der Kennzeichnungen gibt es nicht (mehr)."
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "No labels were applied: label rows in Data → Without target value."
+msgstr ""
+"Keine Kennzeichnungen übernommen: Kennzeichnen Sie Zeilen unter Daten → Ohne Zielwert."
 
 #: brickdnn
 msgctxt "brickdnn"
@@ -7649,6 +7725,13 @@ msgid ""
 "More than half of the training rows were removed; oversampling keeps all of them."
 msgstr ""
 "Mehr als die Hälfte der Trainingszeilen wurde entfernt; Oversampling behält alle."
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid ""
+"The label '{0}' of row {1} is not a number, but '{2}' is a number column."
+msgstr ""
+"Die Kennzeichnung „{0}“ der Zeile {1} ist keine Zahl, „{2}“ ist aber eine Zahlenspalte."
 
 #: brickdnn
 msgctxt "brickdnn"
@@ -8805,3 +8888,10 @@ msgid "copy"
 msgid_plural "copies"
 msgstr[0] "Kopie"
 msgstr[1] "Kopien"
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "confirmed target value"
+msgid_plural "confirmed target values"
+msgstr[0] "bestätigter Zielwert"
+msgstr[1] "bestätigte Zielwerte"

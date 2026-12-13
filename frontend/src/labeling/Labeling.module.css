@@ -1,0 +1,192 @@
+/* Labeling (docs/design/labeling-concept.md, 5.3–5.7): chips, forms and the work area. */
+
+/* The classes as selection chips with their number key: names and keys, never colour alone. */
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 28px;
+  padding: 2px 10px 2px 6px;
+  border: 1px solid var(--bd-line-strong);
+  border-radius: 8px;
+  background: var(--bd-raised);
+  color: var(--mantine-color-text);
+  font-size: var(--mantine-font-size-sm);
+  cursor: pointer;
+
+  &:hover {
+    background: var(--bd-hover);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--app-focus-ring);
+    outline-offset: 2px;
+  }
+
+  &[aria-checked='true'] {
+    border-color: var(--mantine-color-brick-6);
+    background: var(--bd-accent-soft);
+    font-weight: 600;
+  }
+
+  &[data-suggested] {
+    border-style: dashed;
+  }
+
+  @media (max-width: 47.99em) {
+    min-height: 48px;
+    padding-inline: 12px 14px;
+  }
+}
+
+.key {
+  display: inline-grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  border: 1px solid var(--bd-line-field);
+  border-radius: 4px;
+  color: var(--bd-text-2);
+  font-family: var(--mantine-font-family-monospace);
+  font-size: 11px;
+}
+
+.swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  flex-shrink: 0;
+}
+
+/* Rows of a table being labeled: the list on the left, the row as a form on the right. */
+.tableWork {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 330px;
+  height: 100%;
+  min-height: 0;
+
+  @media (max-width: 61.99em) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.rowList {
+  min-height: 0;
+  overflow: auto;
+  border-right: 1px solid var(--bd-line);
+}
+
+.rowTable {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--mantine-font-size-sm);
+
+  & th,
+  & td {
+    max-width: 220px;
+    padding: 6px 10px;
+    border-bottom: 1px solid var(--bd-line);
+    text-align: left;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  & th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: var(--bd-sunk);
+    color: var(--bd-text-2);
+    font-weight: 550;
+  }
+
+  & tbody tr {
+    cursor: pointer;
+  }
+
+  & tbody tr:hover {
+    background: var(--bd-hover);
+  }
+
+  & tbody tr[aria-selected='true'] {
+    background: var(--bd-accent-soft);
+  }
+}
+
+.targetCell {
+  font-weight: 600;
+}
+
+.suggestedCell {
+  color: var(--bd-text-2);
+  font-style: italic;
+}
+
+.rowForm {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-sm);
+  min-height: 0;
+  padding: var(--mantine-spacing-md);
+  overflow: auto;
+  background: var(--bd-surface);
+
+  @media (max-width: 61.99em) {
+    border-top: 1px solid var(--bd-line);
+  }
+}
+
+.fields {
+  display: grid;
+  grid-template-columns: minmax(80px, auto) minmax(0, 1fr);
+  gap: 4px 12px;
+  margin: 0;
+  font-size: var(--mantine-font-size-sm);
+
+  & dt {
+    color: var(--bd-text-2);
+    overflow-wrap: anywhere;
+  }
+
+  & dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+  }
+}
+
+.keys {
+  color: var(--bd-text-2);
+  font-size: var(--mantine-font-size-xs);
+
+  & kbd {
+    padding: 0 4px;
+    border: 1px solid var(--bd-line-field);
+    border-radius: 4px;
+    font-family: var(--mantine-font-family-monospace);
+  }
+}
+
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 8px var(--mantine-spacing-md);
+  border-bottom: 1px solid var(--bd-line);
+}
+
+.workArea {
+  outline: none;
+
+  &:focus-visible {
+    box-shadow: inset 0 0 0 2px var(--app-focus-ring);
+  }
+}

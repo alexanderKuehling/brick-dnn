@@ -172,7 +172,7 @@ The exported dataset carries this split in `split.bin`, so training uses it unch
 | **Feature engineering** | *Combine columns (row-wise)*: sum, mean, min, max, standard deviation, product, count of values or of non-zero values (e.g. risk flags set) · *Pairwise interactions*: a × b, a / b, a − b, a + b · *Group statistics*: mean, median, spread, count and rows per group of a category, difference and ratio to the group mean – see *Feature engineering* below |
 | **Encode categories** | One-hot, ordinal, frequency or target encoding · Group rare categories |
 | **Dates & times** | Date parts (year, quarter, month, weekday, hour …), optionally cyclical (sin/cos) |
-| **Target & balance** | Balance classes (oversample or undersample the training rows) |
+| **Target & balance** | Balance classes (oversample or undersample the training rows) · Apply labels (the target values labeled in Data → *Without target value*, see below) |
 | **Feature selection** | Drop near-constant, highly correlated, mostly missing or uninformative columns, or number columns with *no strong partner* (they correlate with no other feature: often noise) |
 
 Steps that combine tables always come first, then the steps that run before the split
@@ -472,6 +472,31 @@ the view), so the choice is reproducible and part of the exported pandas script.
 editor, column lists can also be filled by *Select all matching* a search or by *Paste a
 list* (names separated by commas, spaces or new lines).
 
+### Labeling rows without a target value
+
+Rows whose target is missing need not be dropped: label them (see [labeling.md](labeling.md)).
+In the **Data** view, the filter *Without target value* shows the rows of the imported table
+that have none. The first time it asks for the target column (or the name of a new one, with
+classes or numbers) and, optionally, a column that names the rows (an id; without one the rows
+are counted). Then the rows are listed on the left and the chosen row is a form on the right,
+with long texts in full: the classes as chips with their number keys (a new value typed into
+*New value* becomes a class), or a number field for regression. Every label is saved at once.
+Keys: `1`–`9`, `0` set a class and go on, `Enter` accepts a suggestion, `←` `→` move, `S`
+skips, `Delete` removes the label, `Ctrl+Z` / `Ctrl+Shift+Z` undo and redo the last 50 changes;
+the single keys can be switched off in the shortcut list (`?`).
+
+The table itself never changes. The step **Apply labels** (added with the first label set,
+right after the steps that combine tables) writes the labels into the target column before
+the rows are split, and says what it did (*Set 412 confirmed target values. 1,288 rows still
+without a target value.*). Rows still open remain a "missing target values" problem, whose
+fix *Drop rows* takes them out of the dataset while they stay open in the label set. By
+default only confirmed labels are applied; *Also suggestions from a confidence on* adds
+suggestions above a threshold, **into training rows only**: validation and test rows hold
+confirmed values only. New labels change the fingerprint of the export (below), so the next
+export makes a new dataset; unchanged labels reuse it. For new rows to predict the step does
+nothing, and the pandas script names it without applying it (download the labels as CSV from
+the label set).
+
 ## Readiness and sanity checks
 
 The row checks run with every preview on a seeded sample small enough to stay fast (rows² ×
@@ -495,7 +520,7 @@ them; duplicates compare all rows (up to a million).
 
 | Check | Fix |
 | ----- | --- |
-| No target, missing target values, a date target, a non-numeric target for regression, fewer than 2 or more than 1,000 classes | *Drop rows with missing values* in the target · *Change type* to numbers |
+| No target, missing target values, a date target, a non-numeric target for regression, fewer than 2 or more than 1,000 classes | *Drop rows with missing values* in the target, or *Label rows* (missing target values) · *Change type* to numbers |
 | No feature columns, fewer than 4 rows, no training rows, infinite values | – |
 | Only numbers as column names | *Rename columns* |
 | Missing values in features | *Fill missing values* (median) |
@@ -579,7 +604,7 @@ Every training dataset made from a preparation stores a fingerprint of everythin
 its files: the steps with their settings (switched off ones too), the target, task and split
 settings (shares, seed, stratification, groups), the version of every table the steps read
 (the main table and the tables of *Join* and *Append*: which import it is, its name, size and
-stored files) and the version of Brick DNN. When the preparation is turned into a training
+stored files), the version of the labels that *Apply labels* reads and the version of Brick DNN. When the preparation is turned into a training
 dataset again (*Train with this data*, *Create training dataset*, or an AI assistant over MCP)
 and a dataset of the preparation's owner made from it has the same fingerprint and its files,
 that dataset is used instead of a copy: *Using the dataset from Dec 10, 2026, 9:30 AM — nothing

@@ -3463,3 +3463,129 @@ export interface HubDatasetFiles {
   split: string | null;
   max_upload_mb: number;
 }
+
+// ---- Labeling (/api/labeling/, docs/labeling.md) ----------------------------
+
+export type LabelSetKind = 'table' | 'images' | 'segmentation';
+export type LabelState = 'suggested' | 'confirmed' | 'skipped';
+/** Item filter: no label (`open`), a state, `given` (a table row with a target value). */
+export type LabelFilter = 'all' | 'open' | 'given' | LabelState;
+export type LabelSource = 'human' | 'model' | 'rule' | 'import' | 'agent' | 'group';
+export type LabelOrder = 'name' | 'uncertain' | 'confidence';
+
+export interface LabelClass {
+  /** For masks: the pixel value. */
+  id: number;
+  name: string;
+  /** #rrggbb */
+  color: string;
+  /** The number key ("1" … "9", "0"), null from the eleventh class on. */
+  key: string | null;
+}
+
+export interface LabelCounts {
+  total: number;
+  open: number;
+  suggested: number;
+  confirmed: number;
+  skipped: number;
+  /** Table rows whose target has a value in the data (and no label). */
+  given: number;
+}
+
+export interface LabelSet {
+  id: number;
+  name: string;
+  kind: LabelSetKind;
+  prep: number | null;
+  prep_name: string | null;
+  key_column: string;
+  target: string;
+  task: 'classification' | 'regression' | 'segmentation';
+  classes: LabelClass[];
+  guidelines: string;
+  n_items: number;
+  size_bytes: number;
+  version: number;
+  datasets: { id: number; name: string; created_at: string }[];
+  created_at: string | null;
+  updated_at: string | null;
+  last_used_at: string | null;
+  counts: LabelCounts;
+  /** Confirmed labels per class. */
+  class_counts: Record<string, number>;
+  /** Suggestions per class. */
+  suggested_class_counts: Record<string, number>;
+}
+
+export interface Label {
+  value: string | null;
+  state: LabelState;
+  source: LabelSource;
+  confidence: number | null;
+  /** Gap between the two most likely classes of a model's suggestion. */
+  margin: number | null;
+  run: { id: string; name: string; with_suggestions: boolean } | null;
+  origin: string;
+  note: string;
+  suggested_value: string | null;
+  has_mask: boolean;
+  updated_at: string | null;
+}
+
+export interface LabelItem {
+  item: string;
+  /** Position in the filtered, ordered list. */
+  position: number;
+  state: 'open' | 'given' | LabelState;
+  label: Label | null;
+  /** Table rows: the cells of the source table. */
+  values?: Record<string, string | number | boolean | null>;
+  /** Images: size and short-lived signed addresses of the thumbnail and the image. */
+  width?: number | null;
+  height?: number | null;
+  thumb?: string;
+  image?: string;
+  mask?: string | null;
+}
+
+export interface LabelPage {
+  items: LabelItem[];
+  total: number;
+  next_cursor: number | null;
+  counts: LabelCounts;
+  version: number;
+}
+
+export interface LabelItemsQuery {
+  state?: LabelFilter;
+  order?: LabelOrder;
+  class?: string;
+  cursor?: number;
+  limit?: number;
+}
+
+export type LabelAction =
+  | { item: string; action: 'set'; value: string }
+  | { item: string; action: 'confirm' | 'skip' | 'clear' }
+  | { item: string; action: 'restore'; label: Label | null };
+
+export interface LabelWriteResult {
+  counts: LabelCounts;
+  version: number;
+}
+
+export interface TableLabelSetInput {
+  prep_id: number;
+  name?: string;
+  key_column?: string;
+  target?: string;
+  task?: 'classification' | 'regression';
+}
+
+export interface LabelSetChange {
+  name?: string;
+  guidelines?: string;
+  classes?: { name: string; color?: string; id?: number; renamed_from?: string }[];
+  merge?: { from: string; into: string };
+}

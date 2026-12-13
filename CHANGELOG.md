@@ -50,6 +50,14 @@
   "The prediction failed: PredictionError:".
 
 ### Added
+- **Label rows without a target value (L2).** In a data preparation, *Data → Without target
+  value* lists the rows of the table that have none and shows the chosen row as a form: classes
+  as chips with number keys (a new value makes a new class) or a number field, the suggestion
+  with its source, undo and redo, keyboard shortcuts that can be switched off. A new target
+  column can be labeled from scratch. The step *Apply labels* writes the labels into the target
+  before the split; suggestions (optional, above a threshold) only go into training rows. New
+  labels give the export a new fingerprint. The readiness check offers *Label rows* next to
+  *Drop rows* for missing target values.
 - **Labeling data (step L1 of the labeling concept).** Label sets keep the labels of table rows,
   images and masks next to the data, which stays unchanged: one label per labeled item with
   its value, state (suggested, confirmed, skipped) and source (a person, a model, a rule, an

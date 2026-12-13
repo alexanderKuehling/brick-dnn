@@ -94,6 +94,31 @@ describe('ReadinessPanel', () => {
     expect(screen.getByRole('button', { name: 'Fix all (3)' })).toBeInTheDocument();
   });
 
+  it('offers to label rows without a target value instead of dropping them', async () => {
+    const onLabelRows = vi.fn();
+    const readiness: Readiness = {
+      ...READINESS,
+      issues: [
+        {
+          code: 'target_missing',
+          severity: 'error',
+          column: 'churn',
+          columns: ['churn'],
+          message: '10 rows have no target value (churn).',
+          fix: {
+            type: 'drop_missing',
+            params: { columns: ['churn'], how: 'any' },
+            label: 'Drop 10 rows without a target',
+          },
+        },
+      ],
+    };
+    setup(readiness, false, { onLabelRows });
+    expect(screen.getByRole('button', { name: 'Drop 10 rows without a target' })).toBeVisible();
+    await userEvent.click(screen.getByRole('button', { name: 'Label rows' }));
+    expect(onLabelRows).toHaveBeenCalledTimes(1);
+  });
+
   it('fixes all errors at once, in order, and resets after a new check', async () => {
     const { onAddStep, view } = setup();
     await userEvent.click(screen.getByRole('button', { name: 'Fix all (4)' }));

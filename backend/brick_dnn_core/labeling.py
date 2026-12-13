@@ -925,5 +925,26 @@ def set_data(label_set: LabelSet, with_counts: bool = True) -> dict[str, Any]:
     return data
 
 
+def labels_for_step(owner_id: int, label_set_id: Any) -> dict[str, Any] | None:
+    """What the preparation step "Apply labels" reads (brickdnn.data.steps.target): a table
+    label set of ``owner_id`` with every label, or None. Reading it counts as using it."""
+    if not isinstance(label_set_id, int) or isinstance(label_set_id, bool):
+        return None
+    label_set = LabelSet.objects.filter(owner_id=owner_id, pk=label_set_id, kind="table").first()
+    if label_set is None:
+        return None
+    touch(label_set)
+    labels = Label.objects.filter(label_set=label_set).values_list(
+        "item", "value", "state", "confidence"
+    )
+    return {
+        "key_column": label_set.key_column,
+        "target": label_set.target,
+        "task": label_set.task,
+        "version": label_set.version,
+        "labels": [list(row) for row in labels],
+    }
+
+
 def owned_q(user) -> Q:
     return Q(owner=user)

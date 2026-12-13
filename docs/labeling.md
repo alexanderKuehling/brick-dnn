@@ -46,6 +46,26 @@ measured how often suggestions were right.
 Tables also count `given` rows: rows whose target already has a value in the data and no
 label. They are not open. A confirmed label on such a row replaces the value of the data.
 
+## Labeling table rows
+
+In a data preparation, **Data → Without target value** lists the rows of the imported table
+without a target value and shows the chosen one as a form ([data-preparation.md](data-preparation.md#labeling-rows-without-a-target-value)).
+The label set is made the first time: the target column (or a new one, with classes or
+numbers) and an optional key column. The readiness check offers **Label rows** next to *Drop
+rows* for missing target values.
+
+The step **Apply labels** (`apply_labels`, group *Target & balance*, before the split) writes
+the labels into the target column. Settings: `label_set` (the id), `use` (`confirmed` or
+`suggestions`) and `min_confidence` (0.5–1, default 0.95). Protection rules, built in:
+
+1. Validation and test rows only hold confirmed labels: rows set from suggestions become
+   training rows.
+2. Suggestions are off by default; their threshold is a setting of the step.
+3. A suggestion never replaces a confirmed label (new suggestions only replace old ones).
+
+The step reads labels of the preparation's owner only. Its label set's version is part of the
+export's fingerprint: new labels make a new dataset, unchanged ones reuse the last.
+
 ## Storage, plans and privacy
 
 Images, their thumbnails and masks count as the account's storage, like datasets; the labels

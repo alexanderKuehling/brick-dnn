@@ -19,6 +19,7 @@ import {
   Group,
   List,
   Loader,
+  SegmentedControl,
   Stack,
   Tabs,
   Text,
@@ -34,11 +35,13 @@ import { notifications } from '@mantine/notifications';
 import {
   api,
   ApiError,
+  type ColumnKind,
   type DataPrep,
   type Dataset,
   type DataSource,
   type DataStatus,
   type ExportedDataset,
+  type LabelSet,
   type NewStep,
   type PrepDownloadFormat,
   type PreviewResult,
@@ -50,6 +53,7 @@ import { EDITOR_PATH } from '@/components/RedirectToEditor';
 import { StatusGlyph } from '@/components/status';
 import { RegisterList } from '@/components/theme/RegisterList';
 import { currentLocale, i18n, Trans, useTranslation } from '@/i18n';
+import { TableLabeling } from '@/labeling/TableLabeling';
 import { ShareInNetworkDialog } from '@/sharing/ShareInNetworkDialog';
 import { formatDate } from '@/training/format';
 import { loadSource, saveSource } from '@/training/settings';
@@ -63,11 +67,13 @@ import { PrepToolbar, type SharedPrep, type ToolbarAction } from './PrepToolbar'
 import { ReadinessPanel } from './readiness/ReadinessPanel';
 import { firstFailedStep, stepSpec } from './steps';
 import { DataTable } from './table/DataTable';
+import { formatCount } from './table/format';
 import { useDataPrep, type DataPrepController } from './useDataPrep';
 import { useDataResources, type DataResources } from './useDataResources';
 import classes from './DataPage.module.css';
 
 type View = 'steps' | 'data' | 'analysis' | 'readiness';
+type RowsView = 'all' | 'open';
 
 /** The layout is chosen before the first paint, so it does not jump. */
 const MEDIA_OPTIONS = { getInitialValueInEffect: false };
@@ -333,6 +339,8 @@ function Workspace({ resources, status, guest = false }: WorkspaceProps) {
   const [view, setView] = useState<View>('data');
   const [visited, setVisited] = useState<ReadonlySet<View>>(() => new Set<View>(['data']));
   const [column, setColumn] = useState<string | null>(null);
+  // Data tab: all rows of the preview, or the rows without a target value to label them.
+  const [rowsView, setRowsView] = useState<RowsView>('all');
   // Work that finishes after the page was left (an import, a new preparation) does not
   // navigate any more.
   const mounted = useRef(true);
@@ -835,6 +843,21 @@ function Workspace({ resources, status, guest = false }: WorkspaceProps) {
     showView('analysis');
   };
 
+  const labelRows = () => {
+    setRowsView('open');
+    showView('data');
+  };
+
+  // A label set was started: its step brings the labels into the data (and a new target).
+  const labelingStarted = (labelSet: LabelSet) => {
+    if (prep.settings && prep.settings.target !== labelSet.target) {
+      prep.setSettings({ ...prep.settings, target: labelSet.target });
+    }
+    if (!prep.steps.some((step) => step.type === 'apply_labels')) {
+      addStep({ type: 'apply_labels', params: { label_set: labelSet.id } });
+    }
+  };
+
   // ---------------------------------------------------------------- render
   const sidebar = (
     <PrepSidebar
@@ -955,6 +978,10 @@ function Workspace({ resources, status, guest = false }: WorkspaceProps) {
           onAddStep={addStep}
           onSetTarget={setTarget}
           onShowColumn={showColumn}
+          rowsView={rowsView}
+          onRowsViewChange={setRowsView}
+          onLabelRows={!guest && !foreign ? labelRows : undefined}
+          onLabelingStarted={labelingStarted}
           onExport={() => void exportDataset('notify')}
           exporting={busy === 'export'}
           onTrain={() => void exportDataset('train')}
@@ -1146,6 +1173,12 @@ interface PrepContentProps {
   onAddStep: (step: NewStep) => void;
   onSetTarget: (column: string) => void;
   onShowColumn: (column: string) => void;
+  /** Data tab: all rows, or the rows without a target value (labeling, own data only). */
+  rowsView: RowsView;
+  onRowsViewChange: (view: RowsView) => void;
+  /** Label the rows without a target value; missing for guests and shared preparations. */
+  onLabelRows?: () => void;
+  onLabelingStarted: (labelSet: LabelSet) => void;
   onExport: () => void;
   exporting: boolean;
   /** "Train with this data" (creates the dataset and opens the builder) and its progress. */
@@ -1314,13 +1347,20 @@ function PrepContent(props: PrepContentProps) {
       >
         {body(
           (preview) => (
-            <DataTable
-              sample={preview.sample}
-              profile={preview.profile}
-              target={settings.target}
-              onAddStep={props.onAddStep}
-              onSetTarget={props.onSetTarget}
-              onShowColumn={props.onShowColumn}
+            <RowsPanel
+              {...props}
+              preview={preview}
+              sourceColumns={sourceColumns}
+              table={
+                <DataTable
+                  sample={preview.sample}
+                  profile={preview.profile}
+                  target={settings.target}
+                  onAddStep={props.onAddStep}
+                  onSetTarget={props.onSetTarget}
+                  onShowColumn={props.onShowColumn}
+                />
+              }
             />
           ),
           false
@@ -1363,6 +1403,7 @@ function PrepContent(props: PrepContentProps) {
             training={props.training}
             datasets={prep.prep?.datasets}
             onTrainDataset={props.onTrainDataset}
+            onLabelRows={props.onLabelRows}
             fixesDisabled={prep.previewing}
             exportBlocked={exportBlocked}
           />
@@ -1382,6 +1423,75 @@ function PrepContent(props: PrepContentProps) {
       <section className={classes.results} aria-label={i18n.t('ui.data.DataPage.preview')}>
         {tabs}
       </section>
+    </div>
+  );
+}
+
+type RowsPanelProps = PrepContentProps & {
+  preview: PreviewResult;
+  sourceColumns: { name: string; kind: ColumnKind }[];
+  table: ReactNode;
+};
+
+/**
+ * The Data tab: the table of the preview, or (filter “Without target value”) the rows of the
+ * imported table that have none, to label them (docs/design/labeling-concept.md, 5.4).
+ */
+function RowsPanel({
+  prep,
+  preview,
+  sourceColumns,
+  table,
+  rowsView,
+  onRowsViewChange,
+  onLabelRows,
+  onLabelingStarted,
+}: RowsPanelProps) {
+  useTranslation();
+  const target = prep.settings?.target ?? null;
+  const missing = target
+    ? (preview.profile.columns.find((column) => column.name === target)?.missing ?? 0)
+    : null;
+  const labeled = prep.steps.some((step) => step.type === 'apply_labels');
+  // Labeling is offered where rows lack a target value, the table has no target yet, or the
+  // preparation applies labels already.
+  if (!onLabelRows || (!labeled && missing === 0)) {
+    return <>{table}</>;
+  }
+  const shown = rowsView === 'open' ? 'open' : 'all';
+  return (
+    <div className={classes.rowsPanel}>
+      <div className={classes.rowsBar}>
+        <SegmentedControl
+          size="xs"
+          aria-label={i18n.t('labeling.table.viewLabel')}
+          value={shown}
+          onChange={(value) => onRowsViewChange(value as RowsView)}
+          data={[
+            { value: 'all', label: i18n.t('labeling.table.filterAll') },
+            {
+              value: 'open',
+              label:
+                missing !== null && missing > 0
+                  ? i18n.t('labeling.table.filterOpenCount', { count: formatCount(missing) })
+                  : i18n.t('labeling.table.filterOpen'),
+            },
+          ]}
+        />
+      </div>
+      <div className={classes.rowsBody}>
+        {shown === 'open' && prep.prep && prep.settings ? (
+          <TableLabeling
+            prep={prep.prep}
+            settings={prep.settings}
+            columns={sourceColumns}
+            onStarted={onLabelingStarted}
+            onChanged={prep.retryPreview}
+          />
+        ) : (
+          table
+        )}
+      </div>
     </div>
   );
 }

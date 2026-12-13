@@ -16,17 +16,11 @@ from brick_dnn_core.accounts import delete_account, export_account
 from brick_dnn_core.models import DataPrep, Label, LabelSet
 from brick_dnn_core.retention import purge
 
-from .labeling_helpers import (  # noqa: F401
-    ada,
-    ada_client,
-    label_dirs,
+from .labeling_helpers import (
     make_prep,
     make_table_set,
-    mallory,
-    mallory_client,
     put_labels,
 )
-from .mail_helpers import email_on  # noqa: F401
 
 pytestmark = pytest.mark.django_db
 
@@ -150,7 +144,9 @@ def test_unknown_items_and_too_many_labels_are_refused(ada_client, table_set):
 
 def test_classes_are_renamed_and_merged(ada_client, table_set):
     set_id = table_set["id"]
-    put_labels(ada_client, set_id, [{"item": "c1", "value": "leave"}, {"item": "c4", "value": "stay"}])
+    put_labels(
+        ada_client, set_id, [{"item": "c1", "value": "leave"}, {"item": "c4", "value": "stay"}]
+    )
     response = ada_client.patch(
         f"/api/labeling/sets/{set_id}/",
         {"classes": [{"name": "gone", "renamed_from": "leave"}, {"name": "stay"}]},

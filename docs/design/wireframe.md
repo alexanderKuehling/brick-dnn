@@ -452,6 +452,21 @@ Desktop:
 - Die Daten-Aufbereitung (`/data/:id`) nutzt dieselbe Vorlage: links Aufbereitungen und Tabellen,
   Mitte Schritte, rechts Tabelle/Analyse/Bereitschaft. Hauptaktion: `[▷ Mit diesen Daten
   trainieren]`.
+- **Zeilen kennzeichnen** (Labeling-Schritt L2, Konzept 5.4): Die Ansicht „Daten“ hat über der
+  Tabelle ein Segment „Alle Zeilen | Ohne Zielwert (N)“, sobald Zielwerte fehlen oder die
+  Aufbereitung Kennzeichnungen übernimmt (eigene Aufbereitungen; nicht für Gäste und geteilte).
+  „Ohne Zielwert“ zeigt links die Zeilen der **importierten Tabelle** (nicht die Stichprobe der
+  Vorschau: Kennzeichnungen gehören zu Zeilen der Tabelle, nicht zu einem Stand der Schritte)
+  mit dem Zielwert als „–“ bzw. gedämpftem Vorschlag „– ja? 81 %“, rechts (330 px; unter `lg`
+  darunter) die gewählte Zeile als Formular: alle Zellen, der Vorschlag mit Quelle und
+  „Übernehmen“, die Klassen als Chips (`radiogroup`, Ziffer, Farbfeld und Name) und „Neuer
+  Wert“, bei Regression ein Zahlenfeld; darunter ‹ Zurück · Überspringen · Weiter › und die
+  drei wichtigsten Kürzel. Eine Leiste oben: Zähler („27 von 30 bestätigt · 2 offen“), Filter
+  (Offen, Vorschläge, Bestätigt, Übersprungen, Alle), Speicher-Status, Rückgängig/Wiederholen,
+  Tastenkürzel. Beim ersten Mal ein Formular (Zielspalte oder neue Zielspalte mit „Klassen |
+  Zahlen“, Spalte, die die Zeilen benennt) mit `[Kennzeichnen beginnen]` als Sekundär-Button:
+  die Hauptaktion der Ansicht bleibt „Mit diesen Daten trainieren“. Die Bereitschaft zeigt bei
+  fehlenden Zielwerten „Zeilen kennzeichnen“ neben „… Zeilen entfernen“.
 
 Telefon:
 ```

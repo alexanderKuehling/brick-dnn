@@ -6,6 +6,7 @@ import {
   IconDatabase,
   IconDatabaseExport,
   IconPlayerPlay,
+  IconTag,
   IconWand,
 } from '@tabler/icons-react';
 import {
@@ -57,7 +58,15 @@ export interface ReadinessPanelProps {
    * is ready, e.g. "Step 2 “Clip values” failed."; null if nothing else blocks it.
    */
   exportBlocked?: string | null;
+  /**
+   * Rows without a target value: label them in the Data tab (labeling) instead of dropping
+   * them. Missing where the user cannot label (guests, shared preparations).
+   */
+  onLabelRows?: () => void;
 }
+
+/** Issues about missing target values offer “Label rows” next to their fix. */
+const LABEL_CODES = new Set(['target_missing']);
 
 type PrepDataset = DataPrep['datasets'][number];
 
@@ -250,6 +259,7 @@ export function ReadinessPanel({
   onTrainDataset,
   fixesDisabled = false,
   exportBlocked = null,
+  onLabelRows,
 }: ReadinessPanelProps) {
   useTranslation();
   // Viewers of a shared preparation see the problems, but neither fix them nor export.
@@ -401,6 +411,7 @@ export function ReadinessPanel({
               applied={applied}
               disabled={fixesDisabled}
               onFix={readOnly ? undefined : (fix) => apply([fix])}
+              onLabelRows={readOnly ? undefined : onLabelRows}
             />
           )
       )}
@@ -527,9 +538,18 @@ interface IssueListProps {
   disabled: boolean;
   /** Without it, the fixes are not offered (read-only views). */
   onFix?: (fix: DataFix) => void;
+  onLabelRows?: () => void;
 }
 
-function IssueList({ title, issues, shown, applied, disabled, onFix }: IssueListProps) {
+function IssueList({
+  title,
+  issues,
+  shown,
+  applied,
+  disabled,
+  onFix,
+  onLabelRows,
+}: IssueListProps) {
   useTranslation();
   const [expanded, setExpanded] = useState(false);
   const hidden = expanded ? 0 : Math.max(issues.length - shown, 0);
@@ -547,6 +567,7 @@ function IssueList({ title, issues, shown, applied, disabled, onFix }: IssueList
             done={issue.fix ? applied.has(fixKey(issue.fix)) : false}
             disabled={disabled}
             onFix={onFix}
+            onLabelRows={LABEL_CODES.has(issue.code) ? onLabelRows : undefined}
           />
         ))}
       </ul>
@@ -573,9 +594,10 @@ interface IssueItemProps {
   done: boolean;
   disabled: boolean;
   onFix?: (fix: DataFix) => void;
+  onLabelRows?: () => void;
 }
 
-function IssueItem({ issue, done, disabled, onFix }: IssueItemProps) {
+function IssueItem({ issue, done, disabled, onFix, onLabelRows }: IssueItemProps) {
   useTranslation();
   const { kind, prefix } = SEVERITY[issue.severity];
   const label = CHECK_LABELS[issue.code];
@@ -621,6 +643,17 @@ function IssueItem({ issue, done, disabled, onFix }: IssueItemProps) {
           onClick={() => onFix(issue.fix!)}
         >
           {done ? i18n.t('ui.data.ReadinessPanel.stepAdded') : issue.fix.label}
+        </Button>
+      )}
+      {onLabelRows && (
+        <Button
+          size="compact-sm"
+          variant="default"
+          leftSection={<IconTag size={14} />}
+          classNames={{ root: classes.fix, label: classes.fixLabel }}
+          onClick={onLabelRows}
+        >
+          {i18n.t('labeling.readiness.labelRows')}
         </Button>
       )}
     </li>

@@ -37,6 +37,12 @@ import type {
   HubPublishRequest,
   HubPublishResult,
   ImportOptions,
+  LabelAction,
+  LabelItemsQuery,
+  LabelPage,
+  LabelSet,
+  LabelSetChange,
+  LabelWriteResult,
   LayerCatalog,
   LegalInfo,
   LegalPage,
@@ -83,6 +89,7 @@ import type {
   SimilarRows,
   SimilarRowsRequest,
   StepCatalog,
+  TableLabelSetInput,
   Tokens,
   TrainingConfig,
   TrainingStatus,
@@ -946,6 +953,97 @@ const serverApi = {
       /** The prepared data (csv), the recipe (JSON) or a pandas script (python). */
       download: (id: number, format: PrepDownloadFormat) =>
         requestFile(`/api/data/preps/${id}/download/?format=${format}`, { auth: true }),
+    },
+  },
+  /** Labeling data (docs/labeling.md): label sets, their items and labels. */
+  labeling: {
+    sets: {
+      list: (query: { prep?: number } = {}, signal?: AbortSignal) =>
+        request<LabelSet[]>(
+          `/api/labeling/sets/${query.prep !== undefined ? `?prep=${query.prep}` : ''}`,
+          { auth: true, signal }
+        ),
+      get: (id: number, signal?: AbortSignal) =>
+        request<LabelSet>(`/api/labeling/sets/${id}/`, { auth: true, signal }),
+      createForTable: (data: TableLabelSetInput) =>
+        request<LabelSet>('/api/labeling/sets/', { method: 'POST', body: data, auth: true }),
+      update: (id: number, data: LabelSetChange) =>
+        request<LabelSet>(`/api/labeling/sets/${id}/`, {
+          method: 'PATCH',
+          body: data,
+          auth: true,
+        }),
+      remove: (id: number) =>
+        request<void>(`/api/labeling/sets/${id}/`, { method: 'DELETE', auth: true }),
+      items: (id: number, query: LabelItemsQuery = {}, signal?: AbortSignal) => {
+        const params = new URLSearchParams();
+        for (const [key, value] of Object.entries(query)) {
+          if (value !== undefined && value !== null && value !== '') {
+            params.set(key, String(value));
+          }
+        }
+        const search = params.toString();
+        return request<LabelPage>(`/api/labeling/sets/${id}/items/${search ? `?${search}` : ''}`, {
+          auth: true,
+          signal,
+        });
+      },
+      /** Upload a ZIP file of images (or one image) as a new label set. */
+      upload: (
+        file: File,
+        options: { name?: string; kind?: 'images' | 'segmentation' } = {},
+        upload: UploadOptions = {}
+      ) => {
+        const form = new FormData();
+        form.append('file', file);
+        form.append('kind', options.kind ?? 'images');
+        if (options.name) {
+          form.append('name', options.name);
+        }
+        return request<LabelSet>('/api/labeling/sets/', {
+          method: 'POST',
+          body: form,
+          auth: true,
+          ...upload,
+        });
+      },
+      /** Open a training dataset of class folders as a label set. */
+      fromDataset: (datasetId: number, name?: string) =>
+        request<LabelSet>('/api/labeling/sets/', {
+          method: 'POST',
+          body: { dataset_id: datasetId, ...(name ? { name } : {}) },
+          auth: true,
+        }),
+      /** More images: ZIP files or image files. */
+      addFiles: (id: number, files: File[], upload: UploadOptions = {}) => {
+        const form = new FormData();
+        for (const file of files) {
+          form.append('file', file);
+        }
+        return request<LabelSet>(`/api/labeling/sets/${id}/files/`, {
+          method: 'POST',
+          body: form,
+          auth: true,
+          ...upload,
+        });
+      },
+      /** A training dataset of the labeled images (unchanged labels: the one made before). */
+      export: (
+        id: number,
+        options: { include_suggestions?: boolean; min_confidence?: number } = {}
+      ) =>
+        request<ExportedDataset>(`/api/labeling/sets/${id}/export/`, {
+          method: 'POST',
+          body: options,
+          auth: true,
+        }),
+      /** Set, confirm, skip, clear or restore up to 500 labels. */
+      labels: (id: number, labels: LabelAction[]) =>
+        request<LabelWriteResult>(`/api/labeling/sets/${id}/labels/`, {
+          method: 'PUT',
+          body: { labels },
+          auth: true,
+        }),
     },
   },
 };

@@ -1,0 +1,588 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  IconArrowBackUp,
+  IconArrowForwardUp,
+  IconChevronLeft,
+  IconChevronRight,
+  IconKeyboard,
+} from '@tabler/icons-react';
+import {
+  ActionIcon,
+  Alert,
+  Box,
+  Button,
+  Center,
+  Group,
+  Loader,
+  NumberInput,
+  SegmentedControl,
+  Select,
+  Stack,
+  Text,
+  TextInput,
+  Title,
+  Tooltip,
+  VisuallyHidden,
+} from '@mantine/core';
+import {
+  api,
+  type ColumnInfo,
+  type DataPrep,
+  type Label,
+  type LabelFilter,
+  type LabelItem,
+  type LabelSet,
+  type PrepSettings,
+} from '@/api';
+import { StatusGlyph } from '@/components/status';
+import { i18n, useTranslation } from '@/i18n';
+import { ClassChips } from './ClassChips';
+import { countsText, KeysHint, SaveStatus, ShortcutsDialog, SuggestionNote } from './parts';
+import { useLabelSession } from './useLabelSession';
+import { useLabelShortcuts, useShortcutSetting } from './useLabelShortcuts';
+import classes from './Labeling.module.css';
+
+/** Columns shown in the list of rows besides the target (the form shows all). */
+const LIST_COLUMNS = 4;
+
+export interface TableLabelingProps {
+  prep: DataPrep;
+  settings: PrepSettings;
+  /** Columns of the imported table. */
+  columns: ColumnInfo[];
+  /** A label set was made: add the step "Apply labels" (and the target, if it is new). */
+  onStarted: (labelSet: LabelSet) => void;
+  /** Labels changed: the preview should run again. */
+  onChanged?: () => void;
+}
+
+/**
+ * Labeling the rows of a table without a target value (concept 5.4): the rows on the left,
+ * the chosen row as a form on the right, with the classes as chips or a number field.
+ */
+export function TableLabeling({
+  prep,
+  settings,
+  columns,
+  onStarted,
+  onChanged,
+}: TableLabelingProps) {
+  useTranslation();
+  const [sets, setSets] = useState<LabelSet[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [reloads, setReloads] = useState(0);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    setError(null);
+    api.labeling.sets
+      .list({ prep: prep.id }, controller.signal)
+      .then(setSets)
+      .catch((reason: Error) => {
+        if (reason.name !== 'AbortError') {
+          setError(reason.message);
+        }
+      });
+    return () => controller.abort();
+  }, [prep.id, reloads]);
+
+  if (error) {
+    return (
+      <Box p="md">
+        <Alert
+          color="red"
+          icon={<StatusGlyph kind="failed" />}
+          title={i18n.t('labeling.errors.load')}
+        >
+          <Text size="sm">{error}</Text>
+          <Button size="sm" variant="default" mt="xs" onClick={() => setReloads((n) => n + 1)}>
+            {i18n.t('labeling.errors.retry')}
+          </Button>
+        </Alert>
+      </Box>
+    );
+  }
+  if (sets === null) {
+    return (
+      <Center py={60}>
+        <Loader size="sm" />
+      </Center>
+    );
+  }
+  const current = sets.find((candidate) => candidate.target === settings.target) ?? sets[0] ?? null;
+  if (!current) {
+    return (
+      <StartLabeling
+        prep={prep}
+        settings={settings}
+        columns={columns}
+        onStarted={(created) => {
+          setSets([created]);
+          onStarted(created);
+        }}
+      />
+    );
+  }
+  return <RowLabeling labelSet={current} onChanged={onChanged} />;
+}
+
+// --------------------------------------------------------------------------------- start
+
+interface StartProps {
+  prep: DataPrep;
+  settings: PrepSettings;
+  columns: ColumnInfo[];
+  onStarted: (labelSet: LabelSet) => void;
+}
+
+function StartLabeling({ prep, settings, columns, onStarted }: StartProps) {
+  useTranslation();
+  const hasTarget = !!settings.target;
+  const [target, setTarget] = useState(settings.target ?? '');
+  const [task, setTask] = useState<'classification' | 'regression'>('classification');
+  const [keyColumn, setKeyColumn] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const keyOptions = [
+    { value: '', label: i18n.t('labeling.table.rowNumber') },
+    ...columns
+      .filter((column) => column.name !== target)
+      .map((column) => ({ value: column.name, label: column.name })),
+  ];
+  const start = () => {
+    setBusy(true);
+    setError(null);
+    api.labeling.sets
+      .createForTable({
+        prep_id: prep.id,
+        target: target.trim() || undefined,
+        key_column: keyColumn || undefined,
+        task: hasTarget ? undefined : task,
+      })
+      .then(onStarted)
+      .catch((reason: Error) => setError(reason.message))
+      .finally(() => setBusy(false));
+  };
+  return (
+    <Box p="md" maw={620}>
+      <Stack gap="sm">
+        <Title order={2} size="h4">
+          {i18n.t('labeling.table.startTitle')}
+        </Title>
+        <Text size="sm" c="dimmed">
+          {i18n.t('labeling.table.startText')}
+        </Text>
+        {hasTarget ? (
+          <Text size="sm">
+            {i18n.t('labeling.table.target')}: <strong>{settings.target}</strong>
+          </Text>
+        ) : (
+          <>
+            <TextInput
+              label={i18n.t('labeling.table.newTarget')}
+              description={i18n.t('labeling.table.newTargetHelp')}
+              value={target}
+              onChange={(event) => setTarget(event.currentTarget.value)}
+              required
+            />
+            <SegmentedControl
+              aria-label={i18n.t('labeling.table.task')}
+              value={task}
+              onChange={(value) => setTask(value as typeof task)}
+              data={[
+                { value: 'classification', label: i18n.t('labeling.table.taskClasses') },
+                { value: 'regression', label: i18n.t('labeling.table.taskNumbers') },
+              ]}
+            />
+          </>
+        )}
+        <Select
+          label={i18n.t('labeling.table.keyColumn')}
+          description={i18n.t('labeling.table.keyColumnHelp')}
+          data={keyOptions}
+          value={keyColumn ?? ''}
+          onChange={(value) => setKeyColumn(value || null)}
+          allowDeselect={false}
+          searchable
+        />
+        {error && (
+          <Alert color="red" icon={<StatusGlyph kind="failed" />}>
+            <Text size="sm">{error}</Text>
+          </Alert>
+        )}
+        <Group>
+          <Button variant="default" onClick={start} loading={busy} disabled={!target.trim()}>
+            {i18n.t('labeling.table.start')}
+          </Button>
+        </Group>
+      </Stack>
+    </Box>
+  );
+}
+
+// --------------------------------------------------------------------------------- labeling
+
+function RowLabeling({ labelSet, onChanged }: { labelSet: LabelSet; onChanged?: () => void }) {
+  useTranslation();
+  const [filter, setFilter] = useState<LabelFilter>('open');
+  const describe = useCallback((item: LabelItem, label: Label | null) => {
+    const name = i18n.t('labeling.table.row', { item: item.item });
+    if (!label) {
+      return i18n.t('labeling.announce.cleared', { item: name });
+    }
+    if (label.state === 'skipped') {
+      return i18n.t('labeling.announce.skipped', { item: name });
+    }
+    if (label.state === 'suggested') {
+      return i18n.t('labeling.announce.suggested', { item: name, value: label.value });
+    }
+    return i18n.t('labeling.announce.set', { item: name, value: label.value });
+  }, []);
+  const query = useMemo(() => ({ state: filter }), [filter]);
+  const session = useLabelSession(labelSet, query, describe);
+  const [classList, setClassList] = useState(labelSet.classes);
+  const [helpOpen, setHelpOpen] = useState(false);
+  const [singleKeys, setSingleKeys] = useShortcutSetting();
+  const [newValue, setNewValue] = useState('');
+  const [number, setNumber] = useState<string | number>('');
+  const area = useRef<HTMLDivElement>(null);
+  const regression = labelSet.task === 'regression';
+  const current = session.current;
+  const listRef = useRef<HTMLTableSectionElement>(null);
+
+  // Saved labels change what an export would contain: the preview runs again.
+  const firstCounts = useRef(session.counts);
+  useEffect(() => {
+    if (session.counts && firstCounts.current && session.counts !== firstCounts.current) {
+      onChanged?.();
+    }
+    firstCounts.current ??= session.counts;
+  }, [session.counts, onChanged]);
+
+  useEffect(() => {
+    setNumber(current?.label?.value ?? '');
+    setNewValue('');
+    listRef.current
+      ?.querySelector(`[data-position="${session.index}"]`)
+      ?.scrollIntoView?.({ block: 'nearest' });
+  }, [current, session.index]);
+
+  const choose = (value: string) => {
+    if (!classList.some((entry) => entry.name === value)) {
+      setClassList((list) => [
+        ...list,
+        {
+          id: list.length,
+          name: value,
+          color: '#868e96',
+          key: list.length < 10 ? String((list.length + 1) % 10) : null,
+        },
+      ]);
+    }
+    session.setValue(value);
+  };
+
+  useLabelShortcuts(
+    area,
+    useMemo(
+      () => ({
+        onClass: regression
+          ? undefined
+          : (position: number) => {
+              const entry = classList[position];
+              if (entry && current) {
+                choose(entry.name);
+              }
+            },
+        onAccept: () => {
+          if (current?.label?.state === 'suggested') {
+            session.confirm();
+          }
+        },
+        onNext: session.next,
+        onPrevious: session.previous,
+        onSkip: session.skip,
+        onClear: () => session.clear(),
+        onUndo: session.undo,
+        onRedo: session.redo,
+        onHelp: () => setHelpOpen(true),
+      }),
+      [regression, classList, current, session]
+    ),
+    singleKeys
+  );
+
+  const columnNames = useMemo(() => {
+    const first = session.items[0]?.values ?? {};
+    return Object.keys(first)
+      .filter((name) => name !== labelSet.target)
+      .slice(0, LIST_COLUMNS);
+  }, [session.items, labelSet.target]);
+
+  const filters: LabelFilter[] = ['open', 'suggested', 'confirmed', 'skipped', 'all'];
+
+  return (
+    <div
+      className={classes.workArea}
+      ref={area}
+      style={{ display: 'flex', flexDirection: 'column', height: '100%' }}
+    >
+      <div className={classes.bar}>
+        <Text size="sm" fw={550}>
+          {i18n.t('labeling.table.labelsOf', { target: labelSet.target })}
+        </Text>
+        {session.counts && (
+          <Text size="sm" c="dimmed">
+            {countsText(session.counts)}
+          </Text>
+        )}
+        <Select
+          aria-label={i18n.t('labeling.table.shown')}
+          size="xs"
+          w={150}
+          value={filter}
+          onChange={(value) => value && setFilter(value as LabelFilter)}
+          allowDeselect={false}
+          data={filters.map((value) => ({ value, label: i18n.t(`labeling.states.${value}`) }))}
+        />
+        <Group gap={4} ml="auto" wrap="nowrap">
+          <SaveStatus state={session.save} error={session.saveError} />
+          <Tooltip label={i18n.t('labeling.nav.undo')}>
+            <ActionIcon
+              variant="subtle"
+              color="gray"
+              aria-label={i18n.t('labeling.nav.undo')}
+              disabled={!session.canUndo}
+              onClick={session.undo}
+            >
+              <IconArrowBackUp size={18} />
+            </ActionIcon>
+          </Tooltip>
+          <Tooltip label={i18n.t('labeling.nav.redo')}>
+            <ActionIcon
+              variant="subtle"
+              color="gray"
+              aria-label={i18n.t('labeling.nav.redo')}
+              disabled={!session.canRedo}
+              onClick={session.redo}
+            >
+              <IconArrowForwardUp size={18} />
+            </ActionIcon>
+          </Tooltip>
+          <Tooltip label={i18n.t('labeling.keys.show')}>
+            <ActionIcon
+              variant="subtle"
+              color="gray"
+              aria-label={i18n.t('labeling.keys.show')}
+              onClick={() => setHelpOpen(true)}
+            >
+              <IconKeyboard size={18} />
+            </ActionIcon>
+          </Tooltip>
+        </Group>
+      </div>
+      {session.saveError && (
+        <Alert
+          color="red"
+          icon={<StatusGlyph kind="failed" />}
+          title={i18n.t('labeling.errors.save')}
+          mx="md"
+          mt="xs"
+        >
+          <Text size="sm">{session.saveError}</Text>
+        </Alert>
+      )}
+      <VisuallyHidden aria-live="polite">{session.announcement}</VisuallyHidden>
+      {session.loading && session.items.length === 0 ? (
+        <Center py={60}>
+          <Loader size="sm" />
+        </Center>
+      ) : session.error ? (
+        <Box p="md">
+          <Alert
+            color="red"
+            icon={<StatusGlyph kind="failed" />}
+            title={i18n.t('labeling.errors.load')}
+          >
+            <Text size="sm">{session.error}</Text>
+            <Button size="sm" variant="default" mt="xs" onClick={session.reload}>
+              {i18n.t('labeling.errors.retry')}
+            </Button>
+          </Alert>
+        </Box>
+      ) : session.items.length === 0 ? (
+        <Box p="md">
+          <Text size="sm" c="dimmed">
+            {filter === 'open' ? i18n.t('labeling.table.allDone') : i18n.t('labeling.table.none')}
+          </Text>
+        </Box>
+      ) : (
+        <div className={classes.tableWork} style={{ flex: 1 }}>
+          <div className={classes.rowList}>
+            <table className={classes.rowTable} aria-label={i18n.t('labeling.table.rowList')}>
+              <thead>
+                <tr>
+                  <th scope="col">{labelSet.key_column || '#'}</th>
+                  {columnNames
+                    .filter((name) => name !== labelSet.key_column)
+                    .map((name) => (
+                      <th key={name} scope="col">
+                        {name}
+                      </th>
+                    ))}
+                  <th scope="col">{labelSet.target}</th>
+                </tr>
+              </thead>
+              <tbody ref={listRef}>
+                {session.items.map((entry, position) => (
+                  <tr
+                    key={entry.item}
+                    data-position={position}
+                    aria-selected={position === session.index}
+                    onClick={() => session.setIndex(position)}
+                  >
+                    <td>{entry.item}</td>
+                    {columnNames
+                      .filter((name) => name !== labelSet.key_column)
+                      .map((name) => (
+                        <td key={name}>{cellText(entry.values?.[name])}</td>
+                      ))}
+                    <td>
+                      <TargetCell entry={entry} target={labelSet.target} />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          {current && (
+            <section
+              className={classes.rowForm}
+              aria-label={i18n.t('labeling.table.row', { item: current.item })}
+            >
+              <Group justify="space-between" wrap="nowrap">
+                <Title order={3} size="h5">
+                  {i18n.t('labeling.table.row', { item: current.item })}
+                </Title>
+                <Text size="xs" c="dimmed">
+                  {i18n.t('labeling.nav.position', {
+                    position: session.index + 1,
+                    total: session.total,
+                  })}
+                </Text>
+              </Group>
+              <dl className={classes.fields}>
+                {Object.entries(current.values ?? {})
+                  .filter(([name]) => name !== labelSet.target)
+                  .map(([name, value]) => (
+                    <div key={name} style={{ display: 'contents' }}>
+                      <dt>{name}</dt>
+                      <dd>{cellText(value)}</dd>
+                    </div>
+                  ))}
+              </dl>
+              {current.label && (
+                <SuggestionNote label={current.label} onAccept={() => session.confirm()} />
+              )}
+              {regression ? (
+                <NumberInput
+                  label={i18n.t('labeling.table.number', { target: labelSet.target })}
+                  description={i18n.t('labeling.table.numberHelp')}
+                  value={number}
+                  onChange={setNumber}
+                  decimalSeparator={i18n.language === 'de' ? ',' : '.'}
+                  onKeyDown={(event) => {
+                    if (event.key === 'Enter' && String(number).trim() !== '') {
+                      event.preventDefault();
+                      session.setValue(String(number).replace(',', '.'));
+                    }
+                  }}
+                />
+              ) : (
+                <>
+                  <ClassChips
+                    classes={classList}
+                    value={current.label?.state === 'confirmed' ? current.label.value : null}
+                    suggested={current.label?.state === 'suggested' ? current.label.value : null}
+                    onChoose={choose}
+                    label={labelSet.target}
+                  />
+                  <TextInput
+                    size="xs"
+                    label={i18n.t('labeling.table.newValue')}
+                    description={i18n.t('labeling.table.newValueHelp')}
+                    value={newValue}
+                    onChange={(event) => setNewValue(event.currentTarget.value)}
+                    onKeyDown={(event) => {
+                      if (event.key === 'Enter' && newValue.trim()) {
+                        event.preventDefault();
+                        choose(newValue.trim());
+                      }
+                    }}
+                  />
+                </>
+              )}
+              <Group gap="xs" justify="space-between">
+                <Button
+                  size="sm"
+                  variant="subtle"
+                  leftSection={<IconChevronLeft size={16} />}
+                  onClick={session.previous}
+                  disabled={session.index === 0}
+                >
+                  {i18n.t('labeling.nav.previous')}
+                </Button>
+                <Button size="sm" variant="subtle" onClick={session.skip}>
+                  {i18n.t('labeling.nav.skip')}
+                </Button>
+                <Button
+                  size="sm"
+                  variant="subtle"
+                  rightSection={<IconChevronRight size={16} />}
+                  onClick={session.next}
+                  disabled={session.index >= session.items.length - 1}
+                >
+                  {i18n.t('labeling.nav.next')}
+                </Button>
+              </Group>
+              <KeysHint numbers={regression} />
+            </section>
+          )}
+        </div>
+      )}
+      <ShortcutsDialog
+        opened={helpOpen}
+        onClose={() => setHelpOpen(false)}
+        singleKeys={singleKeys}
+        onSingleKeysChange={setSingleKeys}
+      />
+    </div>
+  );
+}
+
+function cellText(value: unknown): string {
+  if (value === null || value === undefined) {
+    return '–';
+  }
+  return String(value);
+}
+
+/** The target of a row in the list: its value, "–" when open, a suggestion dimmed with "?". */
+function TargetCell({ entry, target }: { entry: LabelItem; target: string }) {
+  const label = entry.label;
+  if (label?.state === 'confirmed') {
+    return <span className={classes.targetCell}>{label.value}</span>;
+  }
+  if (label?.state === 'suggested' && label.value !== null) {
+    return (
+      <span className={classes.suggestedCell}>
+        – {label.value}?{' '}
+        {label.confidence !== null ? `${Math.round(label.confidence * 100)} %` : ''}
+      </span>
+    );
+  }
+  if (entry.state === 'given') {
+    return <span>{cellText(entry.values?.[target])}</span>;
+  }
+  return <span>–</span>;
+}

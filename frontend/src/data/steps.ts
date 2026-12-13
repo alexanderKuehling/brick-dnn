@@ -119,7 +119,10 @@ export function insertStep(
     }
   });
   let position = stageEnd;
-  if (stage === 2) {
+  if (step.type === 'apply_labels') {
+    // Labels name rows by their number in the table: before anything else that removes rows.
+    position = steps.filter((s) => stepStage(catalog, s.type) === 0).length;
+  } else if (stage === 2) {
     const anchor = after === null ? -1 : steps.findIndex((s) => s.id === after);
     position = anchor >= 0 ? anchor + 1 : steps.length;
     const failed = options.reports ? firstFailedStep(steps, options.reports) : -1;

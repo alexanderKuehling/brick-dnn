@@ -486,6 +486,12 @@ class _Sources:
     def info(self, source_id: int) -> dict[str, Any]:
         return source_info(self._existing(source_id))
 
+    def labels(self, label_set_id: int) -> dict[str, Any] | None:
+        """A label set of the owner for the step "Apply labels" (labeling.py)."""
+        from .labeling import labels_for_step
+
+        return labels_for_step(self.owner_id, label_set_id)
+
     def _existing(self, source_id: int) -> DataSource:
         from brickdnn.data.table import DataError
 
@@ -530,6 +536,7 @@ def _run(
             source_info=sources.info,
             upto=upto,
             source_id=prep.source_id,
+            load_labels=sources.labels,
         )
     return _Run(result, steps, prep_settings, sources)
 
@@ -861,6 +868,7 @@ def export_fingerprint(prep: DataPrep) -> str:
         "steps": steps,
         "settings": clean_settings(prep.settings),
         "sources": _source_versions(prep, steps),
+        "labels": _label_versions(prep, steps),
     }
     text = json.dumps(
         document, sort_keys=True, separators=(",", ":"), ensure_ascii=True, default=str
@@ -878,6 +886,24 @@ def _source_versions(prep: DataPrep, steps: list[dict[str, Any]]) -> list[dict[s
             wanted = (step.get("params") or {}).get("source")
             found = sources.get(wanted)
             versions.append(_source_version(found) if found is not None else {"missing": wanted})
+    return versions
+
+
+def _label_versions(prep: DataPrep, steps: list[dict[str, Any]]) -> list[Any]:
+    """The versions of the label sets that "Apply labels" steps read (labeling.py): new labels
+    make a new dataset, unchanged ones reuse it."""
+    from .models import LabelSet
+
+    versions: list[Any] = []
+    for step in steps:
+        if step.get("type") == "apply_labels" and step.get("enabled", True):
+            wanted = (step.get("params") or {}).get("label_set")
+            found = (
+                LabelSet.objects.filter(owner_id=prep.owner_id, pk=wanted).first()
+                if (isinstance(wanted, int))
+                else None
+            )
+            versions.append([wanted, found.version if found is not None else None])
     return versions
 
 
