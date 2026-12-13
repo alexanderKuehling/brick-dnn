@@ -157,7 +157,13 @@ def evaluate(label_set: LabelSet, rules: list[dict[str, Any]]) -> dict[str, Any]
                 and cell is not None
                 and not (isinstance(cell, float) and math.isnan(cell))
             ):
-                truth[key] = _cell_key(cell)
+                # Labels of yes/no columns are written "true" and "false".
+                truth[key] = (
+                    ("true" if cell else "false")
+                    if isinstance(cell, (bool, np.bool_))
+                    or table.kinds[label_set.target] == "boolean"
+                    else _cell_key(cell)
+                )
     known = np.asarray([key in truth for key in keys])
     known_values = np.asarray([truth.get(key, "") for key in keys], dtype=object)
     report = []
