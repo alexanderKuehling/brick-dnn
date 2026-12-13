@@ -27,7 +27,15 @@ function paramsText(count: number | null | undefined, classical: boolean): strin
     : i18n.t('builder.format.params', { value: formatCount(count) });
 }
 
-function LayerNodeView({ id, data, selected }: NodeProps<LayerFlowNode>) {
+interface LayerNodeViewProps extends NodeProps<LayerFlowNode> {
+  /**
+   * The phone layout (phoneLayout.ts): inputs on top and the output below, the shape on the
+   * right of the name and the parameters on the right of the summary (design concept 6.6).
+   */
+  vertical?: boolean;
+}
+
+function LayerNodeView({ id, data, selected, vertical = false }: LayerNodeViewProps) {
   const { t } = useTranslation();
   const { specs, analysis, errorsByNode, warningsByNode, presence } = useBuilder();
   const spec = specs[data.type];
@@ -55,6 +63,24 @@ function LayerNodeView({ id, data, selected }: NodeProps<LayerFlowNode>) {
     ...(remote.length > 0 ? { '--remote-color': `var(--mantine-color-${remote[0].color}-6)` } : {}),
   } as React.CSSProperties;
 
+  const shape = (
+    <span className={classes.shape} title={outputTitle} data-kind={kernel ? 'kernel' : undefined}>
+      {output}
+    </span>
+  );
+  const summary = (
+    <div className={classes.summary}>
+      {spec
+        ? summarize(data.type, params, {
+            info,
+            kernelConnected: kernelConnections.length > 0,
+          }) || ' '
+        : t('builder.node.unknown', { type: data.type })}
+    </div>
+  );
+  const paramsLabel = paramsText(info?.num_params, classical);
+  const paramsLine = paramsLabel && <span className={classes.params}>{paramsLabel}</span>;
+
   return (
     <div
       className={classes.node}
@@ -62,6 +88,7 @@ function LayerNodeView({ id, data, selected }: NodeProps<LayerFlowNode>) {
       data-selected={selected || undefined}
       data-error={errors.length > 0 || undefined}
       data-remote={remote.length > 0 || undefined}
+      data-vertical={vertical || undefined}
       data-testid={`layer-${data.type}`}
     >
       {remote.length > 0 && (
@@ -74,11 +101,15 @@ function LayerNodeView({ id, data, selected }: NodeProps<LayerFlowNode>) {
         <Handle
           key={slot.name}
           type="target"
-          position={Position.Left}
+          position={vertical ? Position.Top : Position.Left}
           id={slotHandle(slots, slot)}
           className={classes.handle}
           data-kind={slot.kind}
-          style={slots.length > 1 ? { top: handleTop(index, slots.length) } : undefined}
+          style={
+            slots.length > 1
+              ? { [vertical ? 'left' : 'top']: handleTop(index, slots.length) }
+              : undefined
+          }
           title={slots.length > 1 ? `${slot.label} (${slot.kind})` : undefined}
         >
           {slots.length > 1 && <span className={classes.slotLabel}>{lowerCase(slot.label)}</span>}
@@ -107,37 +138,32 @@ function LayerNodeView({ id, data, selected }: NodeProps<LayerFlowNode>) {
           </Tooltip>
         )}
         <CommentMarker nodeId={id} />
+        {vertical && shape}
       </div>
       <div className={classes.body}>
-        <div className={classes.summary}>
-          {spec
-            ? summarize(data.type, params, {
-                info,
-                kernelConnected: kernelConnections.length > 0,
-              }) || ' '
-            : t('builder.node.unknown', { type: data.type })}
-        </div>
+        {vertical ? (
+          <div className={classes.summaryRow}>
+            {summary}
+            {paramsLine}
+          </div>
+        ) : (
+          summary
+        )}
         {errors[0] && (
           <Text size="xs" c="red" lineClamp={3} className={classes.error}>
             {errors[0]}
           </Text>
         )}
-        <div className={classes.footer}>
-          <span
-            className={classes.shape}
-            title={outputTitle}
-            data-kind={kernel ? 'kernel' : undefined}
-          >
-            {output}
-          </span>
-          {paramsText(info?.num_params, classical) && (
-            <span className={classes.params}>{paramsText(info?.num_params, classical)}</span>
-          )}
-        </div>
+        {!vertical && (
+          <div className={classes.footer}>
+            {shape}
+            {paramsLine}
+          </div>
+        )}
       </div>
       <Handle
         type="source"
-        position={Position.Right}
+        position={vertical ? Position.Bottom : Position.Right}
         className={classes.handle}
         data-kind={kernel ? 'kernel' : (info?.output_kind ?? outputKind(spec))}
       />
@@ -146,3 +172,10 @@ function LayerNodeView({ id, data, selected }: NodeProps<LayerFlowNode>) {
 }
 
 export const LayerNode = memo(LayerNodeView);
+
+/** A layer in the phone layout, as wide as the screen (phoneLayout.ts). */
+function VerticalLayerNodeView(props: NodeProps<LayerFlowNode>) {
+  return <LayerNodeView {...props} vertical />;
+}
+
+export const VerticalLayerNode = memo(VerticalLayerNodeView);

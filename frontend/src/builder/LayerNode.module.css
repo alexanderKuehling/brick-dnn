@@ -278,3 +278,56 @@
   white-space: nowrap;
   pointer-events: none;
 }
+
+/*
+ * The phone layout (phoneLayout.ts, design concept 6.6): as wide as the screen; the shape on
+ * the right of the name, the parameters on the right of the summary; nothing under 12 px.
+ */
+.node[data-vertical] {
+  width: 100%;
+
+  .header {
+    padding-right: 10px;
+  }
+
+  .body {
+    padding-bottom: 10px;
+  }
+
+  .summaryRow {
+    display: flex;
+    gap: 8px;
+    align-items: baseline;
+  }
+
+  .summary {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .shape {
+    flex-shrink: 0;
+    max-width: 50%;
+    font-size: 12px;
+  }
+
+  .params {
+    flex-shrink: 0;
+    color: var(--mantine-color-dimmed);
+    font-family: var(--mantine-font-family-monospace);
+    font-size: 12px;
+  }
+
+  .type,
+  .slotLabel {
+    font-size: 12px;
+  }
+
+  /* Several inputs: their labels above their handles. */
+  .slotLabel {
+    right: auto;
+    bottom: 9px;
+    left: 50%;
+    transform: translateX(-50%);
+  }
+}

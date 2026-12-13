@@ -43,3 +43,27 @@
 .inspector {
   margin: var(--float) var(--float) var(--float) 0;
 }
+
+/*
+ * Phones: the palette and the properties are sheets from below (design concept 4.10): rounded
+ * top corners (the theme's Drawer) and a grip, 36 × 4 px in the colour of outlines.
+ */
+.sheet {
+  &::before {
+    content: '';
+    position: absolute;
+    top: 8px;
+    left: 50%;
+    width: 36px;
+    height: 4px;
+    border-radius: 2px;
+    background: var(--bd-line-strong);
+    transform: translateX(-50%);
+  }
+}
+
+/* The properties: as high as they are, at most 85 % of the screen. */
+.sheetAuto {
+  height: auto;
+  max-height: 85dvh;
+}
