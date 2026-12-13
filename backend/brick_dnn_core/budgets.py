@@ -1202,6 +1202,22 @@ def _reserved(runs) -> float:
     )
 
 
+def _label_jobs_reserved(actor: Actor, kind: str) -> float:
+    """CPU time the active jobs of label sets (labeling_jobs.py) may still use: they
+    reserve their limit like trainings do."""
+    from .models import LabelJob
+
+    jobs = LabelJob.objects.filter(owner=actor.user, status__in=("queued", "running"))
+    if kind == "token":
+        jobs = jobs.filter(params__token=actor.token.pk if actor.token else None)
+    elif kind == "app":
+        jobs = jobs.filter(params__connection=actor.connection.pk if actor.connection else None)
+    return sum(
+        max(0.0, float((job.params or {}).get("cpu_limit") or 0) - job.cpu_seconds)
+        for job in jobs.only("params", "cpu_seconds")
+    )
+
+
 def run_limit(actor: Actor, exclude: Any = None) -> RunLimit:
     """The limit for a new run of ``actor``. Raises :class:`BudgetExceeded` if a budget is
     used up or the rest is reserved by active runs (``exclude``: a run not to count).
@@ -1221,7 +1237,7 @@ def run_limit(actor: Actor, exclude: Any = None) -> RunLimit:
             runs = active.filter(api_token=actor.token)
         elif budget.kind == "app":
             runs = active.filter(connection=actor.connection)
-        reserved = _reserved(runs)
+        reserved = _reserved(runs) + _label_jobs_reserved(actor, budget.kind)
         available = budget.remaining - reserved
         if available < MIN_RUN_SECONDS:
             if reserved <= 0 and budget.exhausted:

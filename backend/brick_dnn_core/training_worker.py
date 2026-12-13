@@ -403,10 +403,15 @@ class Worker:
         from . import labeling_jobs
 
         for job_id, process in list(self.label_jobs.items()):
-            if process.poll() is None:
+            ended, cpu_seconds = labeling_jobs.reap(process)
+            if not ended:
                 continue
             del self.label_jobs[job_id]
-            labeling_jobs.finish_lost(job_id, "The job stopped unexpectedly. Start it again.")
+            # A job that ended itself is billed already; one that was killed (its CPU or
+            # memory limit) is billed here with what the kernel measured.
+            labeling_jobs.finish_lost(
+                job_id, "The job stopped unexpectedly. Start it again.", cpu_seconds
+            )
             self._last_activity = time.monotonic()
 
     def _abandon_label_jobs(self) -> None:

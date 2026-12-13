@@ -10,9 +10,15 @@ runs as a :class:`LabelJob`:
   queue (training_worker.py). Without a worker the web server starts it in a process of its
   own (``manage.py run_label_job``), at a low priority.
 - **Limits.** At most ``label_suggest_items`` items of the plan per run (budgets.py); the
-  compute counts as a prediction of who started it (``UsageRecord``), and nothing starts
-  while a budget is used up. A job may use ``BRICKDNN_LABEL_JOB_CPU_MINUTES`` (default 30) of
-  CPU time.
+  compute counts as a prediction of who started it (``UsageRecord``), also when a limit
+  stops the job. A job may use ``BRICKDNN_LABEL_JOB_CPU_MINUTES`` (default 30) of CPU time,
+  never more than one training of the plan may use, nor than is left of a budget after what
+  active trainings and jobs reserve (it reserves its own limit in turn). One job per account
+  at a time; without a worker at most ``BRICKDNN_LABEL_JOB_PROCESSES`` job processes run on
+  the web server.
+- **Memory.** The job's process is the first the kernel stops when memory runs out
+  (``oom_score_adj`` 1000, like trainings) and has an address-space limit
+  (``BRICKDNN_LABEL_JOB_MEMORY_MB``).
 - **Rules.** Suggestions never replace a confirmed label; a new run replaces old suggestions.
   Tables predict raw rows of the preparation's table (the run must have been trained on a
   dataset exported from that preparation); images go through the image prediction of the run,
@@ -30,6 +36,7 @@ import math
 import os
 import resource
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
@@ -64,6 +71,13 @@ class SuggestError(ValueError):
 
 def cpu_limit_seconds() -> float:
     return float(getattr(settings, "LABEL_JOB_CPU_MINUTES", 30)) * 60
+
+
+class CpuLimitReached(BaseException):  # noqa: N818 (not an error of the job's code)
+    """Raised in the job's process when it used its CPU time (SIGXCPU)."""
+
+
+CPU_LIMIT_MESSAGE = "Stopped: the job used the CPU time it may use ({minutes} CPU minutes)."
 
 
 # --------------------------------------------------------------------------- #
@@ -223,8 +237,6 @@ def start(
     reason = check_run(label_set, run)
     if reason is not None:
         raise SuggestError(reason)
-    if LabelJob.objects.filter(label_set=label_set, status__in=ACTIVE).exists():
-        raise SuggestError("Suggestions for these data are being made already.")
     if limit is not None and (not isinstance(limit, int) or isinstance(limit, bool) or limit < 1):
         raise SuggestError("limit must be a whole number of at least 1.")
     planned = estimate(label_set, limit, actor.user)
@@ -237,24 +249,61 @@ def start(
         "Your plan ({plan}) suggests at most {limit} items per run. Choose fewer, or label "
         "some first.",
     )
-    budgets.check_compute(actor)
-    job = LabelJob.objects.create(
-        owner=label_set.owner,
-        label_set=label_set,
-        run=run,
-        kind="suggest",
-        items=planned["items"],
-        params={
-            "limit": planned["items"],
-            "token": actor.token.pk if actor.token else None,
-            "connection": actor.connection.pk if actor.connection else None,
-        },
-    )
+    with transaction.atomic():
+        seconds = _admit(label_set, actor)
+        job = LabelJob.objects.create(
+            owner=label_set.owner,
+            label_set=label_set,
+            run=run,
+            kind="suggest",
+            items=planned["items"],
+            params={
+                "limit": planned["items"],
+                "cpu_limit": seconds,
+                "token": actor.token.pk if actor.token else None,
+                "connection": actor.connection.pk if actor.connection else None,
+            },
+        )
     from .labeling import touch
 
     touch(label_set)
     launch(job)
     return job
+
+
+def jobs_per_account() -> int:
+    return max(1, int(getattr(settings, "LABEL_JOBS_PER_ACCOUNT", 1)))
+
+
+def processes_without_worker() -> int:
+    return max(1, int(getattr(settings, "LABEL_JOB_PROCESSES", 2)))
+
+
+def _admit(label_set: LabelSet, actor: Actor) -> float:
+    """Whether a new job of ``label_set`` may start now, and the CPU seconds it may use.
+    Call inside a transaction: the owner's row is locked while the jobs are counted."""
+    from django.contrib.auth import get_user_model
+
+    get_user_model().objects.select_for_update().filter(pk=label_set.owner_id).first()
+    if LabelJob.objects.filter(label_set=label_set, status__in=ACTIVE).exists():
+        raise SuggestError("Something is being worked out for these data already.")
+    if LabelJob.objects.filter(owner_id=label_set.owner_id, status__in=ACTIVE).count() >= (
+        jobs_per_account()
+    ):
+        raise SuggestError(
+            "A job of yours (suggestions, groups …) is already running. Wait until it has finished."
+        )
+    if not settings.TRAINING_WORKER:
+        expire_stale()
+        if LabelJob.objects.filter(status="running").count() >= processes_without_worker():
+            raise SuggestError("The server is busy with other jobs. Try again in a few minutes.")
+    # Like a training: the plan's limit per run and what is left of the budgets (after what
+    # active trainings and jobs reserve); BudgetExceeded when too little is left.
+    limit = budgets.run_limit(actor)
+    seconds = cpu_limit_seconds()
+    if limit.seconds is not None:
+        seconds = min(seconds, limit.seconds)
+    return round(seconds, 1)
 
 
 # --------------------------------------------------------------------------- #
@@ -291,8 +340,6 @@ def start_ml(label_set: LabelSet, kind: Any, actor: Actor, params: dict[str, Any
         raise SuggestError(f"kind must be one of {', '.join(ML_KINDS)}.")
     if label_set.kind == "segmentation":
         raise SuggestError("This works with classes and target values, not with masks.")
-    if LabelJob.objects.filter(label_set=label_set, status__in=ACTIVE).exists():
-        raise SuggestError("Something is being worked out for these data already.")
     run = _ml_run(label_set, params.get("run_id"), actor.user)
     clean: dict[str, Any] = {}
     if kind == "groups":
@@ -321,19 +368,21 @@ def start_ml(label_set: LabelSet, kind: Any, actor: Actor, params: dict[str, Any
         if method not in SEMI_METHODS:
             raise SuggestError('method must be "spreading" or "self_training".')
         clean["method"] = method
-    budgets.check_compute(actor)
-    job = LabelJob.objects.create(
-        owner=label_set.owner,
-        label_set=label_set,
-        run=run,
-        kind=kind,
-        items=label_set.n_items,
-        params={
-            **clean,
-            "token": actor.token.pk if actor.token else None,
-            "connection": actor.connection.pk if actor.connection else None,
-        },
-    )
+    with transaction.atomic():
+        seconds = _admit(label_set, actor)
+        job = LabelJob.objects.create(
+            owner=label_set.owner,
+            label_set=label_set,
+            run=run,
+            kind=kind,
+            items=label_set.n_items,
+            params={
+                **clean,
+                "cpu_limit": seconds,
+                "token": actor.token.pk if actor.token else None,
+                "connection": actor.connection.pk if actor.connection else None,
+            },
+        )
     from .labeling import touch
 
     touch(label_set)
@@ -468,7 +517,7 @@ def claim(worker) -> LabelJob | None:
 
 def expire_stale(label_set: LabelSet | None = None) -> None:
     """Jobs whose process is long gone (the server restarted): they end as failed."""
-    cutoff = timezone.now() - timedelta(seconds=2 * cpu_limit_seconds() + 600)
+    cutoff = timezone.now() - timedelta(seconds=2 * cpu_limit_seconds() + 660)
     stale = LabelJob.objects.filter(status="running", started_at__lt=cutoff)
     if label_set is not None:
         stale = stale.filter(label_set=label_set)
@@ -479,11 +528,42 @@ def expire_stale(label_set: LabelSet | None = None) -> None:
     )
 
 
-def finish_lost(job_id: int, message: str) -> None:
-    """A job whose process ended without saying how it went."""
-    LabelJob.objects.filter(pk=job_id, status__in=ACTIVE).update(
-        status="failed", message=message, finished_at=timezone.now()
+def finish_lost(job_id: int, message: str, cpu_seconds: float = 0.0) -> None:
+    """A job whose process ended without saying how it went: it failed, and the CPU time its
+    process used (measured by whoever waited for it) is billed, once."""
+    ended = LabelJob.objects.filter(pk=job_id, status__in=ACTIVE).update(
+        status="failed",
+        message=message,
+        finished_at=timezone.now(),
+        cpu_seconds=max(0.0, float(cpu_seconds)),
     )
+    if ended and cpu_seconds > 0:
+        job = LabelJob.objects.select_related("run", "owner").get(pk=job_id)
+        try:
+            budgets.record_prediction(_actor(job), job.run, float(cpu_seconds))
+        except Exception:
+            logger.exception("Could not record the compute of label job %s", job_id)
+
+
+def reap(process) -> tuple[bool, float]:
+    """Whether the process of a job has ended, and the CPU seconds it used (its own and its
+    children's, from the kernel): billed when the job could not end itself (a limit killed
+    it)."""
+    pid = getattr(process, "pid", None)
+    if (
+        isinstance(pid, int)
+        and getattr(process, "returncode", None) is None
+        and hasattr(os, "wait4")
+    ):
+        try:
+            done, status, usage = os.wait4(pid, os.WNOHANG)
+        except ChildProcessError:
+            return process.poll() is not None, 0.0
+        if done == 0:
+            return False, 0.0
+        process.returncode = os.waitstatus_to_exitcode(status)
+        return True, float(usage.ru_utime + usage.ru_stime)
+    return process.poll() is not None, 0.0
 
 
 # --------------------------------------------------------------------------- #
@@ -500,22 +580,60 @@ def run_job(job_id: int) -> LabelJob:
     LabelJob.objects.filter(pk=job.pk).update(
         status="running", started_at=job.started_at or timezone.now()
     )
-    limit = cpu_limit_seconds()
-    with contextlib.suppress(ValueError, OSError):
-        soft = int(limit) + 1
-        resource.setrlimit(resource.RLIMIT_CPU, (soft, soft + 5))
     started = time.process_time()
     try:
         result = suggest(job)
+    except CpuLimitReached:
+        minutes = round(job_cpu_limit(job) / 60, 1)
+        _end(job, "failed", CPU_LIMIT_MESSAGE.format(minutes=f"{minutes:g}"), started)
     except SuggestError as exc:
         _end(job, "failed", str(exc), started)
-    except Exception as exc:  # a bug must not leave the job running
+    except Exception:  # a bug must not leave the job running
         logger.exception("Label job %s failed", job.pk)
-        _end(job, "failed", f"The suggestions failed: {type(exc).__name__}: {exc}"[:500], started)
+        _end(job, "failed", FAILED_MESSAGE, started)
     else:
         _end(job, "completed", "", started, result)
     job.refresh_from_db()
     return job
+
+
+FAILED_MESSAGE = "The job failed because of an error on the server. Try it again later."
+
+
+def job_cpu_limit(job: LabelJob) -> float:
+    """The CPU seconds ``job`` may use (set when it started; older jobs: the setting)."""
+    value = (job.params or {}).get("cpu_limit")
+    return float(value) if isinstance(value, (int, float)) and value > 0 else cpu_limit_seconds()
+
+
+def on_cpu_limit(signum, frame) -> None:
+    raise CpuLimitReached
+
+
+def _oom_file() -> Path:
+    return Path("/proc/self/oom_score_adj")
+
+
+def memory_limit_bytes() -> int | None:
+    megabytes = float(getattr(settings, "LABEL_JOB_MEMORY_MB", 6144) or 0)
+    return int(megabytes * 1024 * 1024) if megabytes > 0 else None
+
+
+def prepare_process(cpu_seconds: float) -> None:
+    """The job's own process (``manage.py run_label_job``) before it starts: the first to be
+    killed when memory runs out, an address-space limit, and a CPU limit that raises
+    :class:`CpuLimitReached` (SIGXCPU) so that the job still ends and is billed; the hard
+    limit a minute later kills it, and the worker bills it then (:func:`reap`)."""
+    with contextlib.suppress(OSError):  # Linux only
+        _oom_file().write_text("1000\n")
+    memory = memory_limit_bytes()
+    if memory is not None:
+        with contextlib.suppress(ValueError, OSError):
+            resource.setrlimit(resource.RLIMIT_AS, (memory, memory))
+    with contextlib.suppress(ValueError, OSError, AttributeError):
+        signal.signal(signal.SIGXCPU, on_cpu_limit)
+        soft = int(cpu_seconds) + 1
+        resource.setrlimit(resource.RLIMIT_CPU, (soft, soft + 60))
 
 
 def _end(

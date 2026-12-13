@@ -371,6 +371,12 @@ HUGGINGFACE_PROXY = os.environ.get("BRICKDNN_HUGGINGFACE_PROXY", "").strip()
 HUGGINGFACE_MAX_UPLOAD_MB = env_number("BRICKDNN_HUGGINGFACE_MAX_UPLOAD_MB", 250)
 # Labeling (labeling_jobs.py): the CPU minutes a job of a label set (suggestions …) may use.
 LABEL_JOB_CPU_MINUTES = env_number("BRICKDNN_LABEL_JOB_CPU_MINUTES", 30)
+# Jobs of label sets at a time: per account, and processes the web server starts itself
+# when there is no training worker. A job's process may use this much address space (0: no
+# limit; PyTorch alone maps about 4 GB).
+LABEL_JOBS_PER_ACCOUNT = int(env_number("BRICKDNN_LABEL_JOBS_PER_ACCOUNT", 1))
+LABEL_JOB_PROCESSES = int(env_number("BRICKDNN_LABEL_JOB_PROCESSES", 2))
+LABEL_JOB_MEMORY_MB = env_number("BRICKDNN_LABEL_JOB_MEMORY_MB", 6144)
 # The pretrained model for photo groups (embedding_model.py): where `manage.py
 # fetch_embedding_model` downloads it from, and the SHA-256 it must have to be used.
 EMBEDDING_MODEL_URL = (

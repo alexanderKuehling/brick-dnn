@@ -4,6 +4,8 @@
 from __future__ import annotations
 
 import json
+import signal
+import time
 import tracemalloc
 
 import numpy as np
@@ -15,7 +17,7 @@ from brick_dnn_core.models import ApprovalRequest, Label, LabelSet
 
 from .test_labeling_masks import cells, import_file  # noqa: F401
 from .test_labeling_mcp import mcp
-from .test_labeling_suggest import images  # noqa: F401
+from .test_labeling_suggest import fake_model, finished_run, images  # noqa: F401
 
 pytestmark = pytest.mark.django_db
 
@@ -291,3 +293,168 @@ def test_leaving_or_demotion_unshares_own_sets_and_drops_assignments(
     assert not images.projects.exists()
     assert not LabelAssignment.objects.filter(label_set=images).exists()
     assert bobs_project["bob"].get(f"/api/labeling/sets/{images.pk}/").status_code == 404
+
+
+# --------------------------------------------------------------------------- #
+# M3: label jobs are billed, limited and the first to go when memory runs out
+# --------------------------------------------------------------------------- #
+
+
+def _suggest(client, label_set, run):
+    return client.post(
+        f"/api/labeling/sets/{label_set.pk}/suggest/", {"run_id": str(run.pk)}, format="json"
+    )
+
+
+def test_a_job_stopped_by_its_cpu_limit_is_billed(ada, ada_client, images, fake_model, monkeypatch):
+    from brick_dnn_core import labeling_jobs
+    from brick_dnn_core.models import LabelJob, UsageRecord
+
+    def busy(job):
+        deadline = time.process_time() + 0.05
+        while time.process_time() < deadline:
+            pass
+        labeling_jobs.on_cpu_limit(signal.SIGXCPU, None)
+
+    monkeypatch.setattr(labeling_jobs, "suggest", busy)
+    response = _suggest(ada_client, images, finished_run(ada, images))
+    assert response.status_code == 202, response.data
+    job = LabelJob.objects.get()
+    assert job.status == "failed" and "CPU time" in job.message
+    assert job.cpu_seconds > 0
+    assert UsageRecord.objects.filter(user=ada, kind="prediction").exists()
+
+
+def test_a_job_whose_process_died_is_billed_from_outside(ada, images):
+    from brick_dnn_core import labeling_jobs
+    from brick_dnn_core.models import LabelJob, UsageRecord
+
+    job = LabelJob.objects.create(owner=ada, label_set=images, status="running")
+    labeling_jobs.finish_lost(job.pk, "The job stopped unexpectedly.", cpu_seconds=12.5)
+    job.refresh_from_db()
+    assert job.status == "failed" and job.cpu_seconds == 12.5
+    record = UsageRecord.objects.get(user=ada, kind="prediction")
+    assert record.quantity == pytest.approx(12.5)
+    # Once only.
+    labeling_jobs.finish_lost(job.pk, "Again.", cpu_seconds=12.5)
+    assert UsageRecord.objects.get(user=ada, kind="prediction").quantity == pytest.approx(12.5)
+
+
+def test_the_worker_reaps_label_jobs_with_their_cpu_time(ada, images, monkeypatch):
+    import subprocess
+    import sys
+
+    from brick_dnn_core import labeling_jobs
+
+    process = subprocess.Popen(
+        [
+            sys.executable,
+            "-c",
+            "import time\nt = time.process_time() + 0.2\nwhile time.process_time() < t: pass",
+        ]
+    )
+    process_done = False
+    for _ in range(200):
+        process_done, seconds = labeling_jobs.reap(process)
+        if process_done:
+            break
+        time.sleep(0.05)
+    assert process_done and seconds >= 0.15
+
+
+def test_one_job_at_a_time_per_account(ada, ada_client, images, monkeypatch):
+    from brick_dnn_core import labeling_jobs
+    from brick_dnn_core.models import LabelJob, LabelSet
+
+    from .test_labeling_images import image_bytes, upload, zip_of
+
+    monkeypatch.setattr(labeling_jobs, "check_run", lambda label_set, run: None)
+    monkeypatch.setattr(labeling_jobs, "launch", lambda job: None)
+    run = finished_run(ada, images)
+    assert _suggest(ada_client, images, run).status_code == 202
+    other = upload(ada_client, zip_of({"a.png": image_bytes(), "b.png": image_bytes()})).data
+    other_set = LabelSet.objects.get(pk=other["id"])
+    response = ada_client.post(
+        f"/api/labeling/sets/{other_set.pk}/jobs/", {"kind": "groups"}, format="json"
+    )
+    assert response.status_code == 400 and "already" in response.data["detail"]
+    assert LabelJob.objects.count() == 1
+
+
+def test_without_a_worker_only_a_few_job_processes_run(
+    ada, ada_client, images, settings, monkeypatch
+):
+    from django.contrib.auth import get_user_model
+
+    from brick_dnn_core import labeling_jobs
+    from brick_dnn_core.models import LabelJob
+
+    settings.TRAINING_WORKER = False
+    settings.LABEL_JOB_PROCESSES = 1
+    monkeypatch.setattr(labeling_jobs, "start_process", lambda job: None)
+    bob = get_user_model().objects.create_user("bob2", "bob2@example.com", "x-very-secret-1")
+    bobs = LabelSet.objects.create(owner=bob, name="Bob's", kind="images")
+    LabelJob.objects.create(owner=bob, label_set=bobs, status="running")
+    response = ada_client.post(
+        f"/api/labeling/sets/{images.pk}/jobs/", {"kind": "groups"}, format="json"
+    )
+    assert response.status_code == 400, response.data
+    assert "busy" in response.data["detail"]
+
+
+def test_a_job_may_use_the_plans_cpu_per_run(ada, ada_client, images, monkeypatch):
+    from brick_dnn_core import labeling_jobs
+    from brick_dnn_core.models import LabelJob, UserProfile
+
+    UserProfile.objects.update_or_create(user=ada, defaults={"cpu_minutes_per_run": 2})
+    monkeypatch.setattr(labeling_jobs, "launch", lambda job: None)
+    response = ada_client.post(
+        f"/api/labeling/sets/{images.pk}/jobs/", {"kind": "groups"}, format="json"
+    )
+    assert response.status_code == 202, response.data
+    assert LabelJob.objects.get().params["cpu_limit"] == pytest.approx(120)
+
+
+def test_label_jobs_reserve_compute_for_trainings(ada, images):
+    from brick_dnn_core import budgets
+    from brick_dnn_core.budgets import Actor
+    from brick_dnn_core.models import LabelJob, UserProfile
+
+    UserProfile.objects.update_or_create(user=ada, defaults={"cpu_minutes_per_month": 10})
+    LabelJob.objects.create(
+        owner=ada, label_set=images, status="running", params={"cpu_limit": 540}
+    )
+    limit = budgets.run_limit(Actor(ada))
+    assert limit.seconds == pytest.approx(60)
+
+
+def test_the_job_process_lowers_its_priority(monkeypatch, tmp_path):
+    from brick_dnn_core import labeling_jobs
+
+    written = {}
+    limits = {}
+    monkeypatch.setattr(labeling_jobs, "_oom_file", lambda: tmp_path / "oom_score_adj")
+    monkeypatch.setattr(
+        labeling_jobs.resource, "setrlimit", lambda kind, value: limits.setdefault(kind, value)
+    )
+    monkeypatch.setattr(
+        labeling_jobs.signal, "signal", lambda kind, handler: written.setdefault(kind, handler)
+    )
+    labeling_jobs.prepare_process(90)
+    assert (tmp_path / "oom_score_adj").read_text().strip() == "1000"
+    assert limits[labeling_jobs.resource.RLIMIT_CPU][0] == 91
+    assert labeling_jobs.resource.RLIMIT_AS in limits
+    assert written[signal.SIGXCPU] is labeling_jobs.on_cpu_limit
+
+
+def test_the_features_of_wide_tables_are_capped(monkeypatch):
+    import pandas as pd
+
+    from brick_dnn_core import labeling_ml
+
+    monkeypatch.setattr(labeling_ml, "MAX_FEATURE_CELLS", 1000)
+    frame = pd.DataFrame({f"c{i}": [f"v{j % 5}" for j in range(100)] for i in range(30)})
+    kinds = {name: "categorical" for name in frame.columns}
+    matrix = labeling_ml.feature_matrix(frame, kinds, skip=set())
+    assert matrix.shape[0] == 100 and matrix.shape[0] * matrix.shape[1] <= 1000
+    assert matrix.dtype == np.float32

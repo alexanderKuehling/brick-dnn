@@ -37,6 +37,10 @@ from .models import Label, LabelSet
 PIXEL_SIDE = 16
 PCA_DIMENSIONS = 32
 MAX_CATEGORIES = 20
+# The features of table rows: columns at most, and cells (rows × columns) at most (float32,
+# 80 MB).
+MAX_FEATURE_COLUMNS = 400
+MAX_FEATURE_CELLS = 20_000_000
 MAX_GROUPS = 50
 MAX_ITEMS = 200_000
 MAX_SPREAD_ROWS = 50_000
@@ -109,24 +113,37 @@ def table_features(label_set: LabelSet, items: list[str]) -> np.ndarray:
     keys = _row_keys(table, label_set.key_column)
     position = {key: i for i, key in enumerate(keys)}
     rows = [position[item] for item in items]
-    frame = table.df.iloc[rows]
-    columns = []
-    skip = {label_set.target, label_set.key_column}
-    for name, kind in table.kinds.items():
-        if name in skip:
+    return feature_matrix(
+        table.df.iloc[rows], table.kinds, skip={label_set.target, label_set.key_column}
+    )
+
+
+def feature_matrix(frame, kinds: dict[str, str], skip: set[str]) -> np.ndarray:
+    """The columns of :func:`table_features` as float32, at most MAX_FEATURE_COLUMNS of them
+    and MAX_FEATURE_CELLS cells in all (later columns are left out): a wide table with many
+    categories must not take the memory of the server."""
+    rows = len(frame)
+    room = min(MAX_FEATURE_COLUMNS, max(1, MAX_FEATURE_CELLS // max(rows, 1)))
+    columns: list[np.ndarray] = []
+    for name, kind in kinds.items():
+        if len(columns) >= room:
+            break
+        if name in skip or name not in frame:
             continue
         series = frame[name]
         if kind in ("numeric", "boolean"):
             values = series.to_numpy(dtype=float, na_value=np.nan)
             mean = np.nanmean(values) if np.isfinite(values).any() else 0.0
             std = np.nanstd(values) or 1.0
-            columns.append(np.nan_to_num((values - mean) / std)[:, None])
+            columns.append(np.nan_to_num((values - mean) / std).astype(np.float32))
         elif kind == "categorical":
             for value in series.value_counts().index[:MAX_CATEGORIES]:
-                columns.append((series == value).to_numpy(dtype=float)[:, None])
+                if len(columns) >= room:
+                    break
+                columns.append((series == value).to_numpy(dtype=np.float32))
     if not columns:
         raise MlError("The table has no number or category columns to compare the rows by.")
-    return np.hstack(columns)
+    return np.column_stack(columns).astype(np.float32, copy=False)
 
 
 def embeddings(
