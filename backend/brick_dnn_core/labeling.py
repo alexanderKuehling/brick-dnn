@@ -951,6 +951,8 @@ def set_data(label_set: LabelSet, with_counts: bool = True) -> dict[str, Any]:
         "updated_at": label_set.updated_at.isoformat() if label_set.updated_at else None,
         "last_used_at": label_set.last_used_at.isoformat() if label_set.last_used_at else None,
     }
+    if label_set.kind == "table":
+        data["rules"] = label_set.rules or []
     from .labeling_jobs import ACTIVE, job_data
 
     active = label_set.jobs.filter(status__in=ACTIVE).select_related("run").first()

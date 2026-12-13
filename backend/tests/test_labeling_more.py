@@ -6,7 +6,7 @@ from __future__ import annotations
 import pytest
 
 from brick_dnn_core import labeling_jobs
-from brick_dnn_core.models import LabelJob, LabelSet
+from brick_dnn_core.models import Label, LabelJob, LabelSet
 
 from .labeling_helpers import make_prep, make_table_set, put_labels
 from .test_labeling_images import image_bytes, upload, zip_of
@@ -85,3 +85,50 @@ def test_phase_c_needs_own_data_and_sensible_arguments(ada_client, mallory_clien
     assert (
         ada_client.get(f"/api/labeling/sets/{images.pk}/items/?group=1").status_code == 400
     )  # no groups yet
+
+
+def test_rules_suggest_open_rows_and_report_coverage_and_contradictions(ada_client):
+    prep = make_prep(ada_client)
+    table = LabelSet.objects.get(
+        pk=make_table_set(ada_client, prep["id"], key_column="customer")["id"]
+    )
+    url = f"/api/labeling/sets/{table.pk}/rules/"
+    rules = [
+        {
+            "name": "Free",
+            "value": "leave",
+            "conditions": [{"column": "plan", "op": "==", "value": "free"}],
+        },
+        {
+            "name": "Young",
+            "value": "stay",
+            "conditions": [{"column": "age", "op": "<", "value": 30}],
+        },
+    ]
+    preview = ada_client.put(url, {"rules": rules}, format="json")
+    assert preview.status_code == 200, preview.data
+    assert [r["matches"] for r in preview.data["rules"]] == [
+        15,
+        preview.data["rules"][1]["matches"],
+    ]
+    assert preview.data["rules"][0]["accuracy"] == 1.0  # every free row with a value leaves
+    assert preview.data["contradictions"] > 0
+    assert LabelSet.objects.get(pk=table.pk).rules[0]["name"] == "Free"
+    # Only the rows without a target value get suggestions (10 of 30), never given ones.
+    done = ada_client.put(url, {"rules": rules, "apply": True}, format="json").data
+    assert 0 < done["suggested"] <= 10
+    assert done["counts"]["given"] == 20
+    label = Label.objects.filter(label_set=table, source="rule").first()
+    assert label.state == "suggested" and label.origin in ("Free", "Young")
+    # Bad rules are refused, others' sets are not found.
+    bad = [{"value": "x", "conditions": [{"column": "nope", "op": "==", "value": 1}]}]
+    assert ada_client.put(url, {"rules": bad}, format="json").status_code == 400
+    assert ada_client.get(url).data["saved"][0]["name"] == "Free"
+
+
+def test_others_cannot_read_or_change_rules(ada_client, mallory_client):
+    prep = make_prep(ada_client)
+    table = make_table_set(ada_client, prep["id"])
+    url = f"/api/labeling/sets/{table['id']}/rules/"
+    assert mallory_client.get(url).status_code == 404
+    assert mallory_client.put(url, {"rules": []}, format="json").status_code == 404

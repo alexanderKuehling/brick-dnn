@@ -1213,6 +1213,9 @@ class LabelSet(models.Model):
     # A practice set the server generated ("shapes", labeling_exchange.py): its images do not
     # count as the owner's storage. Empty for the user's own data.
     builtin = models.CharField(max_length=20, blank=True, default="", db_default="")
+    # Tables (labeling_rules.py): "if these conditions hold, the target is this value", in
+    # order; the first that matches a row suggests its label.
+    rules = models.JSONField(default=list, blank=True)
 
     class Meta:
         ordering = ["-updated_at", "-id"]

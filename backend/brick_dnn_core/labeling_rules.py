@@ -1,0 +1,241 @@
+"""Rules for table rows (labeling concept 4, L9): weak supervision without compute.
+
+A rule says "if these conditions hold, the target is this value", e.g. ``plan == "free"`` and
+``days_since_login > 90`` → ``churned``. Rules are kept with the label set in their order; the
+first one that matches a row decides its suggestion (source "rule", origin the rule's name).
+They never touch confirmed labels. Before applying them the user sees, per rule, how many rows
+it matches, how often it agrees with the confirmed labels, and the rows on which rules
+contradict each other. No "label model" learns to weigh them (as Snorkel would): the order is
+the user's.
+"""
+
+from __future__ import annotations
+
+import math
+import re
+from typing import Any
+
+import numpy as np
+import pandas as pd
+
+from .models import Label, LabelSet
+
+OPS = ("==", "!=", ">", ">=", "<", "<=", "contains", "empty", "not_empty", "in")
+MAX_RULES = 50
+MAX_CONDITIONS = 10
+MAX_TEXT = 200
+
+
+class RuleError(ValueError):
+    """A rule that cannot be used; the message is for the user."""
+
+
+def clean_rules(label_set: LabelSet, value: Any) -> list[dict[str, Any]]:
+    """Validate ``[{"name"?, "value", "conditions": [{"column", "op", "value"?}], "enabled"?}]``
+    against the columns of the table."""
+    from .labeling import class_text, table_of
+
+    if label_set.kind != "table":
+        raise RuleError("Rules are for the rows of a table.")
+    if not isinstance(value, list):
+        raise RuleError("The rules must be a list.")
+    if len(value) > MAX_RULES:
+        raise RuleError(f"At most {MAX_RULES} rules.")
+    columns = table_of(label_set).kinds
+    rules = []
+    for number, rule in enumerate(value, start=1):
+        if not isinstance(rule, dict):
+            raise RuleError(f"Rule {number}: expected an object.")
+        target = class_text(rule.get("value"), f"Rule {number}: the value")
+        conditions = rule.get("conditions")
+        if not isinstance(conditions, list) or not conditions:
+            raise RuleError(f"Rule {number}: add at least one condition.")
+        if len(conditions) > MAX_CONDITIONS:
+            raise RuleError(f"Rule {number}: at most {MAX_CONDITIONS} conditions.")
+        cleaned = []
+        for condition in conditions:
+            if not isinstance(condition, dict) or condition.get("column") not in columns:
+                raise RuleError(f"Rule {number}: choose a column of the table.")
+            op = condition.get("op")
+            if op not in OPS:
+                raise RuleError(f"Rule {number}: the operator must be one of {', '.join(OPS)}.")
+            operand = condition.get("value")
+            if op in ("empty", "not_empty"):
+                operand = None
+            elif op == "in":
+                if not isinstance(operand, list) or not operand:
+                    raise RuleError(f"Rule {number}: 'in' needs a list of values.")
+                operand = [str(v)[:MAX_TEXT] for v in operand][:100]
+            elif op in (">", ">=", "<", "<="):
+                try:
+                    operand = float(str(operand).replace(",", "."))
+                except ValueError:
+                    raise RuleError(f"Rule {number}: {op} needs a number.") from None
+                if not math.isfinite(operand):
+                    raise RuleError(f"Rule {number}: {op} needs a finite number.")
+            else:
+                if operand is None or isinstance(operand, (dict, list)):
+                    raise RuleError(f"Rule {number}: give a value to compare with.")
+                operand = str(operand)[:MAX_TEXT]
+            cleaned.append({"column": condition["column"], "op": op, "value": operand})
+        name = rule.get("name") if isinstance(rule.get("name"), str) else ""
+        rules.append(
+            {
+                "id": str(rule.get("id") or f"r{number}")[:20],
+                "name": (name.strip() or f"Rule {number}")[:80],
+                "value": target,
+                "conditions": cleaned,
+                "enabled": rule.get("enabled", True) is not False,
+            }
+        )
+    return rules
+
+
+def _text(series: pd.Series) -> pd.Series:
+    def one(value: Any) -> str:
+        if value is None or (isinstance(value, float) and not math.isfinite(value)):
+            return ""
+        if isinstance(value, float) and value.is_integer():
+            return str(int(value))
+        return str(value)
+
+    return series.map(one)
+
+
+def _mask(frame: pd.DataFrame, condition: dict[str, Any]) -> np.ndarray:
+    series = frame[condition["column"]]
+    op, operand = condition["op"], condition["value"]
+    if op == "empty":
+        return series.isna().to_numpy()
+    if op == "not_empty":
+        return series.notna().to_numpy()
+    if op in (">", ">=", "<", "<="):
+        numbers = pd.to_numeric(series, errors="coerce").to_numpy(dtype=float)
+        with np.errstate(invalid="ignore"):
+            return {
+                ">": numbers > operand,
+                ">=": numbers >= operand,
+                "<": numbers < operand,
+                "<=": numbers <= operand,
+            }[op] & np.isfinite(numbers)
+    text = _text(series)
+    if op == "contains":
+        return text.str.contains(re.escape(operand), case=False, regex=True).to_numpy()
+    if op == "in":
+        return text.isin(operand).to_numpy()
+    numbers = pd.to_numeric(pd.Series([operand]), errors="coerce").iloc[0]
+    if pd.notna(numbers) and series.dtype.kind in "fiub":
+        equal = pd.to_numeric(series, errors="coerce").to_numpy(dtype=float) == float(numbers)
+    else:
+        equal = (text == operand).to_numpy()
+    return equal if op == "==" else ~equal
+
+
+def evaluate(label_set: LabelSet, rules: list[dict[str, Any]]) -> dict[str, Any]:
+    """Per rule: rows it matches, how often it agrees with confirmed labels and the target
+    values of the table; rows on which
+    enabled rules disagree; the suggestion each open row would get."""
+    from .labeling import _cell_key, _given_items, _row_keys, table_of
+
+    table = table_of(label_set)
+    keys = _row_keys(table, label_set.key_column)
+    frame = table.df
+    confirmed = dict(
+        Label.objects.filter(label_set=label_set, state="confirmed").values_list("item", "value")
+    )
+    # Rows that need no suggestion: confirmed, skipped, or with a target value of their own.
+    decided = set(confirmed) | _given_items(label_set)
+    decided |= set(
+        Label.objects.filter(label_set=label_set, state="skipped").values_list("item", flat=True)
+    )
+    # What a rule is checked against: confirmed labels, and the target values the table has.
+    truth = dict(confirmed)
+    if label_set.target in table.kinds:
+        for key, cell in zip(keys, frame[label_set.target].tolist(), strict=True):
+            if (
+                key not in truth
+                and cell is not None
+                and not (isinstance(cell, float) and math.isnan(cell))
+            ):
+                truth[key] = _cell_key(cell)
+    known = np.asarray([key in truth for key in keys])
+    known_values = np.asarray([truth.get(key, "") for key in keys], dtype=object)
+    report = []
+    votes: list[tuple[np.ndarray, str, str]] = []
+    for rule in rules:
+        mask = np.ones(len(frame), dtype=bool)
+        for condition in rule["conditions"]:
+            mask &= _mask(frame, condition)
+        checked = mask & known
+        agree = int((known_values[checked] == rule["value"]).sum())
+        report.append(
+            {
+                "id": rule["id"],
+                "name": rule["name"],
+                "matches": int(mask.sum()),
+                "checked": int(checked.sum()),
+                "agrees": agree,
+                "accuracy": round(agree / int(checked.sum()), 3) if checked.any() else None,
+            }
+        )
+        if rule["enabled"]:
+            votes.append((mask, rule["value"], rule["name"]))
+    suggestions: dict[str, tuple[str, str]] = {}
+    contradictions = 0
+    examples = []
+    for index, key in enumerate(keys):
+        values = [(value, name) for mask, value, name in votes if mask[index]]
+        if not values:
+            continue
+        if len({v for v, _ in values}) > 1:
+            contradictions += 1
+            if len(examples) < 20:
+                examples.append({"item": key, "rules": [n for _, n in values]})
+        if key not in decided:
+            suggestions[key] = values[0]
+    return {
+        "rules": report,
+        "covered": len(suggestions),
+        "contradictions": contradictions,
+        "contradiction_examples": examples,
+        "suggestions": suggestions,
+    }
+
+
+def apply(label_set: LabelSet, rules: list[dict[str, Any]], user) -> dict[str, Any]:
+    """Write the rules' suggestions (first matching rule wins) for rows without a confirmed
+    label; old rule suggestions are replaced, other suggestions too."""
+    from django.db import transaction
+
+    from .labeling import changed, clean_classes, counts
+
+    result = evaluate(label_set, rules)
+    suggestions = result.pop("suggestions")
+    with transaction.atomic():
+        if label_set.task != "regression":
+            names = [c["name"] for c in label_set.classes]
+            new = sorted({v for v, _ in suggestions.values()} - set(names))
+            if new:
+                label_set.classes = clean_classes([*names, *new], "table", label_set.classes)
+                label_set.save(update_fields=["classes"])
+        Label.objects.filter(label_set=label_set, state="suggested", source="rule").exclude(
+            item__in=list(suggestions)
+        ).delete()
+        existing = {
+            label.item: label
+            for label in Label.objects.select_for_update().filter(
+                label_set=label_set, item__in=list(suggestions)
+            )
+        }
+        written = 0
+        for item, (value, name) in suggestions.items():
+            label = existing.get(item) or Label(label_set=label_set, item=item)
+            if label.state in ("confirmed", "skipped"):
+                continue
+            label.value, label.state, label.source = value, "suggested", "rule"
+            label.confidence, label.margin, label.run = None, None, None
+            label.origin, label.note, label.updated_by = name[:120], "", user
+            label.save()
+            written += 1
+        changed(label_set)
+    return {**result, "suggested": written, "counts": counts(label_set)}

@@ -50,6 +50,11 @@
   "The prediction failed: PredictionError:".
 
 ### Added
+- **Rules for table rows (L9).** "If these conditions hold, the target is this value": rules
+  in order, with the comparisons of *Filter rows*. Each says how many rows it matches and how
+  often it agrees with the known values; the editor counts the rows that would get a
+  suggestion and those on which rules disagree. Applying writes suggestions with the source
+  *rule*, never over confirmed labels, values of the table or skipped rows. No compute.
 - **Groups of similar items (L8).** *Make groups* puts similar images (by their pixels, or by
   the outputs of a training on them) or table rows (by their columns) together with k-means;
   each group is a filter of the grid, the most typical items first, where a selection gets one

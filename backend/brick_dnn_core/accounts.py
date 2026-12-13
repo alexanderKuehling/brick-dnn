@@ -416,6 +416,7 @@ def _label_sets(user) -> list[dict[str, Any]]:
                 "task": label_set.task,
                 "classes": label_set.classes,
                 "guidelines": label_set.guidelines,
+                "rules": label_set.rules,
                 "items": label_set.n_items,
                 "size_bytes": label_set.size_bytes,
                 "created_at": label_set.created_at,

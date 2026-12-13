@@ -3527,6 +3527,8 @@ export interface LabelSet {
   class_counts: Record<string, number>;
   /** Suggestions per class. */
   suggested_class_counts: Record<string, number>;
+  /** Tables: rules that suggest target values (phase C). */
+  rules?: LabelRule[];
   /** A job of the set that is queued or running (suggestions …). Missing on older servers. */
   active_job?: LabelJob | null;
 }
@@ -3672,4 +3674,37 @@ export interface LabelJobRequest {
   count?: number;
   /** Images: describe them by the outputs of this training instead of their pixels. */
   run_id?: string;
+}
+
+export type RuleOperator =
+  '==' | '!=' | '>' | '>=' | '<' | '<=' | 'contains' | 'empty' | 'not_empty' | 'in';
+
+/** "If these conditions hold, the target is this value" (tables, phase C). */
+export interface LabelRule {
+  id?: string;
+  name?: string;
+  value: string;
+  conditions: { column: string; op: RuleOperator; value?: string | number | string[] | null }[];
+  enabled?: boolean;
+}
+
+/** What rules do: per rule the rows it matches and how often it agrees with known values. */
+export interface RuleReport {
+  rules: {
+    id: string;
+    name: string;
+    matches: number;
+    checked: number;
+    agrees: number;
+    accuracy: number | null;
+  }[];
+  /** Rows without a label or value that would get a suggestion. */
+  covered: number;
+  /** Rows on which enabled rules give different values. */
+  contradictions: number;
+  contradiction_examples: { item: string; rules: string[] }[];
+  saved: LabelRule[];
+  /** After applying them. */
+  suggested?: number;
+  counts?: LabelCounts;
 }

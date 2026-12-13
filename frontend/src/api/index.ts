@@ -46,6 +46,7 @@ import type {
   LabelJob,
   LabelJobRequest,
   LabelPage,
+  LabelRule,
   LabelSet,
   LabelSetChange,
   LabelWriteResult,
@@ -79,6 +80,7 @@ import type {
   RecoveryCodes,
   RowAnalysis,
   RowAnalysisRequest,
+  RuleReport,
   RunAnnotations,
   RunComparison,
   RunComparisonInput,
@@ -1088,6 +1090,14 @@ const serverApi = {
       /** Queue work that helps to label: groups of similar items … (phase C). */
       startJob: (id: number, body: LabelJobRequest) =>
         request<LabelJob>(`/api/labeling/sets/${id}/jobs/`, { method: 'POST', body, auth: true }),
+      /** Check and keep the rules of a table's label set; `apply`: write their suggestions. */
+      rules: (id: number, body: { rules: LabelRule[]; apply?: boolean }, signal?: AbortSignal) =>
+        request<RuleReport>(`/api/labeling/sets/${id}/rules/`, {
+          method: 'PUT',
+          body,
+          auth: true,
+          signal,
+        }),
       /** What the newest groups … found. */
       insights: (id: number, signal?: AbortSignal) =>
         request<LabelInsights>(`/api/labeling/sets/${id}/insights/`, { auth: true, signal }),

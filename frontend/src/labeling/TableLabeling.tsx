@@ -15,6 +15,7 @@ import {
   Center,
   Group,
   Loader,
+  Modal,
   NumberInput,
   Popover,
   SegmentedControl,
@@ -43,7 +44,7 @@ import { AcceptSuggestions, SuggestionsIntoTraining, type TrainingUse } from './
 import { ClassChips } from './ClassChips';
 import { ExportMenu, ImportLabelsDialog } from './Exchange';
 import { JobNote } from './JobNote';
-import { GroupsPanel } from './MorePanels';
+import { GroupsPanel, RulesEditor } from './MorePanels';
 import { countsText, KeysHint, SaveStatus, ShortcutsDialog, SuggestionNote } from './parts';
 import { SuggestDialog } from './SuggestDialog';
 import { useLabelJob } from './useLabelJob';
@@ -293,6 +294,7 @@ function RowLabeling({
   const session = useLabelSession(labelSet, query, describe);
   const [classList, setClassList] = useState(labelSet.classes);
   const [helpOpen, setHelpOpen] = useState(false);
+  const [rulesOpen, setRulesOpen] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
   const [suggestOpen, setSuggestOpen] = useState(() =>
     new URLSearchParams(window.location.search).has('suggest')
@@ -462,6 +464,9 @@ function RowLabeling({
             </Popover.Target>
             <Popover.Dropdown>
               <Stack gap="md">
+                <Button size="sm" variant="default" onClick={() => setRulesOpen(true)}>
+                  {i18n.t('labeling.rules.open')}
+                </Button>
                 <GroupsPanel
                   labelSet={labelSet}
                   onStarted={labelJob.follow}
@@ -698,6 +703,23 @@ function RowLabeling({
           )}
         </div>
       )}
+      <Modal
+        opened={rulesOpen}
+        onClose={() => setRulesOpen(false)}
+        title={i18n.t('labeling.rules.title')}
+        size="xl"
+      >
+        <RulesEditor
+          labelSet={labelSet}
+          columns={Object.keys(session.items[0]?.values ?? {}).filter(
+            (name) => name !== labelSet.target
+          )}
+          onApplied={() => {
+            session.reload();
+            onChanged?.();
+          }}
+        />
+      </Modal>
       <SuggestDialog
         opened={suggestOpen}
         onClose={() => setSuggestOpen(false)}

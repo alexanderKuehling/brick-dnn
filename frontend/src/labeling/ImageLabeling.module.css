@@ -253,3 +253,10 @@
   border-radius: 3px;
   flex-shrink: 0;
 }
+
+/* A rule (tables, phase C): its conditions under its name and value. */
+.rule {
+  padding: var(--mantine-spacing-xs);
+  border: 1px solid var(--bd-line);
+  border-radius: var(--mantine-radius-md);
+}

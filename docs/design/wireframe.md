@@ -507,7 +507,9 @@ die Chips 48 px hoch und die Hauptaktion in der schwebenden `ActionBar`.
   Panel „Gruppen“ (Zahl, „Gruppen bilden“ als Sekundär-Button) mit der Liste der Gruppen als
   Filter wie die Zustände; eine Gruppe öffnet das Raster. Die Reihenfolge bekommt „Gruppen im
   Wechsel“, sobald es Gruppen gibt. Über den Tabellenzeilen sammelt das Popover „Schneller
-  kennzeichnen ▾“ dieselben Werkzeuge. Auf dem Telefon gibt es sie nicht (dort nur Ansehen und
+  kennzeichnen ▾“ dieselben Werkzeuge und „Regeln …“ (Modal: je Regel Name, Wert, Bedingungen
+  wie *Zeilen filtern*, Treffer und Übereinstimmung; darunter Abdeckung und Widersprüche;
+  Hauptaktion des Modals „… Kennzeichnungen vorschlagen“). Auf dem Telefon gibt es sie nicht (dort nur Ansehen und
   Kennzeichnen).
 - **Ergebnisseite** (2.2): „Offene Daten vorschlagen“ ist eine weitere Sekundär-Aktion neben
   „Gewichte“, nur wenn das Training aus einem Bestand mit offenen Einträgen gelernt hat; sie

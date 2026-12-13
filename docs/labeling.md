@@ -225,6 +225,21 @@ selection of them gets one class at once. The order *Groups in turn* takes the g
 so that a few labels cover all kinds of items. The newest groups stay until new groups are
 made.
 
+### Rules for table rows (L9)
+
+*Label faster ▾ → Rules …* above the table rows: "if these conditions hold, the target is this
+value", e.g. `plan` *is* `free` and `days_since_login` *greater than* `90` → `churned`. The
+comparisons are those of the step *Filter rows* (is, is not, greater/less than, at least/most,
+contains, is empty, is not empty). While editing, each rule says how many rows it matches and
+how often it agrees with the values known so far (confirmed labels and the target values the
+table has), and the editor counts the rows that would get a suggestion and the rows on which
+enabled rules disagree. *Suggest … labels* writes the suggestions: the first matching rule
+decides (the order is the user's; no model learns to weigh rules as Snorkel's label model
+would), with the source *rule* and the rule's name. Rows with a confirmed label, a value of
+their own or skipped stay as they are; applying again replaces the rules' old suggestions.
+Rules are kept with the label set (`rules`, migration 0035) and are in the account's export.
+They cost no compute.
+
 ## Storage, plans and privacy
 
 Images, their thumbnails and masks count as the account's storage, like datasets; the labels
@@ -270,6 +285,7 @@ confirm them). Shapes: `frontend/src/api/types.ts`, section "Labeling".
 | POST | `sets/` `{practice: true}` | The practice set (300 shapes, no storage) |
 | GET / POST | `sets/<id>/suggest/` | GET: the trainings that can suggest, the estimate (items, plan limit, CPU minutes) and the latest jobs; POST `{run_id, limit?}`: queue suggestions (202 with the job) |
 | POST | `sets/<id>/jobs/` | `{kind: "groups", count?, run_id?}`: queue work of phase C (202 with the job) |
+| GET / PUT | `sets/<id>/rules/` | Tables: the rules and what they would do; PUT `{rules, apply?}` checks and keeps them, with `apply` also writes their suggestions |
 | GET | `sets/<id>/insights/` | What the newest groups found: `{groups: {job, embedding, summary: [{group, size, confirmed, majority, majority_share}]}}` |
 | GET | `sets/<id>/items/?group=<n>` | The items of one group (also `order=diversity`: the groups in turn) |
 | GET | `jobs/<id>/` | A job of the user's label sets: `queued`, `running`, `completed` (with `result`) or `failed` (with `message`) |

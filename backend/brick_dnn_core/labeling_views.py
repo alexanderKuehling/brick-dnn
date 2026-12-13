@@ -256,6 +256,32 @@ class LabelSetViewSet(viewsets.GenericViewSet):
             return _bad(exc)
         return Response(labeling_jobs.job_data(job), status=status.HTTP_202_ACCEPTED)
 
+    @action(detail=True, methods=["get", "put"])
+    def rules(self, request: Request, pk=None) -> Response:
+        """Rules for table rows (L9). GET: the rules and what they would do. PUT ``{"rules",
+        "apply"?}``: check and keep them, with ``apply`` also write their suggestions."""
+        from . import labeling_rules
+
+        label_set = self.get_object()
+        try:
+            if request.method == "GET":
+                rules = labeling_rules.clean_rules(label_set, label_set.rules or [])
+                result = labeling_rules.evaluate(label_set, rules)
+                result.pop("suggestions")
+                return Response({**result, "saved": rules})
+            body = request.data if isinstance(request.data, dict) else {}
+            rules = labeling_rules.clean_rules(label_set, body.get("rules"))
+            label_set.rules = rules
+            label_set.save(update_fields=["rules"])
+            if body.get("apply") is True:
+                result = labeling_rules.apply(label_set, rules, request.user)
+            else:
+                result = labeling_rules.evaluate(label_set, rules)
+                result.pop("suggestions")
+        except labeling_rules.RuleError as exc:
+            return _bad(exc)
+        return Response({**result, "saved": rules})
+
     @action(detail=True, methods=["get"])
     def insights(self, request: Request, pk=None) -> Response:
         """What the newest groups (and the other work of phase C) found."""

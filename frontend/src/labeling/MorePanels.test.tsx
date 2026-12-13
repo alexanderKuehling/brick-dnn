@@ -1,13 +1,13 @@
-/** Phase C of labeling: groups of similar items (L8). */
+/** Phase C of labeling: groups of similar items (L8), rules for table rows (L9). */
 import { render, screen, userEvent, waitFor } from '@test-utils';
 import { vi } from 'vitest';
 import { api, type LabelGroups, type LabelJob } from '@/api';
 import { IMAGE_SET } from './fixtures';
-import { GroupsPanel } from './MorePanels';
+import { GroupsPanel, RulesEditor } from './MorePanels';
 
 vi.mock('@/api', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/api')>();
-  return { ...actual, api: { labeling: { sets: { startJob: vi.fn() } } } };
+  return { ...actual, api: { labeling: { sets: { startJob: vi.fn(), rules: vi.fn() } } } };
 });
 
 const GROUPS: LabelGroups = {
@@ -42,4 +42,37 @@ it('makes groups and shows one of them', async () => {
   await user.click(screen.getByRole('button', { name: /Group 1 · mostly scratch/ }));
   expect(onShow).toHaveBeenCalledWith(0);
   expect(screen.getByText('Similar by the colours and shapes of the small images.')).toBeVisible();
+});
+
+it('shows what rules would do and applies them', async () => {
+  const report = {
+    rules: [{ id: 'r1', name: 'Free', matches: 40, checked: 30, agrees: 27, accuracy: 0.9 }],
+    covered: 12,
+    contradictions: 2,
+    contradiction_examples: [],
+    saved: [],
+  };
+  vi.mocked(api.labeling.sets.rules).mockResolvedValue(report);
+  const onApplied = vi.fn();
+  const user = userEvent.setup();
+  const table = {
+    ...IMAGE_SET,
+    kind: 'table' as const,
+    target: 'churned',
+    rules: [
+      {
+        id: 'r1',
+        name: 'Free',
+        value: 'true',
+        conditions: [{ column: 'plan', op: '==' as const, value: 'free' }],
+        enabled: true,
+      },
+    ],
+  };
+  render(<RulesEditor labelSet={table} columns={['plan', 'tickets']} onApplied={onApplied} />);
+  expect(await screen.findByText('40 rows · agrees with 27 of 30 known')).toBeVisible();
+  expect(screen.getByRole('table', { name: 'What the rules would do' })).toHaveTextContent('12');
+  await user.click(screen.getByRole('button', { name: 'Suggest 12 labels' }));
+  await waitFor(() => expect(onApplied).toHaveBeenCalled());
+  expect(api.labeling.sets.rules).toHaveBeenLastCalledWith(5, { rules: table.rules, apply: true });
 });
