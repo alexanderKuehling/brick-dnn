@@ -2,6 +2,7 @@ import { sentryVitePlugin } from '@sentry/vite-plugin';
 import react from '@vitejs/plugin-react';
 import { defineConfig, loadEnv } from 'vite';
 import { landingPages } from './landing/plugin.ts';
+import { preloadChunks } from './landing/preload.ts';
 
 // The oldest browsers the app supports (README.md, "Supported browsers"): the first versions
 // with everything its code and styles use, e.g. structuredClone, Array.at and CSS :has().
@@ -31,6 +32,8 @@ export default defineConfig(({ mode }) => {
   return {
     plugins: [
       react(),
+      // app.html starts loading the chunks of its page and, in German, the German texts.
+      preloadChunks(),
       // The static landing pages at / and /de/; the app itself is app.html (landing/plugin.ts).
       landingPages(),
       uploadSourceMaps &&
@@ -88,6 +91,19 @@ export default defineConfig(({ mode }) => {
                 name: 'base',
                 test: /[\\/]node_modules[\\/](@mantine[\\/]|@xyflow[\\/]react[\\/]dist[\\/]style\.css)|[\\/]src[\\/]global\.css$/,
                 priority: 90,
+              },
+              // The icons in one chunk: the pages share many, each a few hundred bytes, which
+              // would otherwise be as many little files.
+              {
+                name: 'icons',
+                test: /[\\/]node_modules[\\/]@tabler[\\/]icons-react[\\/]/,
+                priority: 85,
+              },
+              // The German texts, loaded only in German (src/i18n/index.ts; landing/preload.ts).
+              {
+                name: 'locale-de',
+                test: /[\\/]src[\\/]i18n[\\/]locales[\\/]de[\\/]/,
+                priority: 80,
               },
             ],
           },

@@ -2,7 +2,10 @@
  * The languages of the app (docs/translations.md): English and German.
  *
  * i18next holds the texts (`locales/en`, `locales/de`); components read them with
- * `useTranslation()` from react-i18next, plain functions with `i18n.t`. The keys are typed
+ * `useTranslation()` from react-i18next, plain functions with `i18n.t`. English, the
+ * reference and fallback, is part of the app's first chunk; German is a chunk of its own,
+ * loaded before the first render when the app starts in German (`i18nReady`, main.tsx) or when
+ * someone switches to it (`setLanguage`), so English visitors do not download it. The keys are typed
  * (`i18next.d.ts`), and the German texts must have exactly the keys of the English ones (the
  * compiler and `i18n.test.ts` check it).
  *
@@ -14,7 +17,6 @@
  */
 import i18next from 'i18next';
 import { initReactI18next, useTranslation } from 'react-i18next';
-import { de } from './locales/de';
 import { en } from './locales/en';
 
 export const LANGUAGES = ['en', 'de'] as const;
@@ -110,6 +112,7 @@ export async function setLanguage(
   { save = true }: { save?: boolean } = {}
 ): Promise<void> {
   storeLanguage(language);
+  await loadLanguage(language);
   if (currentLanguage() !== language || i18next.language !== language) {
     await i18next.changeLanguage(language);
   }
@@ -131,23 +134,66 @@ export function useLanguage(): Language {
   return isLanguage(language) ? language : DEFAULT_LANGUAGE;
 }
 
-export const resources = { en: { translation: en }, de: { translation: de } } as const;
+/**
+ * The texts of the languages other than English, as chunks of their own (vite.config.mjs
+ * names the German one `locale-de`; landing/plugin.ts preloads it for German visitors).
+ */
+const LOADERS: Record<Exclude<Language, 'en'>, () => Promise<Record<string, unknown>>> = {
+  de: () => import('./locales/de').then((module) => module.de),
+};
+
+/** Add the texts of a language that came as a chunk (and in tests, see vitest.setup.mjs). */
+export function addLanguage(language: Language, texts: Record<string, unknown>): void {
+  if (!i18next.hasResourceBundle(language, 'translation')) {
+    i18next.addResourceBundle(language, 'translation', texts);
+  }
+}
+
+/** Load the texts of a language unless they are there; English always is. */
+export async function loadLanguage(language: Language): Promise<void> {
+  if (language === 'en' || i18next.hasResourceBundle(language, 'translation')) {
+    return;
+  }
+  try {
+    addLanguage(language, await LOADERS[language]());
+  } catch {
+    // Offline or an old page after a deploy: the app stays in English (the fallback).
+  }
+}
 
 i18next.on('languageChanged', followDocument);
 
+const startLanguage = initialLanguage();
+
 void i18next.use(initReactI18next).init({
-  resources,
-  lng: initialLanguage(),
+  resources: { en: { translation: en } },
+  // English until the texts of the start language are there (i18nReady).
+  lng: startLanguage === 'en' ? 'en' : DEFAULT_LANGUAGE,
   fallbackLng: DEFAULT_LANGUAGE,
   supportedLngs: [...LANGUAGES],
+  // Languages come as chunks, added with addResourceBundle; no backend that loads them.
+  partialBundledLanguages: true,
   // React escapes already.
   interpolation: { escapeValue: false },
   returnNull: false,
-  // The resources are bundled: ready right away, no Suspense.
+  // English is bundled: ready right away, no Suspense.
   initAsync: false,
   react: { useSuspense: false },
 });
 followDocument(i18next.language);
+
+/**
+ * Resolves when the app's start language is ready: main.tsx renders after it, so a German
+ * visitor never sees English first. Right away for English.
+ */
+export const i18nReady: Promise<void> =
+  startLanguage === 'en'
+    ? Promise.resolve()
+    : loadLanguage(startLanguage).then(async () => {
+        if (i18next.language !== startLanguage) {
+          await i18next.changeLanguage(startLanguage);
+        }
+      });
 
 export const i18n = i18next;
 export { useTranslation, Trans } from 'react-i18next';

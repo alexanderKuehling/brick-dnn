@@ -1,4 +1,13 @@
-import { axeViolations, cleanup, render, screen, userEvent, waitFor, within } from '@test-utils';
+import {
+  axeViolations,
+  cleanup,
+  openSetupStep,
+  render,
+  screen,
+  userEvent,
+  waitFor,
+  within,
+} from '@test-utils';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, vi } from 'vitest';
 import { ModalsProvider } from '@mantine/modals';
@@ -107,6 +116,8 @@ function renderDrawer(props: Partial<TrainingDrawerProps> = {}) {
 }
 
 const startButton = () => screen.getByRole('button', { name: 'Start training' });
+/** "Next" in the footer of the setup's first two steps. */
+const nextButton = () => screen.getByRole('button', { name: 'Next' });
 
 const READY: Compatibility = {
   ok: true,
@@ -164,8 +175,9 @@ describe('TrainingDrawer', () => {
     const props = renderDrawer({ loggedIn: false });
     expect(screen.getByText('You are looking at examples.')).toBeInTheDocument();
     // The data as for an account, without the server's check or costs.
-    expect(screen.getByRole('radio', { name: 'Built-in' })).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: 'Sample datasets' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Start training' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Start now/ })).not.toBeInTheDocument();
     expect(api.training.check).not.toHaveBeenCalled();
     // Only the login without a way to sign up (the caller decides).
     expect(screen.queryByRole('button', { name: 'Sign up free' })).not.toBeInTheDocument();
@@ -198,7 +210,9 @@ describe('TrainingDrawer', () => {
       analysis: { ...ANALYSIS, valid: false, errors: [{ node: 'fc', message: 'Bad' }] },
     });
     expect(screen.getByText('The network has problems')).toBeInTheDocument();
-    expect(startButton()).toBeDisabled();
+    // The steps after Data stay closed until the network can be trained.
+    expect(nextButton()).toBeDisabled();
+    expect(screen.queryByRole('button', { name: /Start now/ })).not.toBeInTheDocument();
     expect(api.training.check).not.toHaveBeenCalled();
     await userEvent.click(screen.getByRole('button', { name: 'Show problems' }));
     expect(props.onShowProblems).toHaveBeenCalled();
@@ -214,7 +228,7 @@ describe('TrainingDrawer', () => {
     renderDrawer();
     expect(await screen.findByText('Does not fit the data')).toBeInTheDocument();
     expect(screen.getByText(/but the CSV file has 7 feature columns/)).toBeInTheDocument();
-    expect(startButton()).toBeDisabled();
+    expect(nextButton()).toBeDisabled();
     expect(api.training.check).toHaveBeenCalledWith(
       expect.objectContaining({ nodes: expect.any(Array) }),
       { kind: 'random' },
@@ -247,13 +261,16 @@ describe('TrainingDrawer', () => {
     expect(screen.getByText(/only 10 classes/)).toBeInTheDocument();
     // Random test data comes last, with what it is good for.
     const sources = within(screen.getByRole('radiogroup', { name: 'Data source' }));
-    expect(
-      sources.getAllByRole('radio').map((radio) => radio.closest('label, div')?.textContent)
-    ).toEqual(['Built-in', 'Your data', 'Random test data']);
+    expect(sources.getAllByRole('radio').map((radio) => radio.getAttribute('aria-label'))).toEqual([
+      'Sample datasets',
+      'Your datasets',
+      'Random test data',
+    ]);
     expect(sources.getByRole('radio', { name: 'Random test data' })).toBeChecked();
     expect(
       screen.getByText(/the model learns nothing meaningful from random inputs/)
     ).toBeVisible();
+    await openSetupStep('review');
     await waitFor(() => expect(startButton()).toBeEnabled());
     await userEvent.click(startButton());
 
@@ -276,10 +293,16 @@ describe('TrainingDrawer', () => {
     expect(await screen.findByRole('tab', { name: 'Neues Training' })).toBeInTheDocument();
     expect(screen.getByRole('tab', { name: 'Trainings' })).toBeInTheDocument();
     expect(await screen.findByText('Bereit zum Training')).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { name: 'Womit soll das Netz lernen?' })
+    ).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Weiter' }));
+    expect(screen.getByRole('heading', { name: 'Wie lange und wie schnell?' })).toHaveFocus();
     expect(screen.getByLabelText('Epochen')).toHaveValue('10');
     expect(screen.getByLabelText('Batchgröße')).toBeInTheDocument();
     // The learning rate shows a decimal comma …
     expect(screen.getByLabelText('Lernrate')).toHaveValue('0,001');
+    await openSetupStep('review');
     const start = screen.getByRole('button', { name: 'Training starten' });
     await waitFor(() => expect(start).toBeEnabled());
     await userEvent.click(start);
@@ -303,6 +326,7 @@ describe('TrainingDrawer', () => {
     );
     const training = controller();
     renderDrawer({ training });
+    await openSetupStep('review');
     await waitFor(() => expect(startButton()).toBeEnabled());
     await userEvent.click(startButton());
     expect(await screen.findByText('Another training is still running.')).toBeInTheDocument();
@@ -325,7 +349,11 @@ describe('TrainingDrawer', () => {
       },
     });
     renderDrawer();
-    // The estimate follows the check (both are debounced).
+    // The footer of every step says it in short …
+    expect(await screen.findByText('≈ 2.1 CPU min', {}, { timeout: 3000 })).toBeInTheDocument();
+    expect(screen.getByText(/287 CPU min left this month/)).toBeInTheDocument();
+    // … the last step in full. The estimate follows the check (both are debounced).
+    await openSetupStep('review');
     const box = await screen.findByRole('region', { name: 'Estimated compute' }, { timeout: 3000 });
     expect(within(box).getByText('≈ 2.1 CPU min (0.7–6.3) · €0.02')).toBeInTheDocument();
     expect(
@@ -341,6 +369,7 @@ describe('TrainingDrawer', () => {
       null,
       expect.any(AbortSignal)
     );
+    await openSetupStep('review');
     await waitFor(() => expect(startButton()).toBeEnabled());
   });
 
@@ -361,8 +390,10 @@ describe('TrainingDrawer', () => {
     });
     renderDrawer();
     expect(
-      await screen.findByText('Not enough compute budget', {}, { timeout: 3000 })
+      await screen.findByText('Not enough compute', {}, { timeout: 3000 })
     ).toBeInTheDocument();
+    await openSetupStep('review');
+    expect(screen.getByText('Not enough compute budget')).toBeInTheDocument();
     expect(screen.getByText(/allowance of this account is used up/)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Plan & usage' })).toHaveAttribute(
       'href',
@@ -391,6 +422,7 @@ describe('TrainingDrawer', () => {
       budget_warning: 'It will probably be stopped before it finishes.',
     });
     renderDrawer();
+    await openSetupStep('review');
     expect(
       await screen.findByText(
         'It will probably be stopped before it finishes.',
@@ -398,6 +430,7 @@ describe('TrainingDrawer', () => {
         { timeout: 3000 }
       )
     ).toBeInTheDocument();
+    await openSetupStep('review');
     await waitFor(() => expect(startButton()).toBeEnabled());
     await userEvent.click(startButton());
     expect(notifications.show).toHaveBeenCalledWith(
@@ -419,6 +452,7 @@ describe('TrainingDrawer', () => {
       )
     );
     renderDrawer();
+    await openSetupStep('review');
     await waitFor(() => expect(startButton()).toBeEnabled());
     await userEvent.click(startButton());
     expect(await screen.findByText('Not enough compute budget')).toBeInTheDocument();
@@ -673,6 +707,7 @@ describe('TrainingDrawer', () => {
     saveSettings({ ...DEFAULT_SETTINGS, search: true, test_enabled: true, test_split: 10 });
     vi.mocked(api.training.runs.create).mockResolvedValue(searchDetail());
     renderDrawer();
+    await openSetupStep('review');
     const start = screen.getByRole('button', { name: 'Start search' });
     await waitFor(() => expect(start).toBeEnabled());
     await userEvent.click(start);
@@ -816,6 +851,7 @@ describe('TrainingDrawer in a shared network', () => {
     vi.mocked(api.training.check).mockResolvedValue(PLAN_OK);
     vi.mocked(api.training.runs.create).mockResolvedValue(detail({ project: 5 }));
     renderDrawer({ training: controller({ scope: network('editor') }) });
+    await openSetupStep('review');
     expect(screen.getByText('Visible to everyone in this network')).toBeInTheDocument();
     await waitFor(() => expect(startButton()).toBeEnabled());
     await userEvent.click(startButton());
@@ -826,6 +862,7 @@ describe('TrainingDrawer in a shared network', () => {
     vi.mocked(api.training.check).mockResolvedValue(PLAN_OK);
     vi.mocked(api.training.runs.create).mockResolvedValue(detail());
     renderDrawer({ training: controller({ scope: network('owner', false) }) });
+    await openSetupStep('review');
     expect(screen.queryByText('Visible to everyone in this network')).not.toBeInTheDocument();
     await waitFor(() => expect(startButton()).toBeEnabled());
     await userEvent.click(startButton());
@@ -837,6 +874,7 @@ describe('TrainingDrawer in a shared network', () => {
     vi.mocked(api.training.check).mockResolvedValue(PLAN_OK);
     vi.mocked(api.training.runs.create).mockResolvedValue(detail());
     renderDrawer({ training: controller({ scope: { username: 'ada', project: null } }) });
+    await openSetupStep('review');
     await waitFor(() => expect(startButton()).toBeEnabled());
     await userEvent.click(startButton());
     expect(vi.mocked(api.training.runs.create).mock.calls[0][0]).not.toHaveProperty('project');
@@ -979,7 +1017,7 @@ describe('TrainingDrawer in a shared network', () => {
       ],
     });
     renderDrawer({ training: controller({ data, scope: network('editor') }) });
-    expect(screen.getByText('Your datasets')).toBeInTheDocument();
+    expect(screen.getByText('Your datasets', { selector: 'p' })).toBeInTheDocument();
     expect(screen.getByText('Shared with you')).toBeInTheDocument();
     expect(screen.getByText('by bob · shared in “Churn net”')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Delete Mine' })).toBeInTheDocument();
@@ -1037,7 +1075,7 @@ describe('TrainingDrawer in a shared network', () => {
       expect(adapt).toHaveBeenCalledTimes(1);
       // The builder checks the network: the view does not ask the server itself.
       expect(api.training.check).not.toHaveBeenCalled();
-      expect(startButton()).toBeDisabled();
+      expect(nextButton()).toBeDisabled();
     });
 
     it('waits for the check of the current network', () => {

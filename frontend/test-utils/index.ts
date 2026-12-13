@@ -6,3 +6,4 @@ export { userEvent };
 export { FakeWebSocket } from './fakeWebSocket';
 export { axeViolations } from './axe';
 export { EditorHeader } from './editorHeader';
+export { openSetupStep } from './setupSteps';

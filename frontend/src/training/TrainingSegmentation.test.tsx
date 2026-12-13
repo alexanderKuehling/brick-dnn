@@ -128,9 +128,9 @@ describe('The data picker', () => {
       '400 training and 100 test images with masks · 4 classes (background, square, circle, ' +
         'triangle) · no download'
     );
-    expect(screen.getByRole('radio', { name: /MNIST/ })).toHaveTextContent(
-      '60,000 training and 10,000 test images · 10 classes · 12 MB download'
-    );
+    // The others in a line: what they are, or why they do not fit (with a network).
+    expect(screen.getByRole('radio', { name: /MNIST/ })).toHaveTextContent('10 classes · 28×28');
+    expect(shapes).toHaveTextContent('segmentation · 4 classes');
   });
 
   it('offers Cells next to Shapes, with what it shows and its three classes', () => {
@@ -607,9 +607,6 @@ describe('Settings of a segmentation', () => {
           values={values}
           onChange={setValues}
           errors={validateSettings(values, { segmentation })}
-          name=""
-          namePlaceholder="U-Net"
-          onNameChange={() => {}}
           devices={[]}
           defaultDevice={null}
           builtin
@@ -631,6 +628,7 @@ describe('Settings of a segmentation', () => {
       await screen.findByText('At most 50: larger batches do not fit into memory')
     ).toBeInTheDocument();
     expect(screen.getByRole('status')).toHaveTextContent('"batch_size":64');
+    await userEvent.click(screen.getByRole('button', { name: 'Advanced settings' }));
     const loss = screen.getByRole('combobox', { name: 'Loss' }) as HTMLInputElement;
     expect(loss.value).toBe('Cross-entropy');
     await userEvent.click(loss);
