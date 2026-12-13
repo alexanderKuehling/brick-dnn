@@ -8,6 +8,7 @@ import { builder } from './builder';
 import { common } from './common';
 import { data } from './data';
 import { experiments } from './experiments';
+import { guest } from './guest';
 import { huggingface } from './huggingface';
 import { nav } from './nav';
 import { plans } from './plans';
@@ -28,6 +29,7 @@ export const de: Messages<typeof en> = {
   ui,
   data,
   experiments,
+  guest,
   huggingface,
   a11y,
   brand,

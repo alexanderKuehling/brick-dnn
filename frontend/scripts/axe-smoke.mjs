@@ -67,8 +67,28 @@ const PUBLIC_PAGES = [
   { name: 'refund', path: '/refund' },
   { name: 'accessibility', path: '/accessibility' },
   { name: 'not-found', path: '/no-such-page' },
-  // The header's help menu of visitors (with the prices, language and design on phones).
+  // The header's help menu of visitors (with the prices, language and design).
   { name: 'help-menu-visitor', path: '/app', prepare: (page) => openMenu(page, /^(Help|Hilfe)$/) },
+  // The guest demo (docs/design/wireframe.md 1.5): the steps with the server's examples, the
+  // example table, the training panel with "Sign in to train", the examples and one of them.
+  { name: 'data-visitor', path: '/data' },
+  {
+    name: 'training-panel-visitor',
+    path: '/app',
+    prepare: async (page) => {
+      await page.keyboard.press('Control+Enter');
+      await page.getByRole('dialog').waitFor({ timeout: 10000 });
+      await page.waitForTimeout(1200);
+    },
+  },
+  { name: 'runs-visitor', path: '/runs' },
+  { name: 'run-page-visitor', path: '/runs', prepare: (page) => openExample(page) },
+  {
+    name: 'run-page-visitor-explanation',
+    path: '/runs',
+    prepare: (page) => openExample(page, '?tab=explanation'),
+  },
+  { name: 'steps-phone-visitor', path: '/runs', viewport: { width: 390, height: 844 } },
   // The layout building blocks on one page: only with `npm run dev` (a build shows the 404).
   { name: 'layout-blocks', path: '/__layout' },
 ];
@@ -109,6 +129,8 @@ const PRIVATE_PAGES = [
     path: '/runs',
     prepare: (page) => openRunPage(page, '?tab=evaluation'),
   },
+  // An example of the guest demo opened with an account (read only, no note).
+  { name: 'run-page-example', path: '/runs', prepare: (page) => openExample(page) },
   { name: 'data', path: '/data' },
   { name: 'networks', path: '/networks' },
   { name: 'runs', path: '/runs' },
@@ -146,6 +168,21 @@ async function openMenu(page, name) {
   await page.getByRole('button', { name }).first().click();
   await page.getByRole('menu').waitFor({ timeout: 5000 });
   await page.waitForTimeout(400);
+}
+
+/** Opens the results page of the server's newest example (the guest demo), if it has one. */
+async function openExample(page, search = '') {
+  const id = await page.evaluate(async () => {
+    const response = await fetch('/api/examples/runs/');
+    const runs = response.ok ? await response.json() : [];
+    return runs.find((run) => run.example === 'cnn_mnist')?.id ?? runs[0]?.id ?? null;
+  });
+  if (!id) {
+    throw new Error('No example run: run `manage.py seed_example_runs --wait` first.');
+  }
+  await page.goto(`${BASE_URL}/runs/${id}${search}`, { waitUntil: 'networkidle' });
+  await page.locator('h1').first().waitFor({ timeout: 10000 });
+  await page.waitForTimeout(1200);
 }
 
 /** Opens the results page of the user's newest finished run (any run without one). */

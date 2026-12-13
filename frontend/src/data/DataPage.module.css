@@ -195,6 +195,11 @@
   background: var(--bd-sunk);
 }
 
+/* The note of the guest demo under the toolbar: its own hairlines, on the page's margin. */
+.guestNote {
+  padding: 4px var(--mantine-spacing-md) 0;
+}
+
 /* ---- sidebar lists ---------------------------------------------------- */
 
 .sectionTitle {

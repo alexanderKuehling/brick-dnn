@@ -26,6 +26,7 @@ from datetime import datetime
 from typing import Any
 
 from django.core.exceptions import ValidationError
+from django.db.models import QuerySet
 from django.utils import timezone
 from django.utils.translation import gettext
 
@@ -434,9 +435,9 @@ def _facets(rows: list[dict[str, Any]]) -> dict[str, Any]:
     }
 
 
-def table(user, params) -> dict[str, Any]:
-    """``GET /api/training/runs/table/``: the runs ``user`` can see, filtered, sorted and
-    paged. Query parameters: ``project``, ``dataset`` (a key of ``facets.datasets``),
+def table(user, params, among: QuerySet[TrainingRun] | None = None) -> dict[str, Any]:
+    """``GET /api/training/runs/table/``: the runs ``user`` can see (or those of ``among``:
+    the examples of the guest demo, with ``user`` None), filtered, sorted and paged. Query parameters: ``project``, ``dataset`` (a key of ``facets.datasets``),
     ``status``, ``family`` (neural, classical, hybrid, ensemble, or external: logged from
     elsewhere), ``tag``,
     ``starred=true``, ``mine=true``, ``q`` (in the name, note or tags), ``ids`` (comma
@@ -445,7 +446,8 @@ def table(user, params) -> dict[str, Any]:
     from . import training_service as training
     from .shared_data import visible_runs
 
-    runs_qs = visible_runs(user).select_related("owner", "project").order_by("-created_at")
+    base = visible_runs(user) if among is None else among
+    runs_qs = base.select_related("owner", "project").order_by("-created_at")
     project = params.get("project")
     if project not in (None, ""):
         if not str(project).isdigit():
@@ -455,7 +457,7 @@ def table(user, params) -> dict[str, Any]:
     if status not in (None, ""):
         runs_qs = runs_qs.filter(status=status)
     if params.get("mine") == "true":
-        runs_qs = runs_qs.filter(owner=user)
+        runs_qs = runs_qs.filter(owner=user) if user is not None else runs_qs.none()
     if params.get("starred") == "true":
         runs_qs = runs_qs.filter(starred=True)
     ids = params.get("ids")
@@ -609,14 +611,16 @@ def curve_of(run: TrainingRun) -> dict[str, Any]:
     }
 
 
-def curves(user, raw_ids: Any) -> dict[str, Any]:
+def curves(user, raw_ids: Any, among: QuerySet[TrainingRun] | None = None) -> dict[str, Any]:
     """``GET /api/training/runs/curves/?ids=<id>,<id>``: the curves of up to MAX_COMPARE
-    runs the user can see, in the order asked for; unknown ids are left out."""
+    runs the user can see (or of ``among``, see :func:`table`), in the order asked for;
+    unknown ids are left out."""
     from . import training_service as training
     from .shared_data import visible_runs
 
     ids = _run_ids(raw_ids)
-    found = {str(r.pk): r for r in visible_runs(user).filter(pk__in=ids)}
+    base = visible_runs(user) if among is None else among
+    found = {str(r.pk): r for r in base.filter(pk__in=ids)}
     runs = [training.sync_run(found[i]) for i in ids if i in found]
     return {"runs": [curve_of(run) for run in runs], "missing": [i for i in ids if i not in found]}
 

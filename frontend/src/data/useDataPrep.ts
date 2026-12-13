@@ -112,6 +112,11 @@ interface Options {
   catalog?: StepCatalog | null;
   /** Called with the server's version after every save, e.g. to update a list. */
   onSaved?: (prep: DataPrep) => void;
+  /**
+   * The examples of the guest demo (read only, for visitors without an account): loaded and
+   * previewed from `/api/examples/data/`, which runs the saved steps only.
+   */
+  examples?: boolean;
 }
 
 interface Pending {
@@ -128,7 +133,8 @@ const SAVED = { status: 'saved', error: null } as const;
  * before export (`flush`).
  */
 export function useDataPrep(prepId: number | null, options: Options = {}): DataPrepController {
-  const { catalog = null } = options;
+  const { catalog = null, examples = false } = options;
+  const preps = examples ? api.exampleData.preps : api.data.preps;
   const [shownId, setShownId] = useState(prepId);
   const [prep, setPrep] = useState<DataPrep | null>(null);
   const [draft, setDraft] = useState<Draft | null>(null);
@@ -199,7 +205,7 @@ export function useDataPrep(prepId: number | null, options: Options = {}): DataP
     setLoadError(null);
     usedIds.current = new Set();
     unpreviewed.current = new Map();
-    const load = () => api.data.preps.get(prepId, controller.signal);
+    const load = () => preps.get(prepId, controller.signal);
     saveQueue
       .then(load, load)
       .then((loaded) => {
@@ -403,7 +409,7 @@ export function useDataPrep(prepId: number | null, options: Options = {}): DataP
     const controller = new AbortController();
     setPreviewing(true);
     const start = () => {
-      api.data.preps
+      preps
         .preview(prepId, body, controller.signal)
         .then((result) => {
           if (controller.signal.aborted) {

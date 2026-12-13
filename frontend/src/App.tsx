@@ -81,24 +81,12 @@ export default function App() {
                   />
                   {/* The old address of my networks, from bookmarks and links. */}
                   <Route path="/projects" element={<RedirectToNetworks />} />
-                  {/* Every run side by side: the experiment tracker (docs/experiments.md). */}
-                  <Route
-                    path="/runs"
-                    element={
-                      <RequireAuth>
-                        <RunsPage />
-                      </RequireAuth>
-                    }
-                  />
-                  {/* A training's results on a page of its own: it can be reloaded and shared. */}
-                  <Route
-                    path="/runs/:id"
-                    element={
-                      <RequireAuth>
-                        <RunPage />
-                      </RequireAuth>
-                    }
-                  />
+                  {/* Every run side by side: the experiment tracker (docs/experiments.md).
+                      Visitors see the examples of the guest demo there, read only. */}
+                  <Route path="/runs" element={<RunsPage />} />
+                  {/* A training's results on a page of its own: it can be reloaded and shared
+                      (an example of the guest demo also without an account). */}
+                  <Route path="/runs/:id" element={<RunPage />} />
                   {/* Runs compared and shared with a read-only link: no account needed. */}
                   <Route path="/compare/:token" element={<SharedComparisonPage />} />
                   {/* The account, the plan and the agents: one page with a section each. */}

@@ -823,8 +823,6 @@ export const ui = {
       fixTheProblemsListedUnder: 'Fix the {{errors}} problems listed under Readiness first.',
       importACsvExcelJson:
         'Import a CSV, Excel, JSON or Parquet file (up to {{maxUploadMb}} MB), drop it here, or import it from a link.',
-      importCsvExcelOrJson:
-        'Import CSV, Excel or JSON files, clean and combine them step by step, see what is in them, and turn them into training data. Your files are stored on the Brick DNN server, so this needs a free account, just like saving and training.',
       importData: 'Import data',
       imported: 'Imported “{{name}}”',
       isListedUnderYourData: '“{{name}}” is listed under “Your data” in the training panel',
@@ -833,8 +831,6 @@ export const ui = {
         'It needs pandas in the backend environment. In the <0>backend</0> folder, with the virtual environment active:',
       itsStepsAndSettingsAre:
         'Its steps and settings are deleted. The imported tables and the training datasets made from it are kept.',
-      logIn: 'Log in',
-      logInToPrepareData: 'Log in to prepare data',
       name: 'Name',
       notReadyForTraining: 'Not ready for training',
       notReadyForTrainingYet: 'Not ready for training yet',
@@ -1973,7 +1969,8 @@ export const ui = {
       explainSampleInFull: 'Explain sample {{index}} in full: {{caption}}',
       featureImportance: 'Feature importance',
       gradCamTheRegionsWhere:
-        'Grad-CAM: the regions where the network found evidence for its answer (bright = more). Click an image to explain it in full.',
+        'Grad-CAM: the regions where the network found evidence for its answer (bright = more).',
+      clickToExplain: 'Click an image to explain it in full.',
       heatmap: 'Heatmap',
       howMuchTheValidationScore:
         'How much the validation score drops when the values of one feature are shuffled: the longer the bar, the more the model relies on that feature.',
@@ -1984,7 +1981,7 @@ export const ui = {
       openTheFullExplanation2: 'Open the full explanation: {{value}}',
       saliency: 'Saliency',
       saliencyThePixelsThatChange:
-        'Saliency: the pixels that change the answer most when they change a little. Click an image to explain it in full.',
+        'Saliency: the pixels that change the answer most when they change a little.',
       sample: 'Sample {{index}}',
       seeWhatTheModelPredicts:
         'See what the model predicts across the plane of its two input features.',

@@ -1,4 +1,5 @@
 import { axeViolations, cleanup, render, screen, userEvent, waitFor, within } from '@test-utils';
+import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, vi } from 'vitest';
 import { ModalsProvider } from '@mantine/modals';
 import { notifications } from '@mantine/notifications';
@@ -96,9 +97,11 @@ function renderDrawer(props: Partial<TrainingDrawerProps> = {}) {
     ...props,
   };
   render(
-    <ModalsProvider>
-      <TrainingDrawer {...all} />
-    </ModalsProvider>
+    <MemoryRouter>
+      <ModalsProvider>
+        <TrainingDrawer {...all} />
+      </ModalsProvider>
+    </MemoryRouter>
   );
   return all;
 }
@@ -157,23 +160,37 @@ describe('TrainingDrawer', () => {
     expect(training.reloadStatus).toHaveBeenCalled();
   });
 
-  it('asks visitors to log in', async () => {
+  it('shows visitors the setup, and "Sign in to train" as its action', async () => {
     const props = renderDrawer({ loggedIn: false });
-    expect(screen.getByText('Log in to train')).toBeInTheDocument();
+    expect(screen.getByText('You are looking at examples.')).toBeInTheDocument();
+    // The data as for an account, without the server's check or costs.
+    expect(screen.getByRole('radio', { name: 'Built-in' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Start training' })).not.toBeInTheDocument();
+    expect(api.training.check).not.toHaveBeenCalled();
     // Only the login without a way to sign up (the caller decides).
-    expect(screen.queryByRole('button', { name: 'Create free account' })).not.toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'Log in' }));
+    expect(screen.queryByRole('button', { name: 'Sign up free' })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Sign in to train' }));
     expect(props.onLogin).toHaveBeenCalled();
   });
 
-  it('offers a free account first where visitors can sign up', async () => {
+  it('tells visitors that their own datasets come after signing in', () => {
+    renderDrawer({
+      loggedIn: false,
+      training: controller({
+        data: dataController({ source: { ...DEFAULT_SOURCE, tab: 'upload' } }),
+      }),
+    });
+    expect(screen.getByText(/Your own datasets come after signing in/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Upload/ })).not.toBeInTheDocument();
+  });
+
+  it('offers to sign up next to it where visitors can', async () => {
     const onRegister = vi.fn();
     const props = renderDrawer({ loggedIn: false, onRegister });
-    await userEvent.click(screen.getByRole('button', { name: 'Create free account' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Sign up free' }));
     expect(onRegister).toHaveBeenCalled();
     expect(props.onLogin).not.toHaveBeenCalled();
-    expect(screen.getByRole('button', { name: 'Log in' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Sign in to train' })).toBeInTheDocument();
   });
 
   it('points to the problems of an invalid network', async () => {

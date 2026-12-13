@@ -22,12 +22,23 @@ export const NO_SCOPE: TrainingScope = { username: null, project: null };
 export type RunFilter = 'network' | 'mine';
 
 export function isOwnRun(run: RunSummary, scope: TrainingScope): boolean {
+  if (isExampleRun(run)) {
+    return false;
+  }
   return scope.username === null || !run.started_by || run.started_by === scope.username;
 }
 
-/** Who started a run, if it was someone else. */
+/**
+ * A public example of the guest demo (`/api/examples/runs/`): read only for everyone, nobody's
+ * own, and nothing of it can be stopped, deleted, changed, downloaded or predicted with.
+ */
+export function isExampleRun(run: Pick<RunSummary, 'example'>): boolean {
+  return Boolean(run.example);
+}
+
+/** Who started a run, if it was someone else (nobody for the examples). */
 export function otherStarter(run: RunSummary, scope: TrainingScope): string | null {
-  return isOwnRun(run, scope) ? null : run.started_by;
+  return isOwnRun(run, scope) || isExampleRun(run) ? null : run.started_by;
 }
 
 export function isNetworkRun(run: RunSummary, scope: TrainingScope): boolean {
@@ -55,6 +66,9 @@ export function trainingProject(scope: TrainingScope): TrainingProject | null {
  * networks the role is not known here: the server decides (and answers 403).
  */
 export function canStopRun(run: RunSummary, scope: TrainingScope): boolean {
+  if (isExampleRun(run)) {
+    return false;
+  }
   if (isOwnRun(run, scope)) {
     return true;
   }
@@ -66,6 +80,9 @@ export function canStopRun(run: RunSummary, scope: TrainingScope): boolean {
 
 /** Who started a run and the owner of its network may delete it (see `canStopRun`). */
 export function canDeleteRun(run: RunSummary, scope: TrainingScope): boolean {
+  if (isExampleRun(run)) {
+    return false;
+  }
   if (isOwnRun(run, scope)) {
     return true;
   }

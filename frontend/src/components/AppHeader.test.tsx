@@ -199,8 +199,8 @@ test('visitors see "Sign up" on phones too, with "Log in" in the help menu there
   const login = await screen.findByRole('menuitem', { name: 'Log in', hidden: true });
   expect(login).toHaveAttribute('href', '/login');
   expect(login.parentElement).toHaveClass('mantine-hidden-from-sm');
-  // No steps without an account.
-  expect(screen.queryByRole('navigation', { name: 'Steps' })).not.toBeInTheDocument();
+  // The steps of the guest demo, as for an account (Flow.test.tsx).
+  expect(screen.getByRole('navigation', { name: 'Steps' })).toBeInTheDocument();
 });
 
 test('the donation link is in the footer row, not in the header', async () => {

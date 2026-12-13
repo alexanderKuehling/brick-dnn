@@ -14,12 +14,17 @@
  * In the editor the state comes from the editor itself (editorStatus.ts); on the other pages
  * from what it published last, or, after a reload there, from the working copy in the browser
  * (the draft), the server's check of it and the list of runs (runsFeed.ts).
+ *
+ * Visitors without an account see the same steps with the guest demo (wireframe 1.5): Data and
+ * Network as for an account (the sample dataset that fits the network counts as chosen),
+ * Training done once the server has finished examples, Results the number of examples, leading
+ * to the example of the network on the canvas if there is one (exampleRuns.ts).
  */
 import { useEffect, useMemo, useState } from 'react';
 import { useLocation, type To } from 'react-router-dom';
 import { api, type RunSummary, type TrainingStatus } from '@/api';
 import { useAuth } from '@/auth/AuthContext';
-import { loadDraft } from '@/builder/draft';
+import { loadDraft, type Draft } from '@/builder/draft';
 import { semanticKey } from '@/builder/graph';
 import { isClassicalRun, isHybridRun } from '@/training/classical';
 import { isActive, progressLabel, runShare } from '@/training/format';
@@ -31,6 +36,7 @@ import {
   type EditorStatus,
   type NetworkCheck,
 } from './editorStatus';
+import { useExampleRuns } from './exampleRuns';
 import { offerRuns, resetRunsFeed, useRunsFeed } from './runsFeed';
 
 export type StepKey = 'data' | 'network' | 'training' | 'results';
@@ -64,14 +70,18 @@ export interface FlowStep {
   /** Results: finished trainings of the network, and how many of them are new. */
   count?: number;
   fresh?: number;
+  /** Results of a visitor: the count is of the examples of the guest demo. */
+  examples?: boolean;
   to: To;
   /** Navigation state of the link (Training opens the panel in the editor). */
   linkState?: unknown;
 }
 
 export interface FlowStatus {
-  /** Signed in on a page of the app: the step bar is shown. */
+  /** On a page of the app, signed in or as a visitor: the step bar is shown. */
   visible: boolean;
+  /** A visitor without an account: the steps show the guest demo. */
+  guest: boolean;
   /** The step of the page that is open, if it is one of the four. */
   active: StepKey | null;
   steps: FlowStep[];
@@ -130,6 +140,7 @@ export function resetFlowCaches(): void {
   knownChecks.clear();
   knownData.clear();
   trainingStatus = null;
+  firstExample = null;
 }
 
 interface DraftNetwork {
@@ -139,9 +150,48 @@ interface DraftNetwork {
   dataChosen: boolean;
 }
 
+/** The network a visitor's editor opens first (BuilderPage), until they opened it. */
+const FIRST_EXAMPLE = 'cnn_mnist';
+let firstExample: Promise<Draft | null> | null = null;
+
+function loadFirstExample(): Promise<Draft | null> {
+  firstExample ??= Promise.resolve()
+    .then(() => api.examples())
+    .then((examples) => {
+      const found = examples.find((example) => example.id === FIRST_EXAMPLE) ?? examples[0];
+      return found ? { doc: found.graph, name: found.name, projectId: null } : null;
+    })
+    .catch(() => {
+      firstExample = null;
+      return null;
+    });
+  return firstExample;
+}
+
+/**
+ * A visitor who has not opened the editor yet (e.g. came from the website to the results):
+ * the example network the editor will open, so that the steps show the demo as it is.
+ */
+function useFirstExample(enabled: boolean): Draft | null {
+  const [example, setExample] = useState<Draft | null>(null);
+  useEffect(() => {
+    if (!enabled) {
+      return undefined;
+    }
+    let current = true;
+    void loadFirstExample().then((found) => current && setExample(found));
+    return () => {
+      current = false;
+    };
+  }, [enabled]);
+  return enabled ? example : null;
+}
+
 /** The network of the working copy, checked by the server once (pages other than the editor). */
-function useDraftNetwork(enabled: boolean, page: string): DraftNetwork | null {
-  const draft = useMemo(() => (enabled ? loadDraft() : null), [enabled, page]);
+function useDraftNetwork(enabled: boolean, page: string, guest: boolean): DraftNetwork | null {
+  const saved = useMemo(() => (enabled ? loadDraft() : null), [enabled, page]);
+  const fallback = useFirstExample(enabled && guest && saved === null);
+  const draft = saved ?? fallback;
   const key = useMemo(() => (draft ? semanticKey(draft.doc) : null), [draft]);
   const [, setChecked] = useState(0);
   const [builtinChosen, setBuiltinChosen] = useState<string | null>(null);
@@ -300,11 +350,12 @@ function followedRun(
 }
 
 export function useFlowStatus(): FlowStatus {
-  const { user } = useAuth();
+  const { user, ready } = useAuth();
   const location = useLocation();
   const editor = useEditorStatus();
   const lastEditor = useLastEditorStatus();
-  const visible = Boolean(user) && showsSteps(location.pathname);
+  const guest = ready && !user;
+  const visible = (Boolean(user) || guest) && showsSteps(location.pathname);
   const active = visible ? activeStep(location.pathname, Boolean(editor?.trainingOpen)) : null;
 
   useEffect(() => {
@@ -316,7 +367,7 @@ export function useFlowStatus(): FlowStatus {
   // Outside the editor: what it published last if that is the working copy still, else the
   // working copy itself.
   const page = location.key;
-  const draftNetwork = useDraftNetwork(visible && !editor && !lastEditor, page);
+  const draftNetwork = useDraftNetwork(visible && !editor && !lastEditor, page, guest);
   const outside = editor
     ? null
     : lastEditor
@@ -332,9 +383,11 @@ export function useFlowStatus(): FlowStatus {
     : outside && { name: outside.name, projectId: outside.projectId };
 
   const [polling, setPolling] = useState(false);
-  const feed = useRunsFeed(visible && !editor, page, polling);
-  // Until the editor has its list (it was just opened), the last known one.
-  const runs = visible ? (editor?.runs ?? feed) : null;
+  const feed = useRunsFeed(visible && !guest && !editor, page, polling);
+  const examples = useExampleRuns(visible && guest);
+  // Until the editor has its list (it was just opened), the last known one. Visitors have the
+  // examples instead.
+  const runs = visible ? (guest ? examples : (editor?.runs ?? feed)) : null;
   // The editor's list is the fresher one: the other pages start from it.
   const editorRuns = editor?.runs ?? null;
   useEffect(() => {
@@ -343,8 +396,11 @@ export function useFlowStatus(): FlowStatus {
     }
   }, [editorRuns]);
   const username = user?.username ?? null;
-  const followed =
-    editor?.runs != null ? editor.activeRun : runs && followedRun(runs, username, network);
+  const followed = guest
+    ? null
+    : editor?.runs != null
+      ? editor.activeRun
+      : runs && followedRun(runs, username, network);
   useEffect(() => setPolling(Boolean(followed)), [followed]);
 
   const own = runs && network ? networkRuns(runs, network) : [];
@@ -356,14 +412,14 @@ export function useFlowStatus(): FlowStatus {
   const networkKey = network && networkSourceKey(network.projectId, network.name);
   const [seenAt, setSeenAt] = useState<string | null>(null);
   useEffect(() => {
-    if (!networkKey || !visible) {
+    if (!networkKey || !visible || guest) {
       return;
     }
     if (active === 'results') {
       markResultsSeen(networkKey);
     }
     setSeenAt(resultsSeenAt(networkKey));
-  }, [networkKey, active, visible, page, finishedCount]);
+  }, [networkKey, active, visible, guest, page, finishedCount]);
 
   // What the editor does not know yet in its first moments (the check, the data), the steps
   // keep from before for the same network, so that they do not flicker when it opens.
@@ -380,10 +436,13 @@ export function useFlowStatus(): FlowStatus {
   const dataChosen = currentData ?? (networkKey ? knownData.get(networkKey) : null) ?? false;
   const completed = finished.filter((run) => run.status === 'completed');
   const fresh =
-    seenAt === null || active === 'results'
+    guest || seenAt === null || active === 'results'
       ? 0
       : completed.filter((run) => run.finished_at !== null && run.finished_at > seenAt).length;
   const latest = completed[0] ?? finished[0] ?? null;
+  // A visitor's results are the examples (all finished): all of them count, and the one of the
+  // network on the canvas is where the step leads.
+  const exampleCount = guest ? (runs?.length ?? 0) : 0;
 
   const steps: FlowStep[] = [
     { key: 'data', number: 1, state: dataChosen ? 'done' : 'open', to: '/data' },
@@ -397,7 +456,7 @@ export function useFlowStatus(): FlowStatus {
     {
       key: 'training',
       number: 3,
-      state: followed ? 'running' : completed.length > 0 ? 'done' : 'open',
+      state: followed ? 'running' : completed.length > 0 || exampleCount > 0 ? 'done' : 'open',
       queued: followed?.status === 'queued',
       progress: followed && runShare(followed),
       // The epoch it is in, as the training panel counts it; other kinds of training (a
@@ -414,8 +473,9 @@ export function useFlowStatus(): FlowStatus {
       key: 'results',
       number: 4,
       state: 'open',
-      count: finished.length,
+      count: guest ? exampleCount : finished.length,
       fresh,
+      examples: guest || undefined,
       to: latest
         ? `/runs/${latest.id}`
         : network?.projectId != null
@@ -424,5 +484,5 @@ export function useFlowStatus(): FlowStatus {
     },
   ];
 
-  return { visible, active, steps, network, editor };
+  return { visible, guest, active, steps, network, editor };
 }

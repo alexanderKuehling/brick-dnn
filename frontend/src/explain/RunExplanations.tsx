@@ -20,6 +20,7 @@ import {
 } from '@mantine/core';
 import type { RunDetail } from '@/api';
 import { i18n, useTranslation } from '@/i18n';
+import { isExampleRun } from '@/training/access';
 import { explainApi } from './api';
 import { ExplainDialog } from './ExplainButton';
 import type { ExplainStart } from './ExplainModal';
@@ -91,7 +92,9 @@ function Explanations({ run }: { run: RunDetail }) {
   const [methods, setMethods] = useState<ExplainMethods | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
-  const [requested, setRequested] = useState(() => wasExplained(run.id));
+  // The examples of the guest demo are explained in advance: shown at once.
+  const example = isExampleRun(run);
+  const [requested, setRequested] = useState(() => example || wasExplained(run.id));
   const [dialog, setDialog] = useState<ExplainStart | null>(null);
 
   // Which methods work: cheap, no computation on the server.
@@ -99,11 +102,11 @@ function Explanations({ run }: { run: RunDetail }) {
     const controller = new AbortController();
     setError(null);
     explainApi
-      .methods(run.id, controller.signal)
+      .methods(run.id, controller.signal, example)
       .then(setMethods)
       .catch((exc: Error) => exc.name !== 'AbortError' && setError(exc.message));
     return () => controller.abort();
-  }, [run.id, attempt]);
+  }, [run.id, attempt, example]);
 
   const can = (id: ExplainMethodId) =>
     Boolean(methods && !methods.unavailable && methods.methods.find((m) => m.id === id)?.available);
@@ -117,29 +120,35 @@ function Explanations({ run }: { run: RunDetail }) {
 
   const permutation = useExplanation<PermutationAnswer>(
     run.id,
-    load && importance ? { method: 'permutation' } : null
+    load && importance ? { method: 'permutation' } : null,
+    example
   );
   const plane = useExplanation<BoundaryAnswer>(
     run.id,
-    load && boundary ? { method: 'boundary' } : null
+    load && boundary ? { method: 'boundary' } : null,
+    example
   );
   const samples = useExplanation<SamplesAnswer>(
     run.id,
-    load && images ? { method: 'samples' } : null
+    load && images ? { method: 'samples' } : null,
+    example
   );
   const picked = pickSamples(samples.data?.samples ?? []);
   // A fixed number of hooks: one per image of the strip.
   const image0 = useExplanation<ImageAnswer>(
     run.id,
-    picked[0] ? { method: 'image', sample: picked[0].index } : null
+    picked[0] ? { method: 'image', sample: picked[0].index } : null,
+    example
   );
   const image1 = useExplanation<ImageAnswer>(
     run.id,
-    picked[1] ? { method: 'image', sample: picked[1].index } : null
+    picked[1] ? { method: 'image', sample: picked[1].index } : null,
+    example
   );
   const image2 = useExplanation<ImageAnswer>(
     run.id,
-    picked[2] ? { method: 'image', sample: picked[2].index } : null
+    picked[2] ? { method: 'image', sample: picked[2].index } : null,
+    example
   );
 
   const arrived = Boolean(permutation.data || plane.data || samples.data);
@@ -210,7 +219,7 @@ function Explanations({ run }: { run: RunDetail }) {
                 : (reason('permutation') ?? reason('tabular'))) ??
               i18n.t('ui.explain.RunExplanations.thereIsNoPreviewFor'))}
         </Text>
-        {anyTab && (
+        {anyTab && !example && (
           <OpenFull
             tab={methods.kind === 'tokens' ? 'inside' : undefined}
             onClick={() => open(methods.kind === 'tokens' ? { tab: 'inside' } : {})}
@@ -249,14 +258,14 @@ function Explanations({ run }: { run: RunDetail }) {
   } else {
     body = (
       <div className={classes.blocks}>
-        {importance && <ImportanceBlock result={permutation} onOpen={open} />}
-        {boundary && <BoundaryBlock result={plane} onOpen={open} />}
+        {importance && <ImportanceBlock result={permutation} onOpen={example ? undefined : open} />}
+        {boundary && <BoundaryBlock result={plane} onOpen={example ? undefined : open} />}
         {images && (
           <ImagesBlock
             samples={samples}
             picked={picked}
             answers={[image0, image1, image2]}
-            onOpen={open}
+            onOpen={example ? undefined : open}
           />
         )}
       </div>
@@ -336,7 +345,8 @@ function Block({
   text: string;
   children: React.ReactNode;
   tab: ExplainTab;
-  onOpen: (start: ExplainStart) => void;
+  /** Opens the full explanation; without it (the examples of the guest demo) there is none. */
+  onOpen?: (start: ExplainStart) => void;
 }) {
   return (
     <Stack gap={6} align="stretch" style={{ minWidth: 0 }}>
@@ -347,9 +357,11 @@ function Block({
         {text}
       </Text>
       {children}
-      <div>
-        <OpenFull tab={tab} onClick={() => onOpen({ tab })} />
-      </div>
+      {onOpen && (
+        <div>
+          <OpenFull tab={tab} onClick={() => onOpen({ tab })} />
+        </div>
+      )}
     </Stack>
   );
 }
@@ -359,7 +371,7 @@ function ImportanceBlock({
   onOpen,
 }: {
   result: Explanation<PermutationAnswer>;
-  onOpen: (start: ExplainStart) => void;
+  onOpen?: (start: ExplainStart) => void;
 }) {
   useTranslation();
   const [all, setAll] = useState(false);
@@ -402,7 +414,7 @@ function BoundaryBlock({
   onOpen,
 }: {
   result: Explanation<BoundaryAnswer>;
-  onOpen: (start: ExplainStart) => void;
+  onOpen?: (start: ExplainStart) => void;
 }) {
   useTranslation();
   return (
@@ -430,7 +442,7 @@ function ImagesBlock({
   samples: Explanation<SamplesAnswer>;
   picked: ListedSample[];
   answers: Explanation<ImageAnswer>[];
-  onOpen: (start: ExplainStart) => void;
+  onOpen?: (start: ExplainStart) => void;
 }) {
   useTranslation();
   const [chosen, setChosen] = useState<MapKind>('gradcam');
@@ -441,11 +453,11 @@ function ImagesBlock({
   return (
     <Block
       title={i18n.t('ui.explain.RunExplanations.whereItLooks')}
-      text={
+      text={`${
         kind === 'gradcam'
           ? i18n.t('ui.explain.RunExplanations.gradCamTheRegionsWhere')
           : i18n.t('ui.explain.RunExplanations.saliencyThePixelsThatChange')
-      }
+      }${onOpen ? ` ${i18n.t('ui.explain.RunExplanations.clickToExplain')}` : ''}`}
       tab="prediction"
       onOpen={onOpen}
     >
@@ -474,11 +486,13 @@ function ImagesBlock({
                     sample={sample}
                     answer={answers[i]}
                     kind={kind}
-                    onOpen={() =>
-                      onOpen({
-                        tab: 'prediction',
-                        sample: { kind: 'validation', index: sample.index, label: sample.label },
-                      })
+                    onOpen={
+                      onOpen &&
+                      (() =>
+                        onOpen({
+                          tab: 'prediction',
+                          sample: { kind: 'validation', index: sample.index, label: sample.label },
+                        }))
                     }
                   />
                 ))}
@@ -500,7 +514,8 @@ function ImageTile({
   sample: ListedSample;
   answer: Explanation<ImageAnswer>;
   kind: MapKind;
-  onOpen: () => void;
+  /** Opens the sample in the full explanation; without it the tile is a picture only. */
+  onOpen?: () => void;
 }) {
   useTranslation();
   const data = answer.data;
@@ -510,15 +525,8 @@ function ImageTile({
     value: sample.label ?? '–',
     value2: sample.predicted ?? '–',
   });
-  return (
-    <UnstyledButton
-      className={classes.tile}
-      onClick={onOpen}
-      aria-label={i18n.t('ui.explain.RunExplanations.explainSampleInFull', {
-        index: sample.index,
-        caption,
-      })}
-    >
+  const content = (
+    <>
       <Overlay
         image={data?.image ?? sample.png ?? ''}
         heat={map && !map.unavailable ? map.png : undefined}
@@ -542,6 +550,20 @@ function ImageTile({
           {answer.error}
         </Text>
       )}
+    </>
+  );
+  return onOpen ? (
+    <UnstyledButton
+      className={classes.tile}
+      onClick={onOpen}
+      aria-label={i18n.t('ui.explain.RunExplanations.explainSampleInFull', {
+        index: sample.index,
+        caption,
+      })}
+    >
+      {content}
     </UnstyledButton>
+  ) : (
+    <div className={classes.tile}>{content}</div>
   );
 }

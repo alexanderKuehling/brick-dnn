@@ -8,10 +8,12 @@ import {
   IconFileCode,
   IconFileSpreadsheet,
   IconLayoutSidebar,
+  IconLogin2,
   IconPlayerPlay,
   IconTable,
   IconUsers,
 } from '@tabler/icons-react';
+import { Link } from 'react-router-dom';
 import {
   ActionIcon,
   Badge,
@@ -25,6 +27,7 @@ import {
   Tooltip,
 } from '@mantine/core';
 import type { DataSource, PrepDownloadFormat, ProjectRef, ProjectRole } from '@/api';
+import { GuestNote, SIGN_IN_TO_TRAIN } from '@/components/GuestNote';
 import { currentLocale, i18n, useTranslation } from '@/i18n';
 import { untitled, type SaveStatus } from './useDataPrep';
 import classes from './DataPage.module.css';
@@ -49,6 +52,11 @@ interface PrepToolbarProps {
   onOpenSidebar: (() => void) | null;
   /** A preparation of someone else, shared with the user in their networks. */
   shared?: SharedPrep | null;
+  /**
+   * A visitor without an account looking at an example of the guest demo: read only, no
+   * export or downloads, "Sign in to train" and the note of the demo.
+   */
+  guest?: boolean;
 }
 
 export interface SharedPrep {
@@ -154,9 +162,9 @@ function SaveState({
 /** Name, main table, save state, downloads and the export actions of a preparation. */
 export function PrepToolbar(props: PrepToolbarProps) {
   useTranslation();
-  const { name, source, busy, shared = null } = props;
+  const { name, source, busy, shared = null, guest = false } = props;
   const downloading = busy === 'csv' || busy === 'recipe' || busy === 'python';
-  const readOnly = shared?.role === 'viewer';
+  const readOnly = shared?.role === 'viewer' || guest;
 
   return (
     <>
@@ -210,11 +218,13 @@ export function PrepToolbar(props: PrepToolbarProps) {
             </Text>
           </Tooltip>
           {readOnly ? (
-            <Badge leftSection={<IconEye size={12} />} style={{ flexShrink: 0 }}>
-              <span className={classes.viewOnlyLabel}>
-                {i18n.t('ui.data.PrepToolbar.viewOnly')}
-              </span>
-            </Badge>
+            <Tooltip label={i18n.t('guest.data.exampleHint')} disabled={!guest}>
+              <Badge leftSection={<IconEye size={12} />} style={{ flexShrink: 0 }}>
+                <span className={classes.viewOnlyLabel}>
+                  {guest ? i18n.t('guest.data.example') : i18n.t('ui.data.PrepToolbar.viewOnly')}
+                </span>
+              </Badge>
+            </Tooltip>
           ) : (
             <SaveState
               status={props.saveStatus}
@@ -225,53 +235,66 @@ export function PrepToolbar(props: PrepToolbarProps) {
         </Group>
 
         <Group gap="xs" wrap="nowrap" className={classes.toolbarEnd}>
-          {/* Everything that is not training right away: the dataset and the files. */}
-          <Menu position="bottom-end" withinPortal>
-            <Menu.Target>
-              <Button
-                variant="default"
-                leftSection={<IconDatabaseExport size={16} />}
-                rightSection={<IconChevronDown size={14} />}
-                loading={downloading || busy === 'export'}
-                disabled={busy !== null && !downloading && busy !== 'export'}
-                aria-label={i18n.t('ui.data.PrepToolbar.export')}
-                px={{ base: 'xs', sm: 'md' }}
-              >
-                <Box component="span" visibleFrom="sm">
-                  {i18n.t('ui.data.PrepToolbar.export')}
-                </Box>
-              </Button>
-            </Menu.Target>
-            <Menu.Dropdown maw={340}>
-              {!readOnly && (
-                <>
+          {/* Everything that is not training right away: the dataset and the files (not for
+              visitors: it is made on the server). */}
+          {guest && (
+            <Button
+              component={Link}
+              to={SIGN_IN_TO_TRAIN.to}
+              state={SIGN_IN_TO_TRAIN.state}
+              leftSection={<IconLogin2 size={16} />}
+            >
+              {i18n.t('guest.signInToTrain')}
+            </Button>
+          )}
+          {!guest && (
+            <Menu position="bottom-end" withinPortal>
+              <Menu.Target>
+                <Button
+                  variant="default"
+                  leftSection={<IconDatabaseExport size={16} />}
+                  rightSection={<IconChevronDown size={14} />}
+                  loading={downloading || busy === 'export'}
+                  disabled={busy !== null && !downloading && busy !== 'export'}
+                  aria-label={i18n.t('ui.data.PrepToolbar.export')}
+                  px={{ base: 'xs', sm: 'md' }}
+                >
+                  <Box component="span" visibleFrom="sm">
+                    {i18n.t('ui.data.PrepToolbar.export')}
+                  </Box>
+                </Button>
+              </Menu.Target>
+              <Menu.Dropdown maw={340}>
+                {!readOnly && (
+                  <>
+                    <Menu.Item
+                      leftSection={<IconDatabaseExport size={16} />}
+                      onClick={props.onExport}
+                    >
+                      <Text size="sm">{i18n.t('ui.data.PrepToolbar.createTrainingDataset')}</Text>
+                      <Text size="xs" c="dimmed">
+                        {i18n.t('ui.data.PrepToolbar.listedUnderYourDataIn')}
+                      </Text>
+                    </Menu.Item>
+                    <Menu.Divider />
+                  </>
+                )}
+                <Menu.Label>{i18n.t('ui.data.PrepToolbar.download')}</Menu.Label>
+                {DOWNLOADS.map((item) => (
                   <Menu.Item
-                    leftSection={<IconDatabaseExport size={16} />}
-                    onClick={props.onExport}
+                    key={item.format}
+                    leftSection={item.icon}
+                    onClick={() => props.onDownload(item.format)}
                   >
-                    <Text size="sm">{i18n.t('ui.data.PrepToolbar.createTrainingDataset')}</Text>
+                    <Text size="sm">{item.label}</Text>
                     <Text size="xs" c="dimmed">
-                      {i18n.t('ui.data.PrepToolbar.listedUnderYourDataIn')}
+                      {item.description}
                     </Text>
                   </Menu.Item>
-                  <Menu.Divider />
-                </>
-              )}
-              <Menu.Label>{i18n.t('ui.data.PrepToolbar.download')}</Menu.Label>
-              {DOWNLOADS.map((item) => (
-                <Menu.Item
-                  key={item.format}
-                  leftSection={item.icon}
-                  onClick={() => props.onDownload(item.format)}
-                >
-                  <Text size="sm">{item.label}</Text>
-                  <Text size="xs" c="dimmed">
-                    {item.description}
-                  </Text>
-                </Menu.Item>
-              ))}
-            </Menu.Dropdown>
-          </Menu>
+                ))}
+              </Menu.Dropdown>
+            </Menu>
+          )}
           {!readOnly && (
             <Tooltip label={i18n.t('ui.data.PrepToolbar.createTheTrainingDatasetAnd')}>
               <Button
@@ -292,6 +315,11 @@ export function PrepToolbar(props: PrepToolbarProps) {
           )}
         </Group>
       </div>
+      {guest && (
+        <div className={classes.guestNote}>
+          <GuestNote />
+        </div>
+      )}
       {shared && (
         <Group gap={6} wrap="nowrap" align="flex-start" className={classes.sharedNote}>
           <IconUsers

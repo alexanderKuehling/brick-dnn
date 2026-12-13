@@ -4,7 +4,6 @@ import {
   IconArrowsMinimize,
   IconEye,
   IconHistory,
-  IconLock,
   IconPlayerPlay,
 } from '@tabler/icons-react';
 import {
@@ -19,8 +18,6 @@ import {
   Stack,
   Tabs,
   Text,
-  ThemeIcon,
-  Title,
   Tooltip,
   useMantineTheme,
 } from '@mantine/core';
@@ -201,33 +198,35 @@ function DrawerContent({
     return <Unavailable reason={status.reason} disabled onRetry={training.reloadStatus} />;
   }
   if (!loggedIn) {
-    return (
+    // The guest demo (docs/design/wireframe.md 1.5): the setup with the sample datasets and
+    // "Sign in to train" as its action; the network stays on the canvas meanwhile.
+    return canStartTraining(status, family) ? (
+      <SetupView
+        status={status}
+        doc={doc}
+        networkName={networkName}
+        analysis={analysis}
+        activeRun={null}
+        data={training.data}
+        onStarted={training.applyRun}
+        onOpenRun={training.openRun}
+        onShowProblems={onShowProblems}
+        onRefresh={training.reloadStatus}
+        guest={{ onLogin, onRegister }}
+      />
+    ) : (
       <Stack gap="md">
-        {!canStartTraining(status, family) && (
-          <Unavailable
-            reason={unavailableReason(status, family)}
-            disabled={false}
-            family={family}
-            sklearnMissing={!status.classical?.available}
-            torchMissing={!status.available}
-            onRetry={training.reloadStatus}
-          />
-        )}
-        <Stack align="center" ta="center" gap="sm" py="xl" px="md">
-          <ThemeIcon size={48} radius="xl" variant="transparent">
-            <IconLock size={24} />
-          </ThemeIcon>
-          <Title order={4}>{t('training.drawer.loginTitle')}</Title>
-          <Text size="sm" c="dimmed" maw={380}>
-            {t('training.drawer.loginText')}
-          </Text>
-          <Group gap="sm" justify="center">
-            {onRegister && <Button onClick={onRegister}>{t('plans.gate.create')}</Button>}
-            <Button onClick={onLogin} variant={onRegister ? 'default' : 'filled'}>
-              {t('auth.logIn')}
-            </Button>
-          </Group>
-        </Stack>
+        <Unavailable
+          reason={unavailableReason(status, family)}
+          disabled={false}
+          family={family}
+          sklearnMissing={!status.classical?.available}
+          torchMissing={!status.available}
+          onRetry={training.reloadStatus}
+        />
+        <Group gap="sm">
+          <Button onClick={onLogin}>{t('auth.logIn')}</Button>
+        </Group>
       </Stack>
     );
   }

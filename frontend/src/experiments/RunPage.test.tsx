@@ -25,13 +25,16 @@ vi.mock('@/api', async (importOriginal) => {
           previews: vi.fn(),
         },
       },
+      exampleRuns: { get: vi.fn(), previews: vi.fn() },
     },
   };
 });
 
-vi.mock('@/auth/AuthContext', () => ({
-  useAuth: () => ({ user: { username: 'ada' } }),
+/** Who looks: Ada, or (user null) a visitor without an account. */
+const auth = vi.hoisted(() => ({
+  value: { user: { username: 'ada' } as { username: string } | null, ready: true },
 }));
+vi.mock('@/auth/AuthContext', () => ({ useAuth: () => auth.value }));
 
 const RUN_ID = '2c21f491-44ee-4e0e-8d00-6cfbedf15cbd';
 
@@ -86,6 +89,8 @@ const location = () => screen.getByTestId('location').textContent;
 
 beforeEach(() => {
   vi.clearAllMocks();
+  auth.value = { user: { username: 'ada' }, ready: true };
+  vi.mocked(api.exampleRuns.get).mockRejectedValue(new ApiError(404, null, 'Not found.'));
   vi.mocked(api.training.status).mockResolvedValue(STATUS);
   vi.mocked(api.training.runs.get).mockResolvedValue(finished());
   vi.mocked(api.training.runs.predictForm).mockReturnValue(new Promise(() => undefined));
@@ -313,4 +318,70 @@ it('shows an ensemble with its members, and opens their pages', async () => {
   const members = screen.getByRole('table', { name: 'Members of the ensemble' });
   await userEvent.click(within(members).getByRole('button', { name: /MLP/ }));
   expect(location()).toBe('/runs/m1');
+});
+
+describe('The examples of the guest demo', () => {
+  const example = () =>
+    finished({ example: 'cnn_mnist', started_by: 'brickdnn-examples', project: null });
+
+  it('shows visitors an example, read only, with the note and "Sign in to predict"', async () => {
+    auth.value = { user: null, ready: true };
+    vi.mocked(api.exampleRuns.get).mockResolvedValue(example());
+    renderPage();
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Small CNN (MNIST)' })
+    ).toBeInTheDocument();
+    // Only the examples are asked for: a visitor has no runs of their own.
+    expect(api.exampleRuns.get).toHaveBeenCalledWith(RUN_ID, expect.anything());
+    expect(api.training.runs.get).not.toHaveBeenCalled();
+    expect(screen.getByText('You are looking at examples.')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'All examples' })).toHaveAttribute('href', '/runs');
+    expect(screen.getByText('98.6%')).toBeInTheDocument();
+    // One filled action, which asks to sign in; no predictions, weights or deleting.
+    const signIn = screen.getByRole('button', { name: 'Sign in to predict' });
+    expect(screen.queryByRole('button', { name: 'Predict' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Weights (.pt)' })).not.toBeInTheDocument();
+    // The code and its network for the editor in ⋯, as on the page of a run of one's own.
+    await userEvent.click(screen.getByRole('button', { name: 'More actions' }));
+    expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual([
+      'Script (.py)',
+      'Load into editor',
+    ]);
+    await userEvent.keyboard('{Escape}');
+    // Who started it is nobody's business: no "by brickdnn-examples".
+    expect(screen.queryByText(/brickdnn-examples/)).not.toBeInTheDocument();
+    expect(await axeViolations()).toEqual([]);
+    await userEvent.click(signIn);
+    expect(location()).toBe('/login');
+  });
+
+  it('keeps the weights of an example on the server', async () => {
+    auth.value = { user: null, ready: true };
+    vi.mocked(api.exampleRuns.get).mockResolvedValue(example());
+    renderPage(`/runs/${RUN_ID}?tab=files`);
+    expect(await screen.findByRole('tab', { name: /^Files/ })).toHaveAttribute(
+      'aria-selected',
+      'true'
+    );
+    expect(screen.queryByText('small_cnn_mnist.pt')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Download small_cnn_mnist.py' })).toBeInTheDocument();
+    expect(screen.getByText(/The weights of an example stay on the server/)).toBeInTheDocument();
+  });
+
+  it('opens an example for a signed-in user, without the note', async () => {
+    vi.mocked(api.training.runs.get).mockRejectedValue(new ApiError(404, null, 'Not found.'));
+    vi.mocked(api.exampleRuns.get).mockResolvedValue(example());
+    renderPage();
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Small CNN (MNIST)' })
+    ).toBeInTheDocument();
+    expect(api.training.runs.get).toHaveBeenCalled();
+    expect(screen.queryByText('You are looking at examples.')).not.toBeInTheDocument();
+    // Nothing of it is theirs: they load its network and train it themselves.
+    expect(screen.getByRole('button', { name: 'Load into editor' })).toHaveClass(
+      'bd-button-primary'
+    );
+    expect(screen.queryByRole('button', { name: 'Predict' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Sign in to predict' })).not.toBeInTheDocument();
+  });
 });

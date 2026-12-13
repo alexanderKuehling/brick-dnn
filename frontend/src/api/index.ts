@@ -763,6 +763,57 @@ const serverApi = {
     },
   },
 
+  /**
+   * The guest demo (read only, for everyone, without a login): finished example runs and the
+   * example table with its preparation, in the same shapes as one's own. Visitors see these
+   * instead of their own runs and data; what costs compute or storage is not offered.
+   */
+  exampleRuns: {
+    list: (signal?: AbortSignal) => request<RunSummary[]>('/api/examples/runs/', { signal }),
+    get: (id: string, signal?: AbortSignal) =>
+      request<RunDetail>(`/api/examples/runs/${id}/`, { signal }),
+    table: (query: RunTableQuery = {}, signal?: AbortSignal) =>
+      request<RunTable>(`/api/examples/runs/table/${queryString(query)}`, { signal }),
+    curves: (ids: string[], signal?: AbortSignal) =>
+      request<RunCurves>(`/api/examples/runs/curves/${queryString({ ids: ids.join(',') })}`, {
+        signal,
+      }),
+    previews: (id: string, signal?: AbortSignal) =>
+      request<RunPreviews>(`/api/examples/runs/${id}/previews/`, { signal }),
+  },
+  exampleData: {
+    sources: {
+      list: (signal?: AbortSignal) =>
+        request<DataSource[]>('/api/examples/data/sources/', { signal }),
+      get: (id: number, signal?: AbortSignal) =>
+        request<DataSource>(`/api/examples/data/sources/${id}/`, { signal }),
+    },
+    preps: {
+      list: (signal?: AbortSignal) => request<DataPrep[]>('/api/examples/data/preps/', { signal }),
+      get: (id: number, signal?: AbortSignal) =>
+        request<DataPrep>(`/api/examples/data/preps/${id}/`, { signal }),
+      /** The saved preparation only: steps and settings in the body are ignored. */
+      preview: (id: number, body: PreviewRequest = {}, signal?: AbortSignal) =>
+        request<PreviewResult>(`/api/examples/data/preps/${id}/preview/`, {
+          method: 'POST',
+          body,
+          signal,
+        }),
+      rows: (id: number, body: RowAnalysisRequest = {}, signal?: AbortSignal) =>
+        request<RowAnalysis>(`/api/examples/data/preps/${id}/rows/`, {
+          method: 'POST',
+          body,
+          signal,
+        }),
+      similar: (id: number, body: SimilarRowsRequest, signal?: AbortSignal) =>
+        request<SimilarRows>(`/api/examples/data/preps/${id}/similar/`, {
+          method: 'POST',
+          body,
+          signal,
+        }),
+    },
+  },
+
   /** Data preparation (the Data tab). */
   data: {
     /** What the server can do (public, no login needed). */

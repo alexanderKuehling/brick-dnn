@@ -1707,6 +1707,11 @@ export interface RunSummary {
   starred?: boolean;
   /** Logged from elsewhere (`kind` "external"); null for runs trained here. */
   external?: ExternalRunInfo | null;
+  /**
+   * A public example of the guest demo (`/api/examples/runs/`): its key, e.g. "cnn_mnist";
+   * null (or missing on older servers) for every other run. Examples are read only.
+   */
+  example?: string | null;
 }
 
 export type RunKind = 'training' | 'ensemble' | 'external';
@@ -2658,6 +2663,8 @@ export interface DataPrep {
   role: ProjectRole;
   /** Projects it is shared in (those the current user can see), by name. */
   shared_in: ProjectRef[];
+  /** An example of the guest demo (read only, role "viewer", no owner shown). */
+  example?: boolean;
 }
 
 export type DataPrepInput = Pick<DataPrep, 'name' | 'source'> &

@@ -6,7 +6,7 @@ from rest_framework import serializers
 
 from brickdnn.graph import MAX_EDGES, MAX_NODES
 
-from . import languages, legal, site_admins
+from . import example_runs, languages, legal, site_admins
 from .api_tokens import EXPIRY_DAYS, SCOPES
 from .models import (
     SIGNUP_SOURCES,
@@ -120,7 +120,7 @@ class RegisterSerializer(serializers.ModelSerializer):
         return clean_email(value)
 
     def validate_username(self, value: str) -> str:
-        if site_admins.is_reserved(value):
+        if site_admins.is_reserved(value) or example_runs.is_reserved(value):
             # As for a name that is taken: nothing says whose it is.
             raise serializers.ValidationError(gettext("A user with that username already exists."))
         return value
@@ -300,10 +300,17 @@ class RunSummarySerializer(serializers.ModelSerializer):
             "note",
             "starred",
             "external",
+            "example",
         ]
         read_only_fields = fields
 
     started_by = serializers.SerializerMethodField()
+    example = serializers.SerializerMethodField()
+
+    def get_example(self, obj: TrainingRun) -> str | None:
+        """A public example of the guest demo (example_runs.py): its key; null otherwise."""
+        return obj.example or None
+
     external = serializers.SerializerMethodField()
 
     def get_external(self, obj: TrainingRun) -> dict | None:

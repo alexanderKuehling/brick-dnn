@@ -9,19 +9,25 @@
  * Who can see the run is for the server to say (its owner, and the members of the network it
  * belongs to); a run that is gone or not shared with the user shows an empty state. While the
  * run trains, the page follows it.
+ *
+ * The examples of the guest demo (docs/design/wireframe.md 1.5) have the same page, read only:
+ * visitors see only them, signed-in users when they open one (e.g. after signing in from it).
+ * Their actions are loading the network into the editor and its code; predicting asks a visitor
+ * to sign in, and their weights stay on the server.
  */
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import {
   IconDownload,
   IconFileCode,
   IconFileText,
+  IconLogin2,
   IconPlayerStop,
   IconRefresh,
   IconReplace,
   IconTrash,
   IconWand,
 } from '@tabler/icons-react';
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
   Alert,
   Button,
@@ -47,6 +53,7 @@ import {
 } from '@/api';
 import { useAuth } from '@/auth/AuthContext';
 import { relativeTime } from '@/collab/time';
+import { GuestNote } from '@/components/GuestNote';
 import {
   ActionBar,
   EmptyState,
@@ -66,6 +73,7 @@ import { i18n, useLanguage, useTranslation } from '@/i18n';
 import {
   canDeleteRun,
   canStopRun,
+  isExampleRun,
   isOwnRun,
   trainingProject,
   type TrainingScope,
@@ -113,10 +121,31 @@ interface Back {
   to: string;
 }
 
+/**
+ * A run of the user (or shared with them), else one of the examples of the guest demo. A
+ * visitor without an account can only see the examples.
+ */
+async function loadRun(id: string, guest: boolean, signal: AbortSignal): Promise<RunDetail> {
+  if (guest) {
+    return api.exampleRuns.get(id, signal);
+  }
+  try {
+    return await api.training.runs.get(id, signal);
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 404) {
+      return api.exampleRuns.get(id, signal);
+    }
+    throw error;
+  }
+}
+
 export function RunPage() {
   useTranslation();
   const { id = '' } = useParams();
-  const { user } = useAuth();
+  const { user, ready } = useAuth();
+  const guest = ready && !user;
+  // Signed in, or known to be a visitor: who asks is known.
+  const asker = ready || Boolean(user);
   const navigate = useNavigate();
   const language = useLanguage();
   const valid = RUN_ID.test(id);
@@ -129,7 +158,8 @@ export function RunPage() {
 
   // The run, and again every second while it is queued or trains (like the training panel).
   useEffect(() => {
-    if (!valid) {
+    // Who asks decides where the run is looked for: wait until that is known.
+    if (!valid || !asker) {
       return undefined;
     }
     const controller = new AbortController();
@@ -138,7 +168,7 @@ export function RunPage() {
     setError(null);
     const load = async () => {
       try {
-        const next = await api.training.runs.get(id, controller.signal);
+        const next = await loadRun(id, guest, controller.signal);
         if (controller.signal.aborted) {
           return;
         }
@@ -165,7 +195,7 @@ export function RunPage() {
       controller.abort();
       window.clearTimeout(timer);
     };
-  }, [id, valid, attempt]);
+  }, [id, valid, asker, guest, attempt]);
 
   // The network it belongs to: its name for the way back, the user's role for the actions.
   const projectId = shown?.project ?? null;
@@ -221,8 +251,12 @@ export function RunPage() {
     );
   }
 
-  const back: Back =
-    shown.project !== null
+  const back: Back = isExampleRun(shown)
+    ? {
+        to: '/runs',
+        label: guest ? i18n.t('guest.runs.allExamples') : i18n.t('training.page.allRuns'),
+      }
+    : shown.project !== null
       ? {
           to: `/runs?project=${shown.project}`,
           label:
@@ -236,6 +270,7 @@ export function RunPage() {
     scope,
     hub,
     back,
+    guest,
     connectionError: error?.message ?? null,
     onUpdate: setRun,
     // Gone: back to the list, without the deleted run's page in the history.
@@ -308,6 +343,8 @@ function RunLoading() {
 interface ResultsProps {
   run: RunDetail;
   scope: TrainingScope;
+  /** A visitor without an account: the note of the guest demo, "Sign in to predict". */
+  guest: boolean;
   hub?: HubCapabilities;
   back: Back;
   /** The run could not be asked for again (it is still shown). */
@@ -474,6 +511,7 @@ export function restartInput(run: RunDetail, scope: TrainingScope): RunInput | n
 function useRunActions({
   run,
   scope,
+  guest,
   model,
   onUpdate,
   onDeleted,
@@ -481,15 +519,18 @@ function useRunActions({
 }: {
   run: RunDetail;
   scope: TrainingScope;
+  guest: boolean;
   model: RunModel | null;
   onUpdate: (run: RunDetail) => void;
   onDeleted: () => void;
   onShowLog?: () => void;
 }) {
   const navigate = useNavigate();
+  const location = useLocation();
   const [predictOpened, setPredictOpened] = useState(false);
   const [restarting, setRestarting] = useState(false);
   const active = isActive(run.status);
+  const example = isExampleRun(run);
   const ended = run.status === 'failed' || (run.status === 'stopped' && !run.has_weights);
   const input = ended ? restartInput(run, scope) : null;
 
@@ -513,7 +554,7 @@ function useRunActions({
   };
 
   const predict: PageAction | null =
-    run.has_weights && !active && !run.ensemble?.broken
+    run.has_weights && !active && !run.ensemble?.broken && !example
       ? {
           label: i18n.t('ui.training.RunView.predict'),
           icon: <IconWand size={16} />,
@@ -521,7 +562,7 @@ function useRunActions({
         }
       : null;
   const weights: PageAction | null =
-    model && run.has_weights
+    model && run.has_weights && !example
       ? {
           label: model.modelLabel,
           icon: <IconDownload size={16} />,
@@ -584,21 +625,37 @@ function useRunActions({
         }
       : null;
 
+  // A visitor asks to sign in instead of predicting (and comes back to this page).
+  const signIn: PageAction | null =
+    example && guest
+      ? {
+          label: i18n.t('guest.signInToPredict'),
+          icon: <IconLogin2 size={16} />,
+          onClick: () =>
+            navigate('/login', { state: { from: `${location.pathname}${location.search}` } }),
+        }
+      : null;
+
   const present = (actions: (PageAction | null)[]) =>
     actions.filter((action): action is PageAction => action !== null);
-  const bar = active
-    ? { primary: undefined, secondary: present([stop]), more: present([load, remove]) }
-    : ended
-      ? {
-          primary: again ?? undefined,
-          secondary: present([showError, weights]),
-          more: present([script, load, remove]),
-        }
-      : {
-          primary: predict ?? undefined,
-          secondary: present([weights]),
-          more: present([script, load, remove]),
-        };
+  const bar = example
+    ? // An example: look at it, take its network into the editor and its code.
+      signIn
+      ? { primary: signIn, secondary: [], more: present([script, load]) }
+      : { primary: load ?? undefined, secondary: [], more: present([script]) }
+    : active
+      ? { primary: undefined, secondary: present([stop]), more: present([load, remove]) }
+      : ended
+        ? {
+            primary: again ?? undefined,
+            secondary: present([showError, weights]),
+            more: present([script, load, remove]),
+          }
+        : {
+            primary: predict ?? undefined,
+            secondary: present([weights]),
+            more: present([script, load, remove]),
+          };
   const empty = !bar.primary && bar.secondary.length === 0 && bar.more.length === 0;
   return {
     bar: empty ? null : bar,
@@ -678,7 +735,8 @@ interface RunFile {
 function runFiles(model: RunModel): RunFile[] {
   const { run, classicalRun, hybridRun, base, modelFile, preprocessing, downloading } = model;
   const files: RunFile[] = [];
-  if (run.has_weights) {
+  // The weights of an example of the guest demo stay on the server.
+  if (run.has_weights && !isExampleRun(run)) {
     files.push({
       name: modelFile,
       text: classicalRun
@@ -757,9 +815,14 @@ function FilesSection({
             {i18n.t('training.page.files.none')}
           </Text>
         )}
-        {keptNote && (
+        {keptNote && !isExampleRun(run) && (
           <Text size="xs" c="dimmed" mt="sm">
             {keptNote}
+          </Text>
+        )}
+        {isExampleRun(run) && (
+          <Text size="sm" c="dimmed" mt="sm">
+            {i18n.t('guest.runs.filesNote')}
           </Text>
         )}
       </SectionCard>
@@ -778,6 +841,7 @@ function NetworkResults({
   scope,
   hub,
   back,
+  guest,
   connectionError,
   onUpdate,
   onDeleted,
@@ -835,6 +899,7 @@ function NetworkResults({
   const { bar, predict } = useRunActions({
     run,
     scope,
+    guest,
     model,
     onUpdate,
     onDeleted,
@@ -937,9 +1002,16 @@ function NetworkResults({
     explanation: () => (
       <Stack gap="md" align="stretch">
         <RunExplanations run={run} />
-        <Group>
-          <ExplainButton run={run} />
-        </Group>
+        {isExampleRun(run) ? (
+          // Computed in advance: other samples and methods need an account.
+          <Text size="sm" c="dimmed">
+            {i18n.t('guest.runs.explainNote')}
+          </Text>
+        ) : (
+          <Group>
+            <ExplainButton run={run} />
+          </Group>
+        )}
       </Stack>
     ),
     files: () => <FilesSection model={model} scope={scope} hub={hub} />,
@@ -960,6 +1032,7 @@ function NetworkResults({
         back={back}
         facts={<RunFacts model={model} scope={scope} epochs />}
       />
+      {guest && <GuestNote mb="lg" />}
       <ConnectionNote error={connectionError} />
       {/* Where it stands, unless it simply finished: the main figure says that. */}
       {run.status !== 'completed' && (
@@ -1064,14 +1137,23 @@ function Register({
 }
 
 /** An ensemble of runs as a page: its members, how they compare, its evaluation. */
-function EnsembleResults({ run, scope, back, connectionError, onUpdate, onDeleted }: ResultsProps) {
+function EnsembleResults({
+  run,
+  scope,
+  back,
+  guest,
+  connectionError,
+  onUpdate,
+  onDeleted,
+}: ResultsProps) {
   useTranslation();
   const navigate = useNavigate();
   const kpi = runKpi(run);
-  const { bar, predict } = useRunActions({ run, scope, model: null, onUpdate, onDeleted });
+  const { bar, predict } = useRunActions({ run, scope, guest, model: null, onUpdate, onDeleted });
   return (
     <PageShell template="detail">
       <ResultsHeader run={run} back={back} facts={<EnsembleFacts run={run} scope={scope} />} />
+      {guest && <GuestNote mb="lg" />}
       <ConnectionNote error={connectionError} />
       {kpi && <MainFigure kpi={kpi} figures={[]} />}
       {bar && <ActionBar {...bar} sticky className={classes.actions} />}

@@ -36,6 +36,7 @@ from django.utils import timezone
 
 from brickdnn.training import ACTIVE_STATUSES, TERMINAL_STATUSES
 
+from .example_runs import account_q
 from .models import Dataset, DataSource, TrainingRun, UserProfile
 
 # "Last used" times are written at most this often, not on every request.
@@ -75,6 +76,7 @@ def unused_sources(cutoff: datetime) -> QuerySet[DataSource]:
     return (
         DataSource.objects.filter(last_used_at__lt=cutoff)
         .exclude(preps__updated_at__gte=cutoff)
+        .exclude(account_q())
         .select_related("owner")
         .order_by("pk")
     )
@@ -85,6 +87,7 @@ def unused_datasets(cutoff: datetime) -> QuerySet[Dataset]:
     return (
         Dataset.objects.filter(last_used_at__lt=cutoff)
         .exclude(runs__status__in=ACTIVE_STATUSES)
+        .exclude(account_q())
         .select_related("owner")
         .order_by("pk")
     )
@@ -97,6 +100,7 @@ def unused_runs(cutoff: datetime) -> QuerySet[TrainingRun]:
         TrainingRun.objects.filter(status__in=TERMINAL_STATUSES, last_used_at__lt=cutoff)
         .exclude(finished_at__gte=cutoff)
         .exclude(ensemble_memberships__isnull=False)
+        .exclude(account_q())
         .select_related("owner")
         .order_by("created_at")
     )
@@ -115,6 +119,7 @@ def inactive_users(cutoff: datetime) -> QuerySet:
         .exclude(oauth_connections__last_used_at__gte=cutoff)
         .exclude(training_runs__status__in=ACTIVE_STATUSES)
         .exclude(billing__status__in=("active", "trialing", "past_due", "paused"))
+        .exclude(account_q(""))
         .order_by("pk")
     )
 

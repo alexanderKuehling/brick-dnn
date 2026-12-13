@@ -202,7 +202,12 @@ describe('Explaining a model trained on a CSV file', () => {
 
     expect(await screen.findByText('Pick a row')).toBeInTheDocument();
     expect(await screen.findByRole('img', { name: 'petal: +0.35' })).toBeInTheDocument();
-    expect(run).toHaveBeenCalledWith(IRIS.id, { method: 'tabular', sample: 0 }, expect.anything());
+    expect(run).toHaveBeenCalledWith(
+      IRIS.id,
+      { method: 'tabular', sample: 0 },
+      expect.anything(),
+      false
+    );
     expect(screen.getByText(/^The probability of 'setosa':/)).toHaveTextContent(
       "The probability of 'setosa': 0.5 for an average row (the mean of the training rows), 0.9 for this one."
     );
@@ -215,7 +220,12 @@ describe('Explaining a model trained on a CSV file', () => {
     const rows = within(screen.getByRole('table', { name: 'Validation rows' })).getAllByRole('row');
     await userEvent.click(rows[2]);
     await waitFor(() =>
-      expect(run).toHaveBeenCalledWith(IRIS.id, { method: 'tabular', sample: 7 }, expect.anything())
+      expect(run).toHaveBeenCalledWith(
+        IRIS.id,
+        { method: 'tabular', sample: 7 },
+        expect.anything(),
+        false
+      )
     );
   });
 
@@ -366,7 +376,8 @@ describe('Explaining an image model', () => {
       expect(run).toHaveBeenCalledWith(
         MNIST.id,
         { method: 'image', sample: 4, target: 1, layer: undefined },
-        expect.anything()
+        expect.anything(),
+        false
       )
     );
     expect(await screen.findByText(/The maps show what speaks for “1”/)).toBeInTheDocument();
@@ -469,7 +480,8 @@ describe('Explaining a segmentation network', () => {
       expect(run).toHaveBeenCalledWith(
         CELLS.id,
         { method: 'activations', sample: 9 },
-        expect.anything()
+        expect.anything(),
+        false
       )
     );
     masks = await screen.findByRole('region', { name: 'The masks of the image' });

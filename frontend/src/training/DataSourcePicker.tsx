@@ -60,6 +60,11 @@ interface DataSourcePickerProps {
   onCancelUpload: () => void;
   /** Only offered for the user's own datasets. */
   onDelete: (dataset: Dataset) => void;
+  /**
+   * A visitor without an account (the guest demo): instead of the uploads, a sentence that
+   * own datasets come after signing in.
+   */
+  guest?: boolean;
 }
 
 // Random test data last: it only shows whether a network can learn at all.
@@ -128,7 +133,14 @@ export function DataSourcePicker(props: DataSourcePickerProps) {
         </Radio.Group>
       )}
 
-      {choice.tab === 'upload' && <Uploads {...props} />}
+      {choice.tab === 'upload' &&
+        (props.guest ? (
+          <Text size="sm" c="dimmed">
+            {t('guest.training.uploadNote')}
+          </Text>
+        ) : (
+          <Uploads {...props} />
+        ))}
     </Stack>
   );
 }

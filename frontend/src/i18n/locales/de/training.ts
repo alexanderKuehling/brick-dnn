@@ -9,9 +9,6 @@ export const training: Messages<typeof en> = {
     sidePanel: 'Zurück zur Seitenleiste',
     fullWidth: 'Volle Breite',
     unavailable: 'Training ist nicht verfügbar',
-    loginTitle: 'Zum Trainieren anmelden',
-    loginText:
-      'Das Training läuft auf dem Brick-DNN-Server und braucht wie das Speichern ein kostenloses Konto. Ihr Netz bleibt auf der Arbeitsfläche, während Sie sich anmelden.',
     newTraining: 'Neues Training',
     runs: 'Trainings',
     viewerNote:

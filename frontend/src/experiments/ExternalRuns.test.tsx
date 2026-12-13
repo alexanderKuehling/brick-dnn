@@ -10,6 +10,10 @@ import { RunView } from '@/training/RunView';
 import { curve, row, table } from './fixtures';
 import { POLL_MS, RunsPage } from './RunsPage';
 
+vi.mock('@/auth/AuthContext', () => ({
+  useAuth: () => ({ user: { username: 'ada' }, ready: true }),
+}));
+
 vi.mock('@/api', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/api')>();
   return {
