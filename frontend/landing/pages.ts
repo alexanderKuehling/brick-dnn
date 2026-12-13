@@ -15,6 +15,9 @@
  * Like the landing pages they are plain HTML and CSS without any script, and load nothing from
  * elsewhere.
  */
+import { factsAsPlan, numbersFor, planLinesWith, translator } from '../src/billing/planCard.ts';
+import { plans as plansDe } from '../src/i18n/locales/de/plans.ts';
+import { plans as plansEn } from '../src/i18n/locales/en/plans.ts';
 import { agentsDe } from './content/agents.de.ts';
 import { agentsEn } from './content/agents.en.ts';
 import { COMMON } from './content/common.ts';
@@ -92,6 +95,7 @@ import {
   signupUrl,
   TEACHING_PATHS,
   type Lang,
+  type PlanFacts,
 } from './site.ts';
 
 const LANGS = ['en', 'de'] as const;
@@ -905,6 +909,21 @@ const PRICING: Record<Lang, { copy: PricingPageContent; buy: string; faq: string
   de: { copy: pricingDe, buy: 'buchen', faq: 'fragen', app: '/pricing' },
 };
 
+/**
+ * What a plan includes on its card: the app's lines in the language of the page (the same as
+ * on the app's own pricing page, src/billing/planCard.ts).
+ */
+function planCardLines(plan: PlanFacts, lang: Lang): string[] {
+  const texts = { en: { plans: plansEn }, de: { plans: plansDe } }[lang];
+  const locale = lang === 'de' ? 'de-DE' : 'en-GB';
+  return planLinesWith(
+    factsAsPlan(plan),
+    { brief: true },
+    translator(texts, locale),
+    numbersFor(locale)
+  ).map((line) => line.text);
+}
+
 /** The main part and JSON-LD of a pricing page (/pricing, /de/preise/). */
 export function pricingParts(page: PageMeta): { main: string; graph: object[] } {
   const { copy: c, buy, faq, app } = PRICING[page.lang];
@@ -925,7 +944,7 @@ export function pricingParts(page: PageMeta): { main: string; graph: object[] } 
     return `<li class="plan-card${marked ? ' recommended' : ''}">
 <h3>${escapeHtml(plan.name)}${marked ? ` ${tag(c.plans.recommended)}` : ''}</h3>
 <p class="price"><strong>${escapeHtml(card.price)}</strong> ${escapeHtml(card.per)}</p>${card.yearly ? `\n<p class="yearly">${escapeHtml(card.yearly)}</p>` : ''}
-${includedList(card.facts.map(escapeHtml))}${card.pass ? `\n<p class="pass">${escapeHtml(card.pass)}</p>` : ''}
+${includedList(planCardLines(plan, page.lang).map(escapeHtml))}${card.pass ? `\n<p class="pass">${escapeHtml(card.pass)}</p>` : ''}
 </li>`;
   }).join('\n');
   const plans = `<ul class="plan-cards">

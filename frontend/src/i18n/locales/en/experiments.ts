@@ -284,7 +284,7 @@ export const experiments = {
     intro:
       'Train the exported script on your laptop or a GPU server, and its curves appear on the runs page next to the runs trained here, marked “ran elsewhere”.',
     step1:
-      'Export the network with “Export .py” (in the code view, “Log to Brick DNN” is on by default). Its training logs the settings and the results: the loss and the metrics of every epoch of a neural network (a CSV file or a built-in text dataset) with the test results, the validation numbers of a classical model or an ensemble, and both for a hybrid network.',
+      'Export the network with “Export .py” (in the code view, “Log to Brick DNN” is on by default). Its training logs the settings and the results: the loss and the metrics of every epoch of a neural network (a CSV file or a sample text dataset) with the test results, the validation numbers of a classical model or an ensemble, and both for a hybrid network.',
     step2:
       'Create a token for it below; a token that may only log runs is enough. The token is never written into the script: set it in the environment.',
     step3:

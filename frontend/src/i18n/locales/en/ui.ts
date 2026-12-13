@@ -836,7 +836,7 @@ export const ui = {
       notReadyForTrainingYet: 'Not ready for training yet',
       noDataYet: 'No data of your own yet?',
       startInTheBuilder:
-        'Build and train a model on a built-in dataset such as MNIST in the editor.',
+        'Build and train a network on a sample dataset such as MNIST in the editor.',
       orStartWithATable: 'Or start with a table you imported:',
       pandasIsNotInstalledOn: 'pandas is not installed on the server.',
       pipInstallRRequirementsTxt: 'pip install -r requirements.txt',

@@ -84,6 +84,18 @@ describe('translations', () => {
     expect(found).toEqual([]);
   });
 
+  it('keeps to the rest of the glossary (docs/design/wireframe.md, 6.1)', () => {
+    // „Netz“, not „Netzwerk“; „Mitgelieferte Datensätze“, not „Eingebaut“; a table is not a
+    // „Datenquelle“. English: sample datasets, not built-in ones.
+    const germanWords = /\b(Netzwerk\w*|\w*[Ee]ingebaut\w*|Datenquelle\w*)/;
+    const englishWords = /\b(built-in|data sources?)\b/i;
+    const found = [
+      ...[...german].filter(([, text]) => germanWords.test(text)).map(([key]) => `de ${key}`),
+      ...[...english].filter(([, text]) => englishWords.test(text)).map(([key]) => `en ${key}`),
+    ];
+    expect(found).toEqual([]);
+  });
+
   it('calls the page where networks are built the editor, in both languages', () => {
     // docs/design/wireframe.md, 6.1: "Editor", not "Builder".
     const found = [...english, ...german]

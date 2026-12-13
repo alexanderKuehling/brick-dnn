@@ -170,6 +170,14 @@
   instead of 2.6, the trainings and the data page 1.6 MB), and the German texts load only in
   German. On a throttled phone connection the editor shows its first content after 4.7 s
   instead of 6 s.
+- **Plans from one source.** The website and the app describe a plan's card with the same
+  words in English and German (`src/billing/planCard.ts`, the app's texts), and the plans of
+  brickdnn.com are kept in one place (`src/billing/planData.ts`). Each card now says how many
+  trainings like the small CNN on MNIST its compute holds per month (≈ 40 on Free). Prices
+  and limits are unchanged.
+- **The words of the glossary everywhere.** The training panel offers „Mitgeliefert“ / *Samples*
+  and „Ihre Datensätze“ / *Your datasets*; texts say sample datasets instead of built-in
+  ones; the inspector's title is *Network* („Netz“) instead of *Model*.
 - **One look everywhere before the launch.** The last leftovers of the old look are gone: no
   more `light` buttons for actions (they are secondary buttons now, errors' *Try again*
   included; the drop and remove actions of the data analysis are red text buttons), no tinted

@@ -858,7 +858,7 @@ export const ui: Messages<typeof en> = {
       notReadyForTrainingYet: 'Noch nicht bereit für das Training',
       noDataYet: 'Noch keine eigenen Daten?',
       startInTheBuilder:
-        'Bauen und trainieren Sie im Editor ein Modell auf einem eingebauten Datensatz wie MNIST.',
+        'Bauen und trainieren Sie im Editor ein Netz auf einem mitgelieferten Datensatz wie MNIST.',
       orStartWithATable: 'Oder beginnen Sie mit einer importierten Tabelle:',
       pandasIsNotInstalledOn: 'pandas ist auf dem Server nicht installiert.',
       pipInstallRRequirementsTxt: 'pip install -r requirements.txt',
