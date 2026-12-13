@@ -35,8 +35,8 @@ export const training: Messages<typeof en> = {
     restart: 'Starten Sie dann das Backend neu und prüfen Sie erneut.',
   },
   source: {
-    label: 'Datenquelle',
-    tabs: { builtin: 'Eingebaut', upload: 'Ihre Daten', random: 'Zufällige Testdaten' },
+    label: 'Trainingsdaten',
+    tabs: { builtin: 'Mitgeliefert', upload: 'Ihre Datensätze', random: 'Zufällige Testdaten' },
     random:
       'Zeigt nur, ob das Netz überhaupt lernen kann: Aus zufälligen Eingaben lernt das Modell nichts Sinnvolles.',
     dataset: 'Datensatz',
@@ -187,7 +187,8 @@ export const training: Messages<typeof en> = {
       'Aufgeteilt nach den Ordnern train, val und test: {{split}} Bilder; das Training verwendet sie unverändert.',
     ownSplitRows:
       'Aufteilung aus dem Daten-Tab: {{split}} Zeilen für Training, Validierung und Test; ändern Sie sie dort.',
-    builtinTest: 'Eingebaute Datensätze werden immer auf ihren offiziellen Testbildern getestet.',
+    builtinTest:
+      'Mitgelieferte Datensätze werden immer auf ihren offiziellen Testbildern getestet.',
     testHint:
       'Wird nie trainiert und nicht zum Vergleich von Einstellungen verwendet: Das endgültige Modell wird nach dem Training einmal darauf gemessen.',
     testSplit: 'Testanteil',

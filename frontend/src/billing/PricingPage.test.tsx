@@ -742,6 +742,7 @@ test('the cards keep to the key allowances; the price is the first thing on them
     '5 GB storage',
     'Up to 1 CPU hour per training',
     'One training at a time',
+    '≈ 400 trainings like the small CNN on MNIST per month',
   ]);
   expect(starter.queryByText(/Sharing comparisons|Help:|API tokens/)).not.toBeInTheDocument();
 });

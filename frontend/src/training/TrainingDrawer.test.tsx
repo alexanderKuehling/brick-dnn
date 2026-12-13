@@ -164,7 +164,7 @@ describe('TrainingDrawer', () => {
     const props = renderDrawer({ loggedIn: false });
     expect(screen.getByText('You are looking at examples.')).toBeInTheDocument();
     // The data as for an account, without the server's check or costs.
-    expect(screen.getByRole('radio', { name: 'Built-in' })).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: 'Samples' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Start training' })).not.toBeInTheDocument();
     expect(api.training.check).not.toHaveBeenCalled();
     // Only the login without a way to sign up (the caller decides).
@@ -246,10 +246,10 @@ describe('TrainingDrawer', () => {
     expect(await screen.findByText(/Demo data: random inputs/)).toBeInTheDocument();
     expect(screen.getByText(/only 10 classes/)).toBeInTheDocument();
     // Random test data comes last, with what it is good for.
-    const sources = within(screen.getByRole('radiogroup', { name: 'Data source' }));
+    const sources = within(screen.getByRole('radiogroup', { name: 'Training data' }));
     expect(
       sources.getAllByRole('radio').map((radio) => radio.closest('label, div')?.textContent)
-    ).toEqual(['Built-in', 'Your data', 'Random test data']);
+    ).toEqual(['Samples', 'Your datasets', 'Random test data']);
     expect(sources.getByRole('radio', { name: 'Random test data' })).toBeChecked();
     expect(
       screen.getByText(/the model learns nothing meaningful from random inputs/)
@@ -979,7 +979,8 @@ describe('TrainingDrawer in a shared network', () => {
       ],
     });
     renderDrawer({ training: controller({ data, scope: network('editor') }) });
-    expect(screen.getByText('Your datasets')).toBeInTheDocument();
+    // The tab and the group of the own datasets.
+    expect(screen.getAllByText('Your datasets')).toHaveLength(2);
     expect(screen.getByText('Shared with you')).toBeInTheDocument();
     expect(screen.getByText('by bob · shared in “Churn net”')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Delete Mine' })).toBeInTheDocument();

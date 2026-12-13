@@ -161,7 +161,7 @@ zuerst gezeichnet:
 | `/runs` | `/runs` | Schritt ④ als Liste, mit Filter `?network=`. |
 | – | `/runs/:id` | **neu**: Ergebnisseite eines Trainings (seit Atelier-Schritt 10; der Abschnitt des Registers steht in `?tab=`). |
 | `/account`, `/tokens`, `/activity` | `/settings`, `/settings/agents`, `/settings/activity` | eine Einstellungsseite mit Abschnitts-Navigation, Redirects behalten (mit Query und Fragment). ✅ Jeder Abschnitt hat eine Adresse: `/settings/profile`, `security`, `plan`, `agents`, `activity`, `data`, `delete`; `/settings` zeigt auf breiten Bildschirmen das Profil, auf dem Telefon die Liste. |
-| `/pricing` (EN, App) + `/de/preise/` (Landing) | eine Quelle | siehe Migrationsplan Schritt 9. |
+| `/pricing` (EN, App) + `/de/preise/` (Landing) | eine Quelle | ✅ eine Datenquelle und eine Karten-Logik (Migrationsplan Schritt 13). |
 
 `/data`, `/runs` und `/runs/:id` sind seit der Gast-Demo (1.5) auch ohne Konto offen; sie zeigen
 Gästen die Beispiele des Servers.
@@ -1121,6 +1121,14 @@ aufnehmen, wo Bilder betroffen sind). Reihenfolge nach Wirkung pro Aufwand.
     (EN, mit Schritt 9; Test auf „Builder“). Offen: „Eingebaut“ → „Mitgelieferte Datensätze“, „Ihre Daten“ → „Ihre
     Datensätze“, Panel-Titel „Modell“ → „Netz“, „Label“ → „Zielspalte“, „Datenquelle“, die
     übrigen Schritt-Zusammenfassungen und der Rest der verbotenen Wörter im Test.
+    ✅ Mit Umsetzungsplan Schritt 17: „Mitgeliefert“ (Register des Trainings-Panels, kurz für
+    „Mitgelieferte Datensätze“; EN „Samples“) und „mitgelieferte Datensätze“ in allen Texten
+    statt „eingebaut“/„built-in“, „Ihre Datensätze“ statt „Ihre Daten“ im Register (der Abschnitt
+    „Ihre Daten“ der Einstellungen bleibt: er meint alle Daten des Kontos), „Trainingsdaten“
+    statt „Datenquelle“ als Name der Auswahl, Panel-Titel „Netz“/„Network“ statt „Modell“;
+    „Label“ für die Zielspalte kommt in den Texten nicht mehr vor. Der Test meldet jetzt auch
+    „Netzwerk“, „eingebaut“, „Datenquelle“ (DE) und „built-in“, „data source“ (EN). Die
+    Schritt-Zusammenfassungen und Zeilen unter den Schritten stehen im Zweig der Server-Texte.
     Mit der Durchsicht (Atelier-Schritt 12): das Ergebnis von „Ausreißer behandeln“ (Regel,
     Anteil, Zahlen), die Aufgabe in der Prüfung des Trainings („Klassifikation: 18 Merkmale → 2
     Klassen“, ohne Dativ-Falle), der Inspektor („8×8 Pixel“), die Permutation Importance, die
@@ -1130,6 +1138,15 @@ aufnehmen, wo Bilder betroffen sind). Reihenfolge nach Wirkung pro Aufwand.
 12. **PR „Telefon-Editor“**: senkrechtes Auto-Layout unter `sm`, Mindestzoom, Bottom-Sheets.
 13. **PR „Preise aus einer Quelle“**: eine Preis-Komponente für EN und DE; „≈ N Trainings wie …“ pro
     Tarif. Landing folgt der Design-Wahl der App.
+    ✅ erledigt (Umsetzungsplan Schritt 17): die Tarife als Daten an einer Stelle
+    (`src/billing/planData.ts`, die Website liest sie über `landing/site.ts`, der Server dieselben
+    Werte aus `settings.env`, ein Test vergleicht); was eine Tarif-Karte enthält, sagt
+    `src/billing/planCard.ts` für die App und für `/pricing` und `/de/preise/` mit den Texten der
+    App (`plans` in `locales/<lang>/plans.ts`), EN und DE aus einer Quelle; jede Karte nennt
+    „≈ N Trainings wie das kleine CNN auf MNIST pro Monat“ (das Beispiel braucht etwa 1,5
+    CPU-Minuten). Preise, Grenzen und Paddle-IDs sind unverändert. Abweichung: die Vergleichs-
+    tabelle und die Texte unter den Karten der Website bleiben eigene Seiteninhalte je Sprache
+    (`landing/content/pricing.*.ts`), mit den Zahlen aus derselben Quelle.
 14. **PR „Dunkler Modus“**: dezente Alerts und Auswahlen, Primär `brick-5`.
     Teilweise erledigt (Konzept „Atelier“, Schritt 1): Primär `brick-5`, Tinte statt Grau, ruhigere
     Status-Farben (`DARK_INK`), Auswahl-Fläche `#23223f`. ✅ Alerts als Notizen ohne Fläche

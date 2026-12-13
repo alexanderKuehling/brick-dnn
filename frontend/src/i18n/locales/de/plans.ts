@@ -188,6 +188,9 @@ export const plans: Messages<typeof en> = {
       computeUnlimited: 'Unbegrenzte Rechenzeit',
       storage: '{{value}} GB Speicher',
       storageUnlimited: 'Unbegrenzter Speicher',
+      /** How many trainings like the example Small CNN (MNIST) the compute holds (planCard.ts). */
+      trainings_one: '≈ {{value}} Training wie das kleine CNN auf MNIST pro Monat',
+      trainings_other: '≈ {{value}} Trainings wie das kleine CNN auf MNIST pro Monat',
     },
     cells: {
       hours_one: '{{value}} CPU-Stunde',

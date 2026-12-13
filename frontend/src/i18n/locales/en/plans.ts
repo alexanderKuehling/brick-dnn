@@ -194,6 +194,9 @@ export const plans = {
       computeUnlimited: 'Unlimited compute',
       storage: '{{value}} GB storage',
       storageUnlimited: 'Unlimited storage',
+      /** How many trainings like the example Small CNN (MNIST) the compute holds (planCard.ts). */
+      trainings_one: '≈ {{value}} training like the small CNN on MNIST per month',
+      trainings_other: '≈ {{value}} trainings like the small CNN on MNIST per month',
     },
     /** The cells of the comparison table. */
     cells: {

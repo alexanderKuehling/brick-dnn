@@ -32,8 +32,8 @@ export const training = {
     restart: 'Then restart the backend and check again.',
   },
   source: {
-    label: 'Data source',
-    tabs: { builtin: 'Built-in', upload: 'Your data', random: 'Random test data' },
+    label: 'Training data',
+    tabs: { builtin: 'Samples', upload: 'Your datasets', random: 'Random test data' },
     random:
       'Only shows whether the network can learn at all: the model learns nothing meaningful from random inputs.',
     dataset: 'Dataset',
@@ -181,7 +181,7 @@ export const training = {
       'Split by the folders train, val and test: {{split}} images; training uses it as it is.',
     ownSplitRows:
       'Split from the Data tab: {{split}} rows for training, validation and test; change it there.',
-    builtinTest: 'Built-in datasets are always tested on their official test images.',
+    builtinTest: 'Sample datasets are always tested on their official test images.',
     testHint:
       'Never trained on and not used to compare settings: the final model is measured on it once, after training.',
     testSplit: 'Test split',

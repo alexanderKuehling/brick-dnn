@@ -1,6 +1,7 @@
 /** What plans include and cost, in words. */
 import type { BillingInterval, Plan } from '@/api';
 import { currentLocale, i18n, longDateLocale } from '@/i18n';
+import { planLinesWith, type Numbers, type PlanLine, type Translate } from './planCard';
 
 /** 14, "EUR" → "€14", 4.5 → "€4.50". */
 export function formatPrice(amount: number, currency: string | null): string {
@@ -53,79 +54,37 @@ export function priceFor(
   });
 }
 
-/** One thing a plan includes: the line, and what it is about (to compare two plans). */
-export interface PlanLine {
-  key: 'compute' | 'storage' | 'perRun' | 'concurrent' | 'overage';
-  text: string;
-  /** The amount alone ("10", "3 GB", "1 h"), for "(now …)" next to another plan's line. */
-  amount: string | null;
+export type { PlanLine } from './planCard';
+
+/** Numbers and prices in the language of the app. */
+function appNumbers(): Numbers {
+  return { count, price: formatPrice };
 }
 
-function perRun(plan: Plan, where: 'features' | 'short'): { text: string; amount: string } | null {
+/** "up to 1 CPU hour per training", as part of a sentence; null without a limit. */
+function perRunShort(plan: Plan): string | null {
   const minutes = plan.cpu_minutes_per_run;
   if (minutes === null) {
     return null;
   }
   if (minutes >= 60 && minutes % 60 === 0) {
-    const value = count(minutes / 60);
-    return {
-      text: i18n.t(`plans.${where}.perRunHours`, { count: minutes / 60, value }),
-      amount: i18n.t('plans.short.hours', { value }),
-    };
+    return i18n.t('plans.short.perRunHours', { count: minutes / 60, value: count(minutes / 60) });
   }
-  const value = count(minutes);
-  return { text: i18n.t(`plans.${where}.perRunMinutes`, { value }), amount: `${value} min` };
+  return i18n.t('plans.short.perRunMinutes', { value: count(minutes) });
 }
 
+/** i18next's `t` with keys that are only known at run time. */
+const appT: Translate = (key, values) => i18n.t(key as never, values as never) as unknown as string;
+
 /**
- * What a plan includes, one line each. `overage`: the server bills compute beyond the
- * allowance; `brief`: compute and storage without what they are for (the cards of the
- * pricing page, which say that once).
+ * What a plan includes, one line each (planCard.ts, shared with the website). `overage`: the
+ * server bills compute beyond the allowance; `brief`: the cards of the pricing page.
  */
 export function planLines(
   plan: Plan,
-  { overage = false, brief = false }: { overage?: boolean; brief?: boolean } = {}
+  options: { overage?: boolean; brief?: boolean } = {}
 ): PlanLine[] {
-  const lines: PlanLine[] = [];
-  const hours = plan.cpu_hours_per_month;
-  const words = brief ? 'plans.pricing.card' : 'plans.features';
-  lines.push({
-    key: 'compute',
-    text:
-      hours !== null
-        ? i18n.t(`${words}.compute`, { count: hours, value: count(hours) })
-        : i18n.t(`${words}.computeUnlimited`),
-    amount: hours !== null ? count(hours) : null,
-  });
-  lines.push({
-    key: 'storage',
-    text:
-      plan.storage_gb !== null
-        ? i18n.t(`${words}.storage`, { value: count(plan.storage_gb) })
-        : i18n.t(`${words}.storageUnlimited`),
-    amount: plan.storage_gb !== null ? `${count(plan.storage_gb)} GB` : null,
-  });
-  const run = perRun(plan, 'features');
-  if (run) {
-    lines.push({ key: 'perRun', ...run });
-  }
-  if (plan.concurrent_trainings !== null) {
-    lines.push({
-      key: 'concurrent',
-      text: i18n.t('plans.features.concurrent', { count: plan.concurrent_trainings }),
-      amount: String(plan.concurrent_trainings),
-    });
-  }
-  if (overage && plan.overage_price_per_cpu_hour !== null) {
-    lines.push({
-      key: 'overage',
-      text: i18n.t('plans.features.overage', {
-        price: formatPrice(plan.overage_price_per_cpu_hour, plan.currency),
-      }),
-      amount: null,
-    });
-  }
-  return lines;
+  return planLinesWith(plan, options, appT, appNumbers());
 }
 
 /** The lines of `planLines` as text. */
@@ -158,9 +117,9 @@ export function planIncludes(plan: Plan): string {
       ? i18n.t('plans.short.storage', { value: count(plan.storage_gb) })
       : i18n.t('plans.short.storageUnlimited'),
   ];
-  const run = perRun(plan, 'short');
+  const run = perRunShort(plan);
   if (run) {
-    parts.push(run.text);
+    parts.push(run);
   }
   if (plan.concurrent_trainings !== null && plan.concurrent_trainings > 1) {
     parts.push(i18n.t('plans.short.concurrent', { count: plan.concurrent_trainings }));
@@ -179,9 +138,9 @@ export function planLimits(plan: Plan): string {
       ? i18n.t('plans.short.storage', { value: count(plan.storage_gb) })
       : i18n.t('plans.short.storageUnlimited'),
   ];
-  const run = perRun(plan, 'short');
+  const run = perRunShort(plan);
   if (run) {
-    parts.push(run.text);
+    parts.push(run);
   }
   if (plan.concurrent_trainings !== null) {
     parts.push(i18n.t('plans.short.concurrent', { count: plan.concurrent_trainings }));
