@@ -208,7 +208,7 @@ export function VersionPreview({
               maw={420}
             >
               {error}{' '}
-              <Button variant="subtle" size="compact-xs" onClick={() => setAttempt((n) => n + 1)}>
+              <Button variant="subtle" size="compact-sm" onClick={() => setAttempt((n) => n + 1)}>
                 {i18n.t('ui.history.VersionPreview.tryAgain')}
               </Button>
             </Alert>

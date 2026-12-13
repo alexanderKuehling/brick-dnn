@@ -213,7 +213,7 @@ function SegmentationHelp({ status }: { status: TrainingStatus }) {
       <Button
         variant="subtle"
         color="gray"
-        size="compact-xs"
+        size="compact-sm"
         leftSection={opened ? <IconChevronDown size={14} /> : <IconChevronRight size={14} />}
         onClick={toggle}
         aria-expanded={opened}
@@ -303,7 +303,7 @@ function Uploads({
             <Button
               {...buttonProps}
               variant="default"
-              size="xs"
+              size="sm"
               leftSection={<IconUpload size={14} />}
               loading={uploading !== null}
               style={{ flexShrink: 0 }}
@@ -339,7 +339,7 @@ function Uploads({
       {datasetsError && (
         <Alert icon={<StatusGlyph kind="failed" />} color="red">
           {datasetsError}{' '}
-          <Button size="compact-xs" variant="default" onClick={onReloadDatasets}>
+          <Button size="compact-sm" variant="default" onClick={onReloadDatasets}>
             {i18n.t('ui.training.DataSourcePicker.tryAgain')}
           </Button>
         </Alert>

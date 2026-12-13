@@ -194,7 +194,7 @@ export function DataTable({
         <Group gap="xs" wrap="wrap" miw={0} maw="100%">
           {activeSort && (
             <Button
-              size="compact-xs"
+              size="compact-sm"
               maw="100%"
               variant="default"
               rightSection={<IconX size={12} />}

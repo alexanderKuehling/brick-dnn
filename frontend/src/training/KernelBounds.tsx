@@ -109,12 +109,12 @@ export function KernelBoundsHint({ bounds }: { bounds: KernelBound[] }) {
                           boundsText: boundsText(bound),
                         })}
                       </Text>
-                      <Button size="compact-xs" variant="subtle" onClick={() => undo(bound)}>
+                      <Button size="compact-sm" variant="subtle" onClick={() => undo(bound)}>
                         {i18n.t('ui.training.KernelBounds.undo')}
                       </Button>
                     </>
                   ) : (
-                    <Button size="compact-xs" variant="default" onClick={() => apply(bound)}>
+                    <Button size="compact-sm" variant="default" onClick={() => apply(bound)}>
                       {i18n.t('ui.training.KernelBounds.setBoundOn', {
                         value:
                           bound.side === 'lower'

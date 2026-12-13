@@ -54,7 +54,7 @@ export function BudgetEditor({ budget, label, onSave, description }: BudgetEdito
       <Popover.Target>
         <Button
           variant="subtle"
-          size="compact-xs"
+          size="compact-sm"
           leftSection={<IconGauge size={14} />}
           onClick={() => (opened ? setOpened(false) : open())}
         >
@@ -86,7 +86,7 @@ export function BudgetEditor({ budget, label, onSave, description }: BudgetEdito
                 <Button
                   variant="subtle"
                   color="gray"
-                  size="xs"
+                  size="sm"
                   onClick={() => void save(null)}
                   disabled={busy}
                 >
@@ -95,7 +95,7 @@ export function BudgetEditor({ budget, label, onSave, description }: BudgetEdito
               ) : (
                 <span />
               )}
-              <Button type="submit" size="xs" loading={busy}>
+              <Button type="submit" size="sm" loading={busy}>
                 {i18n.t('ui.usage.BudgetEditor.save')}
               </Button>
             </Group>
