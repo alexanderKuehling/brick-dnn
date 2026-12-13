@@ -621,80 +621,21 @@ def _gate_delete_prep(request, args: dict[str, Any], rule: Rule) -> Gate | None:
 ALWAYS_ASK = ("confirm_labels",)
 
 
-def _gate_confirm_labels(request, args: dict[str, Any], rule: Rule) -> Gate | None:
-    from .labeling import owned
+def _labeling_gate(name: str) -> Callable[[Request, dict[str, Any], Rule], Gate | None]:
+    """The gates of the labeling tools live with them (mcp_labeling.py); they fail closed."""
 
-    set_id = _int(args.get("id"))
-    label_set = owned(request.user).filter(pk=set_id).first() if set_id is not None else None
-    if label_set is None:
-        return None  # the tool explains it
-    ref = {"kind": "label_set", "id": label_set.pk, "name": label_set.name}
-    what = []
-    if isinstance(args.get("items"), list):
-        what.append(f"{len(args['items'])} suggested labels")
-    elif args.get("min_confidence") is not None:
-        what.append(f"the suggestions from a confidence of {args.get('min_confidence')}")
-    if isinstance(args.get("rename"), dict):
-        what.append("a renamed class")
-    if isinstance(args.get("merge"), dict):
-        what.append("two merged classes")
-    phrase = f"confirm {' and '.join(what) or 'labels'} in “{label_set.name}”"
-    return Gate(
-        "labeling",
-        "confirm_labels",
-        _plain(args),
-        phrase,
-        [ref],
-        "Assistants propose labels; confirming them needs the user's approval.",
-    )
+    def gate(request, args: dict[str, Any], rule: Rule) -> Gate | None:
+        from . import mcp_labeling
 
+        return getattr(mcp_labeling, f"gate_{name}")(request, args, rule)
 
-def _gate_suggest_labels(request, args: dict[str, Any], rule: Rule) -> Gate | None:
-    """Suggestions cost compute like a training would: the training threshold applies."""
-    from . import labeling_jobs
-    from .labeling import owned
-
-    if rule.training_cpu_minutes is None:
-        return None
-    set_id = _int(args.get("id"))
-    label_set = owned(request.user).filter(pk=set_id).first() if set_id is not None else None
-    if label_set is None:
-        return None
-    limit = args.get("limit") if isinstance(args.get("limit"), int) else None
-    minutes = labeling_jobs.estimate(label_set, limit, request.user)["cpu_minutes"]
-    if minutes <= rule.training_cpu_minutes:
-        return None
-    return Gate(
-        "training",
-        "suggest_labels",
-        _plain(args),
-        f"get suggestions for “{label_set.name}” (about {_minutes(minutes)})",
-        [{"kind": "label_set", "id": label_set.pk, "name": label_set.name}],
-        f"The estimated CPU time ({_minutes(minutes)}) is above the "
-        f"{_minutes(rule.training_cpu_minutes)} that may be used without approval.",
-        {"estimate": {"cpu_minutes": minutes}},
-    )
-
-
-def _gate_delete_label_set(request, args: dict[str, Any], rule: Rule) -> Gate | None:
-    from .labeling import owned
-
-    set_id = _int(args.get("id"))
-    if not rule.deleting or set_id is None:
-        return None
-    label_set = owned(request.user).filter(pk=set_id).first()
-    if label_set is None:
-        return None
-    ref = {"kind": "label_set", "id": label_set.pk, "name": label_set.name}
-    return _deleting(
-        "delete_label_set", f"delete the label set “{label_set.name}”", [ref], {"id": label_set.pk}
-    )
+    return gate
 
 
 GATES: dict[str, Callable[[Request, dict[str, Any], Rule], Gate | None]] = {
-    "confirm_labels": _gate_confirm_labels,
-    "suggest_labels": _gate_suggest_labels,
-    "delete_label_set": _gate_delete_label_set,
+    "confirm_labels": _labeling_gate("confirm_labels"),
+    "suggest_labels": _labeling_gate("suggest_labels"),
+    "delete_label_set": _labeling_gate("delete_label_set"),
     "start_training": _gate_training,
     "get_weights_download": _gate_weights,
     "upload_dataset": _gate_upload,
@@ -865,10 +806,10 @@ def hold(request, tool, args: dict[str, Any], run: Callable[[dict], tuple[Any, s
     rule = rule_of(token)
     if rule == OFF and tool.name not in ALWAYS_ASK:
         return None
-    gate = gate_of(request, args, rule)
-    if gate is None:
-        return None
     try:
+        gate = gate_of(request, args, rule)
+        if gate is None:
+            return None
         return _held(request, tool, args, gate, run)
     except GateRefused as exc:
         return Held(None, str(exc))

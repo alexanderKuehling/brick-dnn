@@ -31,13 +31,32 @@ def _tool_error(message: str):
     return ToolError(message)
 
 
-def _label_set(request: Request, args: dict[str, Any]) -> LabelSet:
-    from .mcp import _int_id
+NO_SUCH_SET = "No such label set. list_label_sets lists the user's label sets."
 
-    set_id = _int_id(args, "a label set")
-    found = labeling.owned(request.user).filter(pk=set_id).first()
+
+def set_id(value: Any) -> int | None:
+    """The id of a label set as the tools and their approval gates read it: one parser for
+    both, so that a gate never misses a set that the tool then finds (``"0005"`` and
+    ``"5"`` are the same number to both; ids of 18 digits or more are none)."""
+    if isinstance(value, str) and value.isascii() and value.isdigit() and len(value) < 18:
+        value = int(value)
+    if isinstance(value, int) and not isinstance(value, bool) and 0 < value < 2**63:
+        return value
+    return None
+
+
+def find_set(request: Request, args: dict[str, Any]) -> LabelSet | None:
+    """The label set ``args["id"]`` names, as the user may reach it, or None."""
+    number = set_id(args.get("id"))
+    if number is None:
+        return None
+    return labeling.owned(request.user).filter(pk=number).first()
+
+
+def _label_set(request: Request, args: dict[str, Any]) -> LabelSet:
+    found = find_set(request, args)
     if found is None:
-        raise _tool_error("No such label set. list_label_sets lists the user's label sets.")
+        raise _tool_error(NO_SUCH_SET)
     labeling.touch(found)
     return found
 
@@ -310,6 +329,83 @@ def delete_label_set(request: Request, args: dict[str, Any]) -> Any:
     deleted = {"deleted": True, "id": label_set.pk, "name": label_set.name}
     label_set.delete()
     return deleted
+
+
+# --------------------------------------------------------------------------- #
+# Approval gates (approvals.py): they find the set exactly as the tool does and refuse
+# when they cannot, so that no spelling of an id lets a call skip its approval.
+# --------------------------------------------------------------------------- #
+
+
+def _gated_set(request: Request, args: dict[str, Any]) -> LabelSet:
+    from .approvals import GateRefused
+
+    found = find_set(request, args)
+    if found is None:
+        raise GateRefused(NO_SUCH_SET)
+    return found
+
+
+def gate_confirm_labels(request: Request, args: dict[str, Any], rule):
+    """Always asks (approvals.ALWAYS_ASK): an assistant proposes, a person confirms."""
+    from .approvals import Gate, _plain
+
+    label_set = _gated_set(request, args)
+    ref = {"kind": "label_set", "id": label_set.pk, "name": label_set.name}
+    what = []
+    if isinstance(args.get("items"), list):
+        what.append(f"{len(args['items'])} suggested labels")
+    elif args.get("min_confidence") is not None:
+        what.append(f"the suggestions from a confidence of {args.get('min_confidence')}")
+    if isinstance(args.get("rename"), dict):
+        what.append("a renamed class")
+    if isinstance(args.get("merge"), dict):
+        what.append("two merged classes")
+    phrase = f"confirm {' and '.join(what) or 'labels'} in “{label_set.name}”"
+    return Gate(
+        "labeling",
+        "confirm_labels",
+        {**_plain(args), "id": label_set.pk},
+        phrase,
+        [ref],
+        "Assistants propose labels; confirming them needs the user's approval.",
+    )
+
+
+def gate_suggest_labels(request: Request, args: dict[str, Any], rule):
+    """Suggestions cost compute like a training would: the training threshold applies."""
+    from . import labeling_jobs
+    from .approvals import Gate, _minutes, _plain
+
+    if rule.training_cpu_minutes is None:
+        return None
+    label_set = _gated_set(request, args)
+    limit = args.get("limit") if isinstance(args.get("limit"), int) else None
+    minutes = labeling_jobs.estimate(label_set, limit, request.user)["cpu_minutes"]
+    if minutes <= rule.training_cpu_minutes:
+        return None
+    return Gate(
+        "training",
+        "suggest_labels",
+        {**_plain(args), "id": label_set.pk},
+        f"get suggestions for “{label_set.name}” (about {_minutes(minutes)})",
+        [{"kind": "label_set", "id": label_set.pk, "name": label_set.name}],
+        f"The estimated CPU time ({_minutes(minutes)}) is above the "
+        f"{_minutes(rule.training_cpu_minutes)} that may be used without approval.",
+        {"estimate": {"cpu_minutes": minutes}},
+    )
+
+
+def gate_delete_label_set(request: Request, args: dict[str, Any], rule):
+    from .approvals import _deleting
+
+    if not rule.deleting:
+        return None
+    label_set = _gated_set(request, args)
+    ref = {"kind": "label_set", "id": label_set.pk, "name": label_set.name}
+    return _deleting(
+        "delete_label_set", f"delete the label set “{label_set.name}”", [ref], {"id": label_set.pk}
+    )
 
 
 ID = {"id": {"type": "integer", "description": "The label set (list_label_sets)"}}
