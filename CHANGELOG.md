@@ -152,6 +152,11 @@
   `/de/preise/`). The wording changed, not the meaning.
 
 ### Changed
+- **The app starts faster.** It loaded 2.6 MB of JavaScript for every page, both languages
+  included; now each page is a part of its own that loads with the app (the editor 1.7 MB
+  instead of 2.6, the trainings and the data page 1.6 MB), and the German texts load only in
+  German. On a throttled phone connection the editor shows its first content after 4.7 s
+  instead of 6 s.
 - **One look everywhere before the launch.** The last leftovers of the old look are gone: no
   more `light` buttons for actions (they are secondary buttons now, errors' *Try again*
   included; the drop and remove actions of the data analysis are red text buttons), no tinted
