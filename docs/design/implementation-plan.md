@@ -52,7 +52,7 @@ das Arbeitsmaterial des Konzepts (dort in der Einleitung). Stand `origin/main` `
 | 12 | Durchsicht vor dem Launch | S | **Vor**, zuletzt | alle |
 | 12a | Gast-Demo: Leiste und Beispiele ohne Konto ✅ | M | **Vor** | 9, 10, 12 |
 | 13 | Training als Wizard (Wireframe 10) ✅ | M–L | Nach | 6, 9 |
-| 14 | Bewegung, Ablauf | M | Nach | 9, 10 |
+| 14 | Bewegung, Ablauf ✅ | M | Nach | 9, 10 |
 | 15 | Fläche in Bewegung | M | Nach | 2 |
 | 16 | Telefon-Editor (Wireframe 12) | M–L | Nach | 2 |
 | 17 | Preise aus einer Quelle (Wireframe 13), Wording-Rest (Wireframe 11) | M | Nach | 8 |
@@ -443,8 +443,7 @@ Bewegung. Maßstab: `20`, `21`.
   Feste Zeiten bleiben nur, wo sie keine Übergänge sind: eine Umdrehung des Lade-Rings (1,1 s),
   das Nachleuchten neuer Einträge der Aktivität (2,4 s, eine Farbe) und eine Wartezeit (250 ms).
 - Segment: der Daumen gleitet mit `--bd-ease-inout` (200 ms).
-- Noch nicht: Kennzahl zählt hoch, Erfolg, Schritt-Marke, Wizard (Schritt 14; es gibt sie noch
-  nicht), die Fläche (Schritt 15), `Collapse` (Mantine animiert dort noch die Höhe; Konzept 7.2
+- Noch nicht: Kennzahl zählt hoch, Erfolg, Schritt-Marke, Wizard (Schritt 14, ✅), die Fläche (Schritt 15), `Collapse` (Mantine animiert dort noch die Höhe; Konzept 7.2
   „Höhe springt“), Fehler-Toasts, die stehen bleiben (Wireframe 4.4).
 
 ---
@@ -1002,6 +1001,36 @@ vor/zurück, Fortschrittsring je Epoche, Erfolg (Ring schließt, Haken, Kennzahl
 gestaffeltes Einblenden nach Skeletten (Konzept 7.2, 7.3; Bilder `20`, `21`). Akzeptanz: mit
 reduzierter Bewegung identischer Informationsstand; kein Übergang über 520 ms; in Firefox ohne
 View Transitions keine Fehler.
+
+✅ erledigt (Branch `claude/design-14-motion`, auf Schritt 13). Werte aus `motion.ts`
+(`--bd-t1` … `--bd-t4`, Kurven, neu `--bd-stagger` 40 ms); Wireframe 5.7 beschreibt alles.
+Anders oder zusätzlich:
+
+- **Schritt-Wechsel:** `BrowserRouter` übergeht `<Link viewTransition>` (React Router startet View
+  Transitions nur in seinen Daten-Routern). Die Links der Schritt-Leiste und der unteren
+  Navigation starten die Transition deshalb selbst wie React Router
+  (`components/flow/pageTransition.ts`: `document.startViewTransition` um eine synchrone
+  Navigation). Nur der Hauptbereich hat einen `view-transition-name`; der Kopf bleibt die
+  lebende Seite, die Marke gleitet dort wie bisher (320 ms). Alte Seite 140 ms hinaus (−12 px
+  gegen den Weg), neue 200 ms herein (12 px aus der Richtung des Wegs), zurück gespiegelt. Ohne
+  View Transitions (Firefox bis zur Unterstützung) kommt nur die neue Seite herein (Web
+  Animations, 200 ms). Getestet in Chromium, Firefox ohne View Transitions nachgestellt
+  (`startViewTransition` entfernt): keine Fehler. Ein echtes Firefox ließ sich im Container nicht
+  installieren.
+- **Wizard:** der neue Schritt gleitet 16 px aus der Richtung des Wegs und blendet ein (200 ms),
+  die Linien im Stepper füllen sich von links (200 ms); der erste Schritt beim Öffnen steht.
+- **Fortschrittsring je Epoche:** war mit Schritt 5 vorgezogen (`StatusGlyph`, 320 ms).
+- **Erfolg:** ein Zeichen, das „läuft“ war und „fertig“ wird, schließt den Bogen von seinem
+  letzten Stand zum Ring und zeichnet den Haken (zusammen 520 ms; Status im Panel, Schritt-Leiste,
+  Trainings-Liste). Der Toast „Training fertig“ bestand schon.
+- **Kennzahl zählt hoch:** die Hauptkennzahl der Ergebnisseite (`CountUp`), beim ersten
+  Erscheinen im Bild (IntersectionObserver), im Format der Sprache; Screenreader hören den Wert
+  sofort. Die Kacheln im Panel zählen nicht (sie wachsen während des Trainings schon mit).
+- **Gestaffeltes Einblenden:** die Klasse `.bd-stagger` an den Netz-Karten (und Zeilen auf dem
+  Telefon) und den Zeilen der Trainings-Tabelle (und den gestapelten Zeilen): 8 px, 200 ms,
+  40 ms Abstand, höchstens sechs Stufen.
+- **Weniger Bewegung:** alles steht sofort (auch die Pseudo-Elemente der View Transitions in der
+  globalen Regel; `.bd-stagger` ohne Verzögerung), Informationsstand gleich.
 
 ### 15 · Fläche in Bewegung
 
