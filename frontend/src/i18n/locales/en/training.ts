@@ -246,7 +246,7 @@ export const training = {
       'Split by the folders train, val and test: {{split}} images; training uses it as it is.',
     ownSplitRows:
       'Split from the Data tab: {{split}} rows for training, validation and test; change it there.',
-    builtinTest: 'Built-in datasets are always tested on their official test images.',
+    builtinTest: 'Sample datasets are always tested on their official test images.',
     testHint:
       'Never trained on and not used to compare settings: the final model is measured on it once, after training.',
     testSplit: 'Test split',

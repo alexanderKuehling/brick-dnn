@@ -256,7 +256,7 @@ export const training: Messages<typeof en> = {
       'Aufgeteilt nach den Ordnern train, val und test: {{split}} Bilder; das Training verwendet sie unverändert.',
     ownSplitRows:
       'Aufteilung aus dem Daten-Tab: {{split}} Zeilen für Training, Validierung und Test; ändern Sie sie dort.',
-    builtinTest: 'Eingebaute Datensätze werden immer auf ihren offiziellen Testbildern getestet.',
+    builtinTest: 'Mitgelieferte Datensätze werden immer auf ihren offiziellen Testbildern getestet.',
     testHint:
       'Wird nie trainiert und nicht zum Vergleich von Einstellungen verwendet: Das endgültige Modell wird nach dem Training einmal darauf gemessen.',
     testSplit: 'Testanteil',
