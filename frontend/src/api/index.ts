@@ -50,6 +50,7 @@ import type {
   LabelRule,
   LabelSet,
   LabelSetChange,
+  LabelTeam,
   LabelWriteResult,
   LayerCatalog,
   LegalInfo,
@@ -1120,6 +1121,30 @@ const serverApi = {
         request<{ label: Label | null; counts: LabelCounts }>(`/api/labeling/sets/${id}/mask/`, {
           method: 'PUT',
           body: { item, width, height, data },
+          auth: true,
+        }),
+      /** Labeling together (phase E): who labels the set, their items and the agreement. */
+      team: (id: number, signal?: AbortSignal) =>
+        request<LabelTeam>(`/api/labeling/sets/${id}/team/`, { auth: true, signal }),
+      /** Show the set to a project's members, or stop that (owner only). */
+      share: (id: number, projectId: number, shared: boolean) =>
+        request<LabelTeam>(`/api/labeling/sets/${id}/share/`, {
+          method: 'POST',
+          body: { project_id: projectId, shared },
+          auth: true,
+        }),
+      /** Give open items to a person (owner only). */
+      assign: (id: number, body: { username: string | null; count?: number; items?: string[] }) =>
+        request<LabelTeam & { assigned?: number }>(`/api/labeling/sets/${id}/assign/`, {
+          method: 'POST',
+          body,
+          auth: true,
+        }),
+      /** A second opinion on a confirmed label. */
+      review: (id: number, item: string, value: string) =>
+        request<{ agrees: boolean }>(`/api/labeling/sets/${id}/review/`, {
+          method: 'POST',
+          body: { item, value },
           auth: true,
         }),
       /** What the newest groups … found. */

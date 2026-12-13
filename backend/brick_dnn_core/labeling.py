@@ -470,7 +470,7 @@ def all_items(label_set: LabelSet) -> list[str]:
     return [entry["path"] for entry in labeling_images.read_index(label_set)]
 
 
-def list_items(label_set: LabelSet, query: dict[str, Any]) -> Page:
+def list_items(label_set: LabelSet, query: dict[str, Any], user=None) -> Page:
     """A page of items with their labels: ``state`` (FILTERS), ``order`` ("name": natural
     order; "uncertain": suggestions with the smallest margin first, the classes taking
     turns; "confidence": the most certain suggestions first), ``class`` (only this value),
@@ -495,6 +495,16 @@ def list_items(label_set: LabelSet, query: dict[str, Any]) -> Page:
     chosen = _by_group(label_set, chosen, query.get("group"), order)
     if query.get("flagged") in ("1", "true", 1, True):
         chosen = _flagged(label_set, chosen)
+    if user is not None and query.get("assigned") == "me":
+        from .labeling_team import assigned_items
+
+        mine = assigned_items(label_set, user)
+        chosen = [item for item in chosen if item in mine]
+    if user is not None and query.get("review") == "pending":
+        from .labeling_team import review_pending
+
+        pending = review_pending(label_set, user)
+        chosen = [item for item in chosen if item in pending]
     if order in ("uncertain", "confidence"):
         chosen = order_by_uncertainty(chosen, labels, most_certain=order == "confidence")
     window = chosen[cursor : cursor + limit]

@@ -521,6 +521,11 @@ die Chips 48 px hoch und die Hauptaktion in der schwebenden `ActionBar`.
   Daten trainieren“) und bei Vorschlägen „Vorgeschlagene Maske übernehmen“. Phase E fügt das
   Werkzeug „Klick“ (K) hinzu, mit einer Hinweiszeile unter den Knöpfen. Auf dem Telefon nur
   Ansehen und Übernehmen.
+- **Gemeinsam kennzeichnen** (Phase E): „Gemeinsam kennzeichnen …“ im ⋯ (Tabellen: im Popover
+  „Schneller kennzeichnen ▾“) öffnet ein Modal mit drei Abschnitten: Geteilt in (Projekt wählen,
+  „Teilen“), Wer kennzeichnet (Tabelle Person · Zugeteilt · Erledigt; „Zuteilen“), Übereinstimmung
+  (Anteil, Cohens κ, je Paar, Uneinigkeiten). Im linken Panel der Bildansicht, sobald geteilt:
+  Schalter „Mir zugeteilt“ und „Zweite Meinung“ (zeigt die Kennzeichnung nicht).
 - **Ergebnisseite** (2.2): „Offene Daten vorschlagen“ ist eine weitere Sekundär-Aktion neben
   „Gewichte“, nur wenn das Training aus einem Bestand mit offenen Einträgen gelernt hat; sie
   öffnet den Bestand mit dem Dialog und diesem Training. Die Hauptaktion bleibt „Vorhersagen“.

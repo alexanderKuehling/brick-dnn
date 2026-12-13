@@ -267,6 +267,32 @@ networks, trained on datasets that keep their open rows. Here they make suggesti
 the label set instead: the user checks them like any other suggestion, nothing new reaches
 training without that, and datasets keep holding labeled rows only.
 
+## Labeling together (phase E)
+
+A label set can be shared in a **project** (*⋯ → Label together …*; for table rows under
+*Label faster ▾*), like data preparations and datasets: the owner adds it to a project where
+they are owner or editor. Members of the project see it, with its images, labels and who set
+them; **editors label** it (labels, masks, imports, accepting suggestions, rules, second
+opinions); **viewers** only look. What costs storage or compute or changes the set as a whole
+stays with the owner: adding images, classes and the name, suggestions and the other jobs,
+training datasets, sharing, assigning and deleting. Others find nothing (404). The number of
+people follows the plan's collaborators of projects, as for networks. MCP tools only see the
+user's own label sets.
+
+- **Assigning.** The owner gives open items (no confirmed label, not skipped, not given yet)
+  to the owner or an editor, in the set's order (*Give open items to*, how many). The dialog
+  lists per person what was given and how much of it is done; *Given to me* filters the view.
+  Taking a set out of a project takes the items back from people who are no longer in one.
+- **Second opinion.** In the image view, *Second opinion* shows the items with a confirmed
+  label that someone else set and the user has not judged, without their label: the class
+  chosen is stored as a second opinion (`LabelReview`), the label stays as it is. Nobody gives
+  a second opinion on their own labels.
+- **Agreement.** The dialog shows how many labels have a second opinion, the share that agree
+  and Cohen's κ, per pair of people (who labeled, who judged) and in all, and lists where they
+  disagree; an editor settles that by labeling the item again.
+- **Privacy.** Assignments and second opinions are part of the account's export
+  (`label_reviews.json`) and go with the account. See the privacy policy, section on labeling.
+
 ### A pretrained model for photo groups (phase E)
 
 Small pixels make good groups for simple images (shapes, cells), less so for photos. A server
@@ -401,6 +427,11 @@ confirm them). Shapes: `frontend/src/api/types.ts`, section "Labeling".
 | GET / PUT | `sets/<id>/rules/` | Tables: the rules and what they would do; PUT `{rules, apply?}` checks and keeps them, with `apply` also writes their suggestions |
 | GET | `sets/<id>/insights/` | What the newest groups and search for wrong labels found: `{groups: {job, embedding, summary: [{group, size, confirmed, majority, majority_share}]}, errors: {checked, flagged: [{item, label, model, probability, own}], conflicts, count}}` |
 | GET | `sets/<id>/items/?group=<n>` | The items of one group (also `order=diversity`: the groups in turn; `flagged=1`: what the search for wrong labels found) |
+| POST | `sets/<id>/share/` | `{project_id, shared}`: show the set to a project's members (owner) |
+| GET | `sets/<id>/team/` | Who labels, items given and done, open items given to nobody, the agreement |
+| POST | `sets/<id>/assign/` | `{username, count}` or `{username, items}`; `{username: null, items}` takes them back (owner) |
+| POST | `sets/<id>/review/` | `{item, value}`: a second opinion on a confirmed label of someone else (editors; people only) |
+| GET | `sets/<id>/items/?assigned=me` | Only the items given to me; `review=pending`: those waiting for my second opinion |
 | POST | `sets/<id>/click-mask/` | `{item, points: [{x, y, positive}]}`: the region a few clicks mean, `{width, height, data}` (one byte per pixel, 1 inside); nothing is saved |
 | GET / PUT | `sets/<id>/mask/` | Masks: GET `?item=` the mask as `{width, height, data}` (class ids, one byte per pixel, base64; `data` null without one); PUT `{item, width, height, data}` saves it as confirmed (people only) |
 | GET | `jobs/<id>/` | A job of the user's label sets: `queued`, `running`, `completed` (with `result`) or `failed` (with `message`) |

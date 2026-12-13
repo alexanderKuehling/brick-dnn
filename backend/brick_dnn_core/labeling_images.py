@@ -511,7 +511,7 @@ def sign_page(request: Request, label_set: LabelSet, entries: list[dict[str, Any
 
 def serve_file(set_id: int, item: str, size: str, sig: str) -> FileResponse:
     """The file behind a signed link; 404 for anything that is not right (an expired or
-    foreign signature, another user's set, an unknown item)."""
+    foreign signature, a set the user cannot see, an unknown item)."""
     try:
         data = _signer().unsign_object(sig, max_age=LINK_SECONDS)
     except signing.BadSignature:  # includes SignatureExpired
@@ -519,7 +519,10 @@ def serve_file(set_id: int, item: str, size: str, sig: str) -> FileResponse:
     if not isinstance(data, dict) or data.get("s") != set_id:
         raise Http404
     user = get_user_model().objects.filter(pk=data.get("u"), is_active=True).first()
-    label_set = LabelSet.objects.filter(pk=set_id, owner=user).first() if user else None
+    from .labeling_team import visible
+
+    # The owner's, or one shared with the user in a project (phase E).
+    label_set = visible(user).filter(pk=set_id).first() if user else None
     if label_set is None or label_set.kind == "table":
         raise Http404
     known = {entry["path"] for entry in read_index(label_set)}

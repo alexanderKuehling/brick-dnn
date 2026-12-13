@@ -1026,7 +1026,7 @@ Konzept stehen in [`docs/labeling.md`](../labeling.md) („Decisions“).
 | L11 | Halbüberwachte Modelle (`SelfTrainingClassifier`, `LabelSpreading`) | C | ✅ |
 | L13 | Austausch für Masken (COCO hinein, Label Studio hinein/hinaus, ZIP `images/` + `masks/`) | D | ✅ |
 | L12 | Masken-Editor | D | ✅ |
-| E1 | Gemeinsam kennzeichnen (Zuweisen, zweite Meinung, Übereinstimmung) | E | offen |
+| E1 | Gemeinsam kennzeichnen (Zuweisen, zweite Meinung, Übereinstimmung) | E | ✅ |
 | E2 | Vortrainierte Einbettungen für Gruppen | E | ✅ |
 | E3 | Klick-Masken auf dem vorhandenen Worker | E | ✅ |
 

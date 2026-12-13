@@ -21,6 +21,7 @@ import {
   SegmentedControl,
   Select,
   Stack,
+  Switch,
   Text,
   TextInput,
   Title,
@@ -47,6 +48,7 @@ import { JobNote } from './JobNote';
 import { ErrorSearchPanel, GroupsPanel, RulesEditor, SpreadPanel } from './MorePanels';
 import { countsText, KeysHint, SaveStatus, ShortcutsDialog, SuggestionNote } from './parts';
 import { SuggestDialog } from './SuggestDialog';
+import { TeamDialog } from './TeamDialog';
 import { useLabelJob } from './useLabelJob';
 import { useLabelSession } from './useLabelSession';
 import { useLabelShortcuts, useShortcutSetting } from './useLabelShortcuts';
@@ -285,6 +287,9 @@ function RowLabeling({
   const [insights, setInsights] = useState<LabelInsights | null>(null);
   const [group, setGroup] = useState<number | null>(null);
   const [flagged, setFlagged] = useState(false);
+  // Labeling together (phase E): only the rows given to me.
+  const [mine, setMine] = useState(false);
+  const [teamOpen, setTeamOpen] = useState(false);
   const refreshInsights = useCallback(() => {
     api.labeling.sets
       .insights(labelSet.id)
@@ -297,8 +302,9 @@ function RowLabeling({
       state: filter,
       ...(group !== null ? { group } : {}),
       ...(flagged ? { flagged: 1 as const } : {}),
+      ...(mine ? { assigned: 'me' as const } : {}),
     }),
-    [filter, group, flagged]
+    [filter, group, flagged, mine]
   );
   const session = useLabelSession(labelSet, query, describe);
   const [classList, setClassList] = useState(labelSet.classes);
@@ -496,6 +502,24 @@ function RowLabeling({
                 >
                   {i18n.t('labeling.rules.open')}
                 </Button>
+                <Button
+                  size="sm"
+                  variant="default"
+                  onClick={() => {
+                    setFasterOpen(false);
+                    setTeamOpen(true);
+                  }}
+                >
+                  {i18n.t('labeling.team.action')}
+                </Button>
+                {(labelSet.shared_in?.length ?? 0) > 0 && (
+                  <Switch
+                    size="sm"
+                    checked={mine}
+                    onChange={(event) => setMine(event.currentTarget.checked)}
+                    label={i18n.t('labeling.team.mine')}
+                  />
+                )}
                 <GroupsPanel
                   labelSet={labelSet}
                   onStarted={labelJob.follow}
@@ -769,6 +793,12 @@ function RowLabeling({
           }}
         />
       </Modal>
+      <TeamDialog
+        opened={teamOpen}
+        onClose={() => setTeamOpen(false)}
+        labelSet={labelSet}
+        onChanged={refreshSet}
+      />
       <SuggestDialog
         opened={suggestOpen}
         onClose={() => setSuggestOpen(false)}

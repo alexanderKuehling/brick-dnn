@@ -1507,6 +1507,10 @@ propose labels, never confirm them. See [labeling.md](labeling.md#api) for every
 | GET | `/api/labeling/jobs/<id>/` | A job (suggestions …) of a label set |
 | POST | `/api/labeling/sets/<id>/jobs/` | Queue groups of similar items `{kind, count?, run_id?}` |
 | GET / PUT | `/api/labeling/sets/<id>/rules/` | Rules of a table's label set: what they would do; `{rules, apply?}` |
+| POST | `/api/labeling/sets/<id>/share/` | Share a label set in a project `{project_id, shared}` |
+| GET | `/api/labeling/sets/<id>/team/` | Who labels it, items given and done, agreement |
+| POST | `/api/labeling/sets/<id>/assign/` | Give open items to a person `{username, count}` |
+| POST | `/api/labeling/sets/<id>/review/` | A second opinion `{item, value}` |
 | GET / PUT | `/api/labeling/sets/<id>/mask/` | The mask of one image as class ids (`?item=`; PUT `{item, width, height, data}`) |
 | GET | `/api/labeling/sets/<id>/insights/` | What the newest groups found |
 | POST | `/api/labeling/sets/<id>/accept/` | Confirm suggestions from a confidence on (`dry_run` counts) |

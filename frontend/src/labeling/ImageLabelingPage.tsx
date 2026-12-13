@@ -15,6 +15,7 @@ import {
   IconTag,
   IconTrash,
   IconUpload,
+  IconUsers,
 } from '@tabler/icons-react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
@@ -32,6 +33,7 @@ import {
   SegmentedControl,
   Select,
   Stack,
+  Switch,
   Text,
   Textarea,
   TextInput,
@@ -66,6 +68,7 @@ import { MaskEditor } from './MaskEditor';
 import { ErrorSearchPanel, GroupsPanel, SpreadPanel } from './MorePanels';
 import { countsText, KeysHint, SaveStatus, ShortcutsDialog, SuggestionNote } from './parts';
 import { SuggestDialog } from './SuggestDialog';
+import { TeamDialog } from './TeamDialog';
 import { AddImagesDialog } from './UploadImagesDialog';
 import { useLabelJob } from './useLabelJob';
 import { useLabelSession } from './useLabelSession';
@@ -171,6 +174,12 @@ function Workspace({ initial }: { initial: LabelSet }) {
   const [insights, setInsights] = useState<LabelInsights | null>(null);
   const [group, setGroup] = useState<number | null>(null);
   const [flagged, setFlagged] = useState(false);
+  // Labeling together (phase E): only the items given to me; second opinions on others'.
+  const [mine, setMine] = useState(false);
+  const [reviewing, setReviewing] = useState(false);
+  const [teamOpen, setTeamOpen] = useState(false);
+  const canEdit = (labelSet.role ?? 'owner') !== 'viewer';
+  const together = (labelSet.shared_in?.length ?? 0) > 0;
   const [layout, setLayout] = useState<Layout>('single');
   // A label set of masks: the single view is the mask editor (L12).
   const masks = labelSet.kind === 'segmentation';
@@ -210,8 +219,10 @@ function Workspace({ initial }: { initial: LabelSet }) {
       order,
       ...(group !== null ? { group } : {}),
       ...(flagged ? { flagged: 1 as const } : {}),
+      ...(mine ? { assigned: 'me' as const } : {}),
+      ...(reviewing ? { review: 'pending' as const, state: 'all' as const } : {}),
     }),
-    [filter, order, group, flagged]
+    [filter, order, group, flagged, mine, reviewing]
   );
   const session = useLabelSession(labelSet, query, describe);
   const current = session.current;
@@ -268,6 +279,25 @@ function Workspace({ initial }: { initial: LabelSet }) {
 
   const chosenItems = layout === 'grid' && selected.size > 0 ? [...selected] : undefined;
   const choose = (name: string) => {
+    if (reviewing && current) {
+      api.labeling.sets
+        .review(labelSet.id, current.item, name)
+        .then(() => {
+          notifications.show({ color: 'green', message: i18n.t('labeling.team.reviewed') });
+          session.reload();
+        })
+        .catch((reason: Error) =>
+          notifications.show({
+            color: 'red',
+            title: i18n.t('labeling.errors.save'),
+            message: reason.message,
+          })
+        );
+      return;
+    }
+    if (!canEdit) {
+      return;
+    }
     session.setValue(name, chosenItems);
     if (chosenItems) {
       setSelected(new Set());
@@ -379,6 +409,11 @@ function Workspace({ initial }: { initial: LabelSet }) {
         };
   const more: PageAction[] = [
     {
+      label: i18n.t('labeling.team.action'),
+      icon: <IconUsers size={16} />,
+      onClick: () => setTeamOpen(true),
+    },
+    {
       label: i18n.t('labeling.images.editClasses'),
       icon: <IconTag size={16} />,
       onClick: () => (wide ? document.getElementById('new-class')?.focus() : classesDrawer.open()),
@@ -482,6 +517,33 @@ function Workspace({ initial }: { initial: LabelSet }) {
             ]}
             fullWidth
           />
+          {together && (
+            <Stack gap={6}>
+              <Switch
+                size="sm"
+                checked={mine}
+                onChange={(event) => setMine(event.currentTarget.checked)}
+                label={i18n.t('labeling.team.mine')}
+              />
+              {labelSet.kind === 'images' && canEdit && (
+                <Switch
+                  size="sm"
+                  checked={reviewing}
+                  onChange={(event) => {
+                    setReviewing(event.currentTarget.checked);
+                    setLayout('single');
+                  }}
+                  label={i18n.t('labeling.team.secondOpinion')}
+                  description={i18n.t('labeling.team.secondOpinionHelp')}
+                />
+              )}
+              {!canEdit && (
+                <Text size="xs" c="dimmed">
+                  {i18n.t('labeling.team.viewerNote')}
+                </Text>
+              )}
+            </Stack>
+          )}
           {labelSet.kind === 'images' && (
             <GroupsPanel
               labelSet={labelSet}
@@ -682,7 +744,8 @@ function Workspace({ initial }: { initial: LabelSet }) {
           ) : (
             current && (
               <SingleImage
-                item={current}
+                // A second opinion is given without seeing the label (phase E).
+                item={reviewing ? { ...current, label: null } : current}
                 position={session.index}
                 total={session.total}
                 labelSet={labelSet}
@@ -736,6 +799,12 @@ function Workspace({ initial }: { initial: LabelSet }) {
         singleKeys={singleKeys}
         onSingleKeysChange={setSingleKeys}
         images
+      />
+      <TeamDialog
+        opened={teamOpen}
+        onClose={() => setTeamOpen(false)}
+        labelSet={labelSet}
+        onChanged={refreshSet}
       />
       <SuggestDialog
         opened={suggestOpen}

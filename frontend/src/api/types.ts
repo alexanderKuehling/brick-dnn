@@ -3529,6 +3529,10 @@ export interface LabelSet {
   suggested_class_counts: Record<string, number>;
   /** Tables: rules that suggest target values (phase C). */
   rules?: LabelRule[];
+  /** Labeling together (phase E): what the user may do, whose set it is, where it is shared. */
+  role?: 'owner' | 'editor' | 'viewer' | null;
+  owner?: string;
+  shared_in?: { id: number; name: string }[];
   /** A job of the set that is queued or running (suggestions …). Missing on older servers. */
   active_job?: LabelJob | null;
 }
@@ -3580,6 +3584,9 @@ export interface LabelItemsQuery {
   group?: number;
   /** Only the items the newest search for wrong labels found. */
   flagged?: 1;
+  /** Labeling together: only the items given to me, or waiting for my second opinion. */
+  assigned?: 'me';
+  review?: 'pending';
   cursor?: number;
   limit?: number;
 }
@@ -3734,4 +3741,30 @@ export interface RuleReport {
   /** After applying them. */
   suggested?: number;
   counts?: LabelCounts;
+}
+
+/** Labeling together (phase E): who labels a shared set and how far they agree. */
+export interface LabelTeam {
+  shared_in: { id: number; name: string }[];
+  people: {
+    id: number;
+    username: string;
+    role: 'owner' | 'editor';
+    assigned: number;
+    done: number;
+  }[];
+  unassigned_open: number;
+  agreement: {
+    reviewed: number;
+    agreement: number | null;
+    kappa: number | null;
+    pairs: {
+      labeler: string;
+      reviewer: string;
+      items: number;
+      agreement: number;
+      kappa: number | null;
+    }[];
+    disagreements: { item: string; label: string; by: string; review: string; reviewer: string }[];
+  };
 }

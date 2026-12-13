@@ -199,6 +199,8 @@ data_preparations.json   your data preparations: steps and settings
 datasets.json            your training datasets
 label_sets.json          data you labeled: label sets with their classes and notes, and
                          every label (value, state, source, confidence, when and by whom)
+label_reviews.json       your second opinions on labels and the items given to you to
+                         label, also in label sets others shared with you
 training_runs.json       your trainings: network, settings, status and metrics; ensembles
                          with the runs they combine; your tags, notes and stars; for runs
                          logged from your own machine every point their script sent
@@ -397,6 +399,29 @@ def _datasets(user) -> list[dict[str, Any]]:
         }
         for dataset in Dataset.objects.filter(owner=user).order_by("pk")
     ]
+
+
+def _label_reviews(user) -> dict[str, list[dict[str, Any]]]:
+    """Labeling together (phase E): the user's second opinions and the items given to them,
+    also in label sets of others."""
+    from .models import LabelAssignment, LabelReview
+
+    return {
+        "second_opinions": [
+            {
+                "label_set": review.label_set_id,
+                "item": review.item,
+                "value": review.value,
+                "created_at": review.created_at,
+                "updated_at": review.updated_at,
+            }
+            for review in LabelReview.objects.filter(user=user).order_by("pk")
+        ],
+        "assigned_items": [
+            {"label_set": entry.label_set_id, "item": entry.item, "created_at": entry.created_at}
+            for entry in LabelAssignment.objects.filter(user=user).order_by("pk")
+        ],
+    }
 
 
 def _label_sets(user) -> list[dict[str, Any]]:
@@ -602,6 +627,7 @@ def export_account(user, out: IO[bytes]) -> None:
         _json(archive, "data_preparations.json", _data_preps(user))
         _json(archive, "datasets.json", _datasets(user))
         _json(archive, "label_sets.json", _label_sets(user))
+        _json(archive, "label_reviews.json", _label_reviews(user))
         _json(archive, "training_runs.json", _runs(user))
         _json(archive, "run_comparisons.json", export_comparisons(user))
         _json(archive, "usage.json", budgets.export_records(user))

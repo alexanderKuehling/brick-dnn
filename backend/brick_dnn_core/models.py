@@ -1168,7 +1168,8 @@ class LabelSet(models.Model):
 
     Images, their thumbnails and masks live in TRAINING_DIR/labelsets/<id>/ and count as the
     owner's storage (``size_bytes``); the labels in the database do not. A label set belongs to
-    one account; other accounts never see it.
+    one account; other accounts only see it when its owner shares it in a project
+    (``projects``, labeling_team.py): members see it, editors label it.
     """
 
     KINDS = [
@@ -1216,6 +1217,8 @@ class LabelSet(models.Model):
     # Tables (labeling_rules.py): "if these conditions hold, the target is this value", in
     # order; the first that matches a row suggests its label.
     rules = models.JSONField(default=list, blank=True)
+    # Labeling together (phase E, labeling_team.py): the projects whose members see the set.
+    projects = models.ManyToManyField("Project", blank=True, related_name="label_sets")
 
     class Meta:
         ordering = ["-updated_at", "-id"]
@@ -1334,3 +1337,50 @@ class LabelJob(models.Model):
 
     def __str__(self) -> str:
         return f"{self.kind} for {self.label_set_id} ({self.status})"
+
+
+class LabelAssignment(models.Model):
+    """An item of a shared label set given to one person to label (labeling_team.py)."""
+
+    label_set = models.ForeignKey(LabelSet, on_delete=models.CASCADE, related_name="assignments")
+    item = models.CharField(max_length=255)
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="label_assignments"
+    )
+    assigned_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["label_set", "item"], name="unique_label_assignment")
+        ]
+        indexes = [models.Index(fields=["label_set", "user"], name="label_assign_user")]
+
+    def __str__(self) -> str:
+        return f"{self.item} of {self.label_set_id} for {self.user_id}"
+
+
+class LabelReview(models.Model):
+    """A second opinion: another person's class for an item with a confirmed label, given
+    without seeing it (labeling_team.py). The label itself stays as it is."""
+
+    label_set = models.ForeignKey(LabelSet, on_delete=models.CASCADE, related_name="reviews")
+    item = models.CharField(max_length=255)
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="label_reviews"
+    )
+    value = models.CharField(max_length=255)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["label_set", "item", "user"], name="unique_label_review"
+            )
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.item}: {self.value} by {self.user_id}"

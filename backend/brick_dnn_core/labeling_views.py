@@ -48,16 +48,51 @@ class LabelSetViewSet(viewsets.GenericViewSet):
     http_method_names = ["get", "post", "put", "patch", "delete", "head", "options"]
     lookup_value_regex = r"\d+"
 
+    # Labeling together (labeling_team.py): what members of a project the set is shared in may
+    # do. Everything else is the owner's; viewers only look.
+    OWNER_ACTIONS = frozenset(
+        {"partial_update", "destroy", "files", "export", "suggest", "jobs", "share", "assign"}
+    )
+    EDIT_ACTIONS = frozenset({"labels", "click_mask", "accept", "import_labels", "review"})
+
     def get_queryset(self):
-        return labeling.owned(self.request.user).select_related("prep")
+        from . import labeling_team
+
+        return labeling_team.visible(self.request.user).select_related("prep")
 
     def get_object(self) -> LabelSet:
+        from . import labeling_team
+
         try:
             label_set = self.get_queryset().get(pk=int(self.kwargs["pk"]))
         except (LabelSet.DoesNotExist, ValueError, TypeError):
             raise Http404(labeling.NOT_FOUND) from None
+        need = "view"
+        reading = self.request.method in ("GET", "HEAD", "OPTIONS")
+        if self.action in self.OWNER_ACTIONS and not (self.action == "suggest" and reading):
+            need = "owner"
+        elif self.action in self.EDIT_ACTIONS or (self.action in ("mask", "rules") and not reading):
+            need = "edit"
+        if need != "view":
+            role = labeling_team.role(self.request.user, label_set)
+            if need == "owner" and role != "owner":
+                raise PermissionDenied("Only the owner of the label set can do this.")
+            if need == "edit" and role not in ("owner", "editor"):
+                raise PermissionDenied(
+                    "Viewers of a project can look at its labels, not change them."
+                )
         labeling.touch(label_set)
         return label_set
+
+    def _data(self, label_set: LabelSet) -> dict:
+        """A label set as the frontend shows it, with what the user may do with it."""
+        from . import labeling_team
+
+        data = labeling.set_data(label_set)
+        data["role"] = labeling_team.role(self.request.user, label_set)
+        data["owner"] = label_set.owner.get_username()
+        data["shared_in"] = labeling_team.shared_in(self.request.user, label_set)
+        return data
 
     def get_throttles(self):
         if self.action in ("create", "files"):
@@ -79,7 +114,7 @@ class LabelSetViewSet(viewsets.GenericViewSet):
         run_id = request.query_params.get("run")
         if run_id:
             sets = labeling.sets_of_run(request.user, run_id, sets)
-        return Response([labeling.set_data(s) for s in sets])
+        return Response([self._data(s) for s in sets.select_related("owner")])
 
     def create(self, request: Request) -> Response:
         """JSON ``{"prep_id", "name"?, "key_column"?, "target"?, "task"?}``: the rows of a
@@ -116,7 +151,7 @@ class LabelSetViewSet(viewsets.GenericViewSet):
         return Response(labeling.set_data(label_set), status=status.HTTP_201_CREATED)
 
     def retrieve(self, request: Request, pk=None) -> Response:
-        return Response(labeling.set_data(self.get_object()))
+        return Response(self._data(self.get_object()))
 
     def partial_update(self, request: Request, pk=None) -> Response:
         label_set = self.get_object()
@@ -147,7 +182,7 @@ class LabelSetViewSet(viewsets.GenericViewSet):
         """``?state=&order=&class=&cursor=&limit=``: a page of items with their labels."""
         label_set = self.get_object()
         try:
-            page = labeling.list_items(label_set, request.query_params)
+            page = labeling.list_items(label_set, request.query_params, request.user)
         except labeling.LabelingError as exc:
             return _bad(exc)
         if label_set.kind != "table":
@@ -355,6 +390,69 @@ class LabelSetViewSet(viewsets.GenericViewSet):
             return _bad(exc)
         return Response({**result, "saved": rules})
 
+    # ------------------------------------------------------------------ together (phase E)
+
+    @action(detail=True, methods=["post"])
+    def share(self, request: Request, pk=None) -> Response:
+        """``{project_id, shared}``: show the set to a project's members (owner only)."""
+        from . import labeling_team
+
+        label_set = self.get_object()
+        body = request.data if isinstance(request.data, dict) else {}
+        try:
+            shared = labeling_team.share(
+                request.user, label_set, body.get("project_id"), body.get("shared") is not False
+            )
+        except labeling_team.TeamError as exc:
+            return _bad(exc)
+        return Response({"shared_in": shared, **labeling_team.summary(label_set)})
+
+    @action(detail=True, methods=["get"])
+    def team(self, request: Request, pk=None) -> Response:
+        """Who labels the set, how many items each has and has done, and the agreement."""
+        from . import labeling_team
+
+        label_set = self.get_object()
+        return Response(
+            {
+                "shared_in": labeling_team.shared_in(request.user, label_set),
+                **labeling_team.summary(label_set),
+                "agreement": labeling_team.agreement(label_set),
+            }
+        )
+
+    @action(detail=True, methods=["post"])
+    def assign(self, request: Request, pk=None) -> Response:
+        """``{username, count}`` or ``{username, items}``: give open items to a person;
+        ``{username: null, items}`` takes them back (owner only)."""
+        from . import labeling_team
+
+        label_set = self.get_object()
+        body = request.data if isinstance(request.data, dict) else {}
+        try:
+            result = labeling_team.assign(
+                label_set, request.user, body.get("username"), body.get("count"), body.get("items")
+            )
+        except labeling_team.TeamError as exc:
+            return _bad(exc)
+        return Response(result)
+
+    @action(detail=True, methods=["post"])
+    def review(self, request: Request, pk=None) -> Response:
+        """``{item, value}``: a second opinion on a confirmed label (people only)."""
+        from . import labeling_team
+
+        self._people_only(request)
+        label_set = self.get_object()
+        body = request.data if isinstance(request.data, dict) else {}
+        try:
+            result = labeling_team.review(
+                label_set, request.user, body.get("item"), body.get("value")
+            )
+        except (labeling_team.TeamError, labeling.LabelingError) as exc:
+            return _bad(exc)
+        return Response(result)
+
     @action(detail=True, methods=["get"])
     def insights(self, request: Request, pk=None) -> Response:
         """What the newest groups (and the other work of phase C) found."""
@@ -488,11 +586,16 @@ def label_set_file(request: Request, pk: int) -> FileResponse:
 @api_view(["GET"])
 @permission_classes([permissions.IsAuthenticated])
 def label_job(request: Request, pk: int) -> Response:
-    """One job of the user's label sets (others: 404)."""
+    """One job of a label set the user can see (others: 404)."""
     from . import labeling_jobs
+    from .labeling_team import visible
     from .models import LabelJob
 
-    job = LabelJob.objects.filter(pk=pk, owner=request.user).select_related("run").first()
+    job = (
+        LabelJob.objects.filter(pk=pk, label_set__in=visible(request.user))
+        .select_related("run")
+        .first()
+    )
     if job is None:
         raise Http404("This job does not exist.")
     return Response(labeling_jobs.job_data(job))

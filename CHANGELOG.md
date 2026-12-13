@@ -50,6 +50,10 @@
   "The prediction failed: PredictionError:".
 
 ### Added
+- **Labeling together (phase E).** A label set can be shared in a project: members see it,
+  editors label it. The owner gives open items to people (*Given to me* filters them), members
+  give blind second opinions on others' labels, and the dialog shows the agreement (share and
+  Cohen's κ, per pair of people) and where people disagree. Migration 0036.
 - **Click to mask (phase E).** The mask editor's *Click* tool marks a whole object with a
   click inside and, where needed, a Shift-click outside: a watershed on the image's colour
   edges (SciPy) finds the region, painted with the chosen class. No model, no larger worker.
