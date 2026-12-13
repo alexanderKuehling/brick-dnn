@@ -1,5 +1,5 @@
 /** How datasets made in the Data tab appear in the training panel. */
-import { render, screen } from '@test-utils';
+import { render, screen, userEvent } from '@test-utils';
 import { MemoryRouter } from 'react-router-dom';
 import { vi } from 'vitest';
 import type { Dataset } from '@/api';
@@ -77,9 +77,6 @@ function renderForm(predefinedSplit: number[] | null) {
       values={{ ...DEFAULT_SETTINGS, val_split: 25 }}
       onChange={vi.fn()}
       errors={{}}
-      name=""
-      namePlaceholder="Tiny MLP"
-      onNameChange={vi.fn()}
       devices={[]}
       defaultDevice={null}
       builtin={false}
@@ -105,27 +102,18 @@ describe('prepared datasets in the training panel', () => {
     expect(screen.getByText(/Messy CSV\? Clean, encode and analyse it/)).toBeInTheDocument();
   });
 
-  it('fixes the validation and test shares of a predefined split', () => {
+  it('says the split of a predefined split instead of offering its fields', async () => {
     renderForm([840, 180, 180]);
-    const validation = screen.getByLabelText('Validation split');
-    expect(validation).toBeDisabled();
-    expect(validation).toHaveValue('15%');
-    expect(screen.getByLabelText('Test split')).toHaveValue('15%');
-    const test = screen.getByRole('switch', { name: /Hold out a test set/ });
-    expect(test).toBeChecked();
-    expect(test).toBeDisabled();
+    await userEvent.click(screen.getByRole('button', { name: 'Advanced settings' }));
+    expect(screen.queryByLabelText('Validation split')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Test split')).not.toBeInTheDocument();
+    expect(screen.queryByRole('switch', { name: /Hold out a test set/ })).not.toBeInTheDocument();
     expect(screen.getByText(/Split from the Data tab: 840 \/ 180 \/ 180 rows/)).toBeInTheDocument();
   });
 
-  it('shows no test set when the split has none', () => {
-    renderForm([1000, 200, 0]);
-    expect(screen.getByRole('switch', { name: /Hold out a test set/ })).not.toBeChecked();
-    expect(screen.queryByLabelText('Test split')).not.toBeInTheDocument();
-    expect(screen.getByLabelText('Validation split')).toHaveValue('16.7%');
-  });
-
-  it('keeps the share fields editable for other datasets', () => {
+  it('keeps the share fields editable for other datasets', async () => {
     renderForm(null);
+    await userEvent.click(screen.getByRole('button', { name: 'Advanced settings' }));
     expect(screen.getByLabelText('Validation split')).toBeEnabled();
     expect(screen.getByLabelText('Validation split')).toHaveValue('25%');
     expect(screen.getByRole('switch', { name: /Hold out a test set/ })).toBeEnabled();

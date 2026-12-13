@@ -1,4 +1,4 @@
-import { useId, useRef } from 'react';
+import { useId, useRef, type ReactNode } from 'react';
 import {
   IconChevronDown,
   IconChevronRight,
@@ -23,7 +23,6 @@ import {
   Group,
   Loader,
   Radio,
-  SegmentedControl,
   Stack,
   Text,
   ThemeIcon,
@@ -41,6 +40,7 @@ import { isOwnDataset } from './access';
 import { classShares, datasetDetails, formatSplit, segmentationNotes } from './format';
 import type { SourceChoice, SourceTab } from './settings';
 import classes from './Training.module.css';
+import wizard from './Wizard.module.css';
 
 interface DataSourcePickerProps {
   status: TrainingStatus;
@@ -65,24 +65,77 @@ interface DataSourcePickerProps {
    * own datasets come after signing in.
    */
   guest?: boolean;
+  /** Whether a sample dataset fits the network's Input (null: not known). */
+  fits?: (dataset: BuiltinDataset) => boolean | null;
+  /** Shown right below the choice cards (the result of the check). */
+  children?: ReactNode;
 }
 
 // Random test data last: it only shows whether a network can learn at all.
 const TABS: SourceTab[] = ['builtin', 'upload', 'random'];
 
+/**
+ * The data of a training (docs/design/wireframe.md 2.4, design concept 5.6): three choice
+ * cards (sample datasets, the user's datasets, random test data), then what the chosen one
+ * offers: the sample datasets as a quiet list (with whether they fit the network), the
+ * uploads, or a sentence. `children` (the result of the check) comes right after the cards.
+ */
 export function DataSourcePicker(props: DataSourcePickerProps) {
   const { t } = useTranslation();
-  const { status, choice, onChange } = props;
+  const { status, choice, onChange, fits, datasets, guest, children } = props;
+  const builtin = status.builtin_datasets.find((dataset) => dataset.id === choice.builtin) ?? null;
+  const upload = datasets?.find((dataset) => dataset.id === choice.upload) ?? null;
+  const fitText = (dataset: BuiltinDataset) => {
+    const fit = fits?.(dataset) ?? null;
+    return fit === null
+      ? null
+      : t(fit ? 'training.wizard.fits' : 'training.wizard.noFit', {
+          shape: dataset.sample_shape.join('×'),
+        });
+  };
+  const subtitle: Record<SourceTab, ReactNode> = {
+    builtin: builtin && (
+      <>
+        <div className={wizard.sourceText}>{builtin.name}</div>
+        {fits?.(builtin) === true && <div className={wizard.fits}>{fitText(builtin)}</div>}
+      </>
+    ),
+    upload: (
+      <div className={wizard.sourceText}>
+        {guest
+          ? t('training.wizard.uploadGuest')
+          : (upload?.name ?? t('training.wizard.uploadShort'))}
+      </div>
+    ),
+    random: <div className={wizard.sourceText}>{t('training.wizard.randomShort')}</div>,
+  };
 
   return (
-    <Stack gap="xs">
-      <SegmentedControl
-        fullWidth
-        aria-label={t('training.source.label')}
-        data={TABS.map((value) => ({ value, label: t(`training.source.tabs.${value}`) }))}
+    <Stack gap="md">
+      <Radio.Group
+        label={t('training.source.label')}
+        labelProps={{ className: wizard.srOnly }}
         value={choice.tab}
         onChange={(tab) => onChange({ ...choice, tab: tab as SourceTab })}
-      />
+      >
+        <div className={wizard.sources}>
+          {TABS.map((tab) => (
+            <Radio.Card
+              key={tab}
+              value={tab}
+              className={`${classes.card} ${wizard.source}`}
+              withBorder
+              aria-label={t(`training.source.tabs.${tab}`)}
+            >
+              <Radio.Indicator size="xs" mt={3} />
+              <div style={{ minWidth: 0 }}>
+                <div className={wizard.sourceTitle}>{t(`training.source.tabs.${tab}`)}</div>
+                {subtitle[tab]}
+              </div>
+            </Radio.Card>
+          ))}
+        </div>
+      </Radio.Group>
 
       {choice.tab === 'random' && (
         <Text size="sm" c="dimmed">
@@ -90,51 +143,56 @@ export function DataSourcePicker(props: DataSourcePickerProps) {
         </Text>
       )}
 
+      {children}
+
       {choice.tab === 'builtin' && (
         <Radio.Group
-          label={t('training.source.dataset')}
-          description={
-            status.torchvision
-              ? status.builtin_datasets.some((dataset) => dataset.download_mb === 0)
-                ? t('training.source.downloadedOrGenerated')
-                : t('training.source.downloaded')
-              : t('training.source.needsTorchvision')
-          }
+          label={t('training.wizard.sampleDatasets')}
+          labelProps={{ className: wizard.listTitle }}
+          description={status.torchvision ? undefined : t('training.source.needsTorchvision')}
           value={choice.builtin}
           onChange={(id) => onChange({ ...choice, builtin: id })}
         >
-          <Stack gap="xs" mt="xs">
-            {status.builtin_datasets.map((dataset) => (
-              <Radio.Card
-                key={dataset.id}
-                value={dataset.id}
-                disabled={!dataset.available}
-                className={classes.card}
-                withBorder
-              >
-                <Group wrap="nowrap" align="flex-start" gap="sm">
-                  <Radio.Indicator mt={2} disabled={!dataset.available} />
-                  <div>
-                    <Text size="sm" fw={600}>
-                      {dataset.name}
-                    </Text>
-                    <Text size="xs" c="dimmed">
-                      {dataset.description}
-                    </Text>
-                    <Text size="xs" c="dimmed">
-                      {builtinDetails(dataset)}
-                    </Text>
-                    {dataset.id === choice.builtin && <TextExamples dataset={dataset} />}
+          <div className={wizard.list}>
+            {status.builtin_datasets.map((dataset) => {
+              const fit = fits?.(dataset) ?? null;
+              const selected = dataset.id === choice.builtin;
+              return (
+                <Radio.Card
+                  key={dataset.id}
+                  value={dataset.id}
+                  disabled={!dataset.available}
+                  className={wizard.listRow}
+                >
+                  <Radio.Indicator size="xs" mt={3} disabled={!dataset.available} />
+                  <div className={wizard.listMain}>
+                    <div className={wizard.listHead}>
+                      <span className={wizard.listName}>{dataset.name}</span>
+                      <span
+                        className={wizard.listMeta}
+                        data-fit={fit === null ? undefined : fit ? 'yes' : 'no'}
+                      >
+                        {fit === false ? fitText(dataset) : builtinShort(dataset)}
+                      </span>
+                    </div>
+                    {selected && (
+                      <>
+                        <Text size="xs" c="dimmed" mt={2}>
+                          {dataset.description} {builtinDetails(dataset)}
+                        </Text>
+                        <TextExamples dataset={dataset} />
+                      </>
+                    )}
                   </div>
-                </Group>
-              </Radio.Card>
-            ))}
-          </Stack>
+                </Radio.Card>
+              );
+            })}
+          </div>
         </Radio.Group>
       )}
 
       {choice.tab === 'upload' &&
-        (props.guest ? (
+        (guest ? (
           <Text size="sm" c="dimmed">
             {t('guest.training.uploadNote')}
           </Text>
@@ -143,6 +201,18 @@ export function DataSourcePicker(props: DataSourcePickerProps) {
         ))}
     </Stack>
   );
+}
+
+/** "10 classes · 28×28", "segmentation · 4 classes", "texts · 3 classes". */
+function builtinShort(dataset: BuiltinDataset): string {
+  const classes = i18n.t('training.wizard.classes', { count: dataset.num_classes });
+  if (dataset.input_kind === 'tokens') {
+    return `${i18n.t('training.wizard.texts')} · ${classes}`;
+  }
+  if (dataset.task === 'segmentation') {
+    return `${i18n.t('training.wizard.segmentation')} · ${classes}`;
+  }
+  return `${classes} · ${dataset.sample_shape.slice(-2).join('×')}`;
 }
 
 /** The first test texts of a built-in text dataset with their class (nothing for images). */
