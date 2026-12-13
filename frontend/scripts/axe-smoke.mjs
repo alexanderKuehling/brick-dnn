@@ -162,6 +162,8 @@ const PRIVATE_PAGES = [
       await page.getByRole('dialog').waitFor({ timeout: 5000 });
     },
   },
+  // The mask editor (phase D): the first label set of masks.
+  { name: 'label-masks', path: '/data', prepare: (page) => openLabelSet(page, 'segmentation') },
   {
     name: 'label-images-phone',
     path: '/data',
@@ -221,16 +223,16 @@ async function openExample(page, search = '') {
   await page.waitForTimeout(1200);
 }
 
-/** The newest label set of images of the user (its page shows one image at a time). */
-async function openLabelSet(page) {
-  const id = await page.evaluate(async () => {
+/** The newest label set of images (or of `kind`) of the user, one image at a time. */
+async function openLabelSet(page, kind = 'images') {
+  const id = await page.evaluate(async (wanted) => {
     const tokens = JSON.parse(localStorage.getItem('brickdnn:tokens') ?? '{}');
     const response = await fetch('/api/labeling/sets/', {
       headers: { Authorization: `Bearer ${tokens.access}` },
     });
     const sets = response.ok ? await response.json() : [];
-    return sets.find((set) => set.kind === 'images')?.id ?? null;
-  });
+    return sets.find((set) => set.kind === wanted)?.id ?? null;
+  }, kind);
   if (!id) {
     throw new Error('No label set of images: create the practice set first.');
   }

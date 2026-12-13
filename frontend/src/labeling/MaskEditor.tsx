@@ -458,7 +458,7 @@ export function MaskEditor({
               {i18n.t('labeling.masks.size')}
             </Text>
             <Slider
-              aria-labelledby="mask-size"
+              thumbLabel={i18n.t('labeling.masks.size')}
               min={1}
               max={40}
               value={radius}
@@ -472,7 +472,7 @@ export function MaskEditor({
             {i18n.t('labeling.masks.opacity')}
           </Text>
           <Slider
-            aria-labelledby="mask-opacity"
+            thumbLabel={i18n.t('labeling.masks.opacity')}
             min={0}
             max={100}
             value={opacity}
