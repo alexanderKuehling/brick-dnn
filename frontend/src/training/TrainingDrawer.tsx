@@ -1,11 +1,5 @@
 import { useState } from 'react';
-import {
-  IconArrowsMaximize,
-  IconArrowsMinimize,
-  IconEye,
-  IconHistory,
-  IconPlayerPlay,
-} from '@tabler/icons-react';
+import { IconArrowsMaximize, IconArrowsMinimize, IconEye, IconHistory } from '@tabler/icons-react';
 import {
   ActionIcon,
   Alert,
@@ -36,6 +30,7 @@ import { SetupView } from './SetupView';
 import type { DatasetFitController } from './useDatasetFit';
 import type { TrainingController } from './useTraining';
 import layout from './RunLayout.module.css';
+import wizard from './Wizard.module.css';
 
 /** Set while the panel is shown at the full width of the window (per browser). */
 export const WIDE_PANEL_KEY = 'brickdnn:training-panel-wide';
@@ -109,20 +104,24 @@ export default function TrainingDrawer(props: TrainingDrawerProps) {
         <Drawer.Header>
           {/* A run that is shown is named, so that it is clear which network it belongs to. */}
           <Drawer.Title style={{ minWidth: 0 }}>
-            <Group gap="xs" wrap="nowrap">
-              {trainable && !shownRun ? (
-                <IconPlayerPlay size={18} style={{ flexShrink: 0 }} />
-              ) : (
+            {trainable && !shownRun ? (
+              // The setup (concept 5.6): "Training" over the name of the network.
+              <span className={wizard.title}>
+                <span className={wizard.overline}>{t('training.wizard.overline')}</span>{' '}
+                <span className={wizard.titleName}>
+                  {props.networkName.trim() || t('builder.untitled')}
+                </span>
+              </span>
+            ) : (
+              <Group gap="xs" wrap="nowrap">
                 <IconHistory size={18} style={{ flexShrink: 0 }} />
-              )}
-              <Text fw={600} truncate>
-                {shownRun
-                  ? t('training.drawer.titleRun', { name: shownRun.name })
-                  : trainable
-                    ? t('training.drawer.title')
+                <Text fw={600} truncate>
+                  {shownRun
+                    ? t('training.drawer.titleRun', { name: shownRun.name })
                     : t('training.drawer.titleRuns')}
-              </Text>
-            </Group>
+                </Text>
+              </Group>
+            )}
           </Drawer.Title>
           <Group gap={4} wrap="nowrap">
             {!phone && (
@@ -146,7 +145,7 @@ export default function TrainingDrawer(props: TrainingDrawerProps) {
             <Drawer.CloseButton data-autofocus aria-label={t('common.close')} />
           </Group>
         </Drawer.Header>
-        <Drawer.Body className={layout.panel}>
+        <Drawer.Body className={`${layout.panel} ${wizard.drawerBody}`}>
           <DrawerContent {...props} filter={filter} onFilterChange={setFilter} />
         </Drawer.Body>
       </Drawer.Content>
@@ -234,6 +233,7 @@ function DrawerContent({
   const tab = training.view === 'setup' && trainable ? 'setup' : 'runs';
   return (
     <Tabs
+      className={wizard.tabs}
       value={tab}
       onChange={(value) => (value === 'setup' ? training.showSetup() : training.showHistory())}
       keepMounted={false}
@@ -249,7 +249,7 @@ function DrawerContent({
         </Tabs.Tab>
       </RegisterList>
 
-      <Tabs.Panel value="setup">
+      <Tabs.Panel value="setup" className={wizard.tabPanel}>
         {/* Without PyTorch (scikit-learn for classical models) no new training can start,
             but past runs stay usable. */}
         {canStartTraining(status, family) ? (

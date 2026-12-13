@@ -534,6 +534,43 @@ springen.
 
 Telefon: Vollbild, Stepper als „Schritt 1 von 3“, Fuß fest über der Home-Leiste.
 
+**Umgesetzt (Atelier-Schritt 13, `training/SetupView.tsx`, `SetupSteps.tsx`):**
+
+- Kopf des Panels: „Training“ (meta) über dem Namen des Netzes (Display 22); darunter die
+  Register „Neues Training · Trainings“, dann der Stepper: drei Schritte mit den Zeichen der
+  Schritt-Leiste (Zahl im Ring offen, gefüllter Punkt hier, Haken erledigt), dazwischen
+  Haarlinien, die sich in Erfolg füllen. Die Schritte sind Buttons (`nav` „Schritte der
+  Einrichtung“, `aria-current="step"`): zurück immer, vorwärts, sobald die Schritte davor
+  vollständig sind. Auf schmalen Panels nur das Zeichen der anderen Schritte und „Schritt 1 von
+  3“. Beim Wechsel bekommt die Frage des Schritts (`h3`) den Fokus.
+- ① **Daten** „Womit soll das Netz lernen?“: drei Auswahl-Karten (Mitgelieferte Datensätze mit
+  der Wahl und „passt zu Ihrem Netz (1×28×28)“ in Erfolg, Ihre Datensätze, Zufällige
+  Testdaten), darunter das Prüfergebnis als Notiz, dann die mitgelieferten Datensätze als
+  ruhige Liste (Name, rechts „10 Klassen · 28×28“ bzw. „passt nicht: 3×32×32“) bzw. die
+  eigenen Datensätze mit Hochladen. Probleme des Netzes und ein laufendes Training stehen
+  darüber. „Weiter“ erst, wenn Netz und Daten passen.
+- ② **Einstellungen** „Wie lange und wie schnell?“: Epochen, Lernrate, Batchgröße in einer
+  Reihe (klassisches Modell: Zeilen und Seed, „Wie soll das Modell angepasst werden?“), darunter
+  die Zeilen „Erweiterte Einstellungen“ (Optimierer, Weight Decay, Loss, Early Stopping,
+  Aufteilung, Gerät, Zeilen, Seed) und „Suche“, rechts die aktuelle Wahl („Adam ·
+  Kreuzentropie · Early Stopping nach 3“, „aus“, „an · 10 Versuche“); mit einem Fehler darin
+  öffnen sie sich und nennen die Zahl („1 Problem“). Aufklappen ohne Höhen-Animation, der
+  Inhalt blendet ein. Ausgeblendet statt deaktiviert: die Felder der Aufteilung, wenn sie aus
+  dem Datensatz kommt („Aufteilung aus dem Daten-Tab: 840 / 180 / 180 Zeilen …“), der Schalter
+  der Testmenge bei mitgelieferten Datensätzen (ein Satz zu den offiziellen Testbildern), alle
+  Trainingseinstellungen bei eingefrorenen Merkmalen (ein Satz).
+- ③ **Prüfen & starten** „Alles bereit“: Definitionsliste Netz (Name · Parameter), Daten
+  (Zusammenfassung der Prüfung), Einstellungen („10 Epochen · Lernrate 0,001 · Batch 64 ·
+  Adam“), Suche; der Name des Trainings (freiwillig), die ausführliche Schätzung, Warteschlange,
+  Verbrauch des Monats, Fehler des Starts und die Notiz „Sie können das Fenster schließen …“.
+- **Fuß** (klebt unten im Panel): links die Kosten kurz („≈ 0,5 CPU-Min. · noch 50 CPU-Min.
+  diesen Monat“; abgelehnt: „Nicht genug Rechenzeit“ in Fehlerfarbe), rechts „Zurück“ (Ghost),
+  in Schritt 1 „Direkt starten“ (Tertiär, nur wenn der Start möglich ist) und die Hauptaktion
+  „Weiter ›“ bzw. „▷ Training starten“ / „Suche starten“.
+- Gäste (1.5): dieselben Schritte ohne Prüfung und Kosten; links „Noch kein Konto? Kostenlos
+  registrieren“, rechts „Weiter“ als Sekundär-Button und in jedem Schritt die Hauptaktion
+  „Anmelden, um zu trainieren“; „So sieht ein fertiges Training aus“ in Schritt 1.
+
 ### 2.5 Einstellungsseite
 
 Desktop:
@@ -974,6 +1011,7 @@ Werte aus dem Konzept (3.8, 7). Eine Quelle: `src/motion.ts` (Zahlen für Mantin
 | `--bd-t2` | 200 ms | Menü, Popover, Dialog, Toast, Register-Strich, Segment, Hebung einer Karte |
 | `--bd-t3` | 320 ms | Drawer, Sheet, Fortschrittsbogen je Epoche |
 | `--bd-t4` | 520 ms | Erfolg, Kennzahl zählt hoch (Schritt 14) |
+| `--bd-stagger` | 40 ms | Abstand der Karten und Zeilen nach Skeletten (Schritt 14) |
 | `--bd-ease` | `cubic-bezier(0.22, 0.8, 0.24, 1)` | alles, was erscheint oder antwortet |
 | `--bd-ease-in` | `cubic-bezier(0.5, 0, 0.9, 0.4)` | schließen, verlassen; Dauer × 0,7 (`exitDuration`: 200 → 140, 320 → 220) |
 | `--bd-ease-inout` | `cubic-bezier(0.6, 0, 0.2, 1)` | bewegen: Register-Strich, Daumen des Segments |
@@ -992,6 +1030,11 @@ Werte aus dem Konzept (3.8, 7). Eine Quelle: `src/motion.ts` (Zahlen für Mantin
 | Register (`RegisterList`) | der Strich gleitet zum neuen Abschnitt (nur `transform`), der Abschnitt blendet ein |
 | Fortschrittsbogen (`StatusGlyph`) | wächst je Epoche, 320 ms |
 | Marke der Schritt-Leiste | gleitet zum Schritt der neuen Seite (`transform`, ihre Breite folgt der des Schritts), 320 ms `--bd-ease-inout`; erscheint und geht per Einblendung |
+| Schritt wechseln (Atelier-Schritt 14) | View Transition nur des Hauptbereichs: alte Seite 140 ms hinaus (−12 px gegen den Weg, `--bd-ease-in`), neue 200 ms herein (12 px aus der Richtung des Wegs); zurück gespiegelt (`data-flow-direction` an `<html>`). Kopf und untere Schritte (Telefon) sind eigene Gruppen über der Seite und stehen. Ohne View Transitions blendet nur die neue Seite ein |
+| Wizard vor/zurück | der neue Schritt gleitet 16 px aus der Richtung des Wegs und blendet ein (200 ms); die Linien im Stepper füllen sich von links (`scaleX`, 200 ms) |
+| Erfolg (`StatusGlyph`) | „läuft“ → „fertig“: der Bogen schließt sich vom letzten Stand zum Ring (0,6 × 520 ms), dann zeichnet sich der Haken (0,4 × 520 ms) |
+| Kennzahl (`CountUp`) | die Hauptkennzahl der Ergebnisseite zählt beim ersten Erscheinen von 0 auf den Wert (520 ms, im Format der Sprache) |
+| Inhalt nach Skeletten (`.bd-stagger`) | Karten und Zeilen steigen 8 px und blenden ein, 200 ms, 40 ms Abstand (`--bd-stagger`), höchstens sechs Stufen; was ein Klick aufklappt (`data-detail`), kommt ohne Wartezeit |
 | Schicht greifen (Fläche) | die gezogene Schicht hängt in der Hand: `scale(1.03) rotate(-1.2deg)`, Schatten 4, 120 ms; losgelassen setzt sie sich in 200 ms; eine neu hinzugefügte setzt sich ebenso; das Vorschaubild aus der Palette hängt wie sie |
 | Port beim Verbinden | die Linie gestrichelt in Akzent; passende Ports bekommen einen Hof und wachsen auf 135 %, unpassende 40 % Deckkraft, der Grund im Tooltip, 120 ms |
 | Neue Verbindung | zeichnet sich von der Quelle zum Ziel (`stroke-dashoffset`, 320 ms); die Form im Ziel blendet ein (200 ms) |
@@ -1015,8 +1058,15 @@ Schatten 4 der gezogenen Schicht (springt). „Ziel beim Ziehen“ aus der Palet
 Hof am Zielknoten) gibt es nicht: Ablegen setzt die Schicht frei auf die Fläche, ohne sie zu
 verbinden; „Verbindung löschen blendet aus“ auch nicht (React Flow nimmt sie sofort weg).
 
-Später: der Seitenwechsel mit View Transitions, Wizard, Erfolg, Kennzahl, Skelette
-(Umsetzungsplan, Schritt 14). ✅ Die Fläche (Atelier-Schritt 15).
+Ausnahmen von „nur transform und opacity“ seit Schritt 14 zusätzlich: der Ring und der Haken
+des Erfolgs (`stroke-dashoffset`, dünne Pfade von 16 px). Die Schritt-Links starten die View
+Transition selbst (`components/flow/pageTransition.ts`), weil `BrowserRouter` `<Link
+viewTransition>` übergeht. Mit `prefers-reduced-motion: reduce` stehen auch View Transitions,
+Wizard, Erfolg (Ring und Haken ohne Wartezeit), Kennzahl und Staffel sofort; die Pseudo-Elemente
+der View Transitions haben dafür eine eigene Regel, damit ein Browser ohne sie die globale Regel
+nicht mit verwirft.
+
+✅ Die Fläche (Umsetzungsplan, Schritt 15).
 
 ---
 
@@ -1133,14 +1183,14 @@ aufnehmen, wo Bilder betroffen sind). Reihenfolge nach Wirkung pro Aufwand.
    das Training läuft als Hauptaktion, danach neben „Alle Trainings“), ebenso die Nachricht
    „Training fertig“ und die Zeilen in `/runs`. „Erklären“ ist dabei eine normale Sekundär-Aktion
    geworden (4.1, kein Lila mehr). Offen: die Agenten-Aktivität öffnet ein Training noch im Panel
-   (mit Schritt 6), die Kurven noch ohne Fläche und Marke „Beste Epoche“, die Kennzahl zählt noch
-   nicht hoch (Umsetzungsplan Schritt 14), Ensembles ohne Register.
+   (mit Schritt 6), die Kurven noch ohne Fläche und Marke „Beste Epoche“, Ensembles ohne
+   Register. ✅ Die Kennzahl zählt hoch (Atelier-Schritt 14).
 9. **PR „Schritt-Leiste“**: Daten · Netz · Training · Ergebnisse im App-Kopf mit Status. Netz-Umschalter
    am Netznamen. Untere Navigation auf dem Telefon. „Builder“ → „Editor“ (EN).
    ✅ erledigt (Atelier-Schritt 9, siehe 1.1, 1.2, 2.3): Leiste mit gleitender Marke, Umschalter
    (im Editor der Name als Feld), untere Navigation, „?“-Menü mit „Preise“ für Gäste, Speichern
    als Status, „Editor“ in EN (Test auf „Builder“ in beiden Sprachen). Offen: Tastenkürzel im
-   „?“, der Seitenwechsel mit View Transitions (Umsetzungsplan, Schritt 14).
+   „?“. ✅ Der Seitenwechsel mit View Transitions (Atelier-Schritt 14, siehe 5.7).
     **Gast-Demo** (nach Schritt 9, vor dem Launch; siehe 1.5): ✅ erledigt. Gäste sehen die
     Schritt-Leiste und die untere Navigation mit den Beispielen des Servers: die Beispiel-Tabelle
     mit Aufbereitung in Daten, im Training-Panel die Einrichtung mit „Anmelden, um zu
@@ -1150,6 +1200,11 @@ aufnehmen, wo Bilder betroffen sind). Reihenfolge nach Wirkung pro Aufwand.
     im „?“.
 10. **PR „Training als Wizard“**: SetupView in drei Schritte mit festem Fuß und Kostenzeile.
     Nicht zutreffende Felder ausblenden.
+    ✅ erledigt (Atelier-Schritt 13, siehe 2.4): Stepper in der Zeichensprache, fester Fuß mit
+    Kosten in jedem Schritt, „Direkt starten“, „Erweitert“ und „Suche“ als aufklappbare Zeilen
+    mit der aktuellen Wahl; nicht Zutreffendes steht als Satz da. Gäste behalten „Anmelden, um
+    zu trainieren“ als Hauptaktion. Glossar: „Mitgelieferte Datensätze“, „Ihre Datensätze“ in
+    der Auswahl (Wireframe-Schritt 11 teilweise).
 
 ### Phase 4: Feinschliff (je S–M)
 
