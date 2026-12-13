@@ -291,6 +291,9 @@ export const labeling: Messages<typeof en> = {
       pixels: 'Ähnlich nach Farben und Formen der kleinen Bilder.',
       pretrained: 'Ähnlich nach einem vortrainierten Modell für Fotos.',
     },
+    by: 'Vergleichen nach',
+    byPretrained: 'Vortrainiertem Modell (Fotos)',
+    byPixels: 'Pixeln',
     diversity: 'Gruppen im Wechsel',
   },
   more: {

@@ -50,13 +50,17 @@ export function GroupsPanel({
   groups,
   current,
   onShow,
+  pretrained = false,
 }: MoreProps & {
   groups: LabelGroups | null;
   current: number | null;
   onShow: (group: number | null) => void;
+  /** The server has the pretrained model for photos (phase E). */
+  pretrained?: boolean;
 }) {
   useTranslation();
   const [count, setCount] = useState<number | string>('');
+  const [embedding, setEmbedding] = useState<'pretrained' | 'pixels'>('pretrained');
   const [error, setError] = useState<string | null>(null);
   const start = () => {
     setError(null);
@@ -64,6 +68,7 @@ export function GroupsPanel({
       .startJob(labelSet.id, {
         kind: 'groups',
         count: typeof count === 'number' ? count : undefined,
+        ...(pretrained ? { embedding } : {}),
       })
       .then(onStarted)
       .catch((reason: Error) => setError(reason.message));
@@ -86,6 +91,19 @@ export function GroupsPanel({
         onChange={setCount}
         allowDecimal={false}
       />
+      {pretrained && (
+        <Select
+          size="xs"
+          label={i18n.t('labeling.groups.by')}
+          value={embedding}
+          onChange={(value) => setEmbedding((value ?? 'pretrained') as typeof embedding)}
+          allowDeselect={false}
+          data={[
+            { value: 'pretrained', label: i18n.t('labeling.groups.byPretrained') },
+            { value: 'pixels', label: i18n.t('labeling.groups.byPixels') },
+          ]}
+        />
+      )}
       <Button size="sm" variant="default" onClick={start} loading={busy}>
         {i18n.t('labeling.groups.make')}
       </Button>

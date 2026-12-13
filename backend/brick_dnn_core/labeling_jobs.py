@@ -307,6 +307,15 @@ def start_ml(label_set: LabelSet, kind: Any, actor: Actor, params: dict[str, Any
                     f"count must be a whole number from 2 to {labeling_ml.MAX_GROUPS}."
                 )
             clean["count"] = count
+    source = params.get("embedding") or "auto"
+    if source not in ("auto", "pixels", "pretrained"):
+        raise SuggestError('embedding must be "auto", "pixels" or "pretrained".')
+    if source == "pretrained":
+        from . import embedding_model
+
+        if not embedding_model.available():
+            raise SuggestError("The pretrained model for photos is not set up on this server.")
+    clean["embedding"] = source
     if kind == "semi":
         method = params.get("method") or "spreading"
         if method not in SEMI_METHODS:
@@ -345,7 +354,14 @@ def latest_result(label_set: LabelSet, kind: str) -> tuple[LabelJob, dict[str, A
 
 def insights(label_set: LabelSet) -> dict[str, Any]:
     """What the newest groups (and other work of phase C) found, without the long lists."""
-    data: dict[str, Any] = {"groups": None, "errors": None}
+    from . import embedding_model
+
+    data: dict[str, Any] = {
+        "groups": None,
+        "errors": None,
+        # Images can be compared by the pretrained model for photos (phase E).
+        "pretrained": label_set.kind != "table" and embedding_model.available(),
+    }
     found = latest_result(label_set, "groups")
     if found is not None:
         job, result = found
@@ -384,14 +400,17 @@ def _run_ml(job: LabelJob) -> dict[str, Any]:
     from .labeling import all_items
 
     label_set, params = job.label_set, job.params or {}
+    source = params.get("embedding") or "auto"
     try:
         if job.kind == "groups":
-            return labeling_ml.groups(label_set, all_items(label_set), params.get("count"), job.run)
+            return labeling_ml.groups(
+                label_set, all_items(label_set), params.get("count"), job.run, source
+            )
         if job.kind == "errors":
-            return labeling_ml.disagreements(label_set, job.run)
+            return labeling_ml.disagreements(label_set, job.run, source)
         if job.kind == "semi":
             method = params.get("method") or "spreading"
-            predictions = labeling_ml.semi_supervised(label_set, method, job.run)
+            predictions = labeling_ml.semi_supervised(label_set, method, job.run, source)
             wanted = set(items_to_suggest(label_set))
             predictions = {k: v for k, v in predictions.items() if k in wanted}
             source = "group" if method == "spreading" else "model"

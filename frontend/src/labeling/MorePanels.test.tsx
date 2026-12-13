@@ -108,3 +108,28 @@ it('spreads the confirmed labels with the chosen method', async () => {
     method: 'self_training',
   });
 });
+
+it('groups photos by the pretrained model where the server has it', async () => {
+  vi.mocked(api.labeling.sets.startJob).mockResolvedValue({ id: 10 } as LabelJob);
+  const user = userEvent.setup();
+  render(
+    <GroupsPanel
+      labelSet={IMAGE_SET}
+      onStarted={vi.fn()}
+      busy={false}
+      groups={null}
+      current={null}
+      onShow={vi.fn()}
+      pretrained
+    />
+  );
+  expect(screen.getByRole('combobox', { name: 'Compare by' })).toHaveValue(
+    'Pretrained model (photos)'
+  );
+  await user.click(screen.getByRole('button', { name: 'Make groups' }));
+  expect(api.labeling.sets.startJob).toHaveBeenLastCalledWith(5, {
+    kind: 'groups',
+    count: undefined,
+    embedding: 'pretrained',
+  });
+});

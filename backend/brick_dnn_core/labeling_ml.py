@@ -129,15 +129,25 @@ def table_features(label_set: LabelSet, items: list[str]) -> np.ndarray:
     return np.hstack(columns)
 
 
-def embeddings(label_set: LabelSet, items: list[str], run=None) -> tuple[np.ndarray, str]:
-    """``(matrix, what)``: one row per item, and what it is made of ("columns", "training"
-    or "pixels")."""
+def embeddings(
+    label_set: LabelSet, items: list[str], run=None, source: str = "auto"
+) -> tuple[np.ndarray, str]:
+    """``(matrix, what)``: one row per item, and what it is made of ("columns", "training",
+    "pretrained" or "pixels"). Images: the outputs of ``run`` when one is given; otherwise
+    ``source`` "auto" takes the pretrained model for photos where the server has it
+    (embedding_model.py, phase E) and the pixels elsewhere."""
+    from . import embedding_model
+
     if len(items) > MAX_ITEMS:
         raise MlError(f"At most {MAX_ITEMS:,} items can be compared at once.")
     if label_set.kind == "table":
         return _reduce(table_features(label_set, items)), "columns"
     if run is not None:
         return _run_outputs(label_set, run, items), "training"
+    if source in ("auto", "pretrained") and embedding_model.available():
+        return embedding_model.embed(label_set, items), "pretrained"
+    if source == "pretrained":
+        raise MlError("The pretrained model for photos is not set up on this server.")
     return _reduce(image_pixels(label_set, items)), "pixels"
 
 
@@ -147,14 +157,14 @@ def embeddings(label_set: LabelSet, items: list[str], run=None) -> tuple[np.ndar
 
 
 def groups(
-    label_set: LabelSet, items: list[str], count: int | None = None, run=None
+    label_set: LabelSet, items: list[str], count: int | None = None, run=None, source="auto"
 ) -> dict[str, Any]:
     """k-means groups: ``{"groups": {item: group}, "summary": [...], "embedding": what}``."""
     from sklearn.cluster import KMeans
 
     if len(items) < 2:
         raise MlError("At least two items are needed to make groups.")
-    matrix, what = embeddings(label_set, items, run)
+    matrix, what = embeddings(label_set, items, run, source)
     k = count or max(2, min(MAX_GROUPS, round(math.sqrt(len(items) / 2))))
     k = max(2, min(int(k), MAX_GROUPS, len(items)))
     model = KMeans(n_clusters=k, n_init=4, random_state=0)
@@ -199,7 +209,7 @@ def groups(
 # --------------------------------------------------------------------------- #
 
 
-def disagreements(label_set: LabelSet, run=None) -> dict[str, Any]:
+def disagreements(label_set: LabelSet, run=None, source: str = "auto") -> dict[str, Any]:
     """Confirmed labels whose class gets a low probability out of fold, and (tables) rows
     with the same features and different labels."""
     from sklearn.linear_model import LogisticRegression
@@ -218,7 +228,7 @@ def disagreements(label_set: LabelSet, run=None) -> dict[str, Any]:
     if len(classes) < 2 or min(per_class.values()) < 2:
         raise MlError("Confirm at least two labels of each of two classes first.")
     items = [item for item, _ in labels]
-    matrix, what = embeddings(label_set, items, run)
+    matrix, what = embeddings(label_set, items, run, source)
     target = np.asarray([classes.index(v) for v in values])
     folds = max(2, min(FOLDS, min(per_class.values())))
     probabilities = np.zeros((len(items), len(classes)))
@@ -279,7 +289,7 @@ def _conflicting_rows(label_set: LabelSet, labels: list[tuple[str, str]]) -> lis
 
 
 def semi_supervised(
-    label_set: LabelSet, method: str = "spreading", run=None
+    label_set: LabelSet, method: str = "spreading", run=None, source: str = "auto"
 ) -> dict[str, tuple[str, float | None, float | None]]:
     """Suggestions for every item without a confirmed label from the confirmed ones:
     ``{item: (value, confidence, margin)}``."""
@@ -304,7 +314,7 @@ def semi_supervised(
     classes = sorted(set(confirmed.values()))
     if len(classes) < 2:
         raise MlError("Confirm labels of at least two classes first.")
-    matrix, _ = embeddings(label_set, items, run)
+    matrix, _ = embeddings(label_set, items, run, source)
     target = np.asarray([classes.index(confirmed[i]) if i in confirmed else -1 for i in items])
     if method == "spreading":
         model = LabelSpreading(kernel="knn", n_neighbors=min(7, len(items) - 1), alpha=0.2)

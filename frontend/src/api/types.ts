@@ -3671,6 +3671,8 @@ export interface LabelGroups {
 export interface LabelInsights {
   groups: LabelGroups | null;
   errors?: LabelErrors | null;
+  /** Images can be compared by the pretrained model for photos (phase E). */
+  pretrained?: boolean;
 }
 
 /** What the newest search for wrong labels found (phase C). */
@@ -3697,6 +3699,8 @@ export interface LabelJobRequest {
   count?: number;
   /** Images: describe them by the outputs of this training instead of their pixels. */
   run_id?: string;
+  /** Images without a training: the pretrained model where the server has it, or pixels. */
+  embedding?: 'auto' | 'pixels' | 'pretrained';
 }
 
 export type RuleOperator =

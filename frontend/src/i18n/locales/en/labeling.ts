@@ -284,6 +284,9 @@ export const labeling = {
       pixels: 'Similar by the colours and shapes of the small images.',
       pretrained: 'Similar by a pretrained model for photos.',
     },
+    by: 'Compare by',
+    byPretrained: 'Pretrained model (photos)',
+    byPixels: 'Pixels',
     diversity: 'Groups in turn',
   },
   more: {

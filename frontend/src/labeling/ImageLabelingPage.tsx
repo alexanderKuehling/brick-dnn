@@ -490,6 +490,7 @@ function Workspace({ initial }: { initial: LabelSet }) {
               groups={insights?.groups ?? null}
               current={group}
               onShow={showGroup}
+              pretrained={insights?.pretrained ?? false}
             />
           )}
           {labelSet.kind === 'images' && (

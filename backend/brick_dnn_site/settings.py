@@ -371,6 +371,13 @@ HUGGINGFACE_PROXY = os.environ.get("BRICKDNN_HUGGINGFACE_PROXY", "").strip()
 HUGGINGFACE_MAX_UPLOAD_MB = env_number("BRICKDNN_HUGGINGFACE_MAX_UPLOAD_MB", 250)
 # Labeling (labeling_jobs.py): the CPU minutes a job of a label set (suggestions …) may use.
 LABEL_JOB_CPU_MINUTES = env_number("BRICKDNN_LABEL_JOB_CPU_MINUTES", 30)
+# The pretrained model for photo groups (embedding_model.py): where `manage.py
+# fetch_embedding_model` downloads it from, and the SHA-256 it must have to be used.
+EMBEDDING_MODEL_URL = (
+    os.environ.get("BRICKDNN_EMBEDDING_MODEL_URL", "").strip()
+    or "https://dl.fbaipublicfiles.com/dinov2/dinov2_vits14/dinov2_vits14_pretrain.pth"
+)
+EMBEDDING_MODEL_SHA256 = os.environ.get("BRICKDNN_EMBEDDING_MODEL_SHA256", "").strip()
 # Rows in a preview sample (the data table and the charts): default and maximum.
 DATA_SAMPLE_ROWS = 5000
 DATA_MAX_SAMPLE_ROWS = 20000

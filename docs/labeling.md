@@ -267,6 +267,31 @@ networks, trained on datasets that keep their open rows. Here they make suggesti
 the label set instead: the user checks them like any other suggestion, nothing new reaches
 training without that, and datasets keep holding labeled rows only.
 
+### A pretrained model for photo groups (phase E)
+
+Small pixels make good groups for simple images (shapes, cells), less so for photos. A server
+can add **DINOv2 ViT-S/14** (Meta AI, Apache License 2.0, 21 million parameters): its class
+token, 384 numbers per image, describes what a photo shows, so similar photos get similar
+vectors. Groups, the search for wrong labels and spreading labels then compare images by it
+(*Compare by: Pretrained model (photos)* in the groups panel; without a training chosen it is
+the default), and the groups say so (*Similar by a pretrained model for photos*). Own
+trainings and the pixels stay as they were, and are used wherever the model is not set up.
+
+- **Setup (operator).** `manage.py fetch_embedding_model` downloads the official checkpoint
+  (`BRICKDNN_EMBEDDING_MODEL_URL`, by default
+  `https://dl.fbaipublicfiles.com/dinov2/dinov2_vits14/dinov2_vits14_pretrain.pth`, about
+  85 MB) into `BRICKDNN_DATA_DIR/models/` and keeps it only if its SHA-256 is
+  `BRICKDNN_EMBEDDING_MODEL_SHA256`; without a pinned checksum it prints the one it found and
+  keeps nothing. The model is used only while the file matches the pinned checksum. It is not
+  in the Docker images and CI never downloads it; the tests use random weights.
+- **Cost.** It runs in the label job's process at the lowest priority of the queue, on the CPU
+  with at most two threads, 16 images of 224 × 224 at a time: about 300 MB of memory with the
+  weights, well within the worker's 1.8 GB. Each image's vector is computed once and kept with
+  the label set (`embeddings.npz`, 1.5 KB per image; deleted with the set). The CPU time
+  counts like the other label jobs.
+- **Architecture.** Plain PyTorch in `embedding_model.py` (no new library), reading the
+  checkpoint's state dict as published; the third-party notice is in `NOTICE`.
+
 ## Masks (phase D)
 
 A label set of kind `segmentation` holds images and one mask per image: a palette PNG with a
@@ -358,7 +383,7 @@ confirm them). Shapes: `frontend/src/api/types.ts`, section "Labeling".
 | POST | `sets/<id>/import/` | A CSV file of labels, a Label Studio export, or for masks a COCO or Label Studio file (multipart `file`, `state` `suggested` or `confirmed`): counts of what was imported and skipped |
 | POST | `sets/` `{practice: true}` | The practice set (300 shapes, no storage) |
 | GET / POST | `sets/<id>/suggest/` | GET: the trainings that can suggest, the estimate (items, plan limit, CPU minutes) and the latest jobs; POST `{run_id, limit?}`: queue suggestions (202 with the job) |
-| POST | `sets/<id>/jobs/` | `{kind: "groups" | "errors" | "semi", count?, run_id?, method?}`: queue work of phase C (202 with the job) |
+| POST | `sets/<id>/jobs/` | `{kind: "groups" | "errors" | "semi", count?, run_id?, method?, embedding?}` (`embedding`: `auto`, `pixels` or `pretrained`): queue work of phase C (202 with the job) |
 | GET / PUT | `sets/<id>/rules/` | Tables: the rules and what they would do; PUT `{rules, apply?}` checks and keeps them, with `apply` also writes their suggestions |
 | GET | `sets/<id>/insights/` | What the newest groups and search for wrong labels found: `{groups: {job, embedding, summary: [{group, size, confirmed, majority, majority_share}]}, errors: {checked, flagged: [{item, label, model, probability, own}], conflicts, count}}` |
 | GET | `sets/<id>/items/?group=<n>` | The items of one group (also `order=diversity`: the groups in turn; `flagged=1`: what the search for wrong labels found) |

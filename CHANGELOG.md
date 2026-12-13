@@ -50,6 +50,11 @@
   "The prediction failed: PredictionError:".
 
 ### Added
+- **A pretrained model for photo groups (phase E).** Where the operator downloaded it once
+  (`manage.py fetch_embedding_model`, checked against `BRICKDNN_EMBEDDING_MODEL_SHA256`),
+  DINOv2 ViT-S/14 (Apache 2.0) describes photos for the groups, the search for wrong labels and
+  spreading labels; the vectors are computed once per image. Pixels and own trainings stay the
+  fallback.
 - **The mask editor (L12).** Masks are painted in the image view of a segmentation label
   set: brush, eraser, fill, polygon and undo, with the classes as colours and keys for every
   tool; unpainted pixels stay open, so a few strokes are already a mask. A U-Net of the user
