@@ -29,6 +29,7 @@ from .datasets import (
     BuiltinDataset,
     DatasetError,
     DatasetInfo,
+    labeled_split,
     list_image_files,
 )
 from .reporting import Reporter, StopTraining, TrainingError, short_error
@@ -939,9 +940,15 @@ def image_folder_data(
     labels = torch.tensor(
         [label for label, names in enumerate(classes.values()) for _ in names], dtype=torch.long
     )
-    train, val, test = split_indices(
-        len(files), config.val_split, config.max_samples, generator, config.test_split
-    )
+    stored = labeled_split(root) if info.predefined_split is not None else None
+    if stored is not None:
+        # Labeled images: the split made with the dataset (suggestions only in training).
+        split = torch.tensor([stored.get(f.resolve(), 0) for f in files], dtype=torch.uint8)
+        train, val, test = predefined_split_indices(split, config.max_samples, generator)
+    else:
+        train, val, test = split_indices(
+            len(files), config.val_split, config.max_samples, generator, config.test_split
+        )
     channels = image["channels"]
     mean, std = [0.5] * channels, [0.5] * channels
     transform = ImageTransform(image, mean, std)

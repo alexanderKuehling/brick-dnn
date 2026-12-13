@@ -1495,10 +1495,13 @@ propose labels, never confirm them. See [labeling.md](labeling.md#api) for every
 
 | Method | Path | Description |
 | ------ | ---- | ----------- |
-| GET / POST | `/api/labeling/sets/` | Your label sets / label the rows of a preparation `{prep_id, …}` |
+| GET / POST | `/api/labeling/sets/` | Your label sets / label the rows of a preparation `{prep_id, …}`, upload images (multipart `file`, `kind`) or open a dataset of class folders `{dataset_id}` |
 | GET / PATCH / DELETE | `/api/labeling/sets/<id>/` | One set with its counts / name, notes, classes / delete it |
 | GET | `/api/labeling/sets/<id>/items/` | A page of items with their labels (`?state=&order=&class=&cursor=&limit=`) |
 | PUT | `/api/labeling/sets/<id>/labels/` | Set, confirm, skip, clear or restore up to 500 labels |
+| POST | `/api/labeling/sets/<id>/files/` | More images (ZIP files or images) |
+| POST | `/api/labeling/sets/<id>/export/` | A training dataset of the labeled images |
+| GET | `/api/labeling/sets/<id>/file/?item=&size=&sig=` | An image, thumbnail or mask behind a signed link (no login) |
 
 ## Rate limits
 

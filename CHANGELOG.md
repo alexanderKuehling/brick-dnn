@@ -50,6 +50,15 @@
   "The prediction failed: PredictionError:".
 
 ### Added
+- **Label images (L3).** The step Data has a group *Images*: upload a ZIP of images, sorted
+  into class folders or not, and label them at `/data/labels/:id`, one at a time or as a grid of
+  thumbnails with multiple selection, by number keys or class chips; add, rename, merge and
+  remove classes, write notes on them. Uploads are checked against unsafe paths, links, zip and
+  pixel bombs and file types, and every image is stored without its metadata (EXIF). Images and
+  thumbnails are served through short-lived signed links of their owner. *Train with this data*
+  makes an image dataset from the labels without copying the images (a `labels.csv` the
+  training reads, with a stored split), and selects it in the training panel. The storage shown
+  in the settings names the images of label sets.
 - **Label rows without a target value (L2).** In a data preparation, *Data → Without target
   value* lists the rows of the table that have none and shows the chosen row as a form: classes
   as chips with number keys (a new value makes a new class) or a number field, the suggestion

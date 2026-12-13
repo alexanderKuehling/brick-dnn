@@ -3619,6 +3619,7 @@ export const ui = {
         'CPU minutes per month for your whole account. Empty: no budget of your own.',
       importedTablesDatasetsTrainedWeights:
         'Imported tables {{data_sources}} · datasets {{datasets}} · trained weights {{training_runs}}',
+      withImages: '{{rest}} · images {{label_sets}}',
       mostBeyondTheAllowance: 'Most beyond the allowance',
       noCap: 'No cap',
       noLimitsApplyToYour:

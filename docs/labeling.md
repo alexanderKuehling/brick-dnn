@@ -66,6 +66,45 @@ the labels into the target column. Settings: `label_set` (the id), `use` (`confi
 The step reads labels of the preparation's owner only. Its label set's version is part of the
 export's fingerprint: new labels make a new dataset, unchanged ones reuse the last.
 
+## Labeling images
+
+**Data → Images → upload** (the „+“ of the group *Images* in the left column) takes a ZIP file
+of images (PNG, JPEG, WebP, GIF, BMP; up to 20,000), sorted into one folder per class or not:
+the folders become classes and their images confirmed labels with the source *import*; loose
+images are open. A training dataset of class folders can be opened as a label set too (API:
+`{dataset_id}`). The upload dialog says to upload only images one may use.
+
+Every upload is checked before anything is kept: no absolute paths or `..`, no links, only
+image files, at most 20,000 images, a limit on the unpacked size and on how much an entry may
+grow when it is unpacked (zip bombs), and Pillow's limit of pixels per image (decompression
+bombs; 40 million). Each image is turned upright and written anew **without its metadata**
+(EXIF: place, device, time): JPEG as JPEG (quality 92), every other format as PNG. A thumbnail
+with a longest side of 256 px is made at the same time.
+
+The view `/data/labels/:id` uses the editor template: on the left the name, the counts per
+state as filters, the order (*uncertain first* or *file name*) and *Single | Grid*; in the
+middle the image as large as possible with its file name as text alternative, the classes as
+chips with their number keys, *Previous · Skip · Next* and the main keys; on the right the
+classes with their counts (add, rename, merge, remove an unused one), the suggestion with its
+source, and the notes on the classes (folded; assistants read them too). The grid shows
+thumbnails as a multi-select list: click, Shift+click, or the arrow keys with Space select; a
+number key or a class chip labels the selection. Below `lg` the right panel is a drawer, on a
+phone the filters are a select and the chips 48 px high. The main action is **Train with this
+data**; while there are fewer than two classes it is **Add classes**, and it stays disabled
+with its reason („Label 3 more per class“) until every labeled class has 5 confirmed images.
+
+Images, thumbnails and masks are only served through short-lived signed links
+(`/api/labeling/sets/<id>/file/?item=&size=thumb|image|mask&sig=`, valid 30 minutes) bound to
+the label set and the user who listed them; they stop working when that user no longer owns
+the set. They come from the app's own address, so nothing changes in its security headers.
+
+**The training dataset.** *Train with this data* makes a `Dataset` of kind `images` whose
+folder holds `labels.csv` (`path, class, source, state, split`) over the images of the set,
+which are not copied, and selects it in the training panel. Only classes with confirmed
+labels are in it. Its split is stored with it (stratified, 70/15/15, seeded): validation and
+test images only hold confirmed labels. Unchanged labels give the dataset made before. While
+a dataset uses its images, the label set cannot be deleted.
+
 ## Storage, plans and privacy
 
 Images, their thumbnails and masks count as the account's storage, like datasets; the labels
@@ -103,6 +142,10 @@ confirm them). Shapes: `frontend/src/api/types.ts`, section "Labeling".
 | POST | `sets/` | Label the rows of a table: `{prep_id, name?, key_column?, target?, task?}`. Without `target` the preparation's target is labeled; a new name makes a new target column, which becomes the preparation's target |
 | GET / PATCH / DELETE | `sets/<id>/` | One set with counts per state and class / change `name`, `guidelines`, `classes` (`{name, color?, renamed_from?}`), `merge` (`{from, into}`) / delete it |
 | GET | `sets/<id>/items/` | A page of items with their labels: `?state=all\|open\|given\|suggested\|confirmed\|skipped&order=name\|uncertain\|confidence&class=&cursor=&limit=` (at most 200); table rows come with their cells |
+| POST | `sets/` (multipart) | Images to label: `file` (a ZIP file or one image), `name`, `kind` (`images` or `segmentation`); or JSON `{dataset_id, name?}` to open a dataset of class folders |
+| POST | `sets/<id>/files/` | More images: one or more `file` (ZIP files or images) |
+| POST | `sets/<id>/export/` | The training dataset of the labeled images (`reused` when nothing changed) |
+| GET | `sets/<id>/file/?item=&size=&sig=` | An image, thumbnail or mask behind a signed link (no login; the listing hands them out) |
 | PUT | `sets/<id>/labels/` | `{labels: [{item, action, value?}]}`, up to 500: `set` (confirmed), `confirm` (accept the suggestion), `skip`, `clear`, `restore` (undo: `{label}` as it was). Answers with the new counts. People only |
 
 Errors are `{"detail"}` with 400 (invalid), 404 (not yours or gone) or 409 (in use).

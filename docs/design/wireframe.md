@@ -157,6 +157,7 @@ zuerst gezeichnet:
 |---|---|---|
 | `/app` | `/app` | Editor (Schritt ②). Training bleibt als Panel hier. |
 | `/data/:prepId?` | `/data/:prepId?` | Schritt ①, unverändert. |
+| – | `/data/labels/:id` | **neu** (Labeling-Schritt L3): Bilder kennzeichnen, Schritt ①, Editor-Vorlage. |
 | `/projects` | `/networks` | Liste „Meine Netze“, Redirect von `/projects` (mit `?tab=`). ✅ |
 | `/runs` | `/runs` | Schritt ④ als Liste, mit Filter `?network=`. |
 | – | `/runs/:id` | **neu**: Ergebnisseite eines Trainings (seit Atelier-Schritt 10; der Abschnitt des Registers steht in `?tab=`). |
@@ -468,6 +469,30 @@ Desktop:
   die Hauptaktion der Ansicht bleibt „Mit diesen Daten trainieren“. Die Bereitschaft zeigt bei
   fehlenden Zielwerten „Zeilen kennzeichnen“ neben „… Zeilen entfernen“.
 
+#### Bilder kennzeichnen (`/data/labels/:id`, Labeling-Schritt L3)
+
+Dieselbe Vorlage (Konzept 5.3): schwebende Karten auf der vertieften Fläche. Links (230 px)
+Name und Zahl der Bilder, die Zähler je Zustand als Filter (Offen, Vorschläge, Bestätigt,
+Übersprungen, Alle; ein Klick filtert), Reihenfolge („Unsichere zuerst“ · „Dateiname“) und das
+Segment „Einzeln | Raster“. Mitte: Werkzeugleiste in einer Zeile (Zähler „0 von 3 bestätigt ·
+1 Vorschlag · 2 offen“, Speicher-Status, Rückgängig/Wiederholen, Tastenkürzel, rechts ⋯ und
+die Hauptaktion), darunter das Bild so groß wie möglich (Alternativtext: Dateiname), Dateiname
+und Position, die Klassen als Chips mit Ziffer, ‹ Zurück · Überspringen · Weiter › und die drei
+wichtigsten Kürzel. Rechts (330 px): Klassen mit Anzahl (anlegen, ⋯ umbenennen, zusammenlegen,
+entfernen, solange ungenutzt), der Vorschlag mit Quelle und „Übernehmen“, eingeklappt „Hinweise
+zu den Klassen“. Raster: Vorschaubilder als Liste mit Mehrfachauswahl (Klick, Umschalt+Klick,
+Pfeiltasten und Leertaste), darunter die Chips für die Auswahl. Unter `lg` wird das rechte Panel
+zum Drawer (der Vorschlag steht dann unter dem Bild), unter `sm` sind die Filter ein Auswahlfeld,
+die Chips 48 px hoch und die Hauptaktion in der schwebenden `ActionBar`.
+
+- Hauptaktion `[▷ Mit diesen Daten trainieren]`; solange es keine zwei Klassen gibt
+  `[Klassen anlegen]` (springt zum Feld „Neue Klasse“), danach deaktiviert mit dem Grund
+  darunter („Noch 3 je Klasse kennzeichnen“), bis jede gekennzeichnete Klasse 5 bestätigte Bilder
+  hat. ⋯: Klassen bearbeiten, Bilder hinzufügen, Löschen … (Fehlerfarbe, mit Bestätigung).
+- In der linken Spalte der Datenseite steht die Gruppe **Bilder** zwischen den Aufbereitungen und
+  den importierten Tabellen, mit „+“ zum Hochladen (Modal mit Hinweis „Nur eigene Bilder.“).
+- Abweichung vom Konzept: „Vorschläge holen“ und „Exportieren ▾“ kommen mit L4/L5 in die Leiste.
+
 Telefon:
 ```
 ┌──────────────────────────────┐
@@ -567,6 +592,8 @@ Profil („Sprache und Design“).
 | Ansicht | Hauptaktion (gefüllt) | Sekundär | Wenn blockiert |
 |---|---|---|---|
 | Daten (Aufbereitung) | Mit diesen Daten trainieren | Exportieren, Schritt hinzufügen | „Zielspalte wählen“ als Hauptaktion, solange keine gesetzt ist |
+| Daten (Kennzeichnen, Bilder) | Mit diesen Daten trainieren | Vorschläge holen, Exportieren, ⋯ (Klassen bearbeiten, Bilder hinzufügen, Löschen) | „Klassen anlegen“, solange es keine zwei Klassen gibt; danach deaktiviert mit Grund („Noch 3 je Klasse kennzeichnen“) |
+| Daten (Aufbereitung, Zeilen kennzeichnen) | Mit diesen Daten trainieren (wie heute) | – | wie heute; „Zeilen kennzeichnen“ steht in der Bereitschaft |
 | Netz (Editor) | Trainieren | Code, Teilen, ⋯ | Bei Problemen: „1 Problem ansehen“ (rot umrandet, nicht gefüllt); Trainieren bleibt sichtbar, ist aber deaktiviert, mit Grund im Tooltip |
 | Training (Einrichten) | Training starten (bzw. Weiter) | Abbrechen | Bei Limit: „Tarife vergleichen“ wird Hauptaktion (LimitNotice) |
 | Training (läuft) | Ergebnisse ansehen | Stoppen (Tertiär, mit Bestätigung) | – |

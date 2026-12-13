@@ -3712,6 +3712,7 @@ export const ui: Messages<typeof en> = {
         'CPU-Minuten pro Monat für Ihr ganzes Konto. Leer: kein eigenes Budget.',
       importedTablesDatasetsTrainedWeights:
         'Importierte Tabellen {{data_sources}} · Datensätze {{datasets}} · trainierte Gewichte {{training_runs}}',
+      withImages: '{{rest}} · Bilder {{label_sets}}',
       mostBeyondTheAllowance: 'Höchstens über das Kontingent hinaus',
       noCap: 'Keine Obergrenze',
       noLimitsApplyToYour:

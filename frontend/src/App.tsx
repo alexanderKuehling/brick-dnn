@@ -20,6 +20,7 @@ import { RunPage } from './experiments/RunPage';
 import { RunsPage } from './experiments/RunsPage';
 import { SharedComparisonPage } from './experiments/SharedComparisonPage';
 import { LocalizedMantineProvider, LocalizedModalsProvider } from './i18n/mantine';
+import { ImageLabelingPage } from './labeling/ImageLabelingPage';
 import { LegalPage } from './legal/LegalPage';
 import { MonitoredRoutes } from './monitoring';
 import { DURATION } from './motion';
@@ -70,6 +71,15 @@ export default function App() {
                   {/* `/` is the landing page (frontend/landing/); in the app it leads to the editor. */}
                   <Route path="/" element={<RedirectToEditor />} />
                   {/* One route, so switching preparations keeps the page (and its state). */}
+                  {/* Labeling images (docs/labeling.md): before /data/:prepId, own data only. */}
+                  <Route
+                    path="/data/labels/:id"
+                    element={
+                      <RequireAuth>
+                        <ImageLabelingPage />
+                      </RequireAuth>
+                    }
+                  />
                   <Route path="/data/:prepId?" element={<DataPage />} />
                   <Route
                     path="/networks"

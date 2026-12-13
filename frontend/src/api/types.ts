@@ -281,7 +281,9 @@ export interface Account extends User {
     connected_apps: number;
     /** Entries of the agent activity log. */
     agent_actions: number;
-    /** Imported CSV files and training datasets together. */
+    /** Label sets (labeling). Missing on older servers. */
+    label_sets?: number;
+    /** Imported files, training datasets and the images of label sets together. */
     upload_bytes: number;
   };
 }
@@ -547,7 +549,13 @@ export interface Usage {
     used_bytes: number;
     limit_bytes: number | null;
     remaining_bytes: number | null;
-    by_kind: { data_sources: number; datasets: number; training_runs: number };
+    by_kind: {
+      data_sources: number;
+      datasets: number;
+      training_runs: number;
+      /** Images, thumbnails and masks of label sets. Missing on older servers. */
+      label_sets?: number;
+    };
   };
   prices: {
     currency: string | null;

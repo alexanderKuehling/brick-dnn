@@ -402,6 +402,8 @@ REST_FRAMEWORK = {
         "uploads": os.environ.get("BRICKDNN_UPLOAD_RATE", "60/hour"),
         # Predictions with trained weights (each one starts a process that loads PyTorch).
         "predict": os.environ.get("BRICKDNN_PREDICT_RATE", "120/hour"),
+        # Images and thumbnails of label sets behind signed links (a grid shows 100 at once).
+        "label_files": os.environ.get("BRICKDNN_LABEL_FILES_RATE", "3000/minute"),
         # Previews of data preparations (one per change in the Data tab).
         "data": os.environ.get("BRICKDNN_DATA_RATE", "1200/hour"),
         # Publishing runs to the Hugging Face Hub and listing the files of its datasets.

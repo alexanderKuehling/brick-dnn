@@ -25,6 +25,7 @@ import {
 import type { DataPrep, DataSource } from '@/api';
 import { StatusGlyph } from '@/components/status';
 import { i18n, lowerCase, useTranslation } from '@/i18n';
+import { ImageSetsPanel } from '@/labeling/ImageSetsPanel';
 import { ROLE_LABELS } from '@/sharing/roles';
 import { tableSize } from './ImportDialog';
 import { prepRole } from './prepAccess';
@@ -126,6 +127,8 @@ export function PrepSidebar(props: PrepSidebarProps) {
             </>
           )}
         </nav>
+
+        <ImageSetsPanel onNavigate={props.onNavigate} />
 
         <section aria-label={i18n.t('ui.data.PrepSidebar.importedTables')}>
           <Text size="xs" fw={700} c="dimmed" tt="uppercase" className={classes.sectionTitle}>

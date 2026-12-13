@@ -253,6 +253,12 @@ urlpatterns = [
         experiments_views.SharedComparisonView.as_view(),
         name="shared-comparison",
     ),
+    # An image, thumbnail or mask of a label set behind a signed link (labeling_images.py).
+    path(
+        "labeling/sets/<int:pk>/file/",
+        labeling_views.label_set_file,
+        name="label-set-file",
+    ),
     path("data/", data_views.data_status, name="data"),
     path("data/steps/", data_views.data_steps, name="data-steps"),
     # Explanations of a trained model (explain_views.py).

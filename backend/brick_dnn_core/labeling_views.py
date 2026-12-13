@@ -9,10 +9,16 @@ app, or for an assistant whose request its owner approved (MCP tool confirm_labe
 from __future__ import annotations
 
 from django.db.models import RestrictedError
-from django.http import Http404
+from django.http import FileResponse, Http404
 from rest_framework import permissions, status, viewsets
-from rest_framework.decorators import action
+from rest_framework.decorators import (
+    action,
+    api_view,
+    permission_classes,
+    throttle_classes,
+)
 from rest_framework.exceptions import PermissionDenied
+from rest_framework.parsers import MultiPartParser
 from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
@@ -20,6 +26,7 @@ from rest_framework.throttling import ScopedRateThrottle
 from . import labeling
 from .api_tokens import uses_api_token
 from .models import DataPrep, LabelSet
+from .parsers import SafeJSONParser
 from .views import Conflict
 
 AGENT_WRITE = (
@@ -36,6 +43,7 @@ class LabelSetViewSet(viewsets.GenericViewSet):
     """Label sets: list, create, read, change, delete; items and labels."""
 
     permission_classes = [permissions.IsAuthenticated]
+    parser_classes = [SafeJSONParser, MultiPartParser]
     http_method_names = ["get", "post", "put", "patch", "delete", "head", "options"]
     lookup_value_regex = r"\d+"
 
@@ -71,8 +79,15 @@ class LabelSetViewSet(viewsets.GenericViewSet):
 
     def create(self, request: Request) -> Response:
         """JSON ``{"prep_id", "name"?, "key_column"?, "target"?, "task"?}``: the rows of a
-        table."""
+        table; JSON ``{"dataset_id", "name"?}``: a dataset of class folders; multipart
+        ``file`` (a ZIP of images), ``name``, ``kind`` (images|segmentation): images."""
+        from . import labeling_images
+
+        if request.content_type.startswith("multipart/"):
+            return labeling_images.create_from_upload(request)
         body = request.data if isinstance(request.data, dict) else {}
+        if body.get("dataset_id") is not None:
+            return labeling_images.create_from_dataset(request, body)
         prep_id = body.get("prep_id")
         prep = (
             DataPrep.objects.filter(pk=prep_id, owner=request.user).first()
@@ -122,6 +137,10 @@ class LabelSetViewSet(viewsets.GenericViewSet):
             page = labeling.list_items(label_set, request.query_params)
         except labeling.LabelingError as exc:
             return _bad(exc)
+        if label_set.kind != "table":
+            from . import labeling_images
+
+            labeling_images.sign_page(request, label_set, page.items)
         return Response(
             {
                 "items": page.items,
@@ -146,3 +165,58 @@ class LabelSetViewSet(viewsets.GenericViewSet):
         except labeling.LabelingError as exc:
             return _bad(exc)
         return Response(result)
+
+    @action(detail=True, methods=["post"], parser_classes=[MultiPartParser])
+    def files(self, request: Request, pk=None) -> Response:
+        """More images: a ZIP file or image files (``file``, repeated)."""
+        from . import labeling_images
+
+        self._people_only(request)
+        return labeling_images.add_files(request, self.get_object())
+
+    @action(detail=True, methods=["post"])
+    def export(self, request: Request, pk=None) -> Response:
+        """A training dataset of the labeled images: ``{"include_suggestions"?,
+        "min_confidence"?}``. Unchanged labels give the dataset made before (``reused``)."""
+        from . import labeling_images
+        from .serializers import DatasetSerializer
+
+        label_set = self.get_object()
+        if label_set.kind == "table":
+            return _bad(
+                labeling.LabelingError("Rows of a table reach training through their preparation.")
+            )
+        body = request.data if isinstance(request.data, dict) else {}
+        try:
+            dataset, reused = labeling_images.export_dataset(label_set, body, request.user)
+        except labeling_images.ImageError as exc:
+            return _bad(exc)
+        answer = DatasetSerializer(dataset, context={"request": request}).data
+        return Response(
+            {**answer, "reused": reused},
+            status=status.HTTP_200_OK if reused else status.HTTP_201_CREATED,
+        )
+
+
+class LabelFilesThrottle(ScopedRateThrottle):
+    """Thumbnails come many at a time (a grid of 100), without a login: their own rate."""
+
+    scope = "label_files"
+
+    def get_cache_key(self, request, view):
+        return self.cache_format % {"scope": self.scope, "ident": self.get_ident(request)}
+
+
+@api_view(["GET"])
+@permission_classes([permissions.AllowAny])  # checked: the signature names user and set
+@throttle_classes([LabelFilesThrottle])
+def label_set_file(request: Request, pk: int) -> FileResponse:
+    """An image, thumbnail or mask behind a signed link (``?item=&size=&sig=``)."""
+    from . import labeling_images
+
+    return labeling_images.serve_file(
+        int(pk),
+        request.query_params.get("item", ""),
+        request.query_params.get("size", ""),
+        request.query_params.get("sig", ""),
+    )
