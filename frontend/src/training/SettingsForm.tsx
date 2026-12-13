@@ -1,10 +1,7 @@
 import { useId, type ReactNode } from 'react';
-import { IconChevronDown, IconChevronRight } from '@tabler/icons-react';
 import {
   Box,
-  Button,
   Checkbox,
-  Collapse,
   Group,
   Input,
   MultiSelect,
@@ -18,7 +15,6 @@ import {
   Text,
   TextInput,
 } from '@mantine/core';
-import { useDisclosure } from '@mantine/hooks';
 import type {
   FeatureTraining,
   LossName,
@@ -31,7 +27,7 @@ import type {
 import { HintedLabel, InfoHint } from '@/components/InfoHint';
 import { currentLanguage, currentLocale, i18n, lowerCase, useTranslation } from '@/i18n';
 import { numberSeparators } from '@/i18n/mantine';
-import { formatSetting, formatSplit, splitPercents } from './format';
+import { formatSetting, formatSplit } from './format';
 import {
   CLASSICAL_TUNABLES,
   FOLDS,
@@ -72,15 +68,13 @@ import {
   type SettingsErrors,
   type SettingsValues,
 } from './settings';
+import { Disclosure } from './SetupSteps';
 import classes from './Training.module.css';
 
 interface SettingsFormProps {
   values: SettingsValues;
   onChange: (values: SettingsValues) => void;
   errors: SettingsErrors;
-  name: string;
-  namePlaceholder: string;
-  onNameChange: (name: string) => void;
   devices: TrainingDevice[];
   defaultDevice: string | null;
   /**
@@ -171,9 +165,6 @@ export function SettingsForm({
   values,
   onChange,
   errors,
-  name,
-  namePlaceholder,
-  onNameChange,
   devices,
   defaultDevice,
   builtin,
@@ -185,7 +176,6 @@ export function SettingsForm({
   loss = null,
 }: SettingsFormProps) {
   const { t } = useTranslation();
-  const [advanced, { toggle }] = useDisclosure(false);
   const set =
     <K extends keyof SettingsValues>(key: K) =>
     (value: SettingsValues[K]) =>
@@ -218,22 +208,22 @@ export function SettingsForm({
     ? values.device
     : 'auto';
   const fixed = predefinedSplit && predefinedSplit.length === 3 ? predefinedSplit : null;
-  const fixedPercents = fixed ? splitPercents(fixed) : null;
   const testEnabled = fixed ? fixed[2] > 0 : builtin || values.test_enabled;
   const validates = hasValidation(values, fixed ? fixed[1] : null);
-  const advancedId = useId();
+  const featuresId = useId();
   const lossId = useId();
   const patienceId = useId();
+  const splitSummary = fixed
+    ? formatSplit(fixed)
+    : [
+        t('training.wizard.splitVal', { value: formatNumber(values.val_split) }),
+        testEnabled && !builtin
+          ? t('training.wizard.splitTest', { value: formatNumber(values.test_split) })
+          : null,
+      ]
+        .filter(Boolean)
+        .join(' · ');
 
-  const nameField = (
-    <TextInput
-      label={t('training.settings.name')}
-      placeholder={namePlaceholder}
-      value={name}
-      onChange={(event) => onNameChange(event.currentTarget.value)}
-      maxLength={120}
-    />
-  );
   const validationField = (
     <NumberInput
       label={t('training.settings.valSplit')}
@@ -244,8 +234,7 @@ export function SettingsForm({
             ? t('training.settings.noValClassical')
             : t('training.settings.noVal')
       }
-      value={fixedPercents ? fixedPercents[1] : values.val_split}
-      disabled={fixed !== null}
+      value={values.val_split}
       onChange={setNumber('val_split')}
       min={LIMITS.val_split.min}
       max={LIMITS.val_split.max}
@@ -253,34 +242,25 @@ export function SettingsForm({
       suffix="%"
       allowNegative={false}
       decimalScale={1}
-      error={fixed ? undefined : errors.val_split}
+      error={errors.val_split}
     />
   );
-  const testFields = (
-    <div>
-      <Switch
-        label={
-          builtin && !fixed ? t('training.settings.officialTest') : t('training.settings.holdOut')
-        }
-        description={
-          fixed && segmentation
-            ? t('training.settings.ownSplitImages', { split: formatSplit(fixed) })
-            : fixed
-              ? t('training.settings.ownSplitRows', { split: formatSplit(fixed) })
-              : builtin
-                ? t('training.settings.builtinTest')
-                : undefined
-        }
-        checked={testEnabled}
-        disabled={fixed !== null || builtin}
-        onChange={(event) => set('test_enabled')(event.currentTarget.checked)}
-      />
-      {testEnabled && (fixed !== null || !builtin) && (
-        <SimpleGrid cols={{ base: 1, xs: 2 }} spacing="sm" mt="xs">
+  // What does not apply is left out and said in a sentence (wireframe 4.6): a split that
+  // comes with the data, the official test images of a sample dataset.
+  const splitFields = fixed ? (
+    <Text size="sm" c="dimmed">
+      {segmentation
+        ? t('training.settings.ownSplitImages', { split: formatSplit(fixed) })
+        : t('training.settings.ownSplitRows', { split: formatSplit(fixed) })}
+    </Text>
+  ) : (
+    <>
+      <SimpleGrid cols={{ base: 1, xs: 2 }} spacing="sm" verticalSpacing="sm">
+        {validationField}
+        {testEnabled && !builtin && (
           <NumberInput
             label={t('training.settings.testSplit')}
-            value={fixedPercents ? fixedPercents[2] : values.test_split}
-            disabled={fixed !== null}
+            value={values.test_split}
             onChange={setNumber('test_split')}
             min={LIMITS.test_split.min}
             max={LIMITS.test_split.max}
@@ -288,11 +268,22 @@ export function SettingsForm({
             suffix="%"
             allowNegative={false}
             decimalScale={1}
-            error={fixed ? undefined : errors.test_split}
+            error={errors.test_split}
           />
-        </SimpleGrid>
+        )}
+      </SimpleGrid>
+      {builtin ? (
+        <Text size="sm" c="dimmed">
+          {t('training.settings.builtinTest')}
+        </Text>
+      ) : (
+        <Switch
+          label={t('training.settings.holdOut')}
+          checked={testEnabled}
+          onChange={(event) => set('test_enabled')(event.currentTarget.checked)}
+        />
       )}
-    </div>
+    </>
   );
   const maxRows = classical?.maxRows ?? null;
   const maxSamplesField = (
@@ -339,9 +330,9 @@ export function SettingsForm({
 
   if (classical) {
     const type = classical.type ?? null;
+    const trials = type && values.search ? plannedClassicalTrials(values, type) : null;
     return (
-      <Stack gap="xl">
-        {nameField}
+      <Stack gap="lg">
         <FormSection
           title={t('training.settings.sections.fit')}
           info={
@@ -355,35 +346,44 @@ export function SettingsForm({
             {seedField}
           </SimpleGrid>
         </FormSection>
-        <FormSection
-          title={t('training.settings.sections.split')}
-          info={builtin ? undefined : t('training.settings.testHint')}
-        >
-          <SimpleGrid cols={{ base: 1, xs: 2 }} spacing="sm" verticalSpacing="sm">
-            {validationField}
-          </SimpleGrid>
-          {testFields}
-        </FormSection>
-        {type && (
-          <FormSection title={t('training.settings.sections.search')}>
-            <Switch
-              label={t('training.settings.search')}
-              description={t('training.settings.searchClassical')}
-              checked={values.search}
-              onChange={(event) => set('search')(event.currentTarget.checked)}
-            />
-            {values.search && (
-              <ClassicalSearchFields
-                values={values}
-                onChange={onChange}
-                errors={errors}
-                model={type}
-                validates={validates}
-                metrics={metrics}
-              />
+        <div>
+          <Disclosure
+            label={t('training.settings.sections.split')}
+            summary={splitSummary}
+            problems={countErrors(errors, SPLIT_KEYS)}
+          >
+            {!builtin && !fixed && (
+              <Text size="xs" c="dimmed">
+                {t('training.settings.testHint')}
+              </Text>
             )}
-          </FormSection>
-        )}
+            {splitFields}
+          </Disclosure>
+          {type && (
+            <Disclosure
+              label={t('training.settings.sections.search')}
+              summary={searchSummary(values.search, trials)}
+              problems={values.search ? countErrors(errors, null) : 0}
+            >
+              <Switch
+                label={t('training.settings.search')}
+                description={t('training.settings.searchClassical')}
+                checked={values.search}
+                onChange={(event) => set('search')(event.currentTarget.checked)}
+              />
+              {values.search && (
+                <ClassicalSearchFields
+                  values={values}
+                  onChange={onChange}
+                  errors={errors}
+                  model={type}
+                  validates={validates}
+                  metrics={metrics}
+                />
+              )}
+            </Disclosure>
+          )}
+        </div>
       </Stack>
     );
   }
@@ -445,50 +445,64 @@ export function SettingsForm({
   );
   // A hybrid network can search only when the server offers a search of its model.
   const searchable = !hybrid || Boolean(hybrid.type);
+  const searched = hybrid ? searchesNeural(values) : values.search;
+  const trials = !values.search
+    ? null
+    : hybrid?.type
+      ? plannedHybridTrials(values, hybrid.type, task)
+      : plannedTrials(values, task);
+  const advancedSummary = [
+    !frozen && (tuned.optimizer ? null : formatSetting('optimizer', values.optimizer)),
+    !frozen && task && !tuned.loss ? formatSetting('loss', effectiveLoss(values, task)) : null,
+    !frozen && typeof parseField(values.patience) === 'number'
+      ? t('training.wizard.earlyStopping', { count: Number(parseField(values.patience)) })
+      : null,
+  ]
+    .filter(Boolean)
+    .join(' · ');
 
   return (
-    <Stack gap="xl">
-      {nameField}
-
-      <FormSection
-        title={t('training.settings.sections.model')}
-        info={
-          hybrid
-            ? t(
-                hybrid.maxRows !== null
-                  ? 'training.settings.hybridNoteMax'
-                  : 'training.settings.hybridNote',
-                {
-                  features:
-                    hybrid.features !== null
-                      ? t('training.settings.nFeatures', { count: hybrid.features })
-                      : t('training.settings.theFeatures'),
-                  model: hybrid.model,
-                  rows: hybrid.maxRows?.toLocaleString(currentLocale()) ?? '',
-                }
-              )
-            : undefined
-        }
-      >
-        {hybrid && (
-          <>
-            <Select
-              label={t('training.settings.features')}
-              description={frozen ? t('training.settings.frozenHint') : undefined}
-              data={optionsIn(FEATURE_TRAININGS, 'featureTraining')}
-              value={values.feature_training}
-              onChange={(value) => value && set('feature_training')(value as FeatureTraining)}
-              allowDeselect={false}
-            />
-          </>
-        )}
-        <SimpleGrid cols={{ base: 1, xs: 2 }} spacing="sm" verticalSpacing="sm">
+    <Stack gap="lg">
+      {hybrid && (
+        <div>
+          <HintedLabel id={featuresId} label={t('training.settings.features')}>
+            {t(
+              hybrid.maxRows !== null
+                ? 'training.settings.hybridNoteMax'
+                : 'training.settings.hybridNote',
+              {
+                features:
+                  hybrid.features !== null
+                    ? t('training.settings.nFeatures', { count: hybrid.features })
+                    : t('training.settings.theFeatures'),
+                model: hybrid.model,
+                rows: hybrid.maxRows?.toLocaleString(currentLocale()) ?? '',
+              }
+            )}
+          </HintedLabel>
+          <Select
+            id={featuresId}
+            description={frozen ? t('training.settings.frozenHint') : undefined}
+            data={optionsIn(FEATURE_TRAININGS, 'featureTraining')}
+            value={values.feature_training}
+            onChange={(value) => value && set('feature_training')(value as FeatureTraining)}
+            allowDeselect={false}
+          />
+        </div>
+      )}
+      {/* Frozen features are not trained: their settings are left out (wireframe 4.6). */}
+      {frozen ? (
+        <Text size="sm" c="dimmed">
+          {t('training.wizard.frozen')}
+        </Text>
+      ) : (
+        <SimpleGrid cols={{ base: 1, xs: 3 }} spacing="sm" verticalSpacing="sm">
+          {epochsField}
           <NumberInput
             label={t('training.settings.learningRate')}
-            description={frozen ? notTrained() : undefined}
             value={tuned.learning_rate ? '' : values.learning_rate}
             placeholder={tuned.learning_rate ? searchedText() : undefined}
-            disabled={tuned.learning_rate || frozen}
+            disabled={tuned.learning_rate}
             onChange={setNumber('learning_rate')}
             min={0}
             max={LIMITS.learning_rate.max}
@@ -497,188 +511,230 @@ export function SettingsForm({
             allowNegative={false}
             error={errors.learning_rate}
           />
-          <Select
-            label={t('training.settings.optimizer')}
-            description={frozen ? notTrained() : undefined}
-            data={OPTIMIZERS}
-            value={tuned.optimizer ? null : values.optimizer}
-            placeholder={tuned.optimizer ? searchedText() : undefined}
-            disabled={tuned.optimizer || frozen}
-            onChange={(value) => value && set('optimizer')(value as Optimizer)}
-            allowDeselect={false}
-          />
           {batchSizeField}
-          {task && (
-            <div>
-              <HintedLabel id={lossId} label={t('training.settings.loss')}>
-                {i18n.t('ui.training.SettingsForm.theCurvesAndEarlyStopping', {
-                  value:
-                    LOSS_OPTIONS[task].find((o) => o.value === effectiveLoss(values, task))?.help ??
-                    '',
-                })}
-              </HintedLabel>
-              <Select
-                id={lossId}
-                description={
-                  frozen
-                    ? notTrained()
-                    : tuned.loss
-                      ? i18n.t('ui.training.SettingsForm.theSearchTriesTheLosses')
-                      : undefined
-                }
-                data={LOSS_OPTIONS[task].map(({ value, label }) => ({ value, label }))}
-                value={tuned.loss ? null : effectiveLoss(values, task)}
-                placeholder={tuned.loss ? searchedText() : undefined}
-                disabled={tuned.loss || frozen}
-                onChange={(value) => value && set('loss')(value as LossName)}
-                allowDeselect={false}
-              />
-            </div>
-          )}
         </SimpleGrid>
-        {lossScope && !frozen && (
-          <LossFields
-            values={values}
-            onChange={onChange}
-            errors={errors}
-            task={lossScope.task}
-            tuned={tuned}
-            searched={hybrid ? searchesNeural(values) : values.search}
-          />
-        )}
-      </FormSection>
-
-      <FormSection title={t('training.settings.sections.schedule')}>
-        <SimpleGrid cols={{ base: 1, xs: 2 }} spacing="sm" verticalSpacing="sm">
-          {epochsField}
-          <div>
-            <HintedLabel id={patienceId} label={t('training.settings.earlyStopping')}>
-              {t('training.settings.earlyStoppingHint')}
-            </HintedLabel>
-            <NumberInput
-              id={patienceId}
-              description={frozen ? notTrained() : undefined}
-              placeholder={t('common.off')}
-              disabled={frozen}
-              value={values.patience}
-              onChange={setNumber('patience')}
-              min={LIMITS.patience.min}
-              max={LIMITS.patience.max}
-              allowDecimal={false}
-              allowNegative={false}
-              error={errors.patience}
-            />
-          </div>
-        </SimpleGrid>
-        <Checkbox
-          label={t('training.settings.restoreBest')}
-          description={
-            frozen ? notTrained() : validates ? undefined : t('training.settings.restoreBestNoVal')
-          }
-          disabled={!validates || frozen}
-          checked={values.restore_best && validates && !frozen}
-          onChange={(event) => set('restore_best')(event.currentTarget.checked)}
-        />
-      </FormSection>
-
-      <FormSection
-        title={t('training.settings.sections.split')}
-        info={builtin ? undefined : t('training.settings.testHint')}
-      >
-        <SimpleGrid cols={{ base: 1, xs: 2 }} spacing="sm" verticalSpacing="sm">
-          {validationField}
-        </SimpleGrid>
-        {testFields}
-      </FormSection>
-
-      {searchable && (
-        <FormSection title={t('training.settings.sections.search')}>
-          {hybrid?.type ? (
-            <div>
-              <Switch
-                label={t('training.settings.search')}
-                description={t('training.settings.searchHybrid', { model: hybrid.model })}
-                checked={values.search}
-                onChange={(event) => set('search')(event.currentTarget.checked)}
-              />
-              {values.search && (
-                <ClassicalSearchFields
-                  values={values}
-                  onChange={onChange}
-                  errors={errors}
-                  model={hybrid.type}
-                  validates={validates}
-                  metrics={metrics}
-                  hybrid={{ model: hybrid.model, frozen }}
-                  task={task}
-                />
-              )}
-            </div>
-          ) : (
-            <div>
-              <Switch
-                label={t('training.settings.search')}
-                description={t('training.settings.searchNeural')}
-                checked={values.search}
-                onChange={(event) => set('search')(event.currentTarget.checked)}
-              />
-              {values.search && (
-                <SearchFields
-                  values={values}
-                  onChange={onChange}
-                  errors={errors}
-                  metrics={metrics}
-                  task={task}
-                />
-              )}
-            </div>
-          )}
-        </FormSection>
       )}
 
-      <section aria-label={t('training.settings.advanced')}>
-        <Button
-          variant="subtle"
-          color="gray"
-          size="compact-sm"
-          leftSection={advanced ? <IconChevronDown size={14} /> : <IconChevronRight size={14} />}
-          onClick={toggle}
-          aria-expanded={advanced}
-          aria-controls={advancedId}
-          className={classes.advancedToggle}
+      <div>
+        <Disclosure
+          label={t('training.settings.advanced')}
+          summary={advancedSummary}
+          problems={countErrors(errors, ADVANCED_KEYS)}
         >
-          {t('training.settings.advanced')}
-        </Button>
-        <Collapse expanded={advanced} id={advancedId}>
-          <SimpleGrid cols={{ base: 1, xs: 2 }} spacing="sm" verticalSpacing="sm" pt="sm">
-            <Select
-              label={t('training.settings.device')}
-              data={deviceOptions}
-              value={device}
-              onChange={(value) => value && set('device')(value)}
-              allowDeselect={false}
-            />
-            <NumberInput
-              label={t('training.settings.weightDecay')}
-              description={frozen ? notTrained() : undefined}
-              value={tuned.weight_decay ? '' : values.weight_decay}
-              placeholder={tuned.weight_decay ? searchedText() : undefined}
-              disabled={tuned.weight_decay || frozen}
-              onChange={setNumber('weight_decay')}
-              min={LIMITS.weight_decay.min}
-              max={LIMITS.weight_decay.max}
-              step={0.0001}
-              decimalScale={6}
-              allowNegative={false}
-              error={errors.weight_decay}
-            />
-            {maxSamplesField}
-            {seedField}
-          </SimpleGrid>
-        </Collapse>
-      </section>
+          {!frozen && (
+            <FormSection title={t('training.settings.sections.model')}>
+              <SimpleGrid cols={{ base: 1, xs: 2 }} spacing="sm" verticalSpacing="sm">
+                <Select
+                  label={t('training.settings.optimizer')}
+                  data={OPTIMIZERS}
+                  value={tuned.optimizer ? null : values.optimizer}
+                  placeholder={tuned.optimizer ? searchedText() : undefined}
+                  disabled={tuned.optimizer}
+                  onChange={(value) => value && set('optimizer')(value as Optimizer)}
+                  allowDeselect={false}
+                />
+                <NumberInput
+                  label={t('training.settings.weightDecay')}
+                  value={tuned.weight_decay ? '' : values.weight_decay}
+                  placeholder={tuned.weight_decay ? searchedText() : undefined}
+                  disabled={tuned.weight_decay}
+                  onChange={setNumber('weight_decay')}
+                  min={LIMITS.weight_decay.min}
+                  max={LIMITS.weight_decay.max}
+                  step={0.0001}
+                  decimalScale={6}
+                  allowNegative={false}
+                  error={errors.weight_decay}
+                />
+                {task && (
+                  <div>
+                    <HintedLabel id={lossId} label={t('training.settings.loss')}>
+                      {i18n.t('ui.training.SettingsForm.theCurvesAndEarlyStopping', {
+                        value:
+                          LOSS_OPTIONS[task].find((o) => o.value === effectiveLoss(values, task))
+                            ?.help ?? '',
+                      })}
+                    </HintedLabel>
+                    <Select
+                      id={lossId}
+                      description={
+                        tuned.loss
+                          ? i18n.t('ui.training.SettingsForm.theSearchTriesTheLosses')
+                          : undefined
+                      }
+                      data={LOSS_OPTIONS[task].map(({ value, label }) => ({ value, label }))}
+                      value={tuned.loss ? null : effectiveLoss(values, task)}
+                      placeholder={tuned.loss ? searchedText() : undefined}
+                      disabled={tuned.loss}
+                      onChange={(value) => value && set('loss')(value as LossName)}
+                      allowDeselect={false}
+                    />
+                  </div>
+                )}
+              </SimpleGrid>
+              {lossScope && (
+                <LossFields
+                  values={values}
+                  onChange={onChange}
+                  errors={errors}
+                  task={lossScope.task}
+                  tuned={tuned}
+                  searched={searched}
+                />
+              )}
+            </FormSection>
+          )}
+
+          {!frozen && (
+            <FormSection title={t('training.settings.sections.schedule')}>
+              <SimpleGrid cols={{ base: 1, xs: 2 }} spacing="sm" verticalSpacing="sm">
+                <div>
+                  <HintedLabel id={patienceId} label={t('training.settings.earlyStopping')}>
+                    {t('training.settings.earlyStoppingHint')}
+                  </HintedLabel>
+                  <NumberInput
+                    id={patienceId}
+                    placeholder={t('common.off')}
+                    value={values.patience}
+                    onChange={setNumber('patience')}
+                    min={LIMITS.patience.min}
+                    max={LIMITS.patience.max}
+                    allowDecimal={false}
+                    allowNegative={false}
+                    error={errors.patience}
+                  />
+                </div>
+              </SimpleGrid>
+              <Checkbox
+                label={t('training.settings.restoreBest')}
+                description={validates ? undefined : t('training.settings.restoreBestNoVal')}
+                disabled={!validates}
+                checked={values.restore_best && validates}
+                onChange={(event) => set('restore_best')(event.currentTarget.checked)}
+              />
+            </FormSection>
+          )}
+
+          <FormSection
+            title={t('training.settings.sections.split')}
+            info={builtin || fixed ? undefined : t('training.settings.testHint')}
+          >
+            {splitFields}
+          </FormSection>
+
+          <FormSection title={t('training.settings.sections.more')}>
+            <SimpleGrid cols={{ base: 1, xs: 2 }} spacing="sm" verticalSpacing="sm">
+              <Select
+                label={t('training.settings.device')}
+                data={deviceOptions}
+                value={device}
+                onChange={(value) => value && set('device')(value)}
+                allowDeselect={false}
+              />
+              {maxSamplesField}
+              {seedField}
+            </SimpleGrid>
+          </FormSection>
+        </Disclosure>
+
+        {searchable && (
+          <Disclosure
+            label={t('training.settings.sections.search')}
+            summary={searchSummary(values.search, trials)}
+            problems={values.search ? countErrors(errors, null) : 0}
+          >
+            {hybrid?.type ? (
+              <div>
+                <Switch
+                  label={t('training.settings.search')}
+                  description={t('training.settings.searchHybrid', { model: hybrid.model })}
+                  checked={values.search}
+                  onChange={(event) => set('search')(event.currentTarget.checked)}
+                />
+                {values.search && (
+                  <ClassicalSearchFields
+                    values={values}
+                    onChange={onChange}
+                    errors={errors}
+                    model={hybrid.type}
+                    validates={validates}
+                    metrics={metrics}
+                    hybrid={{ model: hybrid.model, frozen }}
+                    task={task}
+                  />
+                )}
+              </div>
+            ) : (
+              <div>
+                <Switch
+                  label={t('training.settings.search')}
+                  description={t('training.settings.searchNeural')}
+                  checked={values.search}
+                  onChange={(event) => set('search')(event.currentTarget.checked)}
+                />
+                {values.search && (
+                  <SearchFields
+                    values={values}
+                    onChange={onChange}
+                    errors={errors}
+                    metrics={metrics}
+                    task={task}
+                  />
+                )}
+              </div>
+            )}
+          </Disclosure>
+        )}
+      </div>
     </Stack>
   );
+}
+
+/** The fields of the main settings (always shown), the advanced ones and the split. */
+const MAIN_KEYS = ['epochs', 'learning_rate', 'batch_size', 'segmentation_batch_size'];
+const SPLIT_KEYS = ['val_split', 'test_split'];
+const ADVANCED_KEYS = [
+  ...SPLIT_KEYS,
+  'optimizer',
+  'weight_decay',
+  'loss',
+  'class_weights_mode',
+  'class_weights_text',
+  'focal_gamma',
+  'label_smoothing',
+  'huber_delta',
+  'patience',
+  'restore_best',
+  'device',
+  'max_samples',
+  'seed',
+  'feature_training',
+];
+
+/**
+ * How many of `errors` are in the fields of `keys`; null: the search's, which are all the
+ * others.
+ */
+function countErrors(errors: SettingsErrors, keys: string[] | null): number {
+  const names = Object.keys(errors).filter((key) => key !== 'params');
+  const params = Object.keys(errors.params ?? {}).length;
+  if (keys === null) {
+    return (
+      names.filter((key) => !MAIN_KEYS.includes(key) && !ADVANCED_KEYS.includes(key)).length +
+      params
+    );
+  }
+  return names.filter((key) => keys.includes(key)).length;
+}
+
+/** "Off", "On · 12 trials". */
+function searchSummary(on: boolean, trials: number | null): string {
+  if (!on) {
+    return i18n.t('training.wizard.searchOff');
+  }
+  return trials !== null
+    ? `${i18n.t('training.wizard.searchOn')} · ${i18n.t('training.wizard.trials', { count: trials })}`
+    : i18n.t('training.wizard.searchOn');
 }
 
 /** A labelled group of settings (model and optimizer, schedule …). */
