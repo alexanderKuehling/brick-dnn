@@ -992,6 +992,10 @@ Werte aus dem Konzept (3.8, 7). Eine Quelle: `src/motion.ts` (Zahlen für Mantin
 | Register (`RegisterList`) | der Strich gleitet zum neuen Abschnitt (nur `transform`), der Abschnitt blendet ein |
 | Fortschrittsbogen (`StatusGlyph`) | wächst je Epoche, 320 ms |
 | Marke der Schritt-Leiste | gleitet zum Schritt der neuen Seite (`transform`, ihre Breite folgt der des Schritts), 320 ms `--bd-ease-inout`; erscheint und geht per Einblendung |
+| Schicht greifen (Fläche) | die gezogene Schicht hängt in der Hand: `scale(1.03) rotate(-1.2deg)`, Schatten 4, 120 ms; losgelassen setzt sie sich in 200 ms; eine neu hinzugefügte setzt sich ebenso; das Vorschaubild aus der Palette hängt wie sie |
+| Port beim Verbinden | die Linie gestrichelt in Akzent; passende Ports bekommen einen Hof und wachsen auf 135 %, unpassende 40 % Deckkraft, der Grund im Tooltip, 120 ms |
+| Neue Verbindung | zeichnet sich von der Quelle zum Ziel (`stroke-dashoffset`, 320 ms); die Form im Ziel blendet ein (200 ms) |
+| Datenfluss (Tour, laufendes Training) | ein Punkt (5 px, Akzent) wandert auf den Verbindungen in den Schritt der Tour bzw. auf bis zu zwölf Verbindungen, solange ein Training läuft; 900 ms je Runde, per `transform` (läuft ohne den Haupt-Thread); steht, solange die Fläche gezogen, gezoomt oder eine Schicht gezogen wird |
 
 Regeln: Nur `transform` und `opacity` bewegen sich; Ausnahmen sind Farbe und Schatten beim
 Zustandswechsel von Buttons und Zeilen (120 ms), der dünne Fortschrittsbogen
@@ -1001,10 +1005,18 @@ Nichts federt; endlos läuft nur der Lade-Ring. Ein Dialog oder Drawer, der erst
 geladen oder eingehängt wird, öffnet mit `useOpenedAfterMount`, damit er auch beim ersten Mal
 hereinkommt. Mit `prefers-reduced-motion: reduce` erscheinen Panels, Dialoge, Menüs und Toasts
 sofort (Mantine: `respectReducedMotion`, sonst die globale Regel), Buttons und Karten wechseln nur
-Farbe und Schatten, Strich und Bogen springen, der Lade-Ring steht.
+Farbe und Schatten, Strich und Bogen springen, der Lade-Ring steht. Auf der Fläche folgt die
+gezogene Schicht der Hand ohne Drehung, neue Verbindungen und Schichten stehen sofort da, und
+statt wandernder Punkte sind die Verbindungen, auf denen Daten fließen, in Akzent gezeichnet
+(dieselbe Information ohne Bewegung).
+
+Ausnahmen der Fläche (Konzept 7.3): die Linie, die sich zeichnet (`stroke-dashoffset`), und der
+Schatten 4 der gezogenen Schicht (springt). „Ziel beim Ziehen“ aus der Palette (Einfügemarke,
+Hof am Zielknoten) gibt es nicht: Ablegen setzt die Schicht frei auf die Fläche, ohne sie zu
+verbinden; „Verbindung löschen blendet aus“ auch nicht (React Flow nimmt sie sofort weg).
 
 Später: der Seitenwechsel mit View Transitions, Wizard, Erfolg, Kennzahl, Skelette
-(Umsetzungsplan, Schritt 14) und die Fläche (Schritt 15).
+(Umsetzungsplan, Schritt 14). ✅ Die Fläche (Atelier-Schritt 15).
 
 ---
 

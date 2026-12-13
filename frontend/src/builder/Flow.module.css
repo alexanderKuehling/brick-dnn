@@ -72,6 +72,15 @@
  */
 .flowDot {
   position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+  will-change: transform;
+}
+
+/* The dot itself, centred on the point; kept at its size on the screen when zoomed out. */
+.flowDotMark {
+  position: absolute;
   top: -2.5px;
   left: -2.5px;
   width: 5px;
@@ -79,8 +88,6 @@
   border-radius: 50%;
   background: var(--app-focus-ring);
   box-shadow: 0 0 0 1.5px var(--bd-sunk);
-  pointer-events: none;
-  will-change: transform;
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -8,13 +8,13 @@
  * - While the canvas is panned, zoomed or a layer dragged, the dots of the data flow stand
  *   still (`setCanvasMoving`, `onCanvasMoving`): nothing else moves while the hand does.
  */
-import { DURATION } from '@/motion';
+import { DURATION, FLOW_DOT_MS } from '@/motion';
 
 /** At most this many connections show the data flowing at a time (design concept 7.3). */
 export const MAX_FLOWING = 12;
 
 /** How long a dot takes along one connection. */
-export const FLOW_MS = 900;
+export const FLOW_MS = FLOW_DOT_MS;
 
 /** Something marked counts as new for so long (it must appear on the canvas by then). */
 const FRESH_MS = 1000;

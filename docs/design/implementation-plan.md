@@ -53,7 +53,7 @@ das Arbeitsmaterial des Konzepts (dort in der Einleitung). Stand `origin/main` `
 | 12a | Gast-Demo: Leiste und Beispiele ohne Konto ✅ | M | **Vor** | 9, 10, 12 |
 | 13 | Training als Wizard (Wireframe 10) | M–L | Nach | 6, 9 |
 | 14 | Bewegung, Ablauf | M | Nach | 9, 10 |
-| 15 | Fläche in Bewegung | M | Nach | 2 |
+| 15 | Fläche in Bewegung ✅ | M | Nach | 2 |
 | 16 | Telefon-Editor (Wireframe 12) ✅ | M–L | Nach | 2 |
 | 17 | Preise aus einer Quelle (Wireframe 13), Wording-Rest (Wireframe 11) | M | Nach | 8 |
 
@@ -988,6 +988,29 @@ Schicht greifen und absetzen, Port-Antwort, Verbindung zeichnet sich, Datenfluss
 Tour und während eines Trainings (Konzept 7.3, 7.5). Akzeptanz: höchstens 12 animierte
 Verbindungen; Animationen pausieren beim Ziehen/Zoomen; 60 Bilder/s im Beispiel „U-Net“ auf einem
 Mittelklasse-Telefon (DevTools, 4-fache Drosselung als Näherung).
+
+✅ erledigt (dieser PR; Wireframe 5.7). Umgesetzt und anders als oben:
+
+- Greifen und Absetzen auf der Fläche (Klasse `dragging` von React Flow), eine neue Schicht setzt
+  sich ebenso; das Vorschaubild aus der Palette hängt wie eine gegriffene Schicht. Ports beim
+  Verbinden über `useConnection` je Knoten (passend: Hof und 135 %, unpassend 40 %, Grund als
+  Tooltip); die Linie beim Ziehen gestrichelt in Akzent.
+- Die Verbindungen zeichnet eine eigene Kante (`MotionEdge`, statt React Flows `smoothstep`,
+  derselbe Pfad); eine neue zeichnet sich per Web Animations (`stroke-dashoffset`, 320 ms), die
+  Form im Ziel blendet ein.
+- Datenfluss: ein Punkt je Verbindung, keine SVG-Animation, sondern ein Element in React Flows
+  Ebene für Beschriftungen, bewegt per `transform` mit Keyframes entlang des Pfads (24 Punkte):
+  läuft auf dem Compositor. In der Tour die Verbindungen in den aktuellen Schritt (beim Input
+  die aus ihm heraus), während ein Training läuft die ersten zwölf Verbindungen des Netzes.
+  Beim Ziehen, Zoomen und Verschieben stehen die Punkte (`setCanvasMoving`).
+- Gemessen (Playwright, Chrome, 4-fache CPU-Drosselung, U-Net): Tour mit Datenfluss 60 Bilder/s,
+  kein langer Frame, Desktop und Telefon; die Punkte stehen beim Verschieben und laufen danach
+  weiter. Während eines Trainings (12 Punkte) 42–50 Bilder/s, aber mit denselben langen Frames
+  (400–800 ms) wie ohne Punkte (vorher, Schritt 16: 49–58 Bilder/s): das Neuzeichnen des
+  Editors bei jedem Abruf des Fortschritts, nicht die Punkte (ohne Punkte, reduzierte Bewegung,
+  dieselben Werte; Stil und Layout je Frame 0 ms). Auf der ausgelasteten Maschine gemessen.
+- Nicht umgesetzt: Einfügemarke bzw. Hof am Zielknoten beim Ziehen aus der Palette (Ablegen
+  verbindet nicht), „Verbindung löschen blendet aus“.
 
 ### 16 · Telefon-Editor (Wireframe-Schritt 12)
 

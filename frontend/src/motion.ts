@@ -25,6 +25,9 @@ export const DURATION = {
   t4: 520,
 } as const;
 
+/** A dot of the data flow along one connection of the canvas (design concept 7.3). */
+export const FLOW_DOT_MS = 900;
+
 /** Leaving takes 0.7 of the time of coming, to the nearest 10 ms (200 → 140, 320 → 220). */
 export function exitDuration(duration: number): number {
   return Math.round((duration * 0.7) / 10) * 10;

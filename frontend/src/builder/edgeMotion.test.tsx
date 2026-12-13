@@ -1,4 +1,5 @@
 import { render } from '@test-utils';
+import { ReactFlowProvider } from '@xyflow/react';
 import { vi } from 'vitest';
 import type { LayerSpec } from '@/api/types';
 import {
@@ -55,9 +56,11 @@ describe('motion on the canvas', () => {
     }));
     try {
       const { container } = render(
-        <svg>
-          <MotionPath id="e-a-b" path="M 0,0 L 100,0" flowing />
-        </svg>
+        <ReactFlowProvider>
+          <svg>
+            <MotionPath id="e-a-b" path="M 0,0 L 100,0" flowing />
+          </svg>
+        </ReactFlowProvider>
       );
       const path = container.querySelector('path.react-flow__edge-path')!;
       expect(path.getAttribute('class')).toMatch(/flowing/);

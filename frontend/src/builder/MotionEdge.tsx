@@ -10,6 +10,7 @@ import {
   EdgeLabelRenderer,
   EdgeText,
   getSmoothStepPath,
+  useStore,
   type Edge,
   type EdgeProps,
 } from '@xyflow/react';
@@ -73,6 +74,8 @@ export function MotionPath({
   const pathRef = useRef<SVGPathElement>(null);
   const dotRef = useRef<HTMLDivElement>(null);
   const still = flowing && reducedMotion();
+  // The dot keeps its size on the screen when the canvas is zoomed out (in steps of 10 %).
+  const zoom = useStore((state) => Math.round(state.transform[2] * 10) / 10);
 
   // Drawn once, when the user has just made it.
   useLayoutEffect(() => {
@@ -148,7 +151,12 @@ export function MotionPath({
       ) : null}
       {flowing && !still && (
         <EdgeLabelRenderer>
-          <div ref={dotRef} className={classes.flowDot} aria-hidden />
+          <div ref={dotRef} className={classes.flowDot} aria-hidden>
+            <span
+              className={classes.flowDotMark}
+              style={zoom < 1 ? { transform: `scale(${1 / Math.max(zoom, 0.2)})` } : undefined}
+            />
+          </div>
         </EdgeLabelRenderer>
       )}
     </>
