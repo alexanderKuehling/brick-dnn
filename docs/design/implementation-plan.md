@@ -962,10 +962,12 @@ kein Zugriff auf fremde Daten (Tests); `axe-smoke` als Gast und angemeldet ohne 
 - **Leistung des Editors:** Lighthouse mobil 47 auf `/app` (FCP 6 s bei gedrosseltem Netz
   ohne Kompression), weil der Editor ein JavaScript-Bündel von 1,3 MB (390 KB gzip) lädt. Teilen
   (Diagramme, Erklärungen, Daten-Seite als eigene Chunks) ist mehr als ein schneller Gewinn.
-- **Entwicklungsserver:** zwei gleichzeitige erste Anfragen an `/api/data/steps/` können in
+- ✅ **Entwicklungsserver:** zwei gleichzeitige erste Anfragen an `/api/data/steps/` können in
   `manage.py runserver` (Threads) beim Import von `brickdnn.data.steps` eine
   `_DeadlockError` (500) auslösen; gunicorn (Produktion, synchrone Worker) nicht. Einmal
-  gesehen, nicht geändert.
+  gesehen. Erledigt: `wsgi.py` und `asgi.py` laden die Schritte und die Aufbereitung vor der
+  ersten Anfrage (`brick_dnn_site/preload.py`, `tests/test_preload.py`); Daphnes Threads
+  betraf es ebenso. Verwaltungsbefehle laden sie weiter erst bei Bedarf.
 
 ### 13 · Training als Wizard (Wireframe-Schritt 10)
 

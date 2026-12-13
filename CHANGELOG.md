@@ -3,6 +3,10 @@
 ## Unreleased
 
 ### Fixed
+- **The first requests to the data page no longer fail on a threaded server.** Two at once
+  could import the data preparation steps from two threads and end in a `_DeadlockError` (500)
+  in `manage.py runserver` and Daphne; the web server's entry points now import them before the
+  first request.
 - **German without English bits.** The inspector says „8×8 Pixel“ and „Eingabepixel“ instead
   of „8×8 pixels“ and „Eingabe-pixels“; the importance of the features „Validierungsgenauigkeit
   74,8 %“ instead of „Validierung accuracy 74.8 %“ (with the numbers in German); the result of
