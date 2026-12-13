@@ -171,6 +171,12 @@ class Dataset(models.Model):
     # same files once more. Empty for uploads and for exports made before it was stored:
     # those are never reused.
     fingerprint = models.CharField(max_length=64, null=True, blank=True, db_index=True)
+    # Made from labeled images (labeling.py): a list of which image has which class over the
+    # images of that label set, which are not copied. RESTRICT: the label set cannot be
+    # deleted while a dataset uses its images (deleting the account deletes both).
+    label_set = models.ForeignKey(
+        "LabelSet", on_delete=models.RESTRICT, null=True, blank=True, related_name="datasets"
+    )
     # Projects whose members may train on it.
     projects = models.ManyToManyField("Project", blank=True, related_name="datasets")
     created_at = models.DateTimeField(auto_now_add=True)
@@ -1150,3 +1156,124 @@ class ApprovalRequest(models.Model):
 
     def __str__(self) -> str:
         return f"#{self.pk} {self.agent_name} ({self.owner}): {self.summary} [{self.status}]"
+
+
+class LabelSet(models.Model):
+    """Data being labeled (step Data, see labeling.py): the rows of a table whose target is
+    missing, a set of images without classes, or images that get masks. The data itself is
+    never changed: the labels live next to it (:class:`Label`) and are applied when a
+    training dataset is made from it.
+
+    Images, their thumbnails and masks live in TRAINING_DIR/labelsets/<id>/ and count as the
+    owner's storage (``size_bytes``); the labels in the database do not. A label set belongs to
+    one account; other accounts never see it.
+    """
+
+    KINDS = [
+        ("table", "Rows of a table"),
+        ("images", "Image classes"),
+        ("segmentation", "Image masks"),
+    ]
+
+    owner = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="label_sets"
+    )
+    name = models.CharField(max_length=120)
+    kind = models.CharField(max_length=20, choices=KINDS)
+    # kind "table": the preparation whose target is labeled. RESTRICT: it cannot be deleted
+    # while it has a label set (deleting the account deletes both).
+    prep = models.ForeignKey(
+        DataPrep, on_delete=models.RESTRICT, null=True, blank=True, related_name="label_sets"
+    )
+    # kind "table": the column that names a row (empty: the row number in the table) and the
+    # target column the labels are written into (it may not exist yet).
+    key_column = models.CharField(max_length=200, blank=True)
+    target = models.CharField(max_length=200, blank=True)
+    # kind "table": "classification" (the values are classes) or "regression" (numbers).
+    task = models.CharField(max_length=20, blank=True)
+    # [{"id", "name", "color", "key"}] in the order of the number keys; for masks ``id`` is
+    # the pixel value.
+    classes = models.JSONField(default=list, blank=True)
+    # Notes on the classes, for people and for AI assistants that propose labels.
+    guidelines = models.TextField(blank=True, max_length=10000)
+    # Images (or rows of the table) and the bytes of the files (images, thumbnails, masks).
+    n_items = models.BigIntegerField(default=0)
+    size_bytes = models.BigIntegerField(default=0)
+    # Goes up with every change of a label or class: part of the fingerprint of the datasets
+    # made from it.
+    version = models.PositiveIntegerField(default=1)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+    # Opened, labeled, exported or read for suggestions (see retention.py).
+    last_used_at = models.DateTimeField(default=timezone.now)
+    # The last e-mail that warned that it will be deleted for not being used (retention.py).
+    deletion_warned_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-updated_at", "-id"]
+
+    def __str__(self) -> str:
+        return f"{self.name} ({self.owner}, {self.kind})"
+
+
+class Label(models.Model):
+    """The label of one item of a :class:`LabelSet`: at most one per item, and only for items
+    that have one (a table of 2 million rows with 300 labels has 300 rows here).
+
+    ``source`` says where the value came from and ``state`` what a person made of it: a
+    suggestion of a model that someone confirmed keeps the source "model"."""
+
+    STATES = [("suggested", "Suggestion"), ("confirmed", "Confirmed"), ("skipped", "Skipped")]
+    SOURCES = [
+        ("human", "A person"),
+        ("model", "A trained model"),
+        ("rule", "A rule"),
+        ("import", "An imported file"),
+        ("agent", "An AI assistant"),
+        ("group", "A group of similar items"),
+    ]
+
+    label_set = models.ForeignKey(LabelSet, on_delete=models.CASCADE, related_name="labels")
+    # An image: its path in the set; a table row: the value of the key column or the row
+    # number.
+    item = models.CharField(max_length=255)
+    # The class or target value as text (a number for regression); null for masks and for
+    # skipped items.
+    value = models.CharField(max_length=255, null=True, blank=True)
+    state = models.CharField(max_length=10, choices=STATES)
+    source = models.CharField(max_length=10, choices=SOURCES, default="human")
+    # The probability of the suggested class (suggestions only).
+    confidence = models.FloatField(null=True, blank=True)
+    # The gap between the probabilities of the two most likely classes (suggestions of a
+    # model): the smaller, the less sure the model is ("uncertain first").
+    margin = models.FloatField(null=True, blank=True)
+    # Source "model": the training it came from (null once that is deleted).
+    run = models.ForeignKey(
+        TrainingRun, on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
+    )
+    # The rule, the imported file, or the token or app of an assistant.
+    origin = models.CharField(max_length=120, blank=True)
+    # A short reason given with a suggestion (an assistant's, a rule's).
+    note = models.CharField(max_length=300, blank=True)
+    # What was suggested, when a person set something else.
+    suggested_value = models.CharField(max_length=255, null=True, blank=True)
+    # Whether a mask is stored for the item (kind "segmentation").
+    has_mask = models.BooleanField(default=False)
+    updated_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="+",
+    )
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["label_set", "item"]
+        constraints = [
+            models.UniqueConstraint(fields=["label_set", "item"], name="one_label_per_item")
+        ]
+        indexes = [models.Index(fields=["label_set", "state"], name="label_set_state")]
+
+    def __str__(self) -> str:
+        return f"{self.item}: {self.value} ({self.state}, {self.source})"

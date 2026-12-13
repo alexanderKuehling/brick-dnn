@@ -999,6 +999,37 @@ Eigenschaften, Aktionsleiste (Bild `17`, vierter Screen).
 Eine Preis-Komponente bzw. ein Datensatz für EN und DE; „≈ N Trainings wie …“ je Tarif; die
 offenen Glossar-Punkte aus dem Wireframe (Schritt 11).
 
+### L · Daten kennzeichnen (Labeling-Konzept, L1–L13 und Phase E)
+
+Aus [`labeling-concept.md`](labeling-concept.md), Abschnitt 8; Alexanders Entscheidungen
+(Dezember 2026): Hybrid wie empfohlen; das ganze MVP (L1–L3) und alles danach; Wörter nach 5.8
+(„kennzeichnen / offen / Vorschlag / bestätigt“, „(Labeling)“ einmal in der Anleitung); Masken
+mit Editor (L12) und Austausch (L13), L13 zuerst; Kennzeichnen von Hand frei in allen Tarifen,
+begrenzt über Speicher, Rechenzeit und `label_suggest_items` (2.000 / 20.000 / 100.000 /
+200.000); Warn-Mail vor dem automatischen Löschen. Phase E kam danach dazu: vortrainierte
+Einbettungen für Gruppen erlaubt, gemeinsames Kennzeichnen, Klick-Masken auf dem vorhandenen
+Worker. Je Phase ein Branch (`claude/labeling-a` … `-e`), jeder auf dem vorigen; Abweichungen vom
+Konzept stehen in [`docs/labeling.md`](../labeling.md) („Decisions“).
+
+| # | Schritt | Phase | Stand |
+|---|---|---|---|
+| L1 | Datenmodell und API (`LabelSet`, `Label`, `/api/labeling/`), Speicher, Aufbewahrung mit Warn-Mail, Datenexport, Konto löschen, Glossar | A | ✅ |
+| L2 | Tabellen kennzeichnen: Filter „Ohne Zielwert“, Zeilen-Formular, Schritt „Kennzeichnungen übernehmen“, Fix „Zeilen kennzeichnen“, neue Zielspalte | A | offen |
+| L3 | Bilder kennzeichnen: Upload, Vorschaubilder mit signierten Adressen, `/data/labels/:id` (Einzeln/Raster), Tastatur, Klassen, Datensatz über `labels.csv`, Gruppe „Bilder“ | A | offen |
+| L4 | Austausch, einfach: CSV hinein und hinaus, ZIP mit Klassenordnern, Übungsbestand, Anleitung | A | offen |
+| L5 | Vorschläge aus einem Training (Auftrag in der Warteschlange, „Unsichere zuerst“, „Offene Daten vorschlagen“, `label_suggest_items`) | B | offen |
+| L6 | Vorschläge gesammelt nutzen (ab … % übernehmen, „Vorschläge ins Training“, Schutzregeln, Zahlen je Quelle) | B | offen |
+| L7 | Assistenten: MCP-Werkzeuge, Freigabe „Kennzeichnen“, Aktivität, Label-Studio-JSON für Klassen | B | offen |
+| L8 | Gruppen (Einbettungen aus dem eigenen Netz bzw. PCA, k-Means, Raster je Gruppe, „Vielfalt“) | C | offen |
+| L9 | Regeln für Tabellen | C | offen |
+| L10 | Fehlersuche („Modell widerspricht“, widersprüchliche Zeilen) | C | offen |
+| L11 | Halbüberwachte Modelle (`SelfTrainingClassifier`, `LabelSpreading`) | C | offen |
+| L13 | Austausch für Masken (COCO hinein, Label Studio hinein/hinaus, ZIP `images/` + `masks/`) | D | offen |
+| L12 | Masken-Editor | D | offen |
+| E1 | Gemeinsam kennzeichnen (Zuweisen, zweite Meinung, Übereinstimmung) | E | offen |
+| E2 | Vortrainierte Einbettungen für Gruppen | E | offen |
+| E3 | Klick-Masken auf dem vorhandenen Worker | E | offen |
+
 ---
 
 ## Was Alexander entschieden hat

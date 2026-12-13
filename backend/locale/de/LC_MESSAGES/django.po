@@ -7,26 +7,26 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-#: brick_dnn_core/accounts.py:696
+#: brick_dnn_core/accounts.py:769
 msgid "The current password is wrong."
 msgstr "Das aktuelle Passwort ist falsch."
 
-#: brick_dnn_core/accounts.py:789
+#: brick_dnn_core/accounts.py:862
 msgid "Your plan has no compute beyond its monthly allowance."
 msgstr ""
 "Ihr Tarif enthält keine Rechenzeit über das monatliche Kontingent hinaus."
 
-#: brick_dnn_core/accounts.py:793
+#: brick_dnn_core/accounts.py:866
 msgid ""
 "Compute beyond the allowance needs a subscription that is paid and not cancelled."
 msgstr ""
 "Rechenzeit über das Kontingent hinaus erfordert ein bezahltes, nicht gekündigtes Abonnement."
 
-#: brick_dnn_core/accounts.py:836
+#: brick_dnn_core/accounts.py:909
 msgid "The password is wrong."
 msgstr "Das Passwort ist falsch."
 
-#: brick_dnn_core/accounts.py:841
+#: brick_dnn_core/accounts.py:914
 msgid "Type your username exactly to confirm."
 msgstr "Geben Sie zur Bestätigung Ihren Benutzernamen genau so ein."
 
@@ -248,147 +248,171 @@ msgstr "%(name)s – ein Netz, gebaut mit Brick DNN"
 msgid "Hello,"
 msgstr "Hallo,"
 
-#: brick_dnn_core/notices.py:62
+#: brick_dnn_core/notices.py:63
 msgid ""
 "If this was not you, change your password right away and turn on two-factor authentication in Settings → Security, or ask the operator of the site for help."
 msgstr ""
 "Falls Sie das nicht waren, ändern Sie sofort Ihr Passwort und schalten Sie unter Einstellungen → Sicherheit die Zwei-Faktor-Authentifizierung ein, oder bitten Sie den Betreiber der Seite um Hilfe."
 
-#: brick_dnn_core/notices.py:47
+#: brick_dnn_core/notices.py:48
 msgid ""
 "You get this e-mail because of your account “%(username)s” at %(site)s."
 msgstr ""
 "Sie erhalten diese E-Mail wegen Ihres Kontos „%(username)s“ bei %(site)s."
 
-#: brick_dnn_core/notices.py:54
+#: brick_dnn_core/notices.py:55
 msgid "Hello %(username)s,"
 msgstr "Hallo %(username)s,"
 
-#: brick_dnn_core/notices.py:58
+#: brick_dnn_core/notices.py:59
 msgid "Open your account"
 msgstr "Zu Ihrem Konto"
 
-#: brick_dnn_core/notices.py:154
+#: brick_dnn_core/notices.py:155
 msgid "Your password was changed"
 msgstr "Ihr Passwort wurde geändert"
 
-#: brick_dnn_core/notices.py:164
+#: brick_dnn_core/notices.py:165
 msgid "Your e-mail address was changed"
 msgstr "Ihre E-Mail-Adresse wurde geändert"
 
-#: brick_dnn_core/notices.py:180
+#: brick_dnn_core/notices.py:181
 msgid "Two-factor authentication turned on"
 msgstr "Zwei-Faktor-Authentifizierung eingeschaltet"
 
-#: brick_dnn_core/notices.py:181
+#: brick_dnn_core/notices.py:182
 msgid ""
 "Two-factor authentication is now on for your account: logging in needs a code from your authenticator app. Keep your recovery codes in a safe place."
 msgstr ""
 "Die Zwei-Faktor-Authentifizierung ist für Ihr Konto jetzt eingeschaltet: Zum Anmelden brauchen Sie einen Code aus Ihrer Authenticator-App. Bewahren Sie Ihre Wiederherstellungscodes sicher auf."
 
-#: brick_dnn_core/notices.py:186
+#: brick_dnn_core/notices.py:187
 msgid "Two-factor authentication turned off"
 msgstr "Zwei-Faktor-Authentifizierung ausgeschaltet"
 
-#: brick_dnn_core/notices.py:187
+#: brick_dnn_core/notices.py:188
 msgid ""
 "Two-factor authentication was turned off for your account: logging in needs only your password now."
 msgstr ""
 "Die Zwei-Faktor-Authentifizierung wurde für Ihr Konto ausgeschaltet: Zum Anmelden genügt jetzt Ihr Passwort."
 
-#: brick_dnn_core/notices.py:198
+#: brick_dnn_core/notices.py:199
 msgid "A new API token was created"
 msgstr "Ein neues API-Token wurde erstellt"
 
-#: brick_dnn_core/notices.py:215
+#: brick_dnn_core/notices.py:216
 msgid "An app was connected to your account"
 msgstr "Eine App wurde mit Ihrem Konto verbunden"
 
-#: brick_dnn_core/notices.py:155
+#: brick_dnn_core/notices.py:156
 msgid ""
 "The password of your account was changed. All other logins were ended."
 msgstr ""
 "Das Passwort Ihres Kontos wurde geändert. Alle anderen Anmeldungen wurden beendet."
 
-#: brick_dnn_core/notices.py:96
+#: brick_dnn_core/notices.py:97
 msgid "Confirm your e-mail address"
 msgstr "Bestätigen Sie Ihre E-Mail-Adresse"
 
-#: brick_dnn_core/notices.py:124
+#: brick_dnn_core/notices.py:125
 msgid "Reset your password"
 msgstr "Passwort zurücksetzen"
 
-#: brick_dnn_core/notices.py:166
+#: brick_dnn_core/notices.py:167
 msgid ""
 "The e-mail address of your account was changed from %(old)s to %(new)s. Further e-mails go to the new address."
 msgstr ""
 "Die E-Mail-Adresse Ihres Kontos wurde von %(old)s in %(new)s geändert. Weitere E-Mails gehen an die neue Adresse."
 
-#: brick_dnn_core/notices.py:200
+#: brick_dnn_core/notices.py:201
 msgid ""
 "An API token named “%(name)s” was created for your account. Scripts and AI assistants can use it to work with your networks and data. You can delete it on the page API tokens."
 msgstr ""
 "Für Ihr Konto wurde ein API-Token namens „%(name)s“ erstellt. Skripte und KI-Assistenten können damit auf Ihre Netze und Daten zugreifen. Sie können es auf der Seite API-Token löschen."
 
-#: brick_dnn_core/notices.py:217
+#: brick_dnn_core/notices.py:218
 msgid ""
 "The app “%(app)s” was connected to your account (OAuth) and can now use your networks and data through the MCP server. You can disconnect it on the page API tokens."
 msgstr ""
 "Die App „%(app)s“ wurde mit Ihrem Konto verbunden (OAuth) und kann jetzt über den MCP-Server auf Ihre Netze und Daten zugreifen. Sie können die Verbindung auf der Seite API-Token trennen."
 
-#: brick_dnn_core/notices.py:239
+#: brick_dnn_core/notices.py:240
 msgid "Your account will be deleted"
 msgstr "Ihr Konto wird gelöscht"
 
-#: brick_dnn_core/notices.py:105
+#: brick_dnn_core/notices.py:106
 msgid "Confirm my e-mail address"
 msgstr "E-Mail-Adresse bestätigen"
 
-#: brick_dnn_core/notices.py:127
+#: brick_dnn_core/notices.py:128
 msgid ""
 "Someone asked to reset the password of your account. If it was you, choose a new password with this link. It is valid for one hour and works once."
 msgstr ""
 "Jemand hat angefordert, das Passwort Ihres Kontos zurückzusetzen. Wenn Sie das waren, legen Sie mit diesem Link ein neues Passwort fest. Er gilt eine Stunde und funktioniert einmal."
 
-#: brick_dnn_core/notices.py:132
+#: brick_dnn_core/notices.py:133
 msgid "Choose a new password"
 msgstr "Neues Passwort festlegen"
 
-#: brick_dnn_core/notices.py:134
+#: brick_dnn_core/notices.py:135
 msgid ""
 "If you did not ask for this, ignore this e-mail: your password stays as it is. Two-factor authentication, if you turned it on, stays on after a reset."
 msgstr ""
 "Falls Sie das nicht angefordert haben, ignorieren Sie diese E-Mail: Ihr Passwort bleibt unverändert. Eine eingeschaltete Zwei-Faktor-Authentifizierung bleibt auch nach dem Zurücksetzen eingeschaltet."
 
-#: brick_dnn_core/notices.py:252
+#: brick_dnn_core/notices.py:253
 msgid ""
 "To keep it, simply log in before then. If you do not need it any more, you do not have to do anything; you can also download your data first, in Settings → Your data."
 msgstr ""
 "Um es zu behalten, melden Sie sich einfach vorher an. Wenn Sie es nicht mehr brauchen, müssen Sie nichts tun; Sie können vorher auch Ihre Daten herunterladen, unter Einstellungen → Ihre Daten."
 
-#: brick_dnn_core/notices.py:258
+#: brick_dnn_core/notices.py:259
 msgid "Log in to keep my account"
 msgstr "Anmelden und Konto behalten"
 
-#: brick_dnn_core/notices.py:99
+#: brick_dnn_core/notices.py:277
+msgid "Your labels in “%(name)s” will be deleted"
+msgstr "Ihre Kennzeichnungen in „%(name)s“ werden gelöscht"
+
+#: brick_dnn_core/notices.py:295
+msgid ""
+"To keep it, open it once before then. To keep only the labels, download them as a CSV file there (Export → Labels as CSV)."
+msgstr ""
+"Um ihn zu behalten, öffnen Sie ihn vorher einmal. Wenn Sie nur die Kennzeichnungen behalten möchten, laden Sie sie dort als CSV-Datei herunter (Exportieren → Kennzeichnungen als CSV)."
+
+#: brick_dnn_core/notices.py:300
+msgid "Open the label set"
+msgstr "Bestand öffnen"
+
+#: brick_dnn_core/notices.py:100
 msgid ""
 "Please confirm that %(email)s is the e-mail address of your account. Open the link and log in if you are asked to."
 msgstr ""
 "Bitte bestätigen Sie, dass %(email)s die E-Mail-Adresse Ihres Kontos ist. Öffnen Sie den Link und melden Sie sich an, falls Sie dazu aufgefordert werden."
 
-#: brick_dnn_core/notices.py:107
+#: brick_dnn_core/notices.py:108
 msgid ""
 "The link is valid for %(days)d days. If you did not sign up or change your address, ignore this e-mail: nothing changes without the link."
 msgstr ""
 "Der Link gilt %(days)d Tage. Falls Sie sich nicht registriert oder Ihre Adresse nicht geändert haben, ignorieren Sie diese E-Mail: Ohne den Link ändert sich nichts."
 
-#: brick_dnn_core/notices.py:242
+#: brick_dnn_core/notices.py:243
 msgid ""
 "Nobody has used your account for a long time. Accounts that are not used for %(days)d days are deleted with everything in them: your networks, data and trainings. Yours will be deleted on or after %(date)s."
 msgstr ""
 "Ihr Konto wurde lange nicht benutzt. Konten, die %(days)d Tage lang nicht benutzt werden, werden mit allem gelöscht, was darin ist: Ihren Netzen, Daten und Trainings. Ihres wird am %(date)s oder danach gelöscht."
 
-#: brick_dnn_core/notices.py:250
+#: brick_dnn_core/notices.py:280
+msgid ""
+"Nobody has used the label set “%(name)s” for a long time. Data that is not used for %(days)d days is deleted, and with it %(count)d confirmed label. It will be deleted on or after %(date)s."
+msgid_plural ""
+"Nobody has used the label set “%(name)s” for a long time. Data that is not used for %(days)d days is deleted, and with it %(count)d confirmed labels. It will be deleted on or after %(date)s."
+msgstr[0] ""
+"Der Bestand „%(name)s“ wurde lange nicht genutzt. Daten, die %(days)d Tage nicht genutzt werden, werden gelöscht, und mit ihm %(count)d bestätigte Kennzeichnung. Er wird am %(date)s oder danach gelöscht."
+msgstr[1] ""
+"Der Bestand „%(name)s“ wurde lange nicht genutzt. Daten, die %(days)d Tage nicht genutzt werden, werden gelöscht, und mit ihm %(count)d bestätigte Kennzeichnungen. Er wird am %(date)s oder danach gelöscht."
+
+#: brick_dnn_core/notices.py:251
 msgid "j F Y"
 msgstr "j. F Y"
 

@@ -23,6 +23,7 @@ from django.conf import settings
 from django.utils import translation
 from django.utils.formats import date_format
 from django.utils.translation import gettext as _
+from django.utils.translation import ngettext
 
 from . import languages, mail, recovery
 
@@ -256,6 +257,47 @@ def deletion_warning(user, delete_on: date, inactive_days: int) -> bool:
                 ),
             ],
             action=(_("Log in to keep my account"), mail.link("/login")),
+            reason=_reason(user),
+        ),
+        background=False,
+    )
+
+
+def label_set_deletion_warning(label_set, delete_on: date, unused_days: int) -> bool:
+    """Sent right away by the purge (retention.py), in the language of the owner."""
+    return _label_set_warning(label_set.owner, label_set, delete_on, unused_days)
+
+
+@_in_language_of_user
+def _label_set_warning(user, label_set, delete_on: date, unused_days: int) -> bool:
+    confirmed = label_set.labels.filter(state="confirmed").count()
+    return mail.send(
+        mail.Message(
+            to=user.email,
+            subject=_("Your labels in “%(name)s” will be deleted") % {"name": label_set.name},
+            greeting=_greeting(user),
+            paragraphs=[
+                ngettext(
+                    "Nobody has used the label set “%(name)s” for a long time. Data that is not "
+                    "used for %(days)d days is deleted, and with it %(count)d confirmed label. "
+                    "It will be deleted on or after %(date)s.",
+                    "Nobody has used the label set “%(name)s” for a long time. Data that is not "
+                    "used for %(days)d days is deleted, and with it %(count)d confirmed labels. "
+                    "It will be deleted on or after %(date)s.",
+                    confirmed,
+                )
+                % {
+                    "name": label_set.name,
+                    "days": unused_days,
+                    "count": confirmed,
+                    "date": date_format(delete_on, _("j F Y")),
+                },
+                _(
+                    "To keep it, open it once before then. To keep only the labels, download "
+                    "them as a CSV file there (Export → Labels as CSV)."
+                ),
+            ],
+            action=(_("Open the label set"), mail.link(f"/data/labels/{label_set.pk}")),
             reason=_reason(user),
         ),
         background=False,

@@ -1486,6 +1486,20 @@ All data endpoints except `GET /api/data/` answer `503` when data preparation is
 (`BRICKDNN_DATA_PREP=false`) or pandas is not installed; `GET /api/data/` then says why
 (`available: false`, `reason`).
 
+## Labeling (login required)
+
+Label sets: rows of a table, images or masks being labeled, with their labels. Every endpoint
+only finds the label sets of the logged-in account (others: 404); API tokens may read and
+propose labels, never confirm them. See [labeling.md](labeling.md#api) for every endpoint and
+`frontend/src/api/types.ts` (section "Labeling") for the shapes.
+
+| Method | Path | Description |
+| ------ | ---- | ----------- |
+| GET / POST | `/api/labeling/sets/` | Your label sets / label the rows of a preparation `{prep_id, …}` |
+| GET / PATCH / DELETE | `/api/labeling/sets/<id>/` | One set with its counts / name, notes, classes / delete it |
+| GET | `/api/labeling/sets/<id>/items/` | A page of items with their labels (`?state=&order=&class=&cursor=&limit=`) |
+| PUT | `/api/labeling/sets/<id>/labels/` | Set, confirm, skip, clear or restore up to 500 labels |
+
 ## Rate limits
 
 Anonymous clients: 300 requests/minute, logged-in users: 600/minute, login and registration:

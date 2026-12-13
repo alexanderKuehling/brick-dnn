@@ -1,6 +1,7 @@
 """How long data is kept: "last used" times, and deleting old data automatically.
 
-Uploads (data sources, datasets) and training runs remember when they were last used, and
+Uploads (data sources, datasets, label sets) and training runs remember when they were last
+used, and
 accounts when they were last logged in to or used with an API token. ``manage.py
 purge_old_data`` deletes what nobody has used for ``BRICKDNN_DELETE_UNUSED_UPLOADS_DAYS``
 (uploads, finished runs) or ``BRICKDNN_DELETE_INACTIVE_ACCOUNTS_DAYS`` days (accounts with
@@ -15,6 +16,12 @@ at least the smallest of these periods ago (and after its last use), so nobody i
 without notice: an account that is overdue when e-mail is switched on is warned first and
 deleted that many days later; if sending fails, it is kept. Accounts without an address, and
 all accounts while the server sends no e-mail, are deleted as before.
+
+Label sets (labeling.py) hold manual work: one with at least
+``LABEL_SET_WARNING_MIN_CONFIRMED`` confirmed labels is only deleted once its owner was told
+by e-mail ``LABEL_SET_WARNING_DAYS`` days before (with the CSV download of the labels one
+click away); if the e-mail cannot be sent, it is kept. Label sets that a training dataset
+still uses are kept as long as the dataset is.
 
 The purge never asks training processes for their state: Docker Compose runs it in a
 container of its own, which cannot see them (they would look dead). It skips everything an
@@ -37,10 +44,16 @@ from django.utils import timezone
 from brickdnn.training import ACTIVE_STATUSES, TERMINAL_STATUSES
 
 from .example_runs import account_q
-from .models import Dataset, DataSource, TrainingRun, UserProfile
+from .models import Dataset, DataSource, LabelSet, TrainingRun, UserProfile
 
 # "Last used" times are written at most this often, not on every request.
 TOUCH_INTERVAL = timedelta(hours=1)
+
+
+# Label sets with at least this many confirmed labels are warned before they are deleted, this
+# many days before.
+LABEL_SET_WARNING_MIN_CONFIRMED = 100
+LABEL_SET_WARNING_DAYS = 14
 
 
 def touch(item: DataSource | Dataset | TrainingRun) -> None:
@@ -76,6 +89,7 @@ def unused_sources(cutoff: datetime) -> QuerySet[DataSource]:
     return (
         DataSource.objects.filter(last_used_at__lt=cutoff)
         .exclude(preps__updated_at__gte=cutoff)
+        .exclude(preps__label_sets__last_used_at__gte=cutoff)
         .exclude(account_q())
         .select_related("owner")
         .order_by("pk")
@@ -90,6 +104,18 @@ def unused_datasets(cutoff: datetime) -> QuerySet[Dataset]:
         .exclude(account_q())
         .select_related("owner")
         .order_by("pk")
+    )
+
+
+def unused_label_sets(cutoff: datetime) -> QuerySet[LabelSet]:
+    """Label sets not used since ``cutoff`` and not used by a training dataset."""
+    return (
+        LabelSet.objects.filter(last_used_at__lt=cutoff)
+        .exclude(datasets__isnull=False)
+        .exclude(account_q())
+        .select_related("owner")
+        .order_by("pk")
+        .distinct()
     )
 
 
@@ -135,6 +161,10 @@ class PurgeResult:
     data_sources: int = 0
     data_preps: int = 0
     datasets: int = 0
+    label_sets: int = 0
+    # Label sets kept because their owner was not warned in time yet, and warnings sent.
+    label_sets_warned: int = 0
+    label_sets_not_warned_yet: int = 0
     training_runs: int = 0
     tokens: int = 0
     agent_actions: int = 0
@@ -146,7 +176,12 @@ class PurgeResult:
     @property
     def total(self) -> int:
         return (
-            self.accounts + self.data_sources + self.data_preps + self.datasets + self.training_runs
+            self.accounts
+            + self.data_sources
+            + self.data_preps
+            + self.datasets
+            + self.label_sets
+            + self.training_runs
         )
 
 
@@ -198,8 +233,29 @@ def purge(
 
     if unused_uploads_days > 0:
         cutoff = now - timedelta(days=unused_uploads_days)
+        for dataset in unused_datasets(cutoff):
+            say(
+                f"{verb} dataset #{dataset.pk} of user #{dataset.owner_id}: "
+                f"last used {_day(dataset.last_used_at)}"
+            )
+            result.datasets += 1
+            if not dry_run:
+                dataset.delete()
+        kept = _purge_label_sets(now, unused_uploads_days, dry_run, say, result)
         for source in unused_sources(cutoff):
             preps = list(source.preps.order_by("pk"))
+            waiting = [
+                label_set.pk
+                for prep in preps
+                for label_set in prep.label_sets.all()
+                if label_set.pk in kept or label_set.datasets.exists()
+            ]
+            if waiting:
+                say(
+                    f"Keeping data source #{source.pk} of user #{source.owner_id}: its label set "
+                    f"#{waiting[0]} is kept"
+                )
+                continue
             names = "".join(f", with its preparation #{prep.pk}" for prep in preps)
             say(
                 f"{verb} data source #{source.pk} of user #{source.owner_id}{names}: "
@@ -209,16 +265,10 @@ def purge(
             result.data_preps += len(preps)
             if not dry_run:
                 for prep in preps:
+                    for label_set in prep.label_sets.all():
+                        label_set.delete()  # unused like the preparation (checked above)
                     prep.delete()
                 source.delete()  # the files are removed by a post_delete signal
-        for dataset in unused_datasets(cutoff):
-            say(
-                f"{verb} dataset #{dataset.pk} of user #{dataset.owner_id}: "
-                f"last used {_day(dataset.last_used_at)}"
-            )
-            result.datasets += 1
-            if not dry_run:
-                dataset.delete()
         for run in unused_runs(cutoff):
             say(
                 f"{verb} training run {run.pk} of user #{run.owner_id}: "
@@ -309,6 +359,76 @@ def _warn_inactive(
         UserProfile.objects.filter(pk=profile.pk).update(deletion_warned_at=now)
         say(f"Warned account #{user.pk} of its deletion on {_day(delete_on)}")
         result.warned += 1
+
+
+# --------------------------------------------------------------------------- #
+# Label sets: warned before they are deleted
+# --------------------------------------------------------------------------- #
+
+
+def _confirmed(label_set: LabelSet) -> int:
+    return label_set.labels.filter(state="confirmed").count()
+
+
+def _purge_label_sets(
+    now: datetime,
+    days: int,
+    dry_run: bool,
+    say: Callable[[str], None],
+    result: PurgeResult,
+) -> set[int]:
+    """Warn the owners of label sets with much manual work LABEL_SET_WARNING_DAYS before
+    they are deleted, and delete the unused ones that were warned in time (or need no
+    warning). Returns the ids of unused label sets that are kept for now."""
+    from . import mail, notices
+
+    cutoff = now - timedelta(days=days)
+    warns = mail.enabled() and days > LABEL_SET_WARNING_DAYS
+    verb = "Would delete" if dry_run else "Deleting"
+    kept: set[int] = set()
+    if warns:
+        soon = cutoff + timedelta(days=LABEL_SET_WARNING_DAYS)
+        for label_set in unused_label_sets(soon).filter(deletion_warned_at__isnull=True):
+            if not label_set.owner.email or _confirmed(label_set) < LABEL_SET_WARNING_MIN_CONFIRMED:
+                continue
+            delete_on = max(
+                label_set.last_used_at + timedelta(days=days),
+                now + timedelta(days=LABEL_SET_WARNING_DAYS),
+            )
+            if dry_run:
+                say(f"Would warn user #{label_set.owner_id} of deleting label set #{label_set.pk}")
+                result.label_sets_warned += 1
+                continue
+            if not notices.label_set_deletion_warning(label_set, delete_on.date(), days):
+                say(f"Could not warn user #{label_set.owner_id}: the e-mail was not sent")
+                continue
+            LabelSet.objects.filter(pk=label_set.pk).update(deletion_warned_at=now)
+            say(f"Warned user #{label_set.owner_id} of deleting label set #{label_set.pk}")
+            result.label_sets_warned += 1
+    for label_set in unused_label_sets(cutoff):
+        needs_warning = (
+            warns
+            and bool(label_set.owner.email)
+            and _confirmed(label_set) >= LABEL_SET_WARNING_MIN_CONFIRMED
+        )
+        warned = label_set.deletion_warned_at
+        if needs_warning and (
+            warned is None or now < warned + timedelta(days=LABEL_SET_WARNING_DAYS)
+        ):
+            kept.add(label_set.pk)
+            result.label_sets_not_warned_yet += 1
+            say(f"Keeping label set #{label_set.pk} until its owner was warned in time")
+            continue
+        if label_set.prep_id is not None and label_set.prep.source.last_used_at >= cutoff:
+            continue  # its table is still in use: the label set stays with it
+        say(
+            f"{verb} label set #{label_set.pk} of user #{label_set.owner_id}: "
+            f"last used {_day(label_set.last_used_at)}"
+        )
+        result.label_sets += 1
+        if not dry_run:
+            label_set.delete()  # the files are removed by a post_delete signal
+    return kept
 
 
 def _expired_tokens(now: datetime, dry_run: bool) -> int:

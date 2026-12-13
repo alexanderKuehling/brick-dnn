@@ -30,7 +30,7 @@ def _days(value: str) -> int:
 
 class Command(BaseCommand):
     help = (
-        "Delete data sources, datasets and finished training runs nobody has used for "
+        "Delete data sources, datasets, label sets and finished training runs nobody has used for "
         "BRICKDNN_DELETE_UNUSED_UPLOADS_DAYS days and accounts nobody has used for "
         "BRICKDNN_DELETE_INACTIVE_ACCOUNTS_DAYS days (0: keep them), entries of the agent "
         "activity log older than BRICKDNN_AGENT_LOG_DAYS days, and expired logins."
@@ -93,6 +93,12 @@ class Command(BaseCommand):
             call_command("clearsessions")  # expired logins of the Django admin
             # Results of "Predict a file" that nobody downloaded in time (predict_files.py).
             predict_files.remove_expired()
+        if result.label_sets_warned or result.label_sets_not_warned_yet:
+            self.stdout.write(
+                f"{'Would warn' if dry_run else 'Warned'} {result.label_sets_warned} owners of "
+                f"label sets by e-mail; kept {result.label_sets_not_warned_yet} label sets that "
+                "were not warned in time yet."
+            )
         if result.warned or result.not_warned_yet:
             self.stdout.write(
                 f"{'Would warn' if dry_run else 'Warned'} {result.warned} inactive accounts by "
@@ -102,6 +108,7 @@ class Command(BaseCommand):
         self.stdout.write(
             f"{done} {result.accounts} accounts, {result.data_sources} data sources, "
             f"{result.data_preps} preparations, {result.datasets} datasets, "
-            f"{result.training_runs} training runs, {result.agent_actions} entries of the agent "
+            f"{result.training_runs} training runs, {result.label_sets} label sets, "
+            f"{result.agent_actions} entries of the agent "
             f"activity log and {result.tokens} expired login tokens."
         )

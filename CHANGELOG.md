@@ -50,6 +50,16 @@
   "The prediction failed: PredictionError:".
 
 ### Added
+- **Labeling data (step L1 of the labeling concept).** Label sets keep the labels of table rows,
+  images and masks next to the data, which stays unchanged: one label per labeled item with
+  its value, state (suggested, confirmed, skipped) and source (a person, a model, a rule, an
+  import, a group, an assistant). API under `/api/labeling/` (create a label set for the rows of
+  a preparation, list items with their labels, set up to 500 labels at once, rename and merge
+  classes). Only the owner sees a label set; API tokens cannot confirm labels. Label sets count
+  as storage, are part of the data export and of the account deletion, and are deleted when
+  unused like other uploads, after an e-mail 14 days before if they hold 100 confirmed labels
+  or more. See docs/labeling.md.
+
 - **A demo for visitors without an account.** Opening the app without signing in no longer
   shows an editor with nothing behind it: visitors get the same step bar (on phones the
   navigation at the bottom) with the server's examples. *Data* opens the example table of field

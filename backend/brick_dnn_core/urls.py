@@ -13,6 +13,7 @@ from . import (
     explain_views,
     hub_datasets,
     hub_publish,
+    labeling_views,
     legal,
     link_previews,
     mcp,
@@ -35,6 +36,8 @@ router.register("training/datasets", views.DatasetViewSet, basename="training-da
 router.register("training/runs", views.TrainingRunViewSet, basename="training-run")
 router.register("data/sources", data_views.DataSourceViewSet, basename="data-source")
 router.register("data/preps", data_views.DataPrepViewSet, basename="data-prep")
+# Labeling data (labeling.py): label sets, their items and labels.
+router.register("labeling/sets", labeling_views.LabelSetViewSet, basename="label-set")
 # The guest demo: example runs and the example table, read only and for everyone.
 router.register("examples/runs", example_views.ExampleRunViewSet, basename="example-run")
 router.register("examples/data/preps", example_views.ExamplePrepViewSet, basename="example-prep")

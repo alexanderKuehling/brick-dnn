@@ -77,6 +77,7 @@ from .models import (
     ApiToken,
     Dataset,
     DataSource,
+    LabelSet,
     OAuthConnection,
     TrainingRun,
     UsageRecord,
@@ -1560,7 +1561,7 @@ def folder_size(path: Path) -> int:
 
 def storage_used(user) -> dict[str, int]:
     """Bytes the account stores now: ``{"data_sources", "datasets", "training_runs",
-    "total"}``. Runs that finished before sizes were recorded are measured once."""
+    "label_sets", "total"}``. Runs that finished before sizes were recorded are measured once."""
     from .training_service import run_dir
 
     for run in TrainingRun.objects.filter(
@@ -1570,11 +1571,15 @@ def storage_used(user) -> dict[str, int]:
     sources = DataSource.objects.filter(owner=user).aggregate(n=Sum("size_bytes"))["n"] or 0
     datasets = Dataset.objects.filter(owner=user).aggregate(n=Sum("size_bytes"))["n"] or 0
     runs = TrainingRun.objects.filter(owner=user).aggregate(n=Sum("size_bytes"))["n"] or 0
+    # Images, thumbnails and masks of label sets (labeling.py); the labels themselves are rows
+    # in the database and do not count.
+    labels = LabelSet.objects.filter(owner=user).aggregate(n=Sum("size_bytes"))["n"] or 0
     return {
         "data_sources": int(sources),
         "datasets": int(datasets),
         "training_runs": int(runs),
-        "total": int(sources + datasets + runs),
+        "label_sets": int(labels),
+        "total": int(sources + datasets + runs + labels),
     }
 
 
@@ -1613,7 +1618,7 @@ def check_storage(user, adding: int = 0) -> None:
         needed={"storage_gb": (used + max(adding, 1)) / 1024**3},
     )
     sentence = upgrade_sentence(hint["upgrade"])
-    message += " Delete data sources, datasets or training runs you no longer need" + (
+    message += " Delete data sources, datasets, label sets or training runs you no longer need" + (
         f". Or: {sentence}"
         if sentence
         else f", or choose a plan with more storage: {pricing}"

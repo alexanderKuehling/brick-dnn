@@ -5,8 +5,8 @@ limited (``account`` scope). Deleting an account deletes everything it owns:
 
 - its projects (members lose access; people editing them live are told), with their history,
   comments and the data shared in them;
-- its data sources, preparations, datasets and training runs with their files (running
-  trainings are stopped first);
+- its data sources, preparations, datasets, label sets (with their images and labels) and
+  training runs with their files (running trainings are stopped first);
 - its memberships in other people's projects, its comments on them (replies of others to a
   thread it started go with it, as when it deletes the thread itself), API tokens,
   connected apps and the activity log of its agents;
@@ -197,6 +197,8 @@ approvals.json           what your tokens and apps may do without asking you, an
 data_sources.json        CSV files you imported in the Data tab
 data_preparations.json   your data preparations: steps and settings
 datasets.json            your training datasets
+label_sets.json          data you labeled: label sets with their classes and notes, and
+                         every label (value, state, source, confidence, when and by whom)
 training_runs.json       your trainings: network, settings, status and metrics; ensembles
                          with the runs they combine; your tags, notes and stars; for runs
                          logged from your own machine every point their script sent
@@ -397,6 +399,52 @@ def _datasets(user) -> list[dict[str, Any]]:
     ]
 
 
+def _label_sets(user) -> list[dict[str, Any]]:
+    from .models import Label, LabelSet
+
+    result = []
+    for label_set in LabelSet.objects.filter(owner=user).order_by("pk"):
+        labels = Label.objects.filter(label_set=label_set).select_related("updated_by")
+        result.append(
+            {
+                "id": label_set.pk,
+                "name": label_set.name,
+                "kind": label_set.kind,
+                "data_preparation": label_set.prep_id,
+                "key_column": label_set.key_column,
+                "target": label_set.target,
+                "task": label_set.task,
+                "classes": label_set.classes,
+                "guidelines": label_set.guidelines,
+                "items": label_set.n_items,
+                "size_bytes": label_set.size_bytes,
+                "created_at": label_set.created_at,
+                "updated_at": label_set.updated_at,
+                "last_used_at": label_set.last_used_at,
+                "labels": [
+                    {
+                        "item": label.item,
+                        "value": label.value,
+                        "state": label.state,
+                        "source": label.source,
+                        "confidence": label.confidence,
+                        "run": str(label.run_id) if label.run_id else None,
+                        "origin": label.origin,
+                        "note": label.note,
+                        "suggested_value": label.suggested_value,
+                        "has_mask": label.has_mask,
+                        "updated_by": (
+                            label.updated_by.get_username() if label.updated_by else None
+                        ),
+                        "updated_at": label.updated_at,
+                    }
+                    for label in labels.order_by("item")
+                ],
+            }
+        )
+    return result
+
+
 def _ensemble(run: TrainingRun) -> dict[str, Any] | None:
     """What an ensemble combines: its method and members (ids, names, weights)."""
     if run.kind != "ensemble":
@@ -461,6 +509,22 @@ def _uploads(user) -> list[tuple[dict[str, Any], list[tuple[Path, str]]]]:
         target = f"files/data_sources/{source.pk}/{name}"
         entry = {"kind": "data_source", "id": source.pk, "name": source.name, "path": target}
         uploads.append((entry, [(path, target)] if path else []))
+    from .labeling import set_dir
+    from .models import LabelSet
+
+    for label_set in LabelSet.objects.filter(owner=user).exclude(kind="table").order_by("pk"):
+        # The images (without their metadata, removed when they were uploaded) and masks;
+        # the thumbnails are made from them.
+        root = set_dir(label_set.pk)
+        entry = {"kind": "label_set", "id": label_set.pk, "name": label_set.name}
+        entry["path"] = f"files/label_sets/{label_set.pk}/"
+        files = [
+            (path, entry["path"] + path.relative_to(root).as_posix())
+            for folder in ("images", "masks")
+            for path in sorted((root / folder).rglob("*"))
+            if path.is_file() and not path.is_symlink()
+        ]
+        uploads.append((entry, files))
     for dataset in Dataset.objects.filter(owner=user).order_by("pk"):
         root = training.dataset_dir(dataset.pk)
         entry = {"kind": "dataset", "id": dataset.pk, "name": dataset.name}
@@ -500,7 +564,11 @@ def _write_files(user, archive: ZipFile) -> list[dict[str, Any]]:
         else:
             for path, name in files:
                 # Images are compressed already.
-                stored = ZIP_STORED if entry["path"].endswith("/images/") else ZIP_DEFLATED
+                stored = (
+                    ZIP_STORED
+                    if entry["path"].endswith("/images/") or entry["kind"] == "label_set"
+                    else ZIP_DEFLATED
+                )
                 archive.write(path, name, compress_type=stored)
             budget -= size
             entry["included"] = True
@@ -532,6 +600,7 @@ def export_account(user, out: IO[bytes]) -> None:
         _json(archive, "data_sources.json", _data_sources(user))
         _json(archive, "data_preparations.json", _data_preps(user))
         _json(archive, "datasets.json", _datasets(user))
+        _json(archive, "label_sets.json", _label_sets(user))
         _json(archive, "training_runs.json", _runs(user))
         _json(archive, "run_comparisons.json", export_comparisons(user))
         _json(archive, "usage.json", budgets.export_records(user))
@@ -565,9 +634,12 @@ class AccountApiView(APIView):
 def account_data(user) -> dict[str, Any]:
     """``Account`` (frontend/src/api/types.ts): the account and how much is stored for it."""
     from . import recovery
+    from .models import LabelSet
 
-    uploads = (DataSource.objects.filter(owner=user).aggregate(n=Sum("size_bytes"))["n"] or 0) + (
-        Dataset.objects.filter(owner=user).aggregate(n=Sum("size_bytes"))["n"] or 0
+    uploads = (
+        (DataSource.objects.filter(owner=user).aggregate(n=Sum("size_bytes"))["n"] or 0)
+        + (Dataset.objects.filter(owner=user).aggregate(n=Sum("size_bytes"))["n"] or 0)
+        + (LabelSet.objects.filter(owner=user).aggregate(n=Sum("size_bytes"))["n"] or 0)
     )
     return {
         **_account(user),
@@ -579,6 +651,7 @@ def account_data(user) -> dict[str, Any]:
             "data_sources": DataSource.objects.filter(owner=user).count(),
             "data_preps": DataPrep.objects.filter(owner=user).count(),
             "datasets": Dataset.objects.filter(owner=user).count(),
+            "label_sets": LabelSet.objects.filter(owner=user).count(),
             "training_runs": TrainingRun.objects.filter(owner=user).count(),
             "api_tokens": ApiToken.objects.filter(owner=user, connection__isnull=True).count(),
             "connected_apps": OAuthConnection.objects.filter(owner=user).count(),

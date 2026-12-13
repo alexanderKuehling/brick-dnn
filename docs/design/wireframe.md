@@ -1008,6 +1008,18 @@ Später: der Seitenwechsel mit View Transitions, Wizard, Erfolg, Kennzahl, Skele
 | **Tarif** | plan | Free, Starter, Plus, Pro (Namen bleiben) | „Tarif Free“ → „Free-Tarif“ |
 | **Rechenzeit** | compute | in CPU-Minuten/-Stunden | – |
 | **API & Agenten** | API & agents | Tokens, MCP-Apps | „API-Token“ als Seitenname |
+| **kennzeichnen** (Substantiv **Kennzeichnung**) | label (labeling) | Einem Eintrag Zielwert, Klasse oder Maske geben; die Ansicht heißt „Kennzeichnen“. „Labeling“ nur einmal in der Anleitung: „Daten kennzeichnen (Labeling)“ | „labeln“, „gelabelt“, „annotieren“ (belegt durch Tags/Notizen an Trainings), „beschriften“, „taggen“ |
+| **Zielwert** | target value | Der Wert der Zielspalte in einer Zeile | „Label“ |
+| **Klasse** | class | Bei Bildern und bei Klassifikation in Tabellen | „Label“, „Kategorie“ (ein Spaltentyp) |
+| **Maske** | mask | Die Klasse jedes Pixels | „Annotation“ |
+| **offen** | unlabeled (in Zählern: open) | Noch ohne Zielwert, Klasse oder Maske („327 offen“; Filter der Tabelle „Ohne Zielwert“) | „ungelabelt“, „unbeschriftet“ |
+| **Vorschlag** | suggestion | Wert aus Modell, Regel, Import, Gruppe oder Assistent, noch nicht bestätigt | „Pseudo-Label“ (nur in der Anleitung erklärt), „Vorhersage“ |
+| **bestätigt** | confirmed | Von einem Menschen gesetzt oder übernommen | „geprüft“, „verifiziert“ |
+| **übersprungen** | skipped | Zurückgestellt | – |
+| **Quelle** | source | Mensch, Modell („Training 3“), Regel, Import, Gruppe, Assistent | „Herkunft“ |
+| **Sicherheit** | confidence | Wahrscheinlichkeit der vorgeschlagenen Klasse | „Konfidenz“ |
+| **Bilder** (Gruppe im Schritt Daten) / **Bestand** im Text | Images / label set | Bilder mit ihren Kennzeichnungen | „Label-Set“, „Projekt“ |
+| **Vorschläge holen** | Get suggestions | Die Aktion | „Auto-Labeling“ |
 
 ### 6.2 Stilregeln
 1. **Anrede**: In der App bleibt „Sie“ (wie heute, auch auf der Landing). Durchgehend, auch
