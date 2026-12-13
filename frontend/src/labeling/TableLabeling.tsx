@@ -397,7 +397,7 @@ function RowLabeling({
           allowDeselect={false}
           data={filters.map((value) => ({ value, label: i18n.t(`labeling.states.${value}`) }))}
         />
-        <Group gap={4} ml="auto" wrap="nowrap">
+        <Group gap={4} ml="auto" wrap="wrap" justify="flex-end">
           <Button
             size="sm"
             variant="default"
@@ -410,7 +410,7 @@ function RowLabeling({
             <Popover position="bottom-end" width={300} withinPortal shadow="md">
               <Popover.Target>
                 <Button size="sm" variant="subtle" rightSection={<IconChevronDown size={14} />}>
-                  {i18n.t('labeling.states.suggested')}
+                  {i18n.t('labeling.bulk.menu')}
                 </Button>
               </Popover.Target>
               <Popover.Dropdown>

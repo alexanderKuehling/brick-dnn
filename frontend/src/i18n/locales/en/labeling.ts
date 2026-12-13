@@ -239,13 +239,14 @@ export const labeling = {
     fromResultsHelp: 'Let this training suggest labels for the data it was trained on.',
   },
   bulk: {
+    menu: 'Suggestions',
     title: 'Accept suggestions',
     class: 'Class',
     allClasses: 'All classes',
     from: 'From a confidence of',
     accept_one: 'Accept {{count}} suggestion',
     accept_other: 'Accept {{count}} suggestions',
-    help: 'Look at a sample in the grid first (filter Suggestions, order Confidence).',
+    help: 'Look at a sample in the grid first (filter Suggestion, order Most certain first).',
     intoTraining: 'Suggestions into training',
     intoTrainingHelp:
       'Off by default. They only go into training rows; validation and test hold confirmed labels only.',

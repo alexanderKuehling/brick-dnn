@@ -245,13 +245,14 @@ export const labeling: Messages<typeof en> = {
       'Dieses Training Kennzeichnungen für die Daten vorschlagen lassen, auf denen es trainiert wurde.',
   },
   bulk: {
+    menu: 'Vorschläge',
     title: 'Vorschläge übernehmen',
     class: 'Klasse',
     allClasses: 'Alle Klassen',
     from: 'Ab einer Sicherheit von',
     accept_one: '{{count}} Vorschlag übernehmen',
     accept_other: '{{count}} Vorschläge übernehmen',
-    help: 'Sehen Sie sich vorher eine Stichprobe im Raster an (Filter Vorschläge, Reihenfolge Sicherheit).',
+    help: 'Sehen Sie sich vorher eine Stichprobe im Raster an (Filter Vorschlag, Reihenfolge Sichere zuerst).',
     intoTraining: 'Vorschläge ins Training',
     intoTrainingHelp:
       'Standardmäßig aus. Sie gehen nur in Trainingszeilen; Validierung und Test enthalten nur Bestätigtes.',
