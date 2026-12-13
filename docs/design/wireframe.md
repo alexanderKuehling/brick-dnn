@@ -534,6 +534,43 @@ springen.
 
 Telefon: Vollbild, Stepper als „Schritt 1 von 3“, Fuß fest über der Home-Leiste.
 
+**Umgesetzt (Atelier-Schritt 13, `training/SetupView.tsx`, `SetupSteps.tsx`):**
+
+- Kopf des Panels: „Training“ (meta) über dem Namen des Netzes (Display 22); darunter die
+  Register „Neues Training · Trainings“, dann der Stepper: drei Schritte mit den Zeichen der
+  Schritt-Leiste (Zahl im Ring offen, gefüllter Punkt hier, Haken erledigt), dazwischen
+  Haarlinien, die sich in Erfolg füllen. Die Schritte sind Buttons (`nav` „Schritte der
+  Einrichtung“, `aria-current="step"`): zurück immer, vorwärts, sobald die Schritte davor
+  vollständig sind. Auf schmalen Panels nur das Zeichen der anderen Schritte und „Schritt 1 von
+  3“. Beim Wechsel bekommt die Frage des Schritts (`h3`) den Fokus.
+- ① **Daten** „Womit soll das Netz lernen?“: drei Auswahl-Karten (Mitgelieferte Datensätze mit
+  der Wahl und „passt zu Ihrem Netz (1×28×28)“ in Erfolg, Ihre Datensätze, Zufällige
+  Testdaten), darunter das Prüfergebnis als Notiz, dann die mitgelieferten Datensätze als
+  ruhige Liste (Name, rechts „10 Klassen · 28×28“ bzw. „passt nicht: 3×32×32“) bzw. die
+  eigenen Datensätze mit Hochladen. Probleme des Netzes und ein laufendes Training stehen
+  darüber. „Weiter“ erst, wenn Netz und Daten passen.
+- ② **Einstellungen** „Wie lange und wie schnell?“: Epochen, Lernrate, Batchgröße in einer
+  Reihe (klassisches Modell: Zeilen und Seed, „Wie soll das Modell angepasst werden?“), darunter
+  die Zeilen „Erweiterte Einstellungen“ (Optimierer, Weight Decay, Loss, Early Stopping,
+  Aufteilung, Gerät, Zeilen, Seed) und „Suche“, rechts die aktuelle Wahl („Adam ·
+  Kreuzentropie · Early Stopping nach 3“, „aus“, „an · 10 Versuche“); mit einem Fehler darin
+  öffnen sie sich und nennen die Zahl („1 Problem“). Aufklappen ohne Höhen-Animation, der
+  Inhalt blendet ein. Ausgeblendet statt deaktiviert: die Felder der Aufteilung, wenn sie aus
+  dem Datensatz kommt („Aufteilung aus dem Daten-Tab: 840 / 180 / 180 Zeilen …“), der Schalter
+  der Testmenge bei mitgelieferten Datensätzen (ein Satz zu den offiziellen Testbildern), alle
+  Trainingseinstellungen bei eingefrorenen Merkmalen (ein Satz).
+- ③ **Prüfen & starten** „Alles bereit“: Definitionsliste Netz (Name · Parameter), Daten
+  (Zusammenfassung der Prüfung), Einstellungen („10 Epochen · Lernrate 0,001 · Batch 64 ·
+  Adam“), Suche; der Name des Trainings (freiwillig), die ausführliche Schätzung, Warteschlange,
+  Verbrauch des Monats, Fehler des Starts und die Notiz „Sie können das Fenster schließen …“.
+- **Fuß** (klebt unten im Panel): links die Kosten kurz („≈ 0,5 CPU-Min. · noch 50 CPU-Min.
+  diesen Monat“; abgelehnt: „Nicht genug Rechenzeit“ in Fehlerfarbe), rechts „Zurück“ (Ghost),
+  in Schritt 1 „Direkt starten“ (Tertiär, nur wenn der Start möglich ist) und die Hauptaktion
+  „Weiter ›“ bzw. „▷ Training starten“ / „Suche starten“.
+- Gäste (1.5): dieselben Schritte ohne Prüfung und Kosten; links „Noch kein Konto? Kostenlos
+  registrieren“, rechts „Weiter“ als Sekundär-Button und in jedem Schritt die Hauptaktion
+  „Anmelden, um zu trainieren“; „So sieht ein fertiges Training aus“ in Schritt 1.
+
 ### 2.5 Einstellungsseite
 
 Desktop:
@@ -1138,6 +1175,11 @@ aufnehmen, wo Bilder betroffen sind). Reihenfolge nach Wirkung pro Aufwand.
     im „?“.
 10. **PR „Training als Wizard“**: SetupView in drei Schritte mit festem Fuß und Kostenzeile.
     Nicht zutreffende Felder ausblenden.
+    ✅ erledigt (Atelier-Schritt 13, siehe 2.4): Stepper in der Zeichensprache, fester Fuß mit
+    Kosten in jedem Schritt, „Direkt starten“, „Erweitert“ und „Suche“ als aufklappbare Zeilen
+    mit der aktuellen Wahl; nicht Zutreffendes steht als Satz da. Gäste behalten „Anmelden, um
+    zu trainieren“ als Hauptaktion. Glossar: „Mitgelieferte Datensätze“, „Ihre Datensätze“ in
+    der Auswahl (Wireframe-Schritt 11 teilweise).
 
 ### Phase 4: Feinschliff (je S–M)
 
