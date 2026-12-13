@@ -424,7 +424,14 @@ function RowLabeling({ labelSet, onChanged }: { labelSet: LabelSet; onChanged?: 
         </Box>
       ) : (
         <div className={classes.tableWork} style={{ flex: 1 }}>
-          <div className={classes.rowList}>
+          {/* Scrolls on its own: focusable, so that keyboards can scroll it too. */}
+          <div
+            className={classes.rowList}
+            role="region"
+            aria-label={i18n.t('labeling.table.rowList')}
+            // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
+            tabIndex={0}
+          >
             <table className={classes.rowTable} aria-label={i18n.t('labeling.table.rowList')}>
               <thead>
                 <tr>

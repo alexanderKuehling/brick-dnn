@@ -132,6 +132,39 @@ const PRIVATE_PAGES = [
   // An example of the guest demo opened with an account (read only, no note).
   { name: 'run-page-example', path: '/runs', prepare: (page) => openExample(page) },
   { name: 'data', path: '/data' },
+  // Labeling (docs/labeling.md): the rows of a table without a target value (the first own
+  // preparation that offers them), images one at a time and as a grid (the first label set of
+  // images), and the shortcuts. Skipped when the account has none.
+  { name: 'label-rows', path: '/data', prepare: (page) => openLabelRows(page) },
+  { name: 'label-images', path: '/data', prepare: (page) => openLabelSet(page) },
+  {
+    name: 'label-images-grid',
+    path: '/data',
+    prepare: async (page) => {
+      await openLabelSet(page);
+      // The segmented control's radio is visually hidden: click its label.
+      await page.locator('label', { hasText: /^(Grid|Raster)$/ }).first().click();
+      await page.waitForTimeout(800);
+    },
+  },
+  {
+    name: 'label-shortcuts',
+    path: '/data',
+    prepare: async (page) => {
+      await openLabelSet(page);
+      await page
+        .getByRole('button', { name: /^(Keyboard shortcuts|Tastenkürzel)$/ })
+        .first()
+        .click();
+      await page.getByRole('dialog').waitFor({ timeout: 5000 });
+    },
+  },
+  {
+    name: 'label-images-phone',
+    path: '/data',
+    viewport: { width: 390, height: 844 },
+    prepare: (page) => openLabelSet(page),
+  },
   { name: 'networks', path: '/networks' },
   { name: 'runs', path: '/runs' },
   // The settings: every section (on phones /settings is the list of them).
@@ -183,6 +216,43 @@ async function openExample(page, search = '') {
   await page.goto(`${BASE_URL}/runs/${id}${search}`, { waitUntil: 'networkidle' });
   await page.locator('h1').first().waitFor({ timeout: 10000 });
   await page.waitForTimeout(1200);
+}
+
+/** The newest label set of images of the user (its page shows one image at a time). */
+async function openLabelSet(page) {
+  const id = await page.evaluate(async () => {
+    const tokens = JSON.parse(localStorage.getItem('brickdnn:tokens') ?? '{}');
+    const response = await fetch('/api/labeling/sets/', {
+      headers: { Authorization: `Bearer ${tokens.access}` },
+    });
+    const sets = response.ok ? await response.json() : [];
+    return sets.find((set) => set.kind === 'images')?.id ?? null;
+  });
+  if (!id) {
+    throw new Error('No label set of images: create the practice set first.');
+  }
+  await page.goto(`${BASE_URL}/data/labels/${id}`, { waitUntil: 'networkidle' });
+  await page.getByRole('main').waitFor({ timeout: 10000 });
+  await page.waitForTimeout(1200);
+}
+
+/** "Without target value" of the first preparation that offers it. */
+async function openLabelRows(page) {
+  const links = page.locator('nav a[href^="/data/"]:not([href^="/data/labels/"])');
+  await links.first().waitFor({ timeout: 10000 });
+  for (const href of await links.evaluateAll((all) => all.map((a) => a.getAttribute('href')))) {
+    await page.goto(`${BASE_URL}${href}`);
+    const filter = page.getByText(/^(Without target value|Ohne Zielwert)/).first();
+    try {
+      await filter.waitFor({ timeout: 6000 });
+    } catch {
+      continue;
+    }
+    await filter.click();
+    await page.waitForTimeout(1500);
+    return;
+  }
+  throw new Error('No preparation with rows to label.');
 }
 
 /** Opens the results page of the user's newest finished run (any run without one). */
