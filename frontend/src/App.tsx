@@ -8,7 +8,6 @@ import { BrowserRouter, Route } from 'react-router-dom';
 import { AppShell } from '@mantine/core';
 import { Notifications } from '@mantine/notifications';
 import { AuthProvider } from './auth/AuthContext';
-import { BuilderPage } from './builder/BuilderPage';
 import { AppHeader, HEADER_HEIGHT } from './components/AppHeader';
 import { DocumentTitle } from './components/DocumentTitle';
 import { RouteFallback } from './components/layout/RouteFallback';
@@ -21,9 +20,10 @@ import { MonitoredRoutes } from './monitoring';
 import { DURATION } from './motion';
 import toastClasses from './components/theme/Notification.module.css';
 
-// The editor is the page most visits start on: it is in the first chunk. Every other page is a
-// chunk of its own, loaded when it is opened, so that the editor's first paint does not wait
-// for the data page, the results, the settings and their charts (vite.config.mjs).
+// Every page is a chunk of its own, loaded when it is opened: the editor's first paint does not
+// wait for the data page, the results, the settings and their charts, and theirs not for the
+// editor. app.html starts loading the chunks of the page it opens with (landing/preload.ts).
+const BuilderPage = lazyPage(() => import('./builder/BuilderPage'), 'BuilderPage');
 const DataPage = lazyPage(() => import('./data/DataPage'), 'DataPage');
 const RunsPage = lazyPage(() => import('./experiments/RunsPage'), 'RunsPage');
 const RunPage = lazyPage(() => import('./experiments/RunPage'), 'RunPage');

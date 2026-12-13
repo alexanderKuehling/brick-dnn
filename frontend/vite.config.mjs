@@ -2,6 +2,7 @@ import { sentryVitePlugin } from '@sentry/vite-plugin';
 import react from '@vitejs/plugin-react';
 import { defineConfig, loadEnv } from 'vite';
 import { landingPages } from './landing/plugin.ts';
+import { preloadChunks } from './landing/preload.ts';
 
 // The oldest browsers the app supports (README.md, "Supported browsers"): the first versions
 // with everything its code and styles use, e.g. structuredClone, Array.at and CSS :has().
@@ -13,33 +14,6 @@ const BROWSERS = ['chrome105', 'edge105', 'firefox121', 'safari15.4', 'ios15.4']
 // Sentry (docs/monitoring.md, "Readable stack traces in the browser"): Brick DNN's Sentry
 // organisation in the EU region and its project for the browser app.
 const SENTRY = { org: 'brickdnn', project: 'brickdnn-frontend', url: 'https://de.sentry.io' };
-
-/**
- * The German texts are a chunk of their own, which the app loads before its first render when
- * it starts in German (src/i18n/index.ts). So that this does not wait for the app's own chunk,
- * the page starts loading it at once for the same visitors: a saved choice of German, else a
- * browser whose first language is German (`initialLanguage`).
- */
-function preloadGerman() {
-  return {
-    name: 'brickdnn:preload-german',
-    transformIndexHtml: {
-      order: 'post',
-      handler(html, { bundle }) {
-        const chunk = bundle && Object.values(bundle).find((file) => file.name === 'locale-de');
-        if (!chunk) {
-          return html;
-        }
-        const script =
-          '<script>try{var l=localStorage.getItem("brickdnn:language");' +
-          'if(l==="de"||(l!=="en"&&/^de/i.test((navigator.languages&&navigator.languages[0])||navigator.language||""))){' +
-          'var p=document.createElement("link");p.rel="modulepreload";p.crossOrigin="";' +
-          `p.href="/${chunk.fileName}";document.head.appendChild(p)}}catch(e){}</script>`;
-        return html.replace('</head>', `    ${script}\n  </head>`);
-      },
-    },
-  };
-}
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '');
@@ -58,7 +32,8 @@ export default defineConfig(({ mode }) => {
   return {
     plugins: [
       react(),
-      preloadGerman(),
+      // app.html starts loading the chunks of its page and, in German, the German texts.
+      preloadChunks(),
       // The static landing pages at / and /de/; the app itself is app.html (landing/plugin.ts).
       landingPages(),
       uploadSourceMaps &&
@@ -117,8 +92,14 @@ export default defineConfig(({ mode }) => {
                 test: /[\\/]node_modules[\\/](@mantine[\\/]|@xyflow[\\/]react[\\/]dist[\\/]style\.css)|[\\/]src[\\/]global\.css$/,
                 priority: 90,
               },
-              // The German texts, loaded only in German (src/i18n/index.ts) and preloaded by
-              // app.html for German visitors (preloadGerman below).
+              // The icons in one chunk: the pages share many, each a few hundred bytes, which
+              // would otherwise be as many little files.
+              {
+                name: 'icons',
+                test: /[\\/]node_modules[\\/]@tabler[\\/]icons-react[\\/]/,
+                priority: 85,
+              },
+              // The German texts, loaded only in German (src/i18n/index.ts; landing/preload.ts).
               {
                 name: 'locale-de',
                 test: /[\\/]src[\\/]i18n[\\/]locales[\\/]de[\\/]/,
