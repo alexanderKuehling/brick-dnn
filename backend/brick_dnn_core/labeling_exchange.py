@@ -273,6 +273,7 @@ _UPDATED_FIELDS = (
 def practice_images(count: int = PRACTICE_IMAGES) -> list[tuple[str, Any, str]]:
     """``(file name, image array, true class)`` of Shapes images with exactly one shape."""
     import numpy as np
+    from scipy import ndimage
 
     from brickdnn.training.shapes import SHAPE_CLASSES, shapes_sample
 
@@ -281,7 +282,8 @@ def practice_images(count: int = PRACTICE_IMAGES) -> list[tuple[str, Any, str]]:
     while len(found) < count:
         image, mask = shapes_sample(index)
         classes = set(np.unique(mask).tolist()) - {0}
-        if len(classes) == 1:
+        # One shape: one class, and its pixels form one piece.
+        if len(classes) == 1 and ndimage.label(mask > 0)[1] == 1:
             found.append((f"shape_{index:04d}.png", image, SHAPE_CLASSES[classes.pop()]))
         index += 1
     return found

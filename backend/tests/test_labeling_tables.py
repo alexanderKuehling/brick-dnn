@@ -157,3 +157,26 @@ def test_apply_labels_is_skipped_for_new_rows():
 
     step = {"type": "apply_labels", "status": "ok", "params": {}}
     assert _runs_as_code(step) is False
+
+
+def test_a_yes_no_target_takes_words_and_numbers():
+    """A boolean target column (yes/no in the file) takes true/false, yes/no and 1/0."""
+    source = table(
+        {"id": ["a", "b", "c", "d"], "y": [True, None, None, None]},
+        kinds={"id": "categorical", "y": "boolean"},
+    )
+    labels = [
+        ["b", "no", "confirmed", None],
+        ["c", "true", "confirmed", None],
+        ["d", "1", "confirmed", None],
+    ]
+
+    def load(set_id):
+        return {"key_column": "id", "target": "y", "task": "classification", "labels": labels}
+
+    result = run(
+        source, ("apply_labels", {"label_set": 1}), settings={"target": "y"}, load_labels=load
+    )
+    assert result.reports[0]["status"] == "ok", result.reports[0]
+    assert result.table.kinds["y"] == "boolean"
+    assert [bool(v) for v in result.table.df["y"].tolist()] == [True, False, True, True]

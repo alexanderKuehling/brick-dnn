@@ -142,6 +142,19 @@ def _label_key(value: Any) -> str:
     return str(value)
 
 
+# Labels of a yes/no target column (a boolean column of the table).
+BOOLEAN_WORDS = {
+    "true": True,
+    "false": False,
+    "yes": True,
+    "no": False,
+    "ja": True,
+    "nein": False,
+    "1": True,
+    "0": False,
+}
+
+
 @register
 class ApplyLabelsStep(Step):
     type = "apply_labels"
@@ -232,12 +245,15 @@ class ApplyLabelsStep(Step):
         numeric = kind in ("numeric", "boolean")
         written = from_suggestions = 0
         pinned = np.zeros(table.n_rows, dtype=bool)
+        non_binary = False
         new_values = column.astype(object).where(column.notna(), None).tolist()
         for row, key in enumerate(keys):
             value = values.get(key)
             if value is None:
                 continue
-            if numeric:
+            if kind == "boolean" and value.strip().lower() in BOOLEAN_WORDS:
+                new_values[row] = BOOLEAN_WORDS[value.strip().lower()]
+            elif numeric:
                 try:
                     number = float(value)
                 except ValueError:
@@ -245,6 +261,7 @@ class ApplyLabelsStep(Step):
                         f"The label '{value}' of row {key} is not a number, but '{target}' is "
                         "a number column."
                     ) from None
+                non_binary = non_binary or number not in (0, 1)
                 new_values[row] = (
                     (number >= 0.5) if kind == "boolean" and number in (0, 1) else number
                 )
@@ -254,8 +271,8 @@ class ApplyLabelsStep(Step):
             if key in suggested:
                 pinned[row] = True
                 from_suggestions += 1
-        if kind == "boolean":
-            kind = "numeric" if any(isinstance(v, float) for v in new_values) else kind
+        if kind == "boolean" and non_binary:
+            kind = "numeric"  # a label that is a number other than 0 or 1
         out = table.with_column(target, pd.Series(new_values, dtype=object), kind)
         if from_suggestions:
             out = out.with_pinned(pinned)
