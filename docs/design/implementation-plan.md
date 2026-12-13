@@ -961,6 +961,18 @@ kein Zugriff auf fremde Daten (Tests); `axe-smoke` als Gast und angemeldet ohne 
 - **Leistung des Editors:** Lighthouse mobil 47 auf `/app` (FCP 6 s bei gedrosseltem Netz
   ohne Kompression), weil der Editor ein JavaScript-Bündel von 1,3 MB (390 KB gzip) lädt. Teilen
   (Diagramme, Erklärungen, Daten-Seite als eigene Chunks) ist mehr als ein schneller Gewinn.
+  ✅ erledigt (PR „Editor-Bündel“): jede Seite der App ist ein eigener Chunk (`lazyPage` in
+  `App.tsx`, der Editor auch), Deutsch ein eigener Chunk, den nur deutsche Besuche laden, die
+  Symbole ein Chunk. Damit keine Seite nach dem App-Chunk auf ihren eigenen wartet, lädt ein
+  kleines Skript im Kopf von `app.html` (`landing/preload.ts`) die Chunks und Stylesheets der
+  Seite, mit der sie öffnet, und für deutsche Besuche die Texte gleich mit. Vorher lud jede Seite
+  2,6 MB JavaScript (796 KB gzip), jetzt `/app` 1,7 MB (533 KB), `/runs` 1,6 MB (504 KB),
+  `/data` 1,6 MB (511 KB); Deutsch dazu 240 KB (79 KB). Lighthouse (`vite preview`, je vier
+  Läufe abwechselnd vorher/nachher, Median): FCP mobil `/app` 6,0 → 4,7 s, `/runs` 6,3 → 4,4 s,
+  `/data` 5,9 → 4,4 s, Desktop 1,3 → 1,0 s; übertragen `/app` 1087 → 889 KB. Die Punktzahl
+  schwankte auf der ausgelasteten Maschine mit der Blockierzeit (auch die Landing ohne
+  JavaScript fiel zeitweise auf 78), sie taugt hier nicht zum Vergleich. Was bleibt: React DOM,
+  Mantine und React Flow (zusammen gut 1 MB) und Sentry (160 KB) im ersten Chunk.
 - **Entwicklungsserver:** zwei gleichzeitige erste Anfragen an `/api/data/steps/` können in
   `manage.py runserver` (Threads) beim Import von `brickdnn.data.steps` eine
   `_DeadlockError` (500) auslösen; gunicorn (Produktion, synchrone Worker) nicht. Einmal
