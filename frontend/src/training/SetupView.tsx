@@ -528,7 +528,8 @@ export function SetupView({
                 guest={Boolean(guest)}
                 fits={(dataset) => fitsBuiltin(doc, dataset)}
               >
-                {networkValid && ref && (
+                {/* Visitors have no check (it needs an account). */}
+                {networkValid && ref && !guest && (
                   <CheckResult
                     {...compatibility}
                     datasetName={datasetName}
