@@ -1016,7 +1016,10 @@ Anders oder zusätzlich:
   View Transitions (Firefox bis zur Unterstützung) kommt nur die neue Seite herein (Web
   Animations, 200 ms). Getestet in Chromium, Firefox ohne View Transitions nachgestellt
   (`startViewTransition` entfernt): keine Fehler. Ein echtes Firefox ließ sich im Container nicht
-  installieren. Ein Klick auf den Schritt der offenen Seite bewegt nichts.
+  installieren. Ein Klick auf den Schritt der offenen Seite bewegt nichts. Der Kopf und die
+  Schritte unten auf dem Telefon haben eigene Namen (`bd-header`, `bd-steps`) und liegen während
+  der Transition über der Seite: sonst schien Inhalt, der unter ihnen lag, durch, solange er sich
+  bewegte (auf dem Telefon immer, auf dem Desktop nach dem Scrollen).
 - **Wizard:** der neue Schritt gleitet 16 px aus der Richtung des Wegs und blendet ein (200 ms),
   die Linien im Stepper füllen sich von links (200 ms); der erste Schritt beim Öffnen steht.
 - **Fortschrittsring je Epoche:** war mit Schritt 5 vorgezogen (`StatusGlyph`, 320 ms).

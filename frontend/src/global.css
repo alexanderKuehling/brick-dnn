@@ -759,14 +759,33 @@ body {
   view-transition-name: bd-page;
 }
 
-/* The rest of the app (the header with the step bar) does not fade: it is the live page. */
-::view-transition-old(root) {
+/*
+ * The header and the steps at the bottom of phones (Flow.module.css) are captured on their own,
+ * so that they stay above the moving page: content scrolled under them must not show through
+ * while it moves. They do not fade.
+ */
+.mantine-AppShell-header {
+  view-transition-name: bd-header;
+}
+
+/* The rest of the app does not fade: it is the live page. */
+::view-transition-old(root),
+::view-transition-old(bd-header),
+::view-transition-old(bd-steps) {
   display: none;
 }
 
-::view-transition-new(root) {
+::view-transition-new(root),
+::view-transition-new(bd-header),
+::view-transition-new(bd-steps) {
   animation: none;
   mix-blend-mode: normal;
+}
+
+::view-transition-group(bd-header),
+::view-transition-group(bd-steps) {
+  z-index: 1;
+  animation: none;
 }
 
 ::view-transition-group(bd-page) {

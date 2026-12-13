@@ -1000,7 +1000,7 @@ Werte aus dem Konzept (3.8, 7). Eine Quelle: `src/motion.ts` (Zahlen für Mantin
 | Register (`RegisterList`) | der Strich gleitet zum neuen Abschnitt (nur `transform`), der Abschnitt blendet ein |
 | Fortschrittsbogen (`StatusGlyph`) | wächst je Epoche, 320 ms |
 | Marke der Schritt-Leiste | gleitet zum Schritt der neuen Seite (`transform`, ihre Breite folgt der des Schritts), 320 ms `--bd-ease-inout`; erscheint und geht per Einblendung |
-| Schritt wechseln (Atelier-Schritt 14) | View Transition nur des Hauptbereichs: alte Seite 140 ms hinaus (−12 px gegen den Weg, `--bd-ease-in`), neue 200 ms herein (12 px aus der Richtung des Wegs); zurück gespiegelt (`data-flow-direction` an `<html>`). Ohne View Transitions blendet nur die neue Seite ein |
+| Schritt wechseln (Atelier-Schritt 14) | View Transition nur des Hauptbereichs: alte Seite 140 ms hinaus (−12 px gegen den Weg, `--bd-ease-in`), neue 200 ms herein (12 px aus der Richtung des Wegs); zurück gespiegelt (`data-flow-direction` an `<html>`). Kopf und untere Schritte (Telefon) sind eigene Gruppen über der Seite und stehen. Ohne View Transitions blendet nur die neue Seite ein |
 | Wizard vor/zurück | der neue Schritt gleitet 16 px aus der Richtung des Wegs und blendet ein (200 ms); die Linien im Stepper füllen sich von links (`scaleX`, 200 ms) |
 | Erfolg (`StatusGlyph`) | „läuft“ → „fertig“: der Bogen schließt sich vom letzten Stand zum Ring (0,6 × 520 ms), dann zeichnet sich der Haken (0,4 × 520 ms) |
 | Kennzahl (`CountUp`) | die Hauptkennzahl der Ergebnisseite zählt beim ersten Erscheinen von 0 auf den Wert (520 ms, im Format der Sprache) |
