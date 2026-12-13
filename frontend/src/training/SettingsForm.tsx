@@ -364,6 +364,7 @@ export function SettingsForm({
               label={t('training.settings.sections.search')}
               summary={searchSummary(values.search, trials)}
               problems={values.search ? countErrors(errors, null) : 0}
+              defaultOpened={values.search}
             >
               <Switch
                 label={t('training.settings.search')}
@@ -482,7 +483,6 @@ export function SettingsForm({
           </HintedLabel>
           <Select
             id={featuresId}
-            description={frozen ? t('training.settings.frozenHint') : undefined}
             data={optionsIn(FEATURE_TRAININGS, 'featureTraining')}
             value={values.feature_training}
             onChange={(value) => value && set('feature_training')(value as FeatureTraining)}
@@ -642,6 +642,7 @@ export function SettingsForm({
             label={t('training.settings.sections.search')}
             summary={searchSummary(values.search, trials)}
             problems={values.search ? countErrors(errors, null) : 0}
+            defaultOpened={values.search}
           >
             {hybrid?.type ? (
               <div>

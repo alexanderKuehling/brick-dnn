@@ -452,6 +452,29 @@ export function SetupView({
       : []),
   ];
 
+  const activeNotice = blockedByActive && activeRun && (
+    <Alert color="blue" icon={<StatusGlyph kind="running" />} title={t('training.setup.running')}>
+      <Text size="sm">
+        {activeRunBy
+          ? t('training.setup.stillTrainingBy', {
+              name: activeRun.name,
+              user: activeRunBy,
+            })
+          : t('training.setup.stillTraining', { name: activeRun.name })}
+      </Text>
+      <Anchor
+        component="button"
+        type="button"
+        size="sm"
+        fw={550}
+        mt={4}
+        onClick={() => onOpenRun(activeRun.id)}
+      >
+        {t('training.setup.showIt')}
+      </Anchor>
+    </Alert>
+  );
+
   return (
     <div className={wizard.setup}>
       <WizardStepper
@@ -482,32 +505,7 @@ export function SetupView({
                 </Button>
               </Alert>
             )}
-            {blockedByActive && activeRun && (
-              <Alert
-                color="blue"
-                icon={<StatusGlyph kind="running" />}
-                title={t('training.setup.running')}
-              >
-                <Text size="sm">
-                  {activeRunBy
-                    ? t('training.setup.stillTrainingBy', {
-                        name: activeRun.name,
-                        user: activeRunBy,
-                      })
-                    : t('training.setup.stillTraining', { name: activeRun.name })}
-                </Text>
-                <Anchor
-                  component="button"
-                  type="button"
-                  size="sm"
-                  fw={550}
-                  mt={4}
-                  onClick={() => onOpenRun(activeRun.id)}
-                >
-                  {t('training.setup.showIt')}
-                </Anchor>
-              </Alert>
-            )}
+            {activeNotice}
             <section aria-labelledby={headingId}>
               <StepHeading id={headingId} focus={focusHeading}>
                 {t('training.wizard.dataQuestion')}
@@ -584,6 +582,7 @@ export function SetupView({
                 : t('training.wizard.reviewNotReady')}
             </StepHeading>
             <Stack gap="md">
+              {activeNotice}
               {!dataReady && (
                 <Text size="sm" c="red.8">
                   {t('training.wizard.fixData')}
@@ -640,7 +639,8 @@ export function SetupView({
                 </Group>
               )}
               {!guest && canStart && (
-                <Alert color="gray" icon={<StatusGlyph kind="info" />}>
+                // A remark, not news: no live region.
+                <Alert color="gray" icon={<StatusGlyph kind="info" />} role="note">
                   {t('training.wizard.closeNote')}
                 </Alert>
               )}
