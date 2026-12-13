@@ -499,7 +499,10 @@ die Chips 48 px hoch und die Hauptaktion in der schwebenden `ActionBar`.
   Tarifgrenze), die Rechenzeit und hat „Vorschläge holen“ als Hauptaktion des Dialogs. Solange
   der Auftrag wartet oder läuft, steht unter der Werkzeugleiste eine Zeile mit Lade-Zeichen,
   danach eine Notiz („41 Vorschläge aus „Training 3“.“) mit „Vorschläge zeigen“ (Filter
-  Vorschläge, Reihenfolge „Unsichere zuerst“).
+  Vorschläge, Reihenfolge „Unsichere zuerst“). Die Reihenfolge hat zusätzlich „Sichere zuerst“.
+  Im rechten Panel unter den Klassen: „Vorschläge übernehmen“ (Klasse, ab … %, ein Sekundär-
+  Button mit der Zahl) und der Schalter „Vorschläge ins Training“ (aus; mit Schwelle und der
+  Zahl, die dazukäme). In der Tabelle stehen beide in „Vorschläge ▾“ (Popover) der Leiste.
 - **Ergebnisseite** (2.2): „Offene Daten vorschlagen“ ist eine weitere Sekundär-Aktion neben
   „Gewichte“, nur wenn das Training aus einem Bestand mit offenen Einträgen gelernt hat; sie
   öffnet den Bestand mit dem Dialog und diesem Training. Die Hauptaktion bleibt „Vorhersagen“.

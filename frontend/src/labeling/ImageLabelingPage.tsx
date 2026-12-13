@@ -57,6 +57,7 @@ import { ActionBar, type PageAction } from '@/components/layout';
 import { StatusGlyph } from '@/components/status';
 import { i18n, useTranslation } from '@/i18n';
 import { loadSource, saveSource } from '@/training/settings';
+import { AcceptSuggestions, SuggestionsIntoTraining, type TrainingUse } from './BulkSuggestions';
 import { ClassChips } from './ClassChips';
 import { downloadLabels, ExportMenu, ImportLabelsDialog } from './Exchange';
 import { JobNote } from './JobNote';
@@ -169,6 +170,7 @@ function Workspace({ initial }: { initial: LabelSet }) {
   );
   const presetRun = new URLSearchParams(window.location.search).get('run');
   const [exporting, setExporting] = useState(false);
+  const [trainingUse, setTrainingUse] = useState<TrainingUse>({ include: false, percent: 95 });
   const [singleKeys, setSingleKeys] = useShortcutSetting();
   const [classesOpen, classesDrawer] = useDisclosure(false);
   const wide = useMediaQuery('(min-width: 62em)', true, { getInitialValueInEffect: false });
@@ -264,7 +266,12 @@ function Workspace({ initial }: { initial: LabelSet }) {
   const train = async () => {
     setExporting(true);
     try {
-      const dataset = await api.labeling.sets.export(labelSet.id);
+      const dataset = await api.labeling.sets.export(
+        labelSet.id,
+        trainingUse.include
+          ? { include_suggestions: true, min_confidence: trainingUse.percent / 100 }
+          : {}
+      );
       saveSource({ ...loadSource(), tab: 'upload', upload: dataset.id });
       navigate('/', { state: { openTraining: true, dataset: dataset.id } });
       notifications.show({
@@ -367,12 +374,22 @@ function Workspace({ initial }: { initial: LabelSet }) {
   ];
 
   const classesPanel = (
-    <ClassesPanel
-      labelSet={labelSet}
-      onChange={setLabelSet}
-      current={layout === 'single' ? current : null}
-      onAccept={() => session.confirm()}
-    />
+    <Stack gap="lg">
+      <ClassesPanel
+        labelSet={labelSet}
+        onChange={setLabelSet}
+        current={layout === 'single' ? current : null}
+        onAccept={() => session.confirm()}
+      />
+      <AcceptSuggestions
+        labelSet={labelSet}
+        onDone={() => {
+          refreshSet();
+          session.reload();
+        }}
+      />
+      <SuggestionsIntoTraining labelSet={labelSet} value={trainingUse} onChange={setTrainingUse} />
+    </Stack>
   );
 
   return (
@@ -398,6 +415,7 @@ function Workspace({ initial }: { initial: LabelSet }) {
           >
             <Stack gap={6} mt={6}>
               <Radio value="uncertain" label={i18n.t('labeling.images.uncertainFirst')} />
+              <Radio value="confidence" label={i18n.t('labeling.images.certainFirst')} />
               <Radio value="name" label={i18n.t('labeling.images.byName')} />
             </Stack>
           </Radio.Group>

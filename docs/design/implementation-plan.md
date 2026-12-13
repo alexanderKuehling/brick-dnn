@@ -1018,7 +1018,7 @@ Konzept stehen in [`docs/labeling.md`](../labeling.md) („Decisions“).
 | L3 | Bilder kennzeichnen: Upload, Vorschaubilder mit signierten Adressen, `/data/labels/:id` (Einzeln/Raster), Tastatur, Klassen, Datensatz über `labels.csv`, Gruppe „Bilder“ | A | ✅ |
 | L4 | Austausch, einfach: CSV hinein und hinaus, ZIP mit Klassenordnern, Übungsbestand, Anleitung | A | ✅ |
 | L5 | Vorschläge aus einem Training (Auftrag in der Warteschlange, „Unsichere zuerst“, „Offene Daten vorschlagen“, `label_suggest_items`) | B | ✅ |
-| L6 | Vorschläge gesammelt nutzen (ab … % übernehmen, „Vorschläge ins Training“, Schutzregeln, Zahlen je Quelle) | B | offen |
+| L6 | Vorschläge gesammelt nutzen (ab … % übernehmen, „Vorschläge ins Training“, Schutzregeln, Zahlen je Quelle) | B | ✅ |
 | L7 | Assistenten: MCP-Werkzeuge, Freigabe „Kennzeichnen“, Aktivität, Label-Studio-JSON für Klassen | B | offen |
 | L8 | Gruppen (Einbettungen aus dem eigenen Netz bzw. PCA, k-Means, Raster je Gruppe, „Vielfalt“) | C | offen |
 | L9 | Regeln für Tabellen | C | offen |

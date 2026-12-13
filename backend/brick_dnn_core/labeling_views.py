@@ -241,6 +241,25 @@ class LabelSetViewSet(viewsets.GenericViewSet):
             return _bad(exc)
         return Response(labeling_jobs.job_data(job), status=status.HTTP_202_ACCEPTED)
 
+    @action(detail=True, methods=["post"])
+    def accept(self, request: Request, pk=None) -> Response:
+        """Confirm the suggestions at or above ``min_confidence`` (of ``value``, or all);
+        ``dry_run``: only count them. People only."""
+        self._people_only(request)
+        label_set = self.get_object()
+        body = request.data if isinstance(request.data, dict) else {}
+        try:
+            result = labeling.accept_suggestions(
+                label_set,
+                body.get("min_confidence"),
+                body.get("value"),
+                request.user,
+                dry_run=body.get("dry_run") is True,
+            )
+        except labeling.LabelingError as exc:
+            return _bad(exc)
+        return Response(result)
+
     @action(detail=True, methods=["get"], content_negotiation_class=IgnoreFormatParam)
     def download(self, request: Request, pk=None) -> HttpResponse:
         """``?format=csv`` (every label) or ``folders`` (a ZIP of the confirmed images in one

@@ -50,6 +50,10 @@
   "The prediction failed: PredictionError:".
 
 ### Added
+- **Use suggestions in bulk (L6).** Accept every suggestion from a confidence on, per class or
+  all; let a dataset take suggestions into its training rows only (off by default, with a
+  threshold). Datasets count their confirmed labels and suggestions, and the results page of a
+  training shows them.
 - **Suggestions from a training (L5).** A finished training of the user predicts the items
   without a confirmed label; the most likely class becomes a suggestion with its confidence and
   its training. It runs in the training queue at the lowest priority (only when no training

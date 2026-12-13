@@ -43,6 +43,7 @@ import {
   type ExportedDataset,
   type LabelSet,
   type NewStep,
+  type PipelineStep,
   type PrepDownloadFormat,
   type PreviewResult,
 } from '@/api';
@@ -340,7 +341,10 @@ function Workspace({ resources, status, guest = false }: WorkspaceProps) {
   const [visited, setVisited] = useState<ReadonlySet<View>>(() => new Set<View>(['data']));
   const [column, setColumn] = useState<string | null>(null);
   // Data tab: all rows of the preview, or the rows without a target value to label them.
-  const [rowsView, setRowsView] = useState<RowsView>('all');
+  const [rowsView, setRowsView] = useState<RowsView>(() =>
+    // From the results page of a training: "Suggest open data" (?label=open&suggest=1).
+    new URLSearchParams(window.location.search).get('label') === 'open' ? 'open' : 'all'
+  );
   // Work that finishes after the page was left (an import, a new preparation) does not
   // navigate any more.
   const mounted = useRef(true);
@@ -1487,12 +1491,42 @@ function RowsPanel({
             columns={sourceColumns}
             onStarted={onLabelingStarted}
             onChanged={prep.retryPreview}
+            trainingUse={trainingUseOf(prep.steps)}
+            onTrainingUseChange={(value) => prep.setSteps(withTrainingUse(prep.steps, value))}
           />
         ) : (
           table
         )}
       </div>
     </div>
+  );
+}
+
+/** The suggestions setting of the step “Apply labels” (concept 6.4: off by default). */
+function trainingUseOf(steps: PipelineStep[]): { include: boolean; percent: number } {
+  const step = steps.find((candidate) => candidate.type === 'apply_labels');
+  const params = (step?.params ?? {}) as { use?: string; min_confidence?: number };
+  return {
+    include: params.use === 'suggestions',
+    percent: Math.round((params.min_confidence ?? 0.95) * 100),
+  };
+}
+
+function withTrainingUse(
+  steps: PipelineStep[],
+  value: { include: boolean; percent: number }
+): PipelineStep[] {
+  return steps.map((step) =>
+    step.type === 'apply_labels'
+      ? {
+          ...step,
+          params: {
+            ...step.params,
+            use: value.include ? 'suggestions' : 'confirmed',
+            min_confidence: value.percent / 100,
+          },
+        }
+      : step
   );
 }
 

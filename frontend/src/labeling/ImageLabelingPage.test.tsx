@@ -16,6 +16,7 @@ vi.mock('@/api', async (importOriginal) => {
         sets: {
           get: vi.fn(),
           items: vi.fn(),
+          acceptSuggestions: vi.fn(() => Promise.resolve({ confirmed: 0, counts: {} })),
           labels: vi.fn(),
           update: vi.fn(),
           export: vi.fn(),
@@ -164,5 +165,5 @@ it('trains with the labeled images', async () => {
   const train = await screen.findByRole('button', { name: 'Train with this data' });
   await waitFor(() => expect(train).toBeEnabled());
   await user.click(train);
-  expect(api.labeling.sets.export).toHaveBeenCalledWith(5);
+  expect(api.labeling.sets.export).toHaveBeenCalledWith(5, {});
 });

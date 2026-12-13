@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   IconArrowBackUp,
   IconArrowForwardUp,
+  IconChevronDown,
   IconChevronLeft,
   IconChevronRight,
   IconKeyboard,
@@ -15,6 +16,7 @@ import {
   Group,
   Loader,
   NumberInput,
+  Popover,
   SegmentedControl,
   Select,
   Stack,
@@ -36,6 +38,7 @@ import {
 } from '@/api';
 import { StatusGlyph } from '@/components/status';
 import { i18n, useTranslation } from '@/i18n';
+import { AcceptSuggestions, SuggestionsIntoTraining, type TrainingUse } from './BulkSuggestions';
 import { ClassChips } from './ClassChips';
 import { ExportMenu, ImportLabelsDialog } from './Exchange';
 import { JobNote } from './JobNote';
@@ -58,6 +61,9 @@ export interface TableLabelingProps {
   onStarted: (labelSet: LabelSet) => void;
   /** Labels changed: the preview should run again. */
   onChanged?: () => void;
+  /** “Suggestions into training”: the settings of the step “Apply labels”. */
+  trainingUse?: TrainingUse;
+  onTrainingUseChange?: (value: TrainingUse) => void;
 }
 
 /**
@@ -70,6 +76,8 @@ export function TableLabeling({
   columns,
   onStarted,
   onChanged,
+  trainingUse,
+  onTrainingUseChange,
 }: TableLabelingProps) {
   useTranslation();
   const [sets, setSets] = useState<LabelSet[] | null>(null);
@@ -127,7 +135,14 @@ export function TableLabeling({
       />
     );
   }
-  return <RowLabeling labelSet={current} onChanged={onChanged} />;
+  return (
+    <RowLabeling
+      labelSet={current}
+      onChanged={onChanged}
+      trainingUse={trainingUse}
+      onTrainingUseChange={onTrainingUseChange}
+    />
+  );
 }
 
 // --------------------------------------------------------------------------------- start
@@ -226,7 +241,24 @@ function StartLabeling({ prep, settings, columns, onStarted }: StartProps) {
 
 // --------------------------------------------------------------------------------- labeling
 
-function RowLabeling({ labelSet, onChanged }: { labelSet: LabelSet; onChanged?: () => void }) {
+function RowLabeling({
+  labelSet: initial,
+  onChanged,
+  trainingUse,
+  onTrainingUseChange,
+}: {
+  labelSet: LabelSet;
+  onChanged?: () => void;
+  trainingUse?: TrainingUse;
+  onTrainingUseChange?: (value: TrainingUse) => void;
+}) {
+  const [labelSet, setLabelSet] = useState(initial);
+  const refreshSet = useCallback(() => {
+    api.labeling.sets
+      .get(labelSet.id)
+      .then(setLabelSet)
+      .catch(() => undefined);
+  }, [labelSet.id]);
   useTranslation();
   const [filter, setFilter] = useState<LabelFilter>('open');
   const describe = useCallback((item: LabelItem, label: Label | null) => {
@@ -265,6 +297,11 @@ function RowLabeling({ labelSet, onChanged }: { labelSet: LabelSet; onChanged?: 
   const current = session.current;
   const listRef = useRef<HTMLTableSectionElement>(null);
 
+  useEffect(() => {
+    if (session.counts) {
+      refreshSet();
+    }
+  }, [session.counts, refreshSet]);
   // Saved labels change what an export would contain: the preview runs again.
   const firstCounts = useRef(session.counts);
   useEffect(() => {
@@ -369,6 +406,34 @@ function RowLabeling({ labelSet, onChanged }: { labelSet: LabelSet; onChanged?: 
           >
             {i18n.t('labeling.suggest.action')}
           </Button>
+          {(Object.keys(labelSet.suggested_class_counts).length > 0 || trainingUse?.include) && (
+            <Popover position="bottom-end" width={300} withinPortal shadow="md">
+              <Popover.Target>
+                <Button size="sm" variant="subtle" rightSection={<IconChevronDown size={14} />}>
+                  {i18n.t('labeling.states.suggested')}
+                </Button>
+              </Popover.Target>
+              <Popover.Dropdown>
+                <Stack gap="md">
+                  <AcceptSuggestions
+                    labelSet={labelSet}
+                    onDone={() => {
+                      refreshSet();
+                      session.reload();
+                      onChanged?.();
+                    }}
+                  />
+                  {trainingUse && onTrainingUseChange && (
+                    <SuggestionsIntoTraining
+                      labelSet={labelSet}
+                      value={trainingUse}
+                      onChange={onTrainingUseChange}
+                    />
+                  )}
+                </Stack>
+              </Popover.Dropdown>
+            </Popover>
+          )}
           <ExportMenu labelSet={labelSet} />
           <Button size="sm" variant="subtle" onClick={() => setImportOpen(true)}>
             {i18n.t('labeling.exchange.import')}

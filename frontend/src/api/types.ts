@@ -2206,6 +2206,8 @@ export interface RunDetail extends RunSummary {
   state: RunState | null;
   /** In the answer to starting it: it will probably be stopped by its compute limit. */
   budget_warning?: string | null;
+  /** Trained on labeled data: confirmed labels and suggestions in it. Missing elsewhere. */
+  labels?: { confirmed: number; suggested: number; label_set?: number | null } | null;
 }
 
 // --------------------------------------------------------------------------

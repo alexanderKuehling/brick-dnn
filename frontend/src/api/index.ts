@@ -38,6 +38,7 @@ import type {
   HubPublishResult,
   ImportOptions,
   LabelAction,
+  LabelCounts,
   LabelImportResult,
   LabelItemsQuery,
   LabelJob,
@@ -1083,6 +1084,19 @@ const serverApi = {
         request<LabelJob>(`/api/labeling/sets/${id}/suggest/`, {
           method: 'POST',
           body: { run_id: runId, ...(limit ? { limit } : {}) },
+          auth: true,
+        }),
+      /**
+       * Confirm the suggestions at or above `min_confidence` (of one class, or all); with
+       * `dry_run` only count them.
+       */
+      acceptSuggestions: (
+        id: number,
+        body: { min_confidence: number; value: string | null; dry_run?: boolean }
+      ) =>
+        request<{ confirmed: number; counts: LabelCounts }>(`/api/labeling/sets/${id}/accept/`, {
+          method: 'POST',
+          body,
           auth: true,
         }),
       /** Set, confirm, skip, clear or restore up to 500 labels. */

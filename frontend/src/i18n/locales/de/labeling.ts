@@ -143,6 +143,7 @@ export const labeling: Messages<typeof en> = {
     imageCount_other: '{{count}} Bilder',
     order: 'Reihenfolge',
     uncertainFirst: 'Unsichere zuerst',
+    certainFirst: 'Sichere zuerst',
     byName: 'Dateiname',
     layout: 'Ansicht',
     single: 'Einzeln',
@@ -241,6 +242,26 @@ export const labeling: Messages<typeof en> = {
     fromResults: 'Offene Daten vorschlagen',
     fromResultsHelp:
       'Dieses Training Kennzeichnungen für die Daten vorschlagen lassen, auf denen es trainiert wurde.',
+  },
+  bulk: {
+    title: 'Vorschläge übernehmen',
+    class: 'Klasse',
+    allClasses: 'Alle Klassen',
+    from: 'Ab einer Sicherheit von',
+    accept_one: '{{count}} Vorschlag übernehmen',
+    accept_other: '{{count}} Vorschläge übernehmen',
+    help: 'Sehen Sie sich vorher eine Stichprobe im Raster an (Filter Vorschläge, Reihenfolge Sicherheit).',
+    intoTraining: 'Vorschläge ins Training',
+    intoTrainingHelp:
+      'Standardmäßig aus. Sie gehen nur in Trainingszeilen; Validierung und Test enthalten nur Bestätigtes.',
+    wouldAdd_one: '{{count}} Vorschlag käme dazu.',
+    wouldAdd_other: '{{count}} Vorschläge kämen dazu.',
+  },
+  results: {
+    confirmed_one: 'Trainiert mit {{value}} bestätigten Kennzeichnung.',
+    confirmed_other: 'Trainiert mit {{value}} bestätigten Kennzeichnungen.',
+    withSuggestions:
+      'Trainiert mit {{confirmed}} bestätigten Kennzeichnungen und {{suggested}} Vorschlägen.',
   },
   readiness: {
     labelRows: 'Zeilen kennzeichnen',

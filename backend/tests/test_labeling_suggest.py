@@ -6,8 +6,9 @@ import uuid
 
 import pytest
 from django.utils import timezone
+from rest_framework.test import APIClient
 
-from brick_dnn_core import labeling, labeling_jobs
+from brick_dnn_core import api_tokens, labeling, labeling_jobs
 from brick_dnn_core.models import (
     Dataset,
     Label,
@@ -152,6 +153,61 @@ def test_only_own_finished_runs_can_suggest(ada, mallory, images):
     running = finished_run(ada, images)
     running.status = "running"
     assert "finished" in labeling_jobs.check_run(images, running)
+
+
+def test_accepting_suggestions_from_a_confidence(ada, ada_client, images, fake_model):
+    run = finished_run(ada, images)
+    ada_client.post(
+        f"/api/labeling/sets/{images.pk}/suggest/", {"run_id": str(run.pk)}, format="json"
+    )
+    url = f"/api/labeling/sets/{images.pk}/accept/"
+    dry = ada_client.post(url, {"min_confidence": 0.95, "dry_run": True}, format="json")
+    assert dry.data["confirmed"] == 4 and Label.objects.filter(state="confirmed").count() == 4
+    done = ada_client.post(url, {"min_confidence": 0.95, "value": "scratch"}, format="json")
+    assert done.data["confirmed"] == 4
+    label = Label.objects.get(item="img_06.png")
+    assert (label.state, label.source) == ("confirmed", "model")
+    # API tokens cannot accept.
+    _, key = api_tokens.create_token(ada, "script")
+    client = APIClient()
+    client.credentials(HTTP_AUTHORIZATION=f"Bearer {key}")
+    assert client.post(url, {"min_confidence": 0.5}, format="json").status_code == 403
+
+
+def test_suggestions_go_into_training_rows_only_and_are_counted(ada, ada_client, images):
+    put_labels(
+        ada_client,
+        images.pk,
+        [
+            {"item": f"img_{i:02d}.png", "value": "good" if i % 2 else "scratch"}
+            for i in range(4, 10)
+        ],
+    )
+    for item in ("img_10.png", "img_11.png"):
+        Label.objects.create(
+            label_set=images,
+            item=item,
+            value="good",
+            state="suggested",
+            source="model",
+            confidence=0.99,
+        )
+    response = ada_client.post(
+        f"/api/labeling/sets/{images.pk}/export/",
+        {"include_suggestions": True, "min_confidence": 0.9},
+        format="json",
+    )
+    assert response.status_code == 201, response.data
+    info = Dataset.objects.get(pk=response.data["id"]).info
+    assert info["labels"]["confirmed"] == 10 and info["labels"]["suggested"] == 2
+    run = finished_run(ada, images)
+    run.upload = Dataset.objects.get(pk=response.data["id"])
+    run.save()
+    detail = ada_client.get(f"/api/training/runs/{run.pk}/").data
+    assert detail["labels"]["suggested"] == 2
+    # The set of a run is found from its results page.
+    listed = ada_client.get(f"/api/labeling/sets/?run={run.pk}").data
+    assert [s["id"] for s in listed] == [images.pk]
 
 
 def test_the_worker_takes_label_jobs_only_when_no_training_waits(ada, images, monkeypatch):

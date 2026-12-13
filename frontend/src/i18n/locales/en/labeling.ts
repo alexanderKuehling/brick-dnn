@@ -140,6 +140,7 @@ export const labeling = {
     imageCount_other: '{{count}} images',
     order: 'Order',
     uncertainFirst: 'Uncertain first',
+    certainFirst: 'Most certain first',
     byName: 'File name',
     layout: 'View',
     single: 'Single',
@@ -235,6 +236,25 @@ export const labeling = {
     show: 'Show suggestions',
     fromResults: 'Suggest open data',
     fromResultsHelp: 'Let this training suggest labels for the data it was trained on.',
+  },
+  bulk: {
+    title: 'Accept suggestions',
+    class: 'Class',
+    allClasses: 'All classes',
+    from: 'From a confidence of',
+    accept_one: 'Accept {{count}} suggestion',
+    accept_other: 'Accept {{count}} suggestions',
+    help: 'Look at a sample in the grid first (filter Suggestions, order Confidence).',
+    intoTraining: 'Suggestions into training',
+    intoTrainingHelp:
+      'Off by default. They only go into training rows; validation and test hold confirmed labels only.',
+    wouldAdd_one: '{{count}} suggestion would come in.',
+    wouldAdd_other: '{{count}} suggestions would come in.',
+  },
+  results: {
+    confirmed_one: 'Trained with {{value}} confirmed label.',
+    confirmed_other: 'Trained with {{value}} confirmed labels.',
+    withSuggestions: 'Trained with {{confirmed}} confirmed labels and {{suggested}} suggestions.',
   },
   readiness: {
     labelRows: 'Label rows',

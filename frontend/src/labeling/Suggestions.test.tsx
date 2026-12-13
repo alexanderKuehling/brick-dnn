@@ -1,8 +1,9 @@
-/** Phase B of labeling: suggestions of a training and the link on the results page. */
+/** Phase B of labeling: suggestions of a training, accepting them, the results page link. */
 import { render, screen, userEvent, waitFor } from '@test-utils';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, vi } from 'vitest';
 import { api, ApiError, type LabelJob } from '@/api';
+import { AcceptSuggestions, SuggestionsIntoTraining } from './BulkSuggestions';
 import { IMAGE_SET } from './fixtures';
 import { JobNote } from './JobNote';
 import { SuggestDialog } from './SuggestDialog';
@@ -18,6 +19,7 @@ vi.mock('@/api', async (importOriginal) => {
           list: vi.fn(),
           suggestOptions: vi.fn(),
           suggest: vi.fn(),
+          acceptSuggestions: vi.fn(),
         },
       },
     },
@@ -90,6 +92,44 @@ it('shows a finished job with a way to its suggestions', async () => {
   expect(screen.getByText('41 suggestions from “Training 3”.')).toBeInTheDocument();
   await user.click(screen.getByRole('button', { name: 'Show suggestions' }));
   expect(onShow).toHaveBeenCalled();
+});
+
+it('accepts suggestions from a confidence after counting them', async () => {
+  vi.mocked(api.labeling.sets.acceptSuggestions).mockResolvedValue({
+    confirmed: 12,
+    counts: IMAGE_SET.counts,
+  });
+  const onDone = vi.fn();
+  const user = userEvent.setup();
+  render(<AcceptSuggestions labelSet={IMAGE_SET} onDone={onDone} />);
+  const button = await screen.findByRole('button', { name: 'Accept 12 suggestions' });
+  expect(api.labeling.sets.acceptSuggestions).toHaveBeenCalledWith(5, {
+    min_confidence: 0.95,
+    value: null,
+    dry_run: true,
+  });
+  await user.click(button);
+  await waitFor(() => expect(onDone).toHaveBeenCalled());
+  expect(api.labeling.sets.acceptSuggestions).toHaveBeenLastCalledWith(5, {
+    min_confidence: 0.95,
+    value: null,
+  });
+});
+
+it('takes suggestions into training only when switched on', async () => {
+  const onChange = vi.fn();
+  const user = userEvent.setup();
+  render(
+    <SuggestionsIntoTraining
+      labelSet={IMAGE_SET}
+      value={{ include: false, percent: 95 }}
+      onChange={onChange}
+    />
+  );
+  const toggle = screen.getByRole('switch', { name: /Suggestions into training/ });
+  expect(toggle).not.toBeChecked();
+  await user.click(toggle);
+  expect(onChange).toHaveBeenCalledWith({ include: true, percent: 95 });
 });
 
 function Target({ id }: { id: string }) {

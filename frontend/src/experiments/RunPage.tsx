@@ -70,6 +70,7 @@ import { ExplainButton } from '@/explain/ExplainButton';
 import { RunExplanations } from '@/explain/RunExplanations';
 import { PublishButton } from '@/huggingface/PublishButton';
 import { i18n, useLanguage, useTranslation } from '@/i18n';
+import { formatInteger } from '@/i18n/format';
 import { useSuggestTarget } from '@/labeling/useSuggestTarget';
 import {
   canDeleteRun,
@@ -354,6 +355,19 @@ interface ResultsProps {
   onDeleted: () => void;
 }
 
+/** Labeling (docs/labeling.md): what the labeled data held, so the loop shows its effect. */
+function trainedWithLabels(labels: NonNullable<RunDetail['labels']>): string {
+  return labels.suggested > 0
+    ? i18n.t('labeling.results.withSuggestions', {
+        confirmed: formatInteger(labels.confirmed),
+        suggested: formatInteger(labels.suggested),
+      })
+    : i18n.t('labeling.results.confirmed', {
+        count: labels.confirmed,
+        value: formatInteger(labels.confirmed),
+      });
+}
+
 /** The head of the page: the way back, the run's name, its state and its facts. */
 function ResultsHeader({ run, back, facts }: { run: RunDetail; back: Back; facts: ReactNode }) {
   const ended = !isActive(run.status) && run.finished_at;
@@ -376,7 +390,9 @@ function ResultsHeader({ run, back, facts }: { run: RunDetail; back: Back; facts
       sentence={
         run.external
           ? i18n.t('experiments.elsewhere.runNote', { count: run.external.points })
-          : undefined
+          : run.labels
+            ? trainedWithLabels(run.labels)
+            : undefined
       }
     />
   );

@@ -966,5 +966,31 @@ def sets_of_run(user, run_id: Any, sets: QuerySet[LabelSet]) -> QuerySet[LabelSe
     return sets.filter(query) if query else sets.none()
 
 
+def accept_suggestions(
+    label_set: LabelSet, threshold: Any, value: Any, user, dry_run: bool = False
+) -> dict[str, Any]:
+    """Confirm every suggestion at or above ``threshold`` (of the class ``value``, or all).
+    The labels keep their source; with ``dry_run`` they are only counted."""
+    if isinstance(threshold, bool) or not isinstance(threshold, (int, float)):
+        raise LabelingError("min_confidence must be a number between 0.5 and 1.")
+    if not 0.5 <= float(threshold) <= 1:
+        raise LabelingError("min_confidence must be between 0.5 and 1.")
+    chosen = Label.objects.filter(
+        label_set=label_set,
+        state="suggested",
+        value__isnull=False,
+        confidence__gte=float(threshold),
+    )
+    if value not in (None, ""):
+        chosen = chosen.filter(value=class_text(value, "The class"))
+    if dry_run:
+        return {"confirmed": chosen.count(), "counts": counts(label_set)}
+    with transaction.atomic():
+        number = chosen.update(state="confirmed", updated_by=user, updated_at=timezone.now())
+        if number:
+            changed(label_set)
+    return {"confirmed": number, "counts": counts(label_set)}
+
+
 def owned_q(user) -> Q:
     return Q(owner=user)

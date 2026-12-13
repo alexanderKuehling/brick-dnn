@@ -1002,6 +1002,7 @@ def export_dataset(prep: DataPrep, name: Any = None) -> Dataset:
             info = inspect_csv(work / DATA_FILE, name=name)
         _check_written(info, written)
         info.predefined_split = [int(n) for n in written["split_counts"]]
+        labels = _label_counts(run)
         class_names = written.get("class_names")
         info.class_names = [str(c) for c in class_names] if class_names else None
         _freeze(prep, run, work)
@@ -1012,7 +1013,7 @@ def export_dataset(prep: DataPrep, name: Any = None) -> Dataset:
             name=name,
             kind="csv",
             size_bytes=size,
-            info=info.to_dict(),
+            info={**info.to_dict(), **({"labels": labels} if labels else {})},
             prepared_from=prep,
             fingerprint=fingerprint,
         )
@@ -1027,6 +1028,21 @@ def export_dataset(prep: DataPrep, name: Any = None) -> Dataset:
             dataset.delete()
         raise
     return dataset
+
+
+def _label_counts(run: _Run) -> dict[str, Any] | None:
+    """What the step "Apply labels" wrote: confirmed labels and suggestions (labeling.py)."""
+    for step in run.steps:
+        if step.get("type") != "apply_labels":
+            continue
+        fitted = run.result.fitted.get(step["id"]) or {}
+        if fitted:
+            return {
+                "confirmed": int(fitted.get("confirmed") or 0),
+                "suggested": int(fitted.get("suggested") or 0),
+                "label_set": (step.get("params") or {}).get("label_set"),
+            }
+    return None
 
 
 def _freeze(prep: DataPrep, run: _Run, work: Path) -> None:

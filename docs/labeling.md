@@ -174,7 +174,21 @@ training learned from with that training chosen (only when there are open items)
   itself (rule 4 of the concept).
 
 **Uncertain first** orders suggestions by their margin, the classes taking turns, so that the
-same class does not come fifty times in a row.
+same class does not come fifty times in a row; *Most certain first* is the opposite, for a
+quick check before accepting many at once.
+
+## Using suggestions in bulk
+
+**Accept suggestions** (right panel of the image view, *Suggestions ▾* in the table bar)
+confirms every suggestion from a confidence on (default 95 %), of one class or all, after
+saying how many. They keep their source. People only.
+
+**Suggestions into training** (off by default) lets a dataset take suggestions from a
+confidence on: for images an option of *Train with this data*, for tables the setting of the
+step *Apply labels*. They only go into training rows; validation and test rows hold confirmed
+labels only. The dataset records how many confirmed labels and suggestions it holds
+(`info.labels`), and the results page of a training says so: *Trained with 1,200 confirmed
+labels and 3,400 suggestions*.
 
 ## Storage, plans and privacy
 
@@ -221,6 +235,7 @@ confirm them). Shapes: `frontend/src/api/types.ts`, section "Labeling".
 | POST | `sets/` `{practice: true}` | The practice set (300 shapes, no storage) |
 | GET / POST | `sets/<id>/suggest/` | GET: the trainings that can suggest, the estimate (items, plan limit, CPU minutes) and the latest jobs; POST `{run_id, limit?}`: queue suggestions (202 with the job) |
 | GET | `jobs/<id>/` | A job of the user's label sets: `queued`, `running`, `completed` (with `result`) or `failed` (with `message`) |
+| POST | `sets/<id>/accept/` | `{min_confidence, value?, dry_run?}`: confirm the suggestions from a confidence on (people only) |
 | GET | `sets/?run=<id>` | The label sets a training learned from |
 | GET | `sets/<id>/file/?item=&size=&sig=` | An image, thumbnail or mask behind a signed link (no login; the listing hands them out) |
 | PUT | `sets/<id>/labels/` | `{labels: [{item, action, value?}]}`, up to 500: `set` (confirmed), `confirm` (accept the suggestion), `skip`, `clear`, `restore` (undo: `{label}` as it was). Answers with the new counts. People only |
