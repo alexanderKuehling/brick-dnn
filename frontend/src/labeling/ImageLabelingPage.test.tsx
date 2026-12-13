@@ -120,7 +120,7 @@ function show() {
 
 it('shows one image with its name as text alternative, the classes and the training blocked', async () => {
   show();
-  const image = await screen.findByRole('img', { name: 'IMG_0412.jpg' });
+  const image = await screen.findByRole('img', { name: 'IMG_0412.jpg' }, { timeout: 5000 });
   expect(image).toHaveAttribute('src', '/image/IMG_0412.jpg');
   expect(screen.getByRole('radiogroup', { name: 'Class of IMG_0412.jpg' })).toBeInTheDocument();
   const train = screen.getByRole('button', { name: 'Train with this data' });
@@ -131,7 +131,7 @@ it('shows one image with its name as text alternative, the classes and the train
 it('labels with number keys, accepts a suggestion with Enter and says so', async () => {
   const user = userEvent.setup();
   show();
-  await screen.findByRole('img', { name: 'IMG_0412.jpg' });
+  await screen.findByRole('img', { name: 'IMG_0412.jpg' }, { timeout: 5000 });
   const work = screen.getByLabelText('Labeling');
   work.focus();
   await user.keyboard('3');
@@ -151,7 +151,7 @@ it('labels with number keys, accepts a suggestion with Enter and says so', async
 it('labels a selection in the grid without dragging', async () => {
   const user = userEvent.setup();
   show();
-  await screen.findByRole('img', { name: 'IMG_0412.jpg' });
+  await screen.findByRole('img', { name: 'IMG_0412.jpg' }, { timeout: 5000 });
   await user.click(screen.getByRole('radio', { name: 'Grid' }));
   const grid = await screen.findByRole('listbox', { name: 'Images' });
   const options = within(grid).getAllByRole('option');

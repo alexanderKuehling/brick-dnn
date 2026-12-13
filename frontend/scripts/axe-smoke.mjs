@@ -143,7 +143,10 @@ const PRIVATE_PAGES = [
     prepare: async (page) => {
       await openLabelSet(page);
       // The segmented control's radio is visually hidden: click its label.
-      await page.locator('label', { hasText: /^(Grid|Raster)$/ }).first().click();
+      await page
+        .locator('label', { hasText: /^(Grid|Raster)$/ })
+        .first()
+        .click();
       await page.waitForTimeout(800);
     },
   },
@@ -232,7 +235,7 @@ async function openLabelSet(page) {
     throw new Error('No label set of images: create the practice set first.');
   }
   await page.goto(`${BASE_URL}/data/labels/${id}`, { waitUntil: 'networkidle' });
-  await page.getByRole('main').waitFor({ timeout: 10000 });
+  await page.getByRole('main').first().waitFor({ timeout: 10000 });
   await page.waitForTimeout(1200);
 }
 
