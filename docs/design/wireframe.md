@@ -981,6 +981,7 @@ Werte aus dem Konzept (3.8, 7). Eine Quelle: `src/motion.ts` (Zahlen für Mantin
 | `--bd-t2` | 200 ms | Menü, Popover, Dialog, Toast, Register-Strich, Segment, Hebung einer Karte |
 | `--bd-t3` | 320 ms | Drawer, Sheet, Fortschrittsbogen je Epoche |
 | `--bd-t4` | 520 ms | Erfolg, Kennzahl zählt hoch (Schritt 14) |
+| `--bd-stagger` | 40 ms | Abstand der Karten und Zeilen nach Skeletten (Schritt 14) |
 | `--bd-ease` | `cubic-bezier(0.22, 0.8, 0.24, 1)` | alles, was erscheint oder antwortet |
 | `--bd-ease-in` | `cubic-bezier(0.5, 0, 0.9, 0.4)` | schließen, verlassen; Dauer × 0,7 (`exitDuration`: 200 → 140, 320 → 220) |
 | `--bd-ease-inout` | `cubic-bezier(0.6, 0, 0.2, 1)` | bewegen: Register-Strich, Daumen des Segments |
@@ -999,6 +1000,11 @@ Werte aus dem Konzept (3.8, 7). Eine Quelle: `src/motion.ts` (Zahlen für Mantin
 | Register (`RegisterList`) | der Strich gleitet zum neuen Abschnitt (nur `transform`), der Abschnitt blendet ein |
 | Fortschrittsbogen (`StatusGlyph`) | wächst je Epoche, 320 ms |
 | Marke der Schritt-Leiste | gleitet zum Schritt der neuen Seite (`transform`, ihre Breite folgt der des Schritts), 320 ms `--bd-ease-inout`; erscheint und geht per Einblendung |
+| Schritt wechseln (Atelier-Schritt 14) | View Transition nur des Hauptbereichs: alte Seite 140 ms hinaus (−12 px gegen den Weg, `--bd-ease-in`), neue 200 ms herein (12 px aus der Richtung des Wegs); zurück gespiegelt (`data-flow-direction` an `<html>`). Kopf und untere Schritte (Telefon) sind eigene Gruppen über der Seite und stehen. Ohne View Transitions blendet nur die neue Seite ein |
+| Wizard vor/zurück | der neue Schritt gleitet 16 px aus der Richtung des Wegs und blendet ein (200 ms); die Linien im Stepper füllen sich von links (`scaleX`, 200 ms) |
+| Erfolg (`StatusGlyph`) | „läuft“ → „fertig“: der Bogen schließt sich vom letzten Stand zum Ring (0,6 × 520 ms), dann zeichnet sich der Haken (0,4 × 520 ms) |
+| Kennzahl (`CountUp`) | die Hauptkennzahl der Ergebnisseite zählt beim ersten Erscheinen von 0 auf den Wert (520 ms, im Format der Sprache) |
+| Inhalt nach Skeletten (`.bd-stagger`) | Karten und Zeilen steigen 8 px und blenden ein, 200 ms, 40 ms Abstand (`--bd-stagger`), höchstens sechs Stufen; was ein Klick aufklappt (`data-detail`), kommt ohne Wartezeit |
 
 Regeln: Nur `transform` und `opacity` bewegen sich; Ausnahmen sind Farbe und Schatten beim
 Zustandswechsel von Buttons und Zeilen (120 ms), der dünne Fortschrittsbogen
@@ -1010,8 +1016,15 @@ hereinkommt. Mit `prefers-reduced-motion: reduce` erscheinen Panels, Dialoge, Me
 sofort (Mantine: `respectReducedMotion`, sonst die globale Regel), Buttons und Karten wechseln nur
 Farbe und Schatten, Strich und Bogen springen, der Lade-Ring steht.
 
-Später: der Seitenwechsel mit View Transitions, Wizard, Erfolg, Kennzahl, Skelette
-(Umsetzungsplan, Schritt 14) und die Fläche (Schritt 15).
+Ausnahmen von „nur transform und opacity“ seit Schritt 14 zusätzlich: der Ring und der Haken
+des Erfolgs (`stroke-dashoffset`, dünne Pfade von 16 px). Die Schritt-Links starten die View
+Transition selbst (`components/flow/pageTransition.ts`), weil `BrowserRouter` `<Link
+viewTransition>` übergeht. Mit `prefers-reduced-motion: reduce` stehen auch View Transitions,
+Wizard, Erfolg (Ring und Haken ohne Wartezeit), Kennzahl und Staffel sofort; die Pseudo-Elemente
+der View Transitions haben dafür eine eigene Regel, damit ein Browser ohne sie die globale Regel
+nicht mit verwirft.
+
+Später: die Fläche (Umsetzungsplan, Schritt 15).
 
 ---
 
@@ -1128,14 +1141,14 @@ aufnehmen, wo Bilder betroffen sind). Reihenfolge nach Wirkung pro Aufwand.
    das Training läuft als Hauptaktion, danach neben „Alle Trainings“), ebenso die Nachricht
    „Training fertig“ und die Zeilen in `/runs`. „Erklären“ ist dabei eine normale Sekundär-Aktion
    geworden (4.1, kein Lila mehr). Offen: die Agenten-Aktivität öffnet ein Training noch im Panel
-   (mit Schritt 6), die Kurven noch ohne Fläche und Marke „Beste Epoche“, die Kennzahl zählt noch
-   nicht hoch (Umsetzungsplan Schritt 14), Ensembles ohne Register.
+   (mit Schritt 6), die Kurven noch ohne Fläche und Marke „Beste Epoche“, Ensembles ohne
+   Register. ✅ Die Kennzahl zählt hoch (Atelier-Schritt 14).
 9. **PR „Schritt-Leiste“**: Daten · Netz · Training · Ergebnisse im App-Kopf mit Status. Netz-Umschalter
    am Netznamen. Untere Navigation auf dem Telefon. „Builder“ → „Editor“ (EN).
    ✅ erledigt (Atelier-Schritt 9, siehe 1.1, 1.2, 2.3): Leiste mit gleitender Marke, Umschalter
    (im Editor der Name als Feld), untere Navigation, „?“-Menü mit „Preise“ für Gäste, Speichern
    als Status, „Editor“ in EN (Test auf „Builder“ in beiden Sprachen). Offen: Tastenkürzel im
-   „?“, der Seitenwechsel mit View Transitions (Umsetzungsplan, Schritt 14).
+   „?“. ✅ Der Seitenwechsel mit View Transitions (Atelier-Schritt 14, siehe 5.7).
     **Gast-Demo** (nach Schritt 9, vor dem Launch; siehe 1.5): ✅ erledigt. Gäste sehen die
     Schritt-Leiste und die untere Navigation mit den Beispielen des Servers: die Beispiel-Tabelle
     mit Aufbereitung in Daten, im Training-Panel die Einrichtung mit „Anmelden, um zu
