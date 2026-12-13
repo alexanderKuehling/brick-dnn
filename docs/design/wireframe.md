@@ -474,6 +474,36 @@ Telefon:
 └──────────────────────────────┘
 ```
 
+✅ Umgesetzt (Atelier-Schritt 16, Migrationsschritt 12):
+
+- **Auto-Layout** (`builder/phoneLayout.ts`): unter `sm` stehen die Schichten in der Reihenfolge,
+  in der die Daten fließen (eine Kette bleibt zusammen, sonst die Reihenfolge des Netzes),
+  12 px vom Rand, 16 px Abstand, so breit wie die Fläche. Die Positionen gelten nur fürs Zeigen:
+  das Netz behält das Layout breiter Bildschirme, und das wird gespeichert.
+- **Knoten** (`VerticalLayerNode`): die Form als Chip rechts im Kopf, die Parameter rechts neben
+  der Zusammenfassung, nichts unter 12 px. Eingänge oben, Ausgang unten; die Ports erscheinen
+  am gewählten Knoten, beim Hover und während eine Verbindung gezogen wird (sonst ist die Linie
+  zwischen zwei Schichten die Verbindung).
+- **Verbindungen** (`PhoneEdge`): zur nächsten Schicht eine kurze Linie ohne Pfeil; jede andere
+  (Skip-Verbindung, zweiter Eingang eines Merge, Zweige) als Klammer in einer Spur rechts, aus
+  der rechten Seite der Quelle in die rechte Seite des Ziels, mit Pfeil. Überlappende Klammern
+  bekommen eigene Spuren (die inneren näher an den Knoten, höchstens fünf); die Knoten werden
+  dafür schmaler.
+- **Fläche**: scrollt senkrecht, Zoom mindestens 100 % (Zusammenziehen vergrößert nur); keine
+  Zoom-Insel, keine Minimap. Eine neue Schicht und ein Schritt der Tour werden ins Bild gescrollt.
+- **Aktionsleiste** unter der Fläche, über der unteren Navigation (`PhoneActionBar`): `[+]`
+  „Schicht hinzufügen“ und `[⚙]` „Eigenschaften anzeigen“ als Symbol-Buttons, „Trainieren“ füllt
+  den Rest. Wer nur ansehen darf, hat dort nur „Eigenschaften“.
+- **Bottom-Sheets** für Palette (80 % hoch; Antippen fügt die Schicht hinter der gewählten an)
+  und Eigenschaften (so hoch wie der Inhalt, höchstens 85 %), mit Griff 36 × 4 px.
+- **Werkzeugleiste**: Status, ⋯ und `.py exportieren` als Symbol; Schichten- und
+  Eigenschaften-Button sind in die Aktionsleiste gewandert.
+
+Abweichungen: `.py exportieren` bleibt als Symbol in der Leiste statt im ⋯ (die Einführung zeigt
+dort auf „Code“). Die Aktionsleiste ist ein Teil der Editor-Seite (ein Element unter der Fläche
+im Aussehen der schwebenden `ActionBar`), damit die Fläche über ihr endet und nichts verdeckt.
+Klammern für Verbindungen, die Schichten überspringen, zeigt das Bild oben nicht.
+
 ### 2.4 Ablauf / Wizard (Training starten)
 
 Heute ist das ein langes Formular im Drawer. Ziel: drei Schritte im selben Panel, mit festem
@@ -1128,6 +1158,9 @@ aufnehmen, wo Bilder betroffen sind). Reihenfolge nach Wirkung pro Aufwand.
     Deutsch. Weiter offen: die Zeilen unter den Schritten („bounds … · 16 outliers“), die
     Aktivität der Agenten und die Texte der Freigaben (Server-Sätze, nur Englisch).
 12. **PR „Telefon-Editor“**: senkrechtes Auto-Layout unter `sm`, Mindestzoom, Bottom-Sheets.
+    ✅ erledigt (Atelier-Schritt 16, siehe 2.3 Telefon): Schichten untereinander in voller
+    Breite, Klammern für Skip-Verbindungen, Mindestzoom 100 %, Palette und Eigenschaften als
+    Sheets, Aktionsleiste „+ · Eigenschaften · Trainieren“.
 13. **PR „Preise aus einer Quelle“**: eine Preis-Komponente für EN und DE; „≈ N Trainings wie …“ pro
     Tarif. Landing folgt der Design-Wahl der App.
 14. **PR „Dunkler Modus“**: dezente Alerts und Auswahlen, Primär `brick-5`.

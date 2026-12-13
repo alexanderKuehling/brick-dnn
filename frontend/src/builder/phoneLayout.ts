@@ -18,6 +18,8 @@ export const PHONE_TOP = 12;
 export const PHONE_GAP = 16;
 /** A layer before it was measured. */
 export const PHONE_NODE_HEIGHT = 64;
+/** Below the last layer, so that it can scroll above the islands at the bottom of the canvas. */
+export const PHONE_BOTTOM = 64;
 /** Room between the layers' right edge and the first lane, and between lanes. */
 export const LANE_START = 10;
 export const LANE_STEP = 8;
@@ -48,7 +50,7 @@ export interface PhoneLayout {
   lanes: Map<string, number>;
   /** The x of each lane. */
   laneX: (lane: number) => number;
-  /** From the top of the first layer to the bottom of the last, with the margins. */
+  /** From the top of the canvas to the bottom of the last layer, with room below it. */
   height: number;
 }
 
@@ -151,6 +153,6 @@ export function phoneLayout(nodes: LayoutNode[], edges: LayoutEdge[], width: num
     nodeWidth,
     lanes,
     laneX: (lane) => PHONE_MARGIN + nodeWidth + LANE_START + lane * LANE_STEP,
-    height: y - PHONE_GAP + PHONE_TOP,
+    height: y - PHONE_GAP + PHONE_BOTTOM,
   };
 }

@@ -1762,7 +1762,7 @@ function Builder() {
           // Phones: a sheet from below (docs/design/wireframe.md 2.3).
           position={phone ? 'bottom' : 'left'}
           size={phone ? '80%' : 280}
-          classNames={phone ? { content: editorClasses.sheet } : undefined}
+          classNames={phone ? { header: editorClasses.sheetHeader } : undefined}
         >
           <Box
             h={
@@ -1782,7 +1782,9 @@ function Builder() {
         title={t('builder.page.properties')}
         size={phone ? 'auto' : 340}
         classNames={
-          phone ? { content: `${editorClasses.sheet} ${editorClasses.sheetAuto}` } : undefined
+          phone
+            ? { header: editorClasses.sheetHeader, content: editorClasses.sheetAuto }
+            : undefined
         }
       >
         {inspectorView}

@@ -1,6 +1,6 @@
 import { memo } from 'react';
 import { IconAlertTriangle, IconInfoCircle } from '@tabler/icons-react';
-import { Handle, Position, useNodeConnections, type NodeProps } from '@xyflow/react';
+import { Handle, Position, useConnection, useNodeConnections, type NodeProps } from '@xyflow/react';
 import { Text, Tooltip } from '@mantine/core';
 import { CommentMarker } from '@/comments/CommentMarker';
 import { i18n, lowerCase, useTranslation } from '@/i18n';
@@ -55,6 +55,8 @@ function LayerNodeView({ id, data, selected, vertical = false }: LayerNodeViewPr
     : output === t('builder.format.classesFromData')
       ? t('builder.node.classesOutput')
       : t('builder.node.shapeOutput');
+  // A connection is being drawn: the phone layout shows the ports then (and when selected).
+  const connecting = useConnection((connection) => connection.inProgress);
   // Live editing: others who have this layer selected (outline and name tag in their colour).
   const remote = useRemoteSelection(presence ?? null, id);
 
@@ -89,6 +91,7 @@ function LayerNodeView({ id, data, selected, vertical = false }: LayerNodeViewPr
       data-error={errors.length > 0 || undefined}
       data-remote={remote.length > 0 || undefined}
       data-vertical={vertical || undefined}
+      data-connecting={connecting || undefined}
       data-testid={`layer-${data.type}`}
     >
       {remote.length > 0 && (

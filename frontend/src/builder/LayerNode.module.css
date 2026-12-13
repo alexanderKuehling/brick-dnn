@@ -323,6 +323,23 @@
     font-size: 12px;
   }
 
+  /*
+   * The line between two layers is the connection; the ports appear where they are needed:
+   * on the selected layer (to drag a connection from it), on hover and while connecting.
+   */
+  .handle {
+    opacity: 0;
+    transition:
+      opacity var(--bd-t1) var(--bd-ease),
+      scale var(--bd-t1) var(--bd-ease);
+  }
+
+  &[data-selected] .handle,
+  &[data-connecting] .handle,
+  &:hover .handle {
+    opacity: 1;
+  }
+
   /* Several inputs: their labels above their handles. */
   .slotLabel {
     right: auto;

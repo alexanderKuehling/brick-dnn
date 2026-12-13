@@ -50,6 +50,13 @@
   "The prediction failed: PredictionError:".
 
 ### Added
+- **An editor made for phones.** Below tablet width the layers stand one below the other in the
+  order data flows through them, each as wide as the screen with its output shape on the right
+  of its name; a connection to the next layer is a short line, and skip connections (U-Net,
+  residual blocks) and branches run as brackets on the right. The list scrolls up and down at
+  full size. An action bar under the canvas has *Add a layer* and *Show properties*, which open
+  as sheets from below, and *Train*. The network keeps its layout for wider screens, which is
+  what is saved.
 - **A demo for visitors without an account.** Opening the app without signing in no longer
   shows an editor with nothing behind it: visitors get the same step bar (on phones the
   navigation at the bottom) with the server's examples. *Data* opens the example table of field
