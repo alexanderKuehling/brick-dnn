@@ -186,6 +186,12 @@
   instead of 2.6, the trainings and the data page 1.6 MB), and the German texts load only in
   German. On a throttled phone connection the editor shows its first content after 4.7 s
   instead of 6 s.
+- **"Sign up" in the header is outlined for visitors.** Without an account, *Sign up* next to
+  *Log in* (and alone on phones) is a secondary button, so that every view has one filled
+  button: its main action (*Train* in the editor, *Log in to train* in the guest demo).
+- **The hero picture of the website shows "Train" at 1280 px.** The editor is photographed in a
+  window of 1280 px and the picture is at most 50rem wide beside the headline: it still runs
+  out over the right edge, but no longer cuts off the editor's *Train* button on laptops.
 - **One look everywhere before the launch.** The last leftovers of the old look are gone: no
   more `light` buttons for actions (they are secondary buttons now, errors' *Try again*
   included; the drop and remove actions of the data analysis are red text buttons), no tinted
