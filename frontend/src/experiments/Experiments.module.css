@@ -328,6 +328,6 @@
   font-size: 12px;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-  background: light-dark(var(--mantine-color-gray-0), var(--mantine-color-dark-8));
+  background: var(--bd-sunk);
   border-radius: var(--mantine-radius-sm);
 }

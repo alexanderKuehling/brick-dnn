@@ -112,7 +112,7 @@ function EmailStatus({ account }: { account: Account }) {
             : i18n.t('ui.account.AccountPage.openTheLinkWeSent2')}
         </Text>
         <Group>
-          <Button size="xs" variant="light" color="yellow" loading={busy} onClick={resend}>
+          <Button size="xs" variant="default" loading={busy} onClick={resend}>
             {sent
               ? i18n.t('ui.account.AccountPage.sendTheLinkAgain')
               : i18n.t('ui.account.AccountPage.sendMeANewLink')}

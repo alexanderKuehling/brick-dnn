@@ -169,7 +169,7 @@ function CommentItem({ comment, viewer, store, root = false, replyCount = 0 }: C
                   )}
                   {canDelete && (
                     <Menu.Item
-                      color="red"
+                      className="bd-menu-danger"
                       leftSection={<IconTrash size={14} />}
                       onClick={() => setConfirmDelete(true)}
                     >

@@ -523,11 +523,17 @@ mit Spinner und „Epoche 4/30“, solange ein Training läuft, auf jeder Seite 
 - **Sekundär** (`variant="default"`): weitere Aktionen in Kopf- und Aktionsleisten.
 - **Tertiär** (`variant="subtle"`): Links-artige Aktionen in Karten und Tabellen („Alle
   anzeigen“, „Zurücksetzen“).
-- **Destruktiv**: im ⋯-Menü (`Menu.Item color="red"`) oder in einer eigenen Gefahrenzone
+- **Destruktiv**: im ⋯-Menü (in der Textfarbe der Fehler: `className="bd-menu-danger"`, nicht
+  Mantines `color="red"` mit 3,3:1 auf Weiß) oder in einer eigenen Gefahrenzone
   (Einstellungen › Konto löschen). Der eigentliche Löschen-Button sitzt im
   Bestätigungsdialog (`color="red"`, filled) und nennt das Objekt („‚Training 3‘ löschen“). Nie neben
   Download-Buttons.
-- **`light`-Variante** nur für Auswahl-Chips und Filter, nicht für Aktionen.
+- **`light`-Variante** nur für Auswahl-Chips und Filter, nicht für Aktionen. Seit Schritt 12
+  des Umsetzungsplans gibt es keinen `light`-Button für eine Aktion mehr: Fehler-Notizen haben
+  „Erneut versuchen“ als Sekundär-Button, „Schritt hinzufügen“ im Kopf der Liste ist Tertiär,
+  Entfernen-Aktionen der Datenanalyse sind Tertiär in Fehlerfarbe.
+- **Listen von Entscheidungen** (Freigaben): je Eintrag „Ablehnen …“ und „Freigeben“ als
+  Sekundär-Buttons, „Freigeben“ mit grünem Haken; keine gefüllten Buttons je Zeile.
 - **Größen**: `md` in Seitenköpfen, Werkzeug- und Aktionsleisten, `sm` in Karten, Formularen und
   Dialogen, `compact-sm` nur in Tabellenzeilen. `xs`/`compact-xs` entfallen.
 - **Symbol-Buttons** (`ActionIcon`): nur für Allgemeinbekanntes (Schließen, ⋯, Zoom, Kopieren),
@@ -586,7 +592,8 @@ es eine Seite.
 - **Karten**: Objekte mit Vorschau oder wenigen Kennwerten (Netze, Datensätze, Tarife).
 - **Telefon**: Tabellen werden gestapelte Zeilen (Titel, zwei Kennwerte, Status, ⋯). Breite
   Daten-Tabellen (Aufbereitung) dürfen seitlich scrollen, mit fester erster Spalte. Umgesetzt
-  für Trainings (`RunsTable stacked`); der geteilte Vergleich scrollt noch seitlich.
+  für Trainings und den geteilten Vergleich (`RunsTable stacked`; ⋯ nur, wenn etwas darin
+  steht); die drei Ansichten des Vergleichs stehen auf dem Telefon untereinander.
 
 ### 4.6 Formulare
 - Beschriftung über dem Feld, Hilfetext darunter (`description`), höchstens ein Satz. Längere
@@ -733,13 +740,21 @@ bekommen alle Komponenten die neuen Töne. Die Rollen sind CSS-Variablen `--bd-*
 | Info | `blue` (#165a9a) | `DARK_INK.blue` #7db8f2 | nur Diagramme und Verweise; „Läuft“ nutzt den Akzent-Text, Hinweise Text 2 |
 | Schleier hinter Dialog, Drawer | Tinte 32 % | `#05050a` 56 % | `--bd-scrim` |
 | Schicht-Kategorien | `CATEGORY_COLORS` (bleibt) | dto. | nur auf Fläche und Palette |
-| Diagramme | `--chart-*` (bleibt; Fläche = `--mantine-color-body`) | dto. | nur in Diagrammen |
+| Diagramme | `--chart-*` (Reihen bleiben; Fläche = `--mantine-color-body`, Raster `--bd-line`, Achsen `--bd-line-strong`, Spuren Stein 2 / Tinte 4) | dto. | nur in Diagrammen |
+
+Module (`*.module.css`) nehmen keine festen Grautöne (`gray-*`, `dark-*`, `#dee2e6`, `#f8f9fa`,
+`#242424`), sondern diese Rollen: Hover-Flächen `--bd-hover`, Code, Kopf von Tabellen, Kacheln
+und andere Mulden `--bd-sunk`, Trenner `--bd-line`, kräftigere Ränder `--bd-line-strong`, Karten
+`--bd-surface`, neue oder hervorgehobene Zeilen `--bd-accent-soft` (Durchsicht, Schritt 12). Nur
+der Grund hinter Bildern (weiße Ziffern auf Schwarz) bleibt in beiden Designs schwarz.
 
 Weitere Rollen (Verbindungen auf der Fläche `--bd-edge`, Akzent-Linie `--bd-accent-line`,
 Fokus-Hof der Felder `--bd-focus-halo`) und die Kontraste stehen im Konzept (3.1, 9) und in
 [`../accessibility.md`](../accessibility.md).
 
-`grape` (Lila) nur noch als Kategorie-Farbe („Classical models“), nicht für Aktionen.
+`grape` (Lila) nur noch als Kategorie-Farbe („Classical models“) und für die Testzeilen der
+Aufteilung, nicht für Aktionen oder Ränder (die Karte „Warum das Modell so entscheidet“ hat seit
+Schritt 12 keinen lila Rand mehr).
 
 **Dunkel:** keine satten Flächen. Status sind Zeichen (4.7), Hinweise und Fehler Notizen ohne
 Fläche (statt der früher vorgeschlagenen Tönung mit 3-px-Rand, Konzept Abweichung 3), Auswahl
@@ -1044,6 +1059,12 @@ aufnehmen, wo Bilder betroffen sind). Reihenfolge nach Wirkung pro Aufwand.
     (EN, mit Schritt 9; Test auf „Builder“). Offen: „Eingebaut“ → „Mitgelieferte Datensätze“, „Ihre Daten“ → „Ihre
     Datensätze“, Panel-Titel „Modell“ → „Netz“, „Label“ → „Zielspalte“, „Datenquelle“, die
     übrigen Schritt-Zusammenfassungen und der Rest der verbotenen Wörter im Test.
+    Mit der Durchsicht (Atelier-Schritt 12): das Ergebnis von „Ausreißer behandeln“ (Regel,
+    Anteil, Zahlen), die Aufgabe in der Prüfung des Trainings („Klassifikation: 18 Merkmale → 2
+    Klassen“, ohne Dativ-Falle), der Inspektor („8×8 Pixel“), die Permutation Importance, die
+    Verbindung „Merkmale“ eines Hybrid-Netzes und die Werte einer Suche („keine“, „0,0604“) auf
+    Deutsch. Weiter offen: die Zeilen unter den Schritten („bounds … · 16 outliers“), die
+    Aktivität der Agenten und die Texte der Freigaben (Server-Sätze, nur Englisch).
 12. **PR „Telefon-Editor“**: senkrechtes Auto-Layout unter `sm`, Mindestzoom, Bottom-Sheets.
 13. **PR „Preise aus einer Quelle“**: eine Preis-Komponente für EN und DE; „≈ N Trainings wie …“ pro
     Tarif. Landing folgt der Design-Wahl der App.

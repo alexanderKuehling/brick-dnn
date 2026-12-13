@@ -66,7 +66,7 @@ function RecoveryCodes({ codes, username }: { codes: string[]; username: string 
         <CopyButton value={text} timeout={1500}>
           {({ copied, copy }) => (
             <Button
-              variant="light"
+              variant="default"
               size="xs"
               onClick={copy}
               leftSection={copied ? <IconCheck size={14} /> : <IconCopy size={14} />}
@@ -78,7 +78,7 @@ function RecoveryCodes({ codes, username }: { codes: string[]; username: string 
           )}
         </CopyButton>
         <Button
-          variant="light"
+          variant="default"
           size="xs"
           leftSection={<IconDownload size={14} />}
           onClick={() =>
@@ -432,8 +432,7 @@ export function TwoFactorSection({
               {i18n.t('ui.account.TwoFactorSection.newRecoveryCodes')}
             </Button>
             <Button
-              color="red"
-              variant="light"
+              variant="default"
               leftSection={<IconShieldOff size={16} />}
               onClick={() => setDialog('disable')}
             >

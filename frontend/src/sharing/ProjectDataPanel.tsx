@@ -314,7 +314,7 @@ function DataItemRow({
     <li className={classes.person} aria-label={item.name}>
       <div className={classes.personName}>
         <ThemeIcon
-          variant="light"
+          variant="transparent"
           color={kind === 'prep' ? 'blue' : DATASET_COLORS[item.kind ?? 'csv']}
           aria-hidden
         >

@@ -846,9 +846,96 @@ und `docs/images` erneuern; `CHANGELOG.md`.
 **Akzeptanz:** keine Seite mit gemischtem Alt/Neu; `axe-smoke` ohne schwere Befunde; keine
 Konsole-Fehler; `docs/design/wireframe.md` und `design-concept.md` beschreiben den Stand.
 
+✅ erledigt (dieser PR). Durchgesehen: 43 Ansichten der App angemeldet und 21 als Gast, 15
+Seitenarten der Landing je Sprache, jeweils 1280 hell/dunkel und 390 hell/dunkel, EN und DE,
+mit einem Skript, das je Ansicht Bild, Konsole, seitliches Überlaufen, gefüllte und
+`light`-Buttons, getönte Badges und Text der falschen Sprache festhält. Gefunden und behoben:
+
+- **Deutsch mit englischen Resten:** Inspektor „8×8 pixels“, „Eingabe-pixels“
+  (`explain/learning.ts`, jetzt i18n); Prüfung des Trainings „aus 18 Merkmale“ (die Zahl kommt
+  im Nominativ aus `messages.py`, darum ohne Präposition: „Klassifikation: 18 Merkmale → 2
+  Klassen (900 Zeilen)“, ebenso Regression und mit Modell; im Hybrid-Satz ein Semikolon statt
+  des zweiten Doppelpunkts); Permutation Importance „Validierung accuracy 74.8 %“ (ganze Sätze
+  je Metrik, Zahlen im Format der Sprache); Ergebnis von „Ausreißer behandeln“ „16 outliers
+  (1.8 %) … (IQR rule, k = 1.5)“ (`messages.py` übersetzt jetzt Anteile, Anzahl mit Anteil,
+  Dezimalzahlen und Ordinalzahlen in Werten; die drei Regeln sind Vorlagen); die Verbindung
+  „features“ eines Hybrid-Netzes; „none“ und „0.0604“ in den Werten einer Suche; „Markiert … in
+  2 neue Spalten“ (Dativ) umformuliert; „Trainingsläufe“ auf der Landing.
+- **„account page“** in `budgets.py` (Texte für Skripte und Agenten), in der Sicherheits-E-Mail,
+  der Warnung vor dem Löschen inaktiver Konten, dem Login-Hinweis des MCP-Servers und in
+  `refund.md` (nur diese Wendung): jetzt „Settings → Plan & usage“, „Settings → Profile“,
+  „Settings → API & agents“, „Settings → Security“, „Settings → Your data“; die E-Mails auf
+  Deutsch mit „Einstellungen → …“. `update_translations` hat `.po` und `.mo` erneuert.
+- **Schichtliste im Panel „Modell“:** Nummern neben der letzten statt der ersten Zeile (ein
+  Listenmarker richtet sich nach der Grundlinie des Buttons); jetzt ein Zähler im Raster, ebenso
+  die Modelle eines Ensembles.
+- **Eine Hauptaktion je Ansicht:** die Freigaben hatten je Anfrage ein grünes gefülltes
+  „Freigeben“ (jetzt Sekundär mit grünem Haken); „Diesen Schwellenwert für Vorhersagen
+  verwenden“ war gefüllt neben „Vorhersagen“ (jetzt Sekundär).
+- **Telefon:** der geteilte Vergleich lief seitlich über (Tabelle und Segment); jetzt gestapelte
+  Zeilen, die Ansichten untereinander. Der englische Kopf der Landing brauchte bei 390 px drei
+  Zeilen (unter 26 rem etwas engere Abstände; jetzt eine wie auf Deutsch).
+- **Reste des alten Aussehens:** 60 `light`-Buttons für Aktionen (Sekundär, in Fehler-Notizen
+  ohne Rot; „Schritt hinzufügen“ im Kopf und „Vergleichen“ Tertiär; Entfernen-Aktionen der
+  Analyse Tertiär in Fehlerfarbe); getönte Kacheln und Scheiben hinter Symbolen (Schritte,
+  Datensätze, Versionen, Leer- und Fehlerzustände); Kreis-Haken der Tarife und der
+  OAuth-Freigabe (jetzt das Zeichen „Fertig“); der getönte Kasten „immer kostenlos“ der
+  Preisseite (jetzt Notiz); der lila Rand von „Warum das Modell so entscheidet“; die lila
+  Sanduhr der Warteschlange (jetzt das Zeichen „Wartet“). Feste Grautöne in 20 Modulen und in den
+  Diagramm-Variablen sind Rollen (`--bd-sunk`, `--bd-hover`, `--bd-line`, `--bd-line-strong`,
+  `--bd-surface`, `--bd-accent-soft`); nur der schwarze Grund hinter Bildern bleibt.
+- Aus Schritt 6: `Menu.Item color="red"` (red-6, 3,3:1) in sechs Menüs ist jetzt die Klasse
+  `bd-menu-danger` (Textfarbe der Fehler).
+- Jahre in der Datentabelle als „2,021“: ganze Zahlen werden erst ab fünf Stellen gruppiert.
+- README- und Doku-Bilder (`docs/images`) neu: Editor mit Inspektor, Residual-Netz dunkel,
+  Code-Dialog, Ergebnisseite des MNIST-CNN, Trainings-Panel dunkel, Bewertung des U-Net.
+
+- Lighthouse fand auf `/app` (Gast, erster Besuch) die Schrittzahl der Einführung in gray-6
+  (3,4:1): jetzt gedämpfte Schrift. Die Nummernliste brauchte danach 24 px hohe Zeilen (axe,
+  `target-size`).
+- Neben „Diesen Schwellenwert …“ zeigten die Vorgaben der Schwelle und F1 ihre Zahlen
+  englisch („0.527“): jetzt im Format der Sprache.
+
+**Gemessen:** `npm test` (2091 Tests), `npm run build`, die Backend-Tests der geänderten
+Bereiche, `ruff check` und `ruff format --check`; `axe-smoke` angemeldet und als Gast, EN und DE,
+hell und dunkel: 132 Prüfungen ohne Befund; Konsole ohne Fehler (außer dem Impressum, dessen
+Datei lokal fehlt, und `/oauth/authorize` ohne Parameter); kein Seiten-Überlauf bei 390 px;
+Tastatur durch Freigaben, Schichtliste, geteilten Vergleich, Kopf der Landing und Aufbereitung.
+Lighthouse (`vite preview`, ohne Kompression; mobil / Desktop; Leistung, Barrierefreiheit, Best
+Practices, SEO): `/` 100/100/100/100 beide, `/de/` 99–100/100/100/100, `/app` 47/100/100/100
+mobil und 91/100/100/100 Desktop (vorher Barrierefreiheit 96/97; die Leistung des Editors hängt
+am Bündel von 1,3 MB, unten unter „Nach dem Launch“). Gesehen, nicht geändert (unten unter „Nach dem Launch“):
+englische Server-Sätze der Agenten-Aktivität und der Freigaben, die Zeilen unter den Schritten
+der Aufbereitung, der Rest des Glossars, „Registrieren“ gefüllt im Kopf für Gäste, Größen
+`xs`/`compact-xs`.
+
 ---
 
 ## Nach dem Launch
+
+### Aus der Durchsicht (Schritt 12)
+
+- **Agenten-Aktivität und Freigaben auf Deutsch.** Der Server schreibt ihre Sätze englisch und
+  speichert sie („Listed the training runs“, „Generated code for a network of 7 layers
+  (PyTorch)“, „The estimated CPU time … is above the 15 CPU min …“;
+  `brick_dnn_core/agent_activity.py`, `approvals.py`). Übersetzen heißt Vorlagen je Werkzeug
+  (wie `messages.py`) oder Schlüssel mit Werten speichern. Mit Schritt 17.
+- **Zeilen unter den Schritten der Aufbereitung** (`details[].text`: „bounds 1.2 … 3.4 · 16
+  outliers“, „was …“, „kept 3 of 8 categories“, „12 quantiles, median …“; zwölf Stellen in
+  `brickdnn/data/steps`) und die übrigen holprigen Zusammenfassungen („{0} von {1} entfernt
+  {2}“, „{1} von Zeilen von {2} hinzugefügt“). Mit Schritt 17.
+- **Gäste: „Registrieren“ gefüllt im Kopf** neben der Hauptaktion der Seite (Editor
+  „Trainieren“, Anmelden, Registrieren, 404, geteilte Seiten): zwei gefüllte Buttons je Ansicht.
+  Eine Entscheidung (Werbung für das Konto oder Regel 4.1), keine Korrektur.
+- **Button-Größen:** `xs` und `compact-xs` stehen noch an vielen Stellen (Wireframe 4.1: nur
+  `md`, `sm`, `compact-sm`).
+- **Leistung des Editors:** Lighthouse mobil 47 auf `/app` (FCP 6 s bei gedrosseltem Netz
+  ohne Kompression), weil der Editor ein JavaScript-Bündel von 1,3 MB (390 KB gzip) lädt. Teilen
+  (Diagramme, Erklärungen, Daten-Seite als eigene Chunks) ist mehr als ein schneller Gewinn.
+- **Entwicklungsserver:** zwei gleichzeitige erste Anfragen an `/api/data/steps/` können in
+  `manage.py runserver` (Threads) beim Import von `brickdnn.data.steps` eine
+  `_DeadlockError` (500) auslösen; gunicorn (Produktion, synchrone Worker) nicht. Einmal
+  gesehen, nicht geändert.
 
 ### 13 · Training als Wizard (Wireframe-Schritt 10)
 

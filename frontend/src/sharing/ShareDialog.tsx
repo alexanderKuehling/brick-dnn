@@ -345,8 +345,7 @@ export function ShareDialog({
                         {you && (
                           <Button
                             size="compact-sm"
-                            variant="light"
-                            color="red"
+                            variant="default"
                             leftSection={<IconLogout size={14} />}
                             onClick={() => setConfirming('leave')}
                           >

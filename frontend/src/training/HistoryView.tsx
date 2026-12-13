@@ -122,7 +122,7 @@ export function HistoryView({
     return (
       <Alert icon={<StatusGlyph kind="failed" />} color="red">
         {error}{' '}
-        <Button size="compact-xs" variant="light" color="red" onClick={onRetry}>
+        <Button size="compact-xs" variant="default" onClick={onRetry}>
           {i18n.t('ui.training.HistoryView.tryAgain')}
         </Button>
       </Alert>
@@ -162,7 +162,7 @@ export function HistoryView({
               : i18n.t('ui.training.HistoryView.noTrainingsYet')}
           </Text>
           {trainable && (
-            <Button variant="light" onClick={onNewTraining}>
+            <Button variant="default" onClick={onNewTraining}>
               {i18n.t('ui.training.HistoryView.setUpATraining')}
             </Button>
           )}
@@ -221,7 +221,7 @@ export function HistoryView({
           ) : (
             <Button
               size="compact-xs"
-              variant="light"
+              variant="default"
               leftSection={<IconStack2 size={14} />}
               onClick={() => setSelecting(true)}
               style={{ flexShrink: 0 }}

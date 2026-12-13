@@ -196,7 +196,7 @@ export function DataTable({
             <Button
               size="compact-xs"
               maw="100%"
-              variant="light"
+              variant="default"
               rightSection={<IconX size={12} />}
               onClick={() => setSort(null)}
               aria-label={i18n.t('ui.data.DataTable.sortedByClearSorting', {

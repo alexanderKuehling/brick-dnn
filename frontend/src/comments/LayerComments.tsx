@@ -68,7 +68,7 @@ export function LayerComments({ nodeId }: { nodeId: string }) {
         />
       ) : (
         <Button
-          variant="light"
+          variant="default"
           size="xs"
           leftSection={<IconMessagePlus size={14} />}
           onClick={() => setComposing(true)}

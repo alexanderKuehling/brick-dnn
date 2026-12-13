@@ -489,6 +489,32 @@ def test_step_summaries_in_german_without_english_parts():
             "2 Spalten (Jahr, Tag im Jahr) aus 1 Datumsspalte (sowing_date) hinzugefügt und das "
             "Original entfernt."
         ),
+        # Outliers: the count with its share, the rule and its numbers in German.
+        "Clipped 16 outliers (4.2 %) in 1 column to the bounds (IQR rule, k = 1.5).": (
+            "16 Ausreißer (4,2 %) in 1 Spalte auf die Grenzen begrenzt (IQR-Regel, k = 1,5)."
+        ),
+        "Set 3 outliers (< 0.1 %) in 2 columns to missing (outside the 1st–99th percentile).": (
+            "3 Ausreißer (< 0,1 %) in 2 Spalten auf fehlend gesetzt (außerhalb des 1.–99. "
+            "Perzentils)."
+        ),
+        "Flagged 5 outliers (2.5 %) in 2 new columns (modified z-score > 3.5).": (
+            "5 Ausreißer (2,5 %) markiert (modifizierter z-Wert > 3,5); 2 neue Spalten hinzugefügt."
+        ),
+        "Removed 3 rows (1.0 %) with outliers in 2 columns (|z| > 3).": (
+            "3 Zeilen (1,0 %) mit Ausreißern in 2 Spalten entfernt (|z| > 3)."
+        ),
+        # What a training check says about tabular data: the count stays in the nominative.
+        "Classification into 2 classes from 18 features (1,200 rows).": (
+            "Klassifikation: 18 Merkmale → 2 Klassen (1.200 Zeilen)."
+        ),
+        "Regression: predict 'yield' from 1 feature (40 rows) with SVR.": (
+            "Regression mit SVR: 1 Merkmal → 'yield' (40 Zeilen)."
+        ),
+        "Classification into 2 classes from 18 features (900 rows): neural layers learn 32 "
+        "features, HistGradientBoostingClassifier is fitted on them.": (
+            "Klassifikation: 18 Merkmale → 2 Klassen (900 Zeilen); neuronale Schichten lernen 32 "
+            "Merkmale, HistGradientBoostingClassifier wird darauf angepasst."
+        ),
     }
     with translation.override("de"):
         for english, german in cases.items():

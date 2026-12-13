@@ -190,7 +190,11 @@ export function StepCard({
           </Menu.Item>
         )}
         <Menu.Divider />
-        <Menu.Item color="red" leftSection={<IconTrash size={14} />} onClick={onDelete}>
+        <Menu.Item
+          className="bd-menu-danger"
+          leftSection={<IconTrash size={14} />}
+          onClick={onDelete}
+        >
           {i18n.t('ui.data.StepCard.delete')}
         </Menu.Item>
       </Menu.Dropdown>

@@ -349,7 +349,12 @@ export function formatSetting(name: TunableSetting, value: number | string | und
   if (typeof value !== 'number' || !Number.isFinite(value)) {
     return String(value);
   }
-  return name === 'batch_size' ? String(value) : String(Number(value.toPrecision(3)));
+  return name === 'batch_size' || Number.isInteger(value) ? String(value) : searchedNumber(value);
+}
+
+/** A searched number in the format of the language (0.0604 / 0,0604), three significant digits. */
+function searchedNumber(value: number): string {
+  return value.toLocaleString(currentLocale(), { maximumSignificantDigits: 3, useGrouping: false });
 }
 
 /**
@@ -460,11 +465,11 @@ export function formatParam(name: string, value: unknown): string {
   if (value === undefined) {
     return '–';
   }
-  if (value === null) {
-    return 'none';
+  if (value === null || value === 'none') {
+    return i18n.t('ui.training.format.noValue');
   }
   if (typeof value === 'number' && Number.isFinite(value)) {
-    return Number.isInteger(value) ? String(value) : String(Number(value.toPrecision(3)));
+    return Number.isInteger(value) ? String(value) : searchedNumber(value);
   }
   return String(value);
 }

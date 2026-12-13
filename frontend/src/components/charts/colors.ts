@@ -24,7 +24,7 @@ export const OTHER_HEX = '#898781';
 export const OTHER_COLOR = 'var(--chart-other)';
 
 /** Neutral cell colour (present values in the missing matrix). */
-export const TRACK: Record<ChartScheme, string> = { light: '#e9ecef', dark: '#3b3b3b' };
+export const TRACK: Record<ChartScheme, string> = { light: '#eeeae2', dark: '#313143' };
 
 /** Sequential ends: `marks` keep ≥ 2:1 on the surface, `fill` may fade into it. */
 export const SEQUENTIAL: Record<ChartScheme, { low: string; fillLow: string; high: string }> = {

@@ -51,7 +51,7 @@ function FixButton({ fix, added, onAdd }: { fix: DataFix; added: boolean; onAdd:
   return (
     <Button
       size="compact-sm"
-      variant="light"
+      variant="default"
       disabled={added}
       leftSection={added ? <IconCheck size={14} /> : undefined}
       onClick={onAdd}

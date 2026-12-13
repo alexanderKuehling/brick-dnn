@@ -374,7 +374,7 @@ function ColumnsField({
         {newMatches.length > 0 && (
           <Button
             size="compact-xs"
-            variant="light"
+            variant="default"
             // keep the search (the field would clear it when it loses the focus)
             onMouseDown={(event) => event.preventDefault()}
             onClick={() => {

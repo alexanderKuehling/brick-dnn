@@ -331,7 +331,7 @@ function WeakFeatures({
             </Button>
             <Button
               size="compact-sm"
-              variant="light"
+              variant="default"
               disabled={weak.length === 0 || added.includes(listKey)}
               onClick={() => onAdd(listKey, { type: 'drop_columns', params: { columns: weak } })}
             >

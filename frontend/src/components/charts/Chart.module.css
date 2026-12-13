@@ -151,7 +151,7 @@
   align-items: center;
   justify-content: center;
   min-height: 80px;
-  background: light-dark(var(--mantine-color-gray-0), var(--mantine-color-dark-6));
+  background: var(--bd-sunk);
   border-radius: var(--mantine-radius-sm);
 }
 

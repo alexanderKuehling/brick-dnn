@@ -8,7 +8,7 @@ Building networks, generating code and the free plan cost nothing. This policy a
 
 - **14-day refund.** Within 14 days of your first purchase of a plan you get the full amount back on request, without giving a reason. Your subscription then ends at once and the limits of the free plan apply; nothing you stored is deleted.
 - **How to ask.** Request the refund at Paddle (https://paddle.net, with the e-mail address you used for the purchase) or write to alexander.kuehling@brickdnn.com. Paddle, the seller and merchant of record, pays the money back to the payment method you used.
-- **Later months** of a subscription are not refunded pro rata, except if I shut the service down (section 6 of the terms). You can cancel at any time on your account page, effective at the end of the period you paid for.
+- **Later months** of a subscription are not refunded pro rata, except if I shut the service down (section 6 of the terms). You can cancel at any time in Settings → Plan & usage, effective at the end of the period you paid for.
 - **Outages.** If the service did not work for a longer time for reasons I am responsible for, I refund an appropriate share on request, also after the 14 days.
 - **Your statutory rights** as a consumer, in particular the right of withdrawal, are not affected. Paddle shows the withdrawal information during checkout.
 

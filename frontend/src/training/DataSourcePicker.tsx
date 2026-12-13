@@ -290,7 +290,7 @@ function Uploads({
           {(buttonProps) => (
             <Button
               {...buttonProps}
-              variant="light"
+              variant="default"
               size="xs"
               leftSection={<IconUpload size={14} />}
               loading={uploading !== null}
@@ -327,7 +327,7 @@ function Uploads({
       {datasetsError && (
         <Alert icon={<StatusGlyph kind="failed" />} color="red">
           {datasetsError}{' '}
-          <Button size="compact-xs" variant="light" color="red" onClick={onReloadDatasets}>
+          <Button size="compact-xs" variant="default" onClick={onReloadDatasets}>
             {i18n.t('ui.training.DataSourcePicker.tryAgain')}
           </Button>
         </Alert>
@@ -435,7 +435,7 @@ function DatasetCard({
       >
         <Group wrap="nowrap" gap="sm">
           <Radio.Indicator />
-          <ThemeIcon variant="light" color={KIND_COLORS[dataset.kind]} aria-hidden>
+          <ThemeIcon variant="transparent" color={KIND_COLORS[dataset.kind]} aria-hidden>
             {dataset.kind === 'csv' ? (
               <IconFileSpreadsheet size={16} />
             ) : dataset.kind === 'segmentation' ? (

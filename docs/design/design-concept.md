@@ -477,9 +477,11 @@ Rollen wie im Wireframe 4.1, neu ist nur das Aussehen.
 
 - Größen: `md` (42 px) in Seitenköpfen, Werkzeug- und Aktionsleisten; `sm` (36 px) in Karten,
   Formularen, Dialogen; `compact-sm` nur in Tabellenzeilen.
-- `variant="light"` ist keine Aktions-Variante mehr (Wireframe 4.1). Heute steht sie 157-mal im
-  Code (Buttons wie „Im Editor öffnen“, „Daten importieren“, „Schritt hinzufügen“, dazu Badges und
-  Symbol-Buttons); die Buttons werden Sekundär oder Tertiär. Der Prototyp biegt sie per CSS auf Sekundär um, damit man es sieht.
+- `variant="light"` ist keine Aktions-Variante mehr (Wireframe 4.1). Vor dem Umbau stand sie
+  157-mal im Code (Buttons wie „Im Editor öffnen“, „Daten importieren“, „Schritt hinzufügen“, dazu
+  Badges und Symbol-Buttons); seit der Durchsicht (Umsetzungsplan, Schritt 12) sind alle
+  Aktions-Buttons Sekundär oder Tertiär. `light` bleibt nur für Auswahl-Chips (die Vorgaben der
+  Entscheidungsschwelle) und die gedrückten Umschalter Versionen · Kommentare.
 - Symbol-Buttons stehen in Leisten ohne eigenen Rahmen; gehören mehrere zusammen (Zoom), teilen
   sie sich eine „Insel“: erhöht, Haarlinie, Radius 14, Schatten 2, Innenabstand 3–5 px.
 - Lade-Zustand: Ring im Button, Breite bleibt gleich.

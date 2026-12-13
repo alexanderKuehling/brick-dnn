@@ -36,7 +36,7 @@
   border-radius: var(--mantine-radius-sm);
 
   &:hover {
-    background-color: light-dark(var(--mantine-color-gray-0), var(--mantine-color-dark-6));
+    background-color: var(--bd-hover);
   }
 }
 
@@ -48,7 +48,7 @@
   line-height: 1.5;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-  background: light-dark(var(--mantine-color-gray-0), var(--mantine-color-dark-8));
+  background: var(--bd-sunk);
   border-radius: var(--mantine-radius-sm);
 }
 
@@ -64,7 +64,7 @@
   flex: none;
   width: 10px;
   height: 10px;
-  border: 1px solid light-dark(var(--mantine-color-gray-4), var(--mantine-color-dark-3));
+  border: 1px solid var(--bd-line-strong);
   border-radius: 2px;
 }
 
@@ -84,7 +84,7 @@
   display: block;
   width: 100%;
   height: auto;
-  background: light-dark(var(--mantine-color-gray-1), var(--mantine-color-dark-7));
+  background: var(--bd-sunk);
   border-radius: 2px;
 
   /* Inputs are small (e.g. 64 × 64): show their pixels instead of a blur. */
@@ -196,5 +196,5 @@
 /* A metric of a run: a quiet panel instead of a frame, so a grid of them reads as one block. */
 .tile {
   border-radius: var(--mantine-radius-sm);
-  background: light-dark(var(--mantine-color-gray-0), var(--mantine-color-dark-6));
+  background: var(--bd-sunk);
 }

@@ -2648,7 +2648,7 @@ def _json(payload: Any, status: int = 200) -> HttpResponse:
 class IsApiTokenUser(permissions.IsAuthenticated):
     message = (
         "Sign in with OAuth, or log in with a personal API token: "
-        "Authorization: Bearer bdnn_… (see the API tokens page of Brick DNN)."
+        "Authorization: Bearer bdnn_… (see Settings → API & agents in Brick DNN)."
     )
 
     def has_permission(self, request, view) -> bool:

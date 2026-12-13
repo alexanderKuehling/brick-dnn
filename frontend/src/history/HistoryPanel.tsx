@@ -211,7 +211,7 @@ export function HistoryPanel({
           />
         ) : (
           <Button
-            variant="light"
+            variant="default"
             leftSection={<IconBookmarkPlus size={16} />}
             onClick={() => setNaming(true)}
             style={{ alignSelf: 'flex-start' }}
@@ -288,7 +288,7 @@ export function HistoryPanel({
                           onClick={() => setPreview({ entry, confirm: false })}
                         >
                           <ThemeIcon
-                            variant="light"
+                            variant="transparent"
                             color={color}
                             size="md"
                             radius="xl"

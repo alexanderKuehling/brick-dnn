@@ -130,8 +130,8 @@ describe('ReadinessPanel', () => {
     setup(READY, false, { onTrain });
     expect(screen.getByText(/Next: train a model on it\. The editor opens/)).toBeInTheDocument();
     const train = screen.getByRole('button', { name: 'Train with this data' });
-    // The toolbar's "Train with this data" is the page's main button; this one is lighter.
-    expect(train).toHaveAttribute('data-variant', 'light');
+    // The toolbar's "Train with this data" is the page's main button; this one is secondary.
+    expect(train).toHaveAttribute('data-variant', 'default');
     expect(screen.getByRole('button', { name: /Create training dataset/ })).toHaveAttribute(
       'data-variant',
       'default'

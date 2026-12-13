@@ -195,7 +195,7 @@ def test_the_same_limit_without_paid_plans(site, web, ada, controlled):
     assert data["plan"] == {"key": "free", "name": "Free"}
     assert data["upgrade"] is None and data["overage"] is None
     assert "upgrade_url" not in data
-    assert "Higher plans include more (see your account page)." in data["detail"]
+    assert "Higher plans include more (see Settings → Plan & usage)." in data["detail"]
     assert "pricing" not in data["detail"]
 
 
@@ -213,14 +213,17 @@ def test_a_paid_plan_that_ran_out_offers_overage_and_the_next_plan(selling, web,
     spend(ada, 110 * 3600)
     data = start(web).data
     assert data["upgrade"] is None and data["overage"]["price_per_cpu_hour"] == 0.4
-    assert "allow compute beyond the allowance on your account page, at 0.40 EUR" in data["detail"]
+    assert (
+        "allow compute beyond the allowance in Settings → Plan & usage, at 0.40 EUR"
+        in data["detail"]
+    )
 
     # Switched on with a cap that is used up too: the cap is the limit, raised by the user.
     UserProfile.objects.filter(user=ada).update(overage_enabled=True, overage_cap_cpu_hours=0)
     data = start(web).data
     assert data["limit"]["kind"] == "overage_cap"
     assert data["upgrade"] is None and "overage" not in data
-    assert "raise the overage cap on your account page" in data["detail"]
+    assert "raise the overage cap in Settings → Plan & usage" in data["detail"]
 
 
 def test_own_budgets_lead_to_the_account_page_not_to_a_plan(selling, ada, controlled):

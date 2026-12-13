@@ -124,8 +124,7 @@ function SaveState({
       >
         <Button
           size="compact-xs"
-          variant="light"
-          color="red"
+          variant="default"
           leftSection={<IconCloudX size={14} />}
           onClick={onRetry}
           style={{ flexShrink: 0 }}

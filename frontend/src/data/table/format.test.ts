@@ -12,7 +12,9 @@ const NBSP = ' ';
 describe('formatNumber', () => {
   it('uses thousands separators and keeps integers whole', () => {
     expect(formatNumber(950000)).toBe('950,000');
-    expect(formatNumber(-1234)).toBe('-1,234');
+    expect(formatNumber(-1234)).toBe('-1234');
+    expect(formatNumber(2021)).toBe('2021');
+    expect(formatNumber(-12345)).toBe('-12,345');
     expect(formatNumber(0)).toBe('0');
   });
 

@@ -179,7 +179,10 @@ export function PipelineEditor({
       }
       disabled={limit}
       buttonProps={
-        fullWidth ? { variant: 'light', fullWidth: true } : { size: 'compact-sm', variant: 'light' }
+        // Secondary under the steps, tertiary in the heading of the list (wireframe 4.1).
+        fullWidth
+          ? { variant: 'default', fullWidth: true }
+          : { size: 'compact-sm', variant: 'subtle' }
       }
     />
   );

@@ -73,13 +73,13 @@ export function VerifyEmailPage() {
           {result.message}
         </Alert>
         {result.otherAccount ? (
-          <Button variant="light" onClick={() => logout()} fullWidth>
+          <Button variant="default" onClick={() => logout()} fullWidth>
             {t('auth.verify.logOutOf', {
               username: user?.username ?? t('auth.verify.thisAccount'),
             })}
           </Button>
         ) : (
-          <Button component={Link} to={settingsPath('profile')} variant="light" fullWidth>
+          <Button component={Link} to={settingsPath('profile')} variant="default" fullWidth>
             {t('auth.verify.sendNew')}
           </Button>
         )}

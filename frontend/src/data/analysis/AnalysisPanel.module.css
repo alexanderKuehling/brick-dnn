@@ -44,7 +44,7 @@
     text-align: left;
     white-space: nowrap;
     vertical-align: middle;
-    border-bottom: 1px solid light-dark(var(--mantine-color-gray-3), var(--mantine-color-dark-4));
+    border-bottom: 1px solid var(--bd-line);
   }
 
   & th {
@@ -58,7 +58,7 @@
   }
 
   & tbody tr:hover {
-    background-color: light-dark(var(--mantine-color-gray-0), var(--mantine-color-dark-6));
+    background-color: var(--bd-hover);
   }
 }
 
@@ -134,7 +134,7 @@
   border-radius: var(--mantine-radius-sm);
 
   &:hover {
-    background-color: light-dark(var(--mantine-color-gray-0), var(--mantine-color-dark-6));
+    background-color: var(--bd-hover);
   }
 
   &:focus-visible {

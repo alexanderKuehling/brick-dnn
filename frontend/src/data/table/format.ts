@@ -11,7 +11,8 @@ export function formatCount(value: number): string {
 
 /**
  * Numbers for table cells: thousands separators, up to six significant digits for
- * fractions, exponent notation for very large or tiny values.
+ * fractions, exponent notation for very large or tiny values. Whole numbers are grouped from
+ * five digits on, so that years stay years ("2021", not "2,021").
  */
 export function formatNumber(value: number): string {
   if (!Number.isFinite(value)) {
@@ -22,7 +23,7 @@ export function formatNumber(value: number): string {
     return value.toExponential(3).replace(/\.?0+e/, 'e');
   }
   if (Number.isInteger(value)) {
-    return value.toLocaleString(currentLocale());
+    return value.toLocaleString(currentLocale(), { useGrouping: magnitude >= 10_000 });
   }
   return value.toLocaleString(currentLocale(), {
     maximumSignificantDigits: Math.max(6, Math.floor(Math.log10(magnitude)) + 3),

@@ -187,13 +187,7 @@ function DrawerContent({
         title={t('training.drawer.unavailable')}
       >
         <Text size="sm">{statusError}</Text>
-        <Button
-          size="compact-sm"
-          variant="light"
-          color="red"
-          mt="xs"
-          onClick={training.reloadStatus}
-        >
+        <Button size="compact-sm" variant="default" mt="xs" onClick={training.reloadStatus}>
           {t('common.retry')}
         </Button>
       </Alert>
@@ -220,7 +214,7 @@ function DrawerContent({
           />
         )}
         <Stack align="center" ta="center" gap="sm" py="xl" px="md">
-          <ThemeIcon size={48} radius="xl" variant="light">
+          <ThemeIcon size={48} radius="xl" variant="transparent">
             <IconLock size={24} />
           </ThemeIcon>
           <Title order={4}>{t('training.drawer.loginTitle')}</Title>
@@ -348,7 +342,7 @@ function SelectedRun({
       >
         <Text size="sm">{detailError}</Text>
         <Group gap="xs" mt="xs">
-          <Button size="compact-sm" variant="light" color="red" onClick={training.retryDetail}>
+          <Button size="compact-sm" variant="default" onClick={training.retryDetail}>
             {t('common.retry')}
           </Button>
           <Button size="compact-sm" variant="subtle" color="gray" onClick={training.showHistory}>
@@ -430,7 +424,7 @@ function Unavailable({
           <Text size="sm" c="dimmed">
             {t('training.drawer.dockerSklearn')}
           </Text>
-          <Button variant="light" onClick={onRetry} style={{ alignSelf: 'flex-start' }}>
+          <Button variant="default" onClick={onRetry} style={{ alignSelf: 'flex-start' }}>
             {t('training.drawer.checkAgain')}
           </Button>
         </Stack>
@@ -468,7 +462,7 @@ function Unavailable({
           <Text size="sm" c="dimmed">
             {t('training.drawer.restart')}
           </Text>
-          <Button variant="light" onClick={onRetry} style={{ alignSelf: 'flex-start' }}>
+          <Button variant="default" onClick={onRetry} style={{ alignSelf: 'flex-start' }}>
             {t('training.drawer.checkAgain')}
           </Button>
         </Stack>

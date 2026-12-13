@@ -33,7 +33,7 @@
 }
 
 .person + .person {
-  border-top: 1px solid light-dark(var(--mantine-color-gray-2), var(--mantine-color-dark-5));
+  border-top: 1px solid var(--bd-line);
 }
 
 .personName {
@@ -83,9 +83,9 @@
 .confirm {
   margin-top: var(--mantine-spacing-sm);
   padding: var(--mantine-spacing-sm);
-  border: 1px solid light-dark(var(--mantine-color-gray-3), var(--mantine-color-dark-4));
+  border: 1px solid var(--bd-line);
   border-radius: var(--mantine-radius-md);
-  background: light-dark(var(--mantine-color-gray-0), var(--mantine-color-dark-6));
+  background: var(--bd-sunk);
 }
 
 /* The page of a share link: name, owner and actions above the canvas. */

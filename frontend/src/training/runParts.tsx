@@ -1,5 +1,5 @@
 import type { MouseEvent } from 'react';
-import { IconChevronDown, IconChevronRight, IconHourglassHigh } from '@tabler/icons-react';
+import { IconChevronDown, IconChevronRight } from '@tabler/icons-react';
 import { Alert, Button, Group, Paper, Stack, Text } from '@mantine/core';
 import type { RunDetail } from '@/api';
 import { StatusGlyph } from '@/components/status';
@@ -143,12 +143,9 @@ export function QueueNotice({ run }: { run: RunDetail }) {
         aria-label={i18n.t('ui.training.runParts.queue')}
       >
         <Group gap="xs" wrap="nowrap" align="flex-start">
-          <IconHourglassHigh
-            size={18}
-            color="var(--mantine-color-grape-6)"
-            style={{ flexShrink: 0, marginTop: 2 }}
-            aria-hidden
-          />
+          <span style={{ display: 'flex', flexShrink: 0, marginTop: 2 }}>
+            <StatusGlyph kind="waiting" size={18} />
+          </span>
           <div style={{ minWidth: 0 }}>
             <Text size="sm" fw={600}>
               {queueText(queue)}

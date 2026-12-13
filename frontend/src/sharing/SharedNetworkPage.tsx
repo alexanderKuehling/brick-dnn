@@ -125,7 +125,7 @@ export function SharedNetworkPage() {
   if (error) {
     return (
       <Container size="sm" py={80} ta="center">
-        <ThemeIcon variant="light" color="gray" size={56} radius="xl" aria-hidden>
+        <ThemeIcon variant="transparent" color="gray" size={56} radius="xl" aria-hidden>
           <IconLinkOff size={30} />
         </ThemeIcon>
         <Title order={1} mt="md">
@@ -207,7 +207,7 @@ export function SharedNetworkPage() {
       {/* For people who have never seen the app: what it is, and the way into the editor. */}
       <MadeWith variant="bar">
         <Button
-          variant={user ? 'light' : 'filled'}
+          variant={user ? 'default' : 'filled'}
           leftSection={<IconPencil size={16} />}
           onClick={openCopy}
         >

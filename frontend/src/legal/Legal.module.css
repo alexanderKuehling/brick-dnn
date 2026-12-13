@@ -27,21 +27,21 @@
 
   & blockquote {
     padding: 2px 0 2px var(--mantine-spacing-md);
-    border-left: 3px solid light-dark(var(--mantine-color-gray-3), var(--mantine-color-dark-4));
+    border-left: 3px solid var(--bd-line-strong);
     color: var(--mantine-color-dimmed);
   }
 
   & hr {
     margin: var(--mantine-spacing-lg) 0;
     border: 0;
-    border-top: 1px solid light-dark(var(--mantine-color-gray-3), var(--mantine-color-dark-4));
+    border-top: 1px solid var(--bd-line);
   }
 
   & code {
     padding: 1px 4px;
     font-family: var(--mantine-font-family-monospace);
     font-size: 0.9em;
-    background: light-dark(var(--mantine-color-gray-0), var(--mantine-color-dark-6));
+    background: var(--bd-sunk);
     border-radius: var(--mantine-radius-sm);
   }
 }

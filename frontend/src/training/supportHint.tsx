@@ -66,8 +66,7 @@ export async function showSupportHintOnce(): Promise<boolean> {
           target="_blank"
           rel="noreferrer"
           size="compact-xs"
-          variant="light"
-          color="yellow"
+          variant="default"
           mt={6}
           leftSection={<IconCoffee size={14} />}
           onClick={() => notifications.hide('support-hint')}

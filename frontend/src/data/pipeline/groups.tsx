@@ -38,7 +38,7 @@ export function GroupIcon({ group, size = 24 }: { group: StepGroup | undefined; 
     <ThemeIcon
       size={size}
       radius="sm"
-      variant="light"
+      variant="transparent"
       color={entry?.color ?? 'red'}
       aria-hidden
       style={{ flexShrink: 0 }}

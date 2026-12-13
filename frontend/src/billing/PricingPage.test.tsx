@@ -446,7 +446,7 @@ test('the plan a limit message led here for is marked and its button is the main
   expect(choose).toHaveAttribute('data-variant', 'filled');
   expect(screen.getByRole('button', { name: 'Choose Plus' })).toHaveAttribute(
     'data-variant',
-    'light'
+    'default'
   );
   // Nothing opens by itself.
   expect(openCheckout).not.toHaveBeenCalled();
@@ -762,7 +762,7 @@ test('visitors see the plan in the middle recommended, until a plan is chosen', 
   expect(screen.queryByText('Recommended')).not.toBeInTheDocument();
   expect(
     card('Plus').getByRole('link', { name: 'Create a free account to choose Plus' })
-  ).toHaveAttribute('data-variant', 'light');
+  ).toHaveAttribute('data-variant', 'default');
 });
 
 test('subscribers are recommended nothing', async () => {

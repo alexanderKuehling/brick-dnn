@@ -1941,7 +1941,8 @@ export const ui = {
       eachOutputValueDependsOn:
         'Each output value depends on {{value}}this much of the input {{input}}{{value2}}. Deeper convolutions and pooling see larger parts.',
       howTheParametersAddUp: 'How the parameters add up',
-      neighbouringOutputsAreInputApart: '; neighbouring outputs are {{map}} input {{value}} apart',
+      neighbouringOutputsArePixelsApart: '; neighbouring outputs are {{map}} input pixels apart',
+      neighbouringOutputsAreStepsApart: '; neighbouring outputs are {{map}} input steps apart',
       parameterFormula: 'Parameter formula',
       receptiveField: 'Receptive field',
       theWholeInput: ' (the whole input)',
@@ -2065,16 +2066,20 @@ export const ui = {
       predicted: '{{name}} (predicted)',
       prediction: 'Prediction',
       raisesIt: 'raises it',
-      repeat: 'repeat',
-      repeats: 'repeats',
       shapleyValues: 'Shapley values',
       stdFromDarkToBright: 'std from {{value}} (dark) to {{value2}} (bright)',
       stdOfTheGaussianProcess: '± {{std}} (std of the Gaussian process)',
       trueClass: 'true class: {{label}}',
       trueValue: 'true value: {{value}}',
       uncertaintyStd: 'Uncertainty (std)',
-      validationOnRowsDropWhen:
-        'Validation {{metric}} {{show}} on {{rows}} rows; drop when a feature is shuffled ({{repeats}} {{value}}):',
+      validationAccuracyDrop_one:
+        'Validation accuracy {{show}} on {{rows}} rows; drop when a feature is shuffled ({{count}} repeat):',
+      validationAccuracyDrop_other:
+        'Validation accuracy {{show}} on {{rows}} rows; drop when a feature is shuffled ({{count}} repeats):',
+      validationR2Drop_one:
+        'Validation R² {{show}} on {{rows}} rows; drop when a feature is shuffled ({{count}} repeat):',
+      validationR2Drop_other:
+        'Validation R² {{show}} on {{rows}} rows; drop when a feature is shuffled ({{count}} repeats):',
       value: 'Value',
     },
     learning: {
@@ -2083,6 +2088,8 @@ export const ui = {
       combinesItsInputs: 'combines its inputs',
       convKernels:
         'a {{kernel}} kernel for each of {{inputs}} input and {{outputs}} output channels',
+      fieldPixels: '{{size}} pixels',
+      fieldSteps: '{{size}} steps',
       gates_one:
         '{{count}} gate, each with weights for the input ({{input}}) and the previous hidden state ({{hidden}}) and two biases',
       gates_other:
@@ -3345,6 +3352,8 @@ export const ui = {
       minS: '{{minutes}} min {{value}} s',
       neural: 'Neural {{value}}',
       neuralLayers: 'neural layers: {{describeParams}}',
+      /** A searched setting without a value (None in scikit-learn). */
+      noValue: 'none',
       numericTarget: 'numeric target',
       of: '{{sent}} of {{total}}',
       optimizer: 'Optimizer',

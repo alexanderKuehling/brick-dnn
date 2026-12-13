@@ -164,6 +164,8 @@ export const builder: Messages<typeof en> = {
     kernelOutput: 'Ausgabe: ein Kernel für einen Gauß-Prozess',
     classesOutput: 'Eine Klasse pro Stichprobe; die Klassen kommen aus den Trainingsdaten',
     shapeOutput: 'Ausgabeform (ohne Batch-Dimension)',
+    /** The label of the connection where a hybrid network hands its features on. */
+    featuresEdge: 'Merkmale',
     warning: 'Warnung',
     unknown: 'Unbekannte Schicht „{{type}}“',
   },

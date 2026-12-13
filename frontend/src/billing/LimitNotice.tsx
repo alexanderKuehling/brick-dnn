@@ -293,11 +293,7 @@ export function UpgradeHint({
       <Group gap="xs">
         {offer && <UpgradeButton offer={offer} newTab={newTab} />}
         {overage && (
-          <Button
-            size="compact-sm"
-            variant={offer ? 'default' : 'light'}
-            onClick={() => setOverageOpen(true)}
-          >
+          <Button size="compact-sm" variant="default" onClick={() => setOverageOpen(true)}>
             {i18n.t('plans.upgrade.overageButton')}
           </Button>
         )}

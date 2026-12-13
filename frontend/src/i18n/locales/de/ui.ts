@@ -1987,8 +1987,10 @@ export const ui: Messages<typeof en> = {
       eachOutputValueDependsOn:
         'Jeder Ausgabewert hängt von {{value}}so viel der Eingabe {{input}}{{value2}} ab. Tiefere Faltungen und Pooling sehen größere Teile.',
       howTheParametersAddUp: 'Wie sich die Parameter zusammensetzen',
-      neighbouringOutputsAreInputApart:
-        '; benachbarte Ausgaben liegen {{map}} Eingabe-{{value}} auseinander',
+      neighbouringOutputsArePixelsApart:
+        '; benachbarte Ausgaben liegen {{map}} Eingabepixel auseinander',
+      neighbouringOutputsAreStepsApart:
+        '; benachbarte Ausgaben liegen {{map}} Eingabeschritte auseinander',
       parameterFormula: 'Parameterformel',
       receptiveField: 'Rezeptives Feld',
       theWholeInput: ' (die ganze Eingabe)',
@@ -2115,16 +2117,20 @@ export const ui: Messages<typeof en> = {
       predicted: '{{name}} (vorhergesagt)',
       prediction: 'Vorhersage',
       raisesIt: 'erhöht sie',
-      repeat: 'Wiederholung',
-      repeats: 'Wiederholungen',
       shapleyValues: 'Shapley-Werte',
       stdFromDarkToBright: 'Std. von {{value}} (dunkel) bis {{value2}} (hell)',
       stdOfTheGaussianProcess: '± {{std}} (Std. des Gauß-Prozesses)',
       trueClass: 'wahre Klasse: {{label}}',
       trueValue: 'wahrer Wert: {{value}}',
       uncertaintyStd: 'Unsicherheit (Std.)',
-      validationOnRowsDropWhen:
-        'Validierung {{metric}} {{show}} auf {{rows}} Zeilen; Abfall, wenn ein Merkmal gemischt wird ({{repeats}} {{value}}):',
+      validationAccuracyDrop_one:
+        'Validierungsgenauigkeit {{show}} auf {{rows}} Zeilen; Abfall, wenn ein Merkmal gemischt wird ({{count}} Wiederholung):',
+      validationAccuracyDrop_other:
+        'Validierungsgenauigkeit {{show}} auf {{rows}} Zeilen; Abfall, wenn ein Merkmal gemischt wird ({{count}} Wiederholungen):',
+      validationR2Drop_one:
+        'R² (Validierung) {{show}} auf {{rows}} Zeilen; Abfall, wenn ein Merkmal gemischt wird ({{count}} Wiederholung):',
+      validationR2Drop_other:
+        'R² (Validierung) {{show}} auf {{rows}} Zeilen; Abfall, wenn ein Merkmal gemischt wird ({{count}} Wiederholungen):',
       value: 'Wert',
     },
     learning: {
@@ -2133,6 +2139,8 @@ export const ui: Messages<typeof en> = {
       combinesItsInputs: 'kombiniert seine Eingaben',
       convKernels:
         'ein {{kernel}}-Kernel für jeden der {{inputs}} Eingabe- und {{outputs}} Ausgabekanäle',
+      fieldPixels: '{{size}} Pixel',
+      fieldSteps: '{{size}} Schritte',
       gates_one:
         '{{count}} Gate mit Gewichten für die Eingabe ({{input}}) und den vorherigen verborgenen Zustand ({{hidden}}) sowie zwei Bias-Vektoren',
       gates_other:
@@ -3431,6 +3439,8 @@ export const ui: Messages<typeof en> = {
       minS: '{{minutes}} Min. {{value}} s',
       neural: 'Neuronal {{value}}',
       neuralLayers: 'neuronale Schichten: {{describeParams}}',
+      /** A searched setting without a value (None in scikit-learn). */
+      noValue: 'keine',
       numericTarget: 'numerische Zielspalte',
       of: '{{sent}} von {{total}}',
       optimizer: 'Optimierer',

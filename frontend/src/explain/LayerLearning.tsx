@@ -58,10 +58,12 @@ export function LayerLearning({
               value: field.approximate ? i18n.t('ui.explain.LayerLearning.about') : '',
               input: field.input.join('×'),
               value2: field.jump.some((j) => j !== 1)
-                ? i18n.t('ui.explain.LayerLearning.neighbouringOutputsAreInputApart', {
-                    map: field.jump.map((j) => Number(j.toFixed(2))).join('×'),
-                    value: field.size.length === 2 ? 'pixels' : 'steps',
-                  })
+                ? i18n.t(
+                    field.size.length === 2
+                      ? 'ui.explain.LayerLearning.neighbouringOutputsArePixelsApart'
+                      : 'ui.explain.LayerLearning.neighbouringOutputsAreStepsApart',
+                    { map: field.jump.map((j) => Number(j.toFixed(2))).join('×') }
+                  )
                 : '',
             })}
           </Text>

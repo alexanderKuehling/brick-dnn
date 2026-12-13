@@ -149,7 +149,7 @@ describe('Why the model decides: a model trained on a CSV file', () => {
     const table = await screen.findByRole('table', { name: 'Permutation importance' });
     // The top 10 of 12, the most important first.
     expect(within(table).getAllByRole('row')).toHaveLength(10);
-    expect(within(table).getByRole('img', { name: 'feature 1: 12.0 % ± 1.0 %' })).toBeVisible();
+    expect(within(table).getByRole('img', { name: 'feature 1: 12.0% ± 1.0%' })).toBeVisible();
     expect(within(table).queryByText('feature 12')).not.toBeInTheDocument();
     expect(run).toHaveBeenCalledTimes(1);
     expect(JSON.parse(localStorage.getItem(EXPLAINED_RUNS_KEY)!)).toEqual([RUN.id]);
@@ -173,7 +173,7 @@ describe('Why the model decides: a model trained on a CSV file', () => {
       await within(dialog).findByRole('tab', { name: 'Feature importance', selected: true })
     ).toBeInTheDocument();
     expect(
-      await within(dialog).findByRole('img', { name: 'feature 1: 12.0 % ± 1.0 %' })
+      await within(dialog).findByRole('img', { name: 'feature 1: 12.0% ± 1.0%' })
     ).toBeInTheDocument();
   });
 

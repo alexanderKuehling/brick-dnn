@@ -517,7 +517,7 @@ def test_per_run_limit(web, ada, limits, controlled):
 def test_own_budget_and_token_budgets(ada, limits, controlled):
     web = APIClient()
     web.force_authenticate(ada)
-    # The own budget: set on the account page.
+    # The own budget: set in Settings → Plan & usage.
     response = web.patch("/api/account/usage/", {"budget_cpu_minutes": 1}, format="json")
     assert response.status_code == 200, response.data
     assert response.data["compute"]["own_budget"] == 1
@@ -525,7 +525,7 @@ def test_own_budget_and_token_budgets(ada, limits, controlled):
     response = start(web)
     assert response.status_code == 403
     assert "The monthly budget set for this account is used up" in response.data["detail"]
-    assert "account page" in response.data["detail"]
+    assert "Settings → Plan & usage" in response.data["detail"]
     web.patch("/api/account/usage/", {"budget_cpu_minutes": None}, format="json")
     assert start(web).status_code == 201
 
@@ -541,7 +541,7 @@ def test_own_budget_and_token_budgets(ada, limits, controlled):
     response = start(agent)
     assert response.status_code == 403
     assert "The monthly budget of the API token “agent” is used up" in response.data["detail"]
-    assert "API tokens page" in response.data["detail"]
+    assert "Settings → API & agents" in response.data["detail"]
     # Other tokens and the web app can still train.
     other, _ = token_client(ada, "other")
     assert start(other).status_code == 201

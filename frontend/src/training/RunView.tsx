@@ -1154,8 +1154,7 @@ function NetworkRunView({
         {active && resultsLink}
         {active && !demo && canStopRun(run, scope) && (
           <Button
-            color="red"
-            variant="light"
+            variant="default"
             leftSection={<IconPlayerStop size={16} />}
             disabled={run.stop_requested}
             onClick={() => confirmStopRun(run, onUpdate)}
@@ -1209,7 +1208,7 @@ function NetworkRunView({
               {otherNetwork && canDelete && <Menu.Divider />}
               {canDelete && (
                 <Menu.Item
-                  color="red"
+                  className="bd-menu-danger"
                   leftSection={<IconTrash size={16} />}
                   onClick={() => confirmDeleteRun(run, onDeleted)}
                 >

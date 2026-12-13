@@ -24,6 +24,7 @@ import type { ClassificationEvaluation, ThresholdCurve } from '@/api';
 import { CurveChart } from '@/components/charts/CurveChart';
 import { InfoHint } from '@/components/InfoHint';
 import { currentLocale, i18n, useTranslation } from '@/i18n';
+import { formatNumber } from '@/i18n/format';
 import { formatPercent } from './format';
 import {
   DEFAULT_THRESHOLD,
@@ -153,7 +154,13 @@ export function ThresholdAnalysis({
       label: i18n.t('ui.training.ThresholdAnalysis.recall'),
       value: (p) => formatPercent(p.recall),
     },
-    { label: 'F1', value: (p) => (p.f1 === null ? '–' : p.f1.toFixed(3)) },
+    {
+      label: 'F1',
+      value: (p) =>
+        p.f1 === null
+          ? '–'
+          : formatNumber(p.f1, { minimumFractionDigits: 3, maximumFractionDigits: 3 }),
+    },
     {
       label: i18n.t('ui.training.ThresholdAnalysis.falsePositiveRate'),
       value: (p) => formatPercent(p.fpr, 2),
@@ -309,6 +316,7 @@ export function ThresholdAnalysis({
           {onSave && (
             <Button
               size="xs"
+              variant="default"
               leftSection={<IconCheck size={14} />}
               disabled={exact}
               loading={saving}

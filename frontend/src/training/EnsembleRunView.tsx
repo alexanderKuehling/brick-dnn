@@ -219,7 +219,7 @@ export function EnsembleRunView({
         {active && canStopRun(run, scope) && (
           <Button
             color="red"
-            variant="light"
+            variant="default"
             leftSection={<IconPlayerStop size={16} />}
             disabled={run.stop_requested}
             onClick={() => confirmStopRun(run, onUpdate)}

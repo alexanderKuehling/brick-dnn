@@ -61,7 +61,7 @@ def _account_link(request=None) -> tuple[str, str]:
 def _if_not_you() -> str:
     return _(
         "If this was not you, change your password right away and turn on two-factor "
-        "authentication on your account page, or ask the operator of the site for help."
+        "authentication in Settings → Security, or ask the operator of the site for help."
     )
 
 
@@ -251,8 +251,8 @@ def deletion_warning(user, delete_on: date, inactive_days: int) -> bool:
                 },
                 _(
                     "To keep it, simply log in before then. If you do not need it any more, you "
-                    "do not have to do anything; you can also download your data on the account "
-                    "page first."
+                    "do not have to do anything; you can also download your data first, in "
+                    "Settings → Your data."
                 ),
             ],
             action=(_("Log in to keep my account"), mail.link("/login")),

@@ -3,6 +3,36 @@
 ## Unreleased
 
 ### Fixed
+- **German without English bits.** The inspector says „8×8 Pixel“ and „Eingabepixel“ instead
+  of „8×8 pixels“ and „Eingabe-pixels“; the importance of the features „Validierungsgenauigkeit
+  74,8 %“ instead of „Validierung accuracy 74.8 %“ (with the numbers in German); the result of
+  *Handle outliers* „16 Ausreißer (1,8 %) … (IQR-Regel, k = 1,5)“ (the other rules too:
+  modified z-score, percentiles, and a share after any count); the check in the training panel
+  „Klassifikation: 18 Merkmale → 2 Klassen (900 Zeilen)“ instead of „aus 18 Merkmale“ (the same
+  for regression and with a classical model); the connection where a hybrid network hands its
+  features on says „Merkmale“; the settings a search tried show „keine“ for none and their
+  numbers in German („0,0604“), as do the presets of the decision threshold and F1. A shared
+  landing text says „Trainings“ instead of „Trainingsläufe“.
+- **Where to raise a limit is named as the app names it.** Limit messages for scripts and AI
+  assistants point to *Settings → Plan & usage* (own budget, compute beyond the allowance,
+  higher plans), *Settings → Profile* (confirming the e-mail address) and *Settings → API &
+  agents* (budgets of tokens and apps) instead of the account page and the API tokens page; so
+  do the security e-mail (two-factor authentication: *Settings → Security*), the warning before
+  an inactive account is deleted (*Settings → Your data*), the MCP server's login hint and the
+  refund policy (cancelling: *Settings → Plan & usage*). German e-mails accordingly.
+- **The layer list of the panel keeps its numbers by the right line.** With long names (an
+  ensemble), the numbers of the *Layers* list and of the models of an ensemble stood next to
+  the last line of the entry before; now each number stands by the first line of its entry.
+- **The shared comparison fits on phones.** On a phone the runs are stacked rows (name,
+  status, dataset and start, the main result) instead of a table that scrolled sideways, and
+  the three views of the comparison stand one under the other; ⋯ only appears with something
+  in it.
+- **The English header of the website fits in one row on phones.** At 390 px the brand, the
+  language switch and *Open the editor* share the first row again (they took three rows).
+- **Years in the data table are years.** Whole numbers are grouped from five digits on, so a
+  year column shows 2021 instead of 2,021.
+- **The step counter of the editor's guide for visitors is readable**: it had 3.4:1 on white
+  and has the dimmed text colour now (4.5:1 or more).
 - **A click on the highlighted canvas no longer closes the tutorial opened with "?".** In a
   replay, any click beside the card closed it, also on the part a step points at; now only the
   close button and Escape close it.
@@ -107,6 +137,21 @@
   `/de/preise/`). The wording changed, not the meaning.
 
 ### Changed
+- **One look everywhere before the launch.** The last leftovers of the old look are gone: no
+  more `light` buttons for actions (they are secondary buttons now, errors' *Try again*
+  included; the drop and remove actions of the data analysis are red text buttons), no tinted
+  tiles and discs behind icons (the steps of a preparation, datasets, versions, empty and error
+  states show the plain sign), the ticks of the plans and of the OAuth consent are the „done“
+  sign, the „always free“ box on the pricing page is a note, and the card *Why the model
+  decides* has no purple edge. Each request waiting for approval has a secondary *Approve* with
+  a green tick instead of its own green filled button (one primary action per view), and *Use
+  this threshold for predictions* on the results page is secondary next to *Predict*. Fixed
+  greys in the stylesheets are the roles of the theme (sunk, hover, hairline, contour,
+  surface, soft accent), also for the grid, axes and tracks of the charts, so they follow
+  paper and ink in light and dark. A queued training shows the „waiting“ sign.
+- **The README and documentation images show the app as it looks now**: the editor with the
+  inspector, a residual network in dark mode, the code dialog, the results page of the MNIST
+  CNN, the training panel in dark mode and the evaluation of a U-Net.
 - **The landing pages show the app as it looks now.** All 15 screenshots of the start page and
   the guides are taken again, in English and German: the editor with the steps Data · Network ·
   Training · Results above it, floating panels and *Train* as its one filled button; the

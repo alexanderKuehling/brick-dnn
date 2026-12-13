@@ -23,7 +23,7 @@
 
   &:hover,
   &:focus-within {
-    background: light-dark(var(--mantine-color-gray-0), var(--mantine-color-dark-6));
+    background: var(--bd-hover);
   }
 
   &[data-current] {
@@ -97,7 +97,7 @@
 
 .confirm {
   flex: 1 1 100%;
-  background: light-dark(var(--mantine-color-gray-0), var(--mantine-color-dark-6));
+  background: var(--bd-sunk);
 }
 
 .previewCanvas {

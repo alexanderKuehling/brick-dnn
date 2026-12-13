@@ -413,7 +413,7 @@ export function ReadinessPanel({
       <Group gap="sm" className={classes.actions}>
         {pendingFixes.length > 0 && (
           <Button
-            variant="light"
+            variant="default"
             leftSection={<IconWand size={16} />}
             disabled={fixesDisabled}
             onClick={() => apply(pendingFixes)}
@@ -424,7 +424,7 @@ export function ReadinessPanel({
         {/* Light: "Train with this data" of the toolbar above is the page's main button. */}
         {!readOnly && onTrain && (
           <Button
-            variant="light"
+            variant="default"
             leftSection={<IconPlayerPlay size={16} />}
             onClick={onTrain}
             loading={training}

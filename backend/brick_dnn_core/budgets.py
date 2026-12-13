@@ -975,7 +975,7 @@ class Budget:
 
     def overage_offer(self) -> dict[str, Any] | None:
         """``{"price_per_cpu_hour", "currency"}`` when the account could switch on compute
-        beyond its plan's allowance (account page) and has not: the way on without a higher
+        beyond its plan's allowance (Settings → Plan & usage) and has not: the way on without a higher
         plan."""
         if self.kind != "allowance" or self.user is None or self.unconfirmed:
             return None
@@ -1019,28 +1019,28 @@ class Budget:
         if self.unconfirmed:
             hours = plan_of(self.user).cpu_hours_per_month or 0
             higher = (
-                "Confirm the e-mail address of your account (account page) to use the whole "
+                "Confirm the e-mail address of your account (Settings → Profile) to use the whole "
                 f"{hours:g} CPU hour{'' if hours == 1 else 's'} per month of your plan."
             )
         elif offer is not None:
             higher = upgrade_sentence(offer)
         elif overage is not None:
             higher = (
-                "You can allow compute beyond the allowance on your account page, at "
+                "You can allow compute beyond the allowance in Settings → Plan & usage, at "
                 f"{overage['price_per_cpu_hour']:.2f} {overage['currency']} per CPU hour."
             )
         elif pricing:
             higher = f"Higher plans include more: {pricing}"
         elif len(plans()) > 1:
-            higher = "Higher plans include more (see your account page)."
+            higher = "Higher plans include more (see Settings → Plan & usage)."
         else:
             higher = "Ask the operator of this server for a higher allowance."
         return {
             "allowance": higher,
-            "overage": "You can raise the overage cap on your account page.",
-            "own": "You can raise it on your account page.",
-            "token": "Its owner can raise it on the API tokens page.",
-            "app": "Its owner can raise it on the API tokens page (connected apps).",
+            "overage": "You can raise the overage cap in Settings → Plan & usage.",
+            "own": "You can raise it in Settings → Plan & usage.",
+            "token": "Its owner can raise it in Settings → API & agents.",
+            "app": "Its owner can raise it in Settings → API & agents (connected apps).",
         }[self.kind]
 
     def exhausted_message(self) -> str:
@@ -1630,7 +1630,7 @@ def check_storage(user, adding: int = 0) -> None:
 
 
 # --------------------------------------------------------------------------- #
-# Overview (account page, API, MCP)
+# Overview (Settings → Plan & usage, API, MCP)
 # --------------------------------------------------------------------------- #
 
 

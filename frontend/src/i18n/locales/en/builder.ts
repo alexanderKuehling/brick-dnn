@@ -154,6 +154,8 @@ export const builder = {
     kernelOutput: 'Output: a kernel for a Gaussian process',
     classesOutput: 'One class per sample; the classes come from the training data',
     shapeOutput: 'Output shape (batch dimension omitted)',
+    /** The label of the connection where a hybrid network hands its features on. */
+    featuresEdge: 'features',
     warning: 'Warning',
     unknown: 'Unknown layer "{{type}}"',
   },

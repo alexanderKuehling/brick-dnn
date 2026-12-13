@@ -192,17 +192,18 @@ Using Brick DNN in teaching or research? [CITATION.cff](CITATION.cff) says how t
 <table>
   <tr>
     <td><img src="docs/images/code.png" alt="Generated PyTorch code" /></td>
-    <td><img src="docs/images/builder-dark.png" alt="Residual network in dark mode" /></td>
+    <td><img src="docs/images/builder-dark.png" alt="A residual network for CIFAR-10 in the editor in dark mode" /></td>
   </tr>
 </table>
 
-**Train the network right in the editor**: a small CNN reaches 98.7 % on MNIST after ten epochs
-on a laptop CPU, with loss and accuracy shown live.
+**Train the network right in the editor**: a small CNN reaches about 98.6 % test accuracy on
+MNIST in a few epochs on a laptop CPU, with loss and accuracy shown live, and every run has a
+results page of its own.
 
 <table>
   <tr>
-    <td><img src="docs/images/training.png" alt="Finished training of a small CNN on MNIST with loss and accuracy curves" /></td>
-    <td><img src="docs/images/training-setup-dark.png" alt="Choosing MNIST as training data in dark mode, with the compatibility check" /></td>
+    <td><img src="docs/images/training.png" alt="The results page of a small CNN trained on MNIST: test accuracy, further figures and the training curves" /></td>
+    <td><img src="docs/images/training-setup-dark.png" alt="The training panel in dark mode: MNIST checked against the network, and the training settings" /></td>
   </tr>
 </table>
 

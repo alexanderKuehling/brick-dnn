@@ -14,6 +14,7 @@ import type { ComparisonOptions, RunCurve, RunRow } from '@/api';
 import { OverlayChart } from '@/components/charts/OverlayChart';
 import { ParallelCoordinates, type ParallelAxis } from '@/components/charts/ParallelCoordinates';
 import { ScatterPlot } from '@/components/charts/ScatterPlot';
+import { usePhone } from '@/components/layout';
 import { StatusGlyph } from '@/components/status';
 import { useTranslation } from '@/i18n';
 import { availableColumns, type Column } from './columns';
@@ -71,6 +72,7 @@ export function CompareView({
   error,
 }: CompareViewProps) {
   const { t } = useTranslation();
+  const phone = usePhone();
   const [tab, setTab] = useState('curves');
   const [scope, setScope] = useState<'selected' | 'all'>('selected');
   const xAxis: XAxis = options.x_axis ?? 'epoch';
@@ -210,6 +212,9 @@ export function CompareView({
       <SegmentedControl
         value={tab}
         onChange={setTab}
+        // Phones: the three views one under the other, so that none is cut off.
+        orientation={phone ? 'vertical' : 'horizontal'}
+        fullWidth={phone}
         data={[
           { value: 'curves', label: t('experiments.compare.curves') },
           { value: 'scatter', label: t('experiments.compare.scatter') },

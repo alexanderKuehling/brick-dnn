@@ -48,7 +48,7 @@ describe('DataTable', () => {
     const first = rows[1];
     expect(within(first).getByRole('rowheader')).toHaveTextContent('1');
     expect(within(first).getByText('train')).toBeInTheDocument();
-    expect(within(first).getByText('1,000')).toHaveAttribute('data-align', 'right');
+    expect(within(first).getByText('1000')).toHaveAttribute('data-align', 'right');
     const signup = SAMPLE.columns.find((c) => c.name === 'signup')!.values[0] as number;
     expect(
       within(first).getByText(new Date(signup).toISOString().slice(0, 10))
@@ -77,12 +77,12 @@ describe('DataTable', () => {
     const rendered = screen.getAllByRole('row').length;
     expect(rendered).toBeGreaterThan(10);
     expect(rendered).toBeLessThan(100);
-    expect(screen.queryByText('4,999')).not.toBeInTheDocument();
+    expect(screen.queryByText('4999')).not.toBeInTheDocument();
 
     const region = screen.getByRole('region');
     fireEvent.scroll(region, { target: { scrollTop: 4990 * 30 } });
-    expect(screen.getByText('4,999')).toBeInTheDocument();
-    expect(screen.queryByText('1,000')).not.toBeInTheDocument();
+    expect(screen.getByText('4999')).toBeInTheDocument();
+    expect(screen.queryByText('1000')).not.toBeInTheDocument();
   });
 
   it('sorts the sample by a column', async () => {
@@ -92,9 +92,9 @@ describe('DataTable', () => {
     await userEvent.click(sortButton);
     expect(header('customer_id')).toHaveAttribute('aria-sort', 'descending');
     const firstRow = screen.getAllByRole('row')[1];
-    expect(within(firstRow).getByText('1,059')).toBeInTheDocument();
+    expect(within(firstRow).getByText('1059')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: /Clear sorting/ }));
-    expect(within(screen.getAllByRole('row')[1]).getByText('1,000')).toBeInTheDocument();
+    expect(within(screen.getAllByRole('row')[1]).getByText('1000')).toBeInTheDocument();
   });
 
   it('sets the target and opens a column in the analysis', async () => {

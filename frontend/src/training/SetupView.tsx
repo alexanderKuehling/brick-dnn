@@ -496,8 +496,7 @@ export function SetupView({
           {startError.busy && activeRun && (
             <Button
               size="compact-sm"
-              variant="light"
-              color="yellow"
+              variant="default"
               mt="xs"
               onClick={() => onOpenRun(activeRun.id)}
             >
@@ -650,7 +649,7 @@ function CheckResult({ result, loading, error, datasetName, canAdapt, onAdapt }:
             </List>
             <Button
               size="sm"
-              variant={result.ok ? 'light' : 'filled'}
+              variant={result.ok ? 'default' : 'filled'}
               leftSection={<IconWand size={16} />}
               onClick={onAdapt ?? undefined}
               disabled={loading || !onAdapt}

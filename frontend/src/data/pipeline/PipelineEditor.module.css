@@ -3,7 +3,7 @@
 }
 
 .settingsCard {
-  background: light-dark(var(--mantine-color-white), var(--mantine-color-dark-7));
+  background: var(--bd-surface);
 }
 
 .stratify {
@@ -111,7 +111,7 @@
 
 .step {
   padding: var(--mantine-spacing-xs) var(--mantine-spacing-sm);
-  background: light-dark(var(--mantine-color-white), var(--mantine-color-dark-7));
+  background: var(--bd-surface);
   transition:
     border-color var(--bd-t1) var(--bd-ease),
     opacity var(--bd-t1) var(--bd-ease);
@@ -258,7 +258,7 @@
   margin: var(--mantine-spacing-sm) 0 var(--mantine-spacing-xs) 22px;
   padding: var(--mantine-spacing-sm) 0 0;
   border: 0;
-  border-top: 1px solid light-dark(var(--mantine-color-gray-2), var(--mantine-color-dark-5));
+  border-top: 1px solid var(--bd-line);
 }
 
 .uptoBanner {
