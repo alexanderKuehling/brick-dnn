@@ -595,7 +595,13 @@ ol {
     grid-row: 1 / -1;
     grid-column: 2;
     align-self: center;
-    width: 54rem;
+    /*
+     * It runs out over the right edge, but never so far that the editor's "Train" is cut
+     * off: that button ends at 73 % of the picture (a window of 1280 px, shots.mjs), and the
+     * picture starts 39.25rem into the page (half the page plus 3.25rem beside the centred
+     * text from 72rem). At 1280 px it is 50rem wide and still runs out by about 13rem.
+     */
+    width: min(50rem, calc(min(100vw - 39.25rem, 50vw - 3.25rem) / 0.73));
     margin: 0;
   }
 

@@ -954,9 +954,11 @@ kein Zugriff auf fremde Daten (Tests); `axe-smoke` als Gast und angemeldet ohne 
   outliers“, „was …“, „kept 3 of 8 categories“, „12 quantiles, median …“; zwölf Stellen in
   `brickdnn/data/steps`) und die übrigen holprigen Zusammenfassungen („{0} von {1} entfernt
   {2}“, „{1} von Zeilen von {2} hinzugefügt“). Mit Schritt 17.
-- **Gäste: „Registrieren“ gefüllt im Kopf** neben der Hauptaktion der Seite (Editor
+- ✅ **Gäste: „Registrieren“ gefüllt im Kopf** neben der Hauptaktion der Seite (Editor
   „Trainieren“, Anmelden, Registrieren, 404, geteilte Seiten): zwei gefüllte Buttons je Ansicht.
-  Eine Entscheidung (Werbung für das Konto oder Regel 4.1), keine Korrektur.
+  Eine Entscheidung (Werbung für das Konto oder Regel 4.1), keine Korrektur. Erledigt:
+  „Registrieren“ ist für Gäste Sekundär (umrandet), auf dem Desktop und auf dem Telefon
+  (Wireframe 1.1, 1.2, 1.5, 4.1; unten unter „Was Alexander entschieden hat“).
 - **Button-Größen:** `xs` und `compact-xs` stehen noch an vielen Stellen (Wireframe 4.1: nur
   `md`, `sm`, `compact-sm`).
 - **Leistung des Editors:** Lighthouse mobil 47 auf `/app` (FCP 6 s bei gedrosseltem Netz
@@ -1009,3 +1011,8 @@ Ergebniszahlen nach Durchsicht in Inter 600, mit dem Namen der Metrik darunter: 
 auf zwei Sätze; vor dem Launch die Schritte 0–12; Feldlinie 3:1; Landing-Bilder nur hell;
 Telefon-Kopf für Gäste nur mit „Registrieren“; „Preise“ für Angemeldete im Konto-Menü, für Gäste
 im Hilfe-Menü, sobald der Link im Kopf entfällt.
+
+Nach der Durchsicht (Dezember 2026): „Registrieren“ im Kopf der Gäste ist Sekundär (umrandet),
+auf dem Desktop und auf dem Telefon, damit jede Ansicht genau eine gefüllte Hauptaktion hat
+(Regel 4.1 statt Werbung für das Konto). Das Hero-Bild der Landing läuft weiter über den rechten
+Rand, zeigt bei 1280 px aber „Trainieren“ ganz.
