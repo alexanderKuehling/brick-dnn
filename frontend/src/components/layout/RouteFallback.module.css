@@ -1,0 +1,19 @@
+/* A page's chunk is loading (RouteFallback.tsx): the word appears after a second. */
+.root {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40vh;
+}
+
+.text {
+  color: var(--bd-text-2);
+  font-size: var(--mantine-font-size-sm);
+  animation: route-fallback-appear var(--bd-t2) var(--bd-ease) 1s both;
+}
+
+@keyframes route-fallback-appear {
+  from {
+    opacity: 0;
+  }
+}

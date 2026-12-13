@@ -1,6 +1,12 @@
 import '@testing-library/jest-dom/vitest';
+
 import { afterEach, vi } from 'vitest';
-import { i18n, LANGUAGE_STORAGE_KEY } from './src/i18n';
+import { addLanguage, i18n, LANGUAGE_STORAGE_KEY } from './src/i18n';
+import { de } from './src/i18n/locales/de';
+
+// The app loads German as a chunk of its own when it is needed (src/i18n/index.ts); tests
+// switch with i18n.changeLanguage, so it is there from the start.
+addLanguage('de', de);
 
 const { getComputedStyle } = window;
 window.getComputedStyle = (elt) => getComputedStyle(elt);

@@ -193,8 +193,9 @@ the catalogues and adds their texts.
 ## Adding a language
 
 1. Frontend: add the code to `LANGUAGES` and `LANGUAGE_NAMES` in `frontend/src/i18n/index.ts`,
-   copy `locales/de` to `locales/<code>`, translate it and register it in `resources`; extend
-   `detectLanguage` and `currentLocale`.
+   copy `locales/de` to `locales/<code>`, translate it and register it in `LOADERS` (each
+   language other than English is a chunk of its own, loaded when it is needed; name the chunk
+   in `vite.config.mjs` like `locale-de`); extend `detectLanguage` and `currentLocale`.
 2. Backend: add the code to `LANGUAGES` in `brick_dnn_site/settings.py`, to `LANGUAGES` and
    `LANGUAGE_CHOICES` in `brick_dnn_core/languages.py` and `LANGUAGES` in
    `brick_dnn_core/translations.py` (and the choices of `UserProfile.language`, with a

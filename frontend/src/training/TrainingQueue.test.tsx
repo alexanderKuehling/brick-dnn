@@ -2,7 +2,17 @@
  * The training queue in the training panel: servers with a training worker put new runs into
  * a queue (`queued`), and the panel shows where they wait and when they probably start.
  */
-import { act, cleanup, render, renderHook, screen, userEvent, waitFor, within } from '@test-utils';
+import {
+  act,
+  cleanup,
+  openSetupStep,
+  render,
+  renderHook,
+  screen,
+  userEvent,
+  waitFor,
+  within,
+} from '@test-utils';
 import { afterEach, beforeEach, vi } from 'vitest';
 import { ModalsProvider } from '@mantine/modals';
 import { notifications } from '@mantine/notifications';
@@ -346,6 +356,7 @@ describe('starting a training on a server with a queue', () => {
     const training = controller({ activeRun: summary() });
     render(drawer(training));
     // Without a queue the panel would say "A training is running" and block the start.
+    await openSetupStep('review');
     await waitFor(() => expect(startButton()).toBeEnabled());
     expect(screen.queryByText('A training is running')).not.toBeInTheDocument();
     expect(
@@ -367,6 +378,7 @@ describe('starting a training on a server with a queue', () => {
     });
     render(drawer(controller()));
     await waitFor(() => expect(api.training.estimate).toHaveBeenCalled(), { timeout: 3000 });
+    await openSetupStep('review');
     await waitFor(() => expect(startButton()).toBeEnabled());
     expect(screen.queryByText(/will wait in the queue/)).not.toBeInTheDocument();
     expect(screen.queryByText(/No training worker/)).not.toBeInTheDocument();
@@ -379,6 +391,7 @@ describe('starting a training on a server with a queue', () => {
       queue: preview({ position: 1, worker_online: false, estimated_wait_seconds: null }),
     });
     render(drawer(controller()));
+    await openSetupStep('review');
     const alert = await screen.findByRole('alert', {}, { timeout: 3000 });
     expect(alert).toHaveTextContent('No training worker is running');
     expect(alert).toHaveTextContent('waits in the queue until a worker is back');
@@ -393,6 +406,7 @@ describe('starting a training on a server with a queue', () => {
     );
     const training = controller();
     render(drawer(training));
+    await openSetupStep('review');
     await waitFor(() => expect(startButton()).toBeEnabled());
     await userEvent.click(startButton());
     expect(await screen.findByText('Too many trainings are waiting')).toBeInTheDocument();
@@ -404,6 +418,9 @@ describe('starting a training on a server with a queue', () => {
     vi.mocked(api.training.check).mockResolvedValue(READY);
     render(drawer(controller({ status: STATUS, activeRun: summary() })));
     expect(await screen.findByText('A training is running')).toBeInTheDocument();
+    await openSetupStep('review');
+    // Said again where the start would be.
+    expect(screen.getByText('A training is running')).toBeInTheDocument();
     expect(startButton()).toBeDisabled();
   });
 });
