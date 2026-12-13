@@ -1020,7 +1020,7 @@ Konzept stehen in [`docs/labeling.md`](../labeling.md) („Decisions“).
 | L5 | Vorschläge aus einem Training (Auftrag in der Warteschlange, „Unsichere zuerst“, „Offene Daten vorschlagen“, `label_suggest_items`) | B | ✅ |
 | L6 | Vorschläge gesammelt nutzen (ab … % übernehmen, „Vorschläge ins Training“, Schutzregeln, Zahlen je Quelle) | B | ✅ |
 | L7 | Assistenten: MCP-Werkzeuge, Freigabe „Kennzeichnen“, Aktivität, Label-Studio-JSON für Klassen | B | ✅ |
-| L8 | Gruppen (Einbettungen aus dem eigenen Netz bzw. PCA, k-Means, Raster je Gruppe, „Vielfalt“) | C | offen |
+| L8 | Gruppen (Einbettungen aus dem eigenen Netz bzw. PCA, k-Means, Raster je Gruppe, „Vielfalt“) | C | ✅ |
 | L9 | Regeln für Tabellen | C | offen |
 | L10 | Fehlersuche („Modell widerspricht“, widersprüchliche Zeilen) | C | offen |
 | L11 | Halbüberwachte Modelle (`SelfTrainingClassifier`, `LabelSpreading`) | C | offen |

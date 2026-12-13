@@ -264,6 +264,33 @@ export const labeling = {
     confirmed_other: 'Trained with {{value}} confirmed labels.',
     withSuggestions: 'Trained with {{confirmed}} confirmed labels and {{suggested}} suggestions.',
   },
+  groups: {
+    title: 'Groups',
+    text: 'Similar items side by side: label a whole group in the grid at once, and deselect the odd ones out.',
+    count: 'Groups',
+    auto: 'Auto',
+    make: 'Make groups',
+    list: 'Groups of similar items',
+    none: 'All items',
+    group: 'Group {{number}}',
+    mostly: 'mostly {{value}}',
+    from: {
+      columns: 'Similar by the columns of the table.',
+      training: 'Similar by the outputs of a training.',
+      pixels: 'Similar by the colours and shapes of the small images.',
+      pretrained: 'Similar by a pretrained model for photos.',
+    },
+    diversity: 'Groups in turn',
+  },
+  more: {
+    menu: 'Label faster',
+  },
+  jobs: {
+    queued: 'Waiting for a free slot …',
+    running_groups: 'Making groups …',
+    done_groups: 'The groups are ready.',
+    failed: 'That did not work.',
+  },
   readiness: {
     labelRows: 'Label rows',
   },

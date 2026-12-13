@@ -503,6 +503,12 @@ die Chips 48 px hoch und die Hauptaktion in der schwebenden `ActionBar`.
   Im rechten Panel unter den Klassen: „Vorschläge übernehmen“ (Klasse, ab … %, ein Sekundär-
   Button mit der Zahl) und der Schalter „Vorschläge ins Training“ (aus; mit Schwelle und der
   Zahl, die dazukäme). In der Tabelle stehen beide in „Vorschläge ▾“ (Popover) der Leiste.
+- **Mehr aus wenig** (Phase C): In der Bildansicht steht unter Reihenfolge und Ansicht im linken
+  Panel „Gruppen“ (Zahl, „Gruppen bilden“ als Sekundär-Button) mit der Liste der Gruppen als
+  Filter wie die Zustände; eine Gruppe öffnet das Raster. Die Reihenfolge bekommt „Gruppen im
+  Wechsel“, sobald es Gruppen gibt. Über den Tabellenzeilen sammelt das Popover „Schneller
+  kennzeichnen ▾“ dieselben Werkzeuge. Auf dem Telefon gibt es sie nicht (dort nur Ansehen und
+  Kennzeichnen).
 - **Ergebnisseite** (2.2): „Offene Daten vorschlagen“ ist eine weitere Sekundär-Aktion neben
   „Gewichte“, nur wenn das Training aus einem Bestand mit offenen Einträgen gelernt hat; sie
   öffnet den Bestand mit dem Dialog und diesem Training. Die Hauptaktion bleibt „Vorhersagen“.

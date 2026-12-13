@@ -3482,7 +3482,7 @@ export type LabelState = 'suggested' | 'confirmed' | 'skipped';
 /** Item filter: no label (`open`), a state, `given` (a table row with a target value). */
 export type LabelFilter = 'all' | 'open' | 'given' | LabelState;
 export type LabelSource = 'human' | 'model' | 'rule' | 'import' | 'agent' | 'group';
-export type LabelOrder = 'name' | 'uncertain' | 'confidence';
+export type LabelOrder = 'name' | 'uncertain' | 'confidence' | 'diversity';
 
 export interface LabelClass {
   /** For masks: the pixel value. */
@@ -3574,6 +3574,8 @@ export interface LabelItemsQuery {
   state?: LabelFilter;
   order?: LabelOrder;
   class?: string;
+  /** Only the items of this group of the newest groups (phase C). */
+  group?: number;
   cursor?: number;
   limit?: number;
 }
@@ -3638,4 +3640,36 @@ export interface SuggestOptions {
   runs: { id: string; name: string; finished_at: string | null; dataset: string | null }[];
   estimate: { items: number; waiting: number; plan_limit: number | null; cpu_minutes: number };
   jobs: LabelJob[];
+}
+
+/** One group of similar items (k-means, phase C). */
+export interface LabelGroupSummary {
+  group: number;
+  size: number;
+  /** Confirmed labels in it, and the class most of them have. */
+  confirmed: number;
+  majority: string | null;
+  majority_share: number | null;
+}
+
+export interface LabelGroups {
+  job: number;
+  finished_at: string | null;
+  /** What "similar" was measured with. */
+  embedding: 'columns' | 'training' | 'pixels' | 'pretrained';
+  summary: LabelGroupSummary[];
+}
+
+/** What the newest work of phase C found for a label set. */
+export interface LabelInsights {
+  groups: LabelGroups | null;
+}
+
+/** Work of phase C to queue. */
+export interface LabelJobRequest {
+  kind: 'groups';
+  /** Groups: how many (2–50; without: about √(n / 2)). */
+  count?: number;
+  /** Images: describe them by the outputs of this training instead of their pixels. */
+  run_id?: string;
 }

@@ -17,6 +17,7 @@ vi.mock('@/api', async (importOriginal) => {
           get: vi.fn(),
           items: vi.fn(),
           acceptSuggestions: vi.fn(() => Promise.resolve({ confirmed: 0, counts: {} })),
+          insights: vi.fn(() => Promise.resolve({ groups: null })),
           labels: vi.fn(),
           update: vi.fn(),
           export: vi.fn(),

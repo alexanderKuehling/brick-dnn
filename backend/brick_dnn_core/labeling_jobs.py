@@ -257,6 +257,114 @@ def start(
     return job
 
 
+# --------------------------------------------------------------------------- #
+# More from few labels (labeling concept 4, phase C): groups, wrong labels, spreading
+# --------------------------------------------------------------------------- #
+
+ML_KINDS = ("groups",)
+
+
+def _ml_run(label_set: LabelSet, run_id: Any, user) -> TrainingRun | None:
+    """The training whose outputs describe the images (optional)."""
+    if run_id in (None, ""):
+        return None
+    if label_set.kind == "table":
+        raise SuggestError("Table rows are compared by their columns; choose no training.")
+    try:
+        run = TrainingRun.objects.filter(pk=run_id, owner=user).first()
+    except Exception:  # not a valid id
+        run = None
+    if run is None:
+        raise SuggestError("This training does not exist (any more).")
+    reason = check_run(label_set, run)
+    if reason is not None:
+        raise SuggestError(reason)
+    return run
+
+
+def start_ml(label_set: LabelSet, kind: Any, actor: Actor, params: dict[str, Any]) -> LabelJob:
+    """Queue work of phase C on ``label_set`` (``kind`` one of :data:`ML_KINDS`)."""
+    from . import labeling_ml
+
+    if kind not in ML_KINDS:
+        raise SuggestError(f"kind must be one of {', '.join(ML_KINDS)}.")
+    if label_set.kind == "segmentation":
+        raise SuggestError("This works with classes and target values, not with masks.")
+    if LabelJob.objects.filter(label_set=label_set, status__in=ACTIVE).exists():
+        raise SuggestError("Something is being worked out for these data already.")
+    run = _ml_run(label_set, params.get("run_id"), actor.user)
+    clean: dict[str, Any] = {}
+    if kind == "groups":
+        count = params.get("count")
+        if count not in (None, ""):
+            if (
+                isinstance(count, bool)
+                or not isinstance(count, int)
+                or not 2 <= count <= labeling_ml.MAX_GROUPS
+            ):
+                raise SuggestError(
+                    f"count must be a whole number from 2 to {labeling_ml.MAX_GROUPS}."
+                )
+            clean["count"] = count
+    budgets.check_compute(actor)
+    job = LabelJob.objects.create(
+        owner=label_set.owner,
+        label_set=label_set,
+        run=run,
+        kind=kind,
+        items=label_set.n_items,
+        params={
+            **clean,
+            "token": actor.token.pk if actor.token else None,
+            "connection": actor.connection.pk if actor.connection else None,
+        },
+    )
+    from .labeling import touch
+
+    touch(label_set)
+    launch(job)
+    return job
+
+
+def latest_result(label_set: LabelSet, kind: str) -> tuple[LabelJob, dict[str, Any]] | None:
+    """The newest completed job of ``kind`` with its result, or None."""
+    job = (
+        LabelJob.objects.filter(label_set=label_set, kind=kind, status="completed")
+        .exclude(result__isnull=True)
+        .order_by("-finished_at", "-pk")
+        .first()
+    )
+    return (job, job.result) if job is not None and isinstance(job.result, dict) else None
+
+
+def insights(label_set: LabelSet) -> dict[str, Any]:
+    """What the newest groups (and other work of phase C) found, without the long lists."""
+    data: dict[str, Any] = {"groups": None}
+    found = latest_result(label_set, "groups")
+    if found is not None:
+        job, result = found
+        data["groups"] = {
+            "job": job.pk,
+            "finished_at": job.finished_at.isoformat() if job.finished_at else None,
+            "embedding": result.get("embedding"),
+            "summary": result.get("summary") or [],
+        }
+    return data
+
+
+def _run_ml(job: LabelJob) -> dict[str, Any]:
+    from . import labeling_ml
+    from .labeling import all_items
+
+    label_set, params = job.label_set, job.params or {}
+    try:
+        if job.kind == "groups":
+            return labeling_ml.groups(label_set, all_items(label_set), params.get("count"), job.run)
+    except labeling_ml.MlError as exc:
+        raise SuggestError(str(exc)) from None
+    raise SuggestError(f"Unknown job: {job.kind}.")
+
+
 def launch(job: LabelJob) -> None:
     """Without a training worker the web server starts the job's process itself; with one,
     a worker takes it when it has room (training_worker.py)."""
@@ -362,7 +470,7 @@ def _end(
         cpu_seconds=seconds,
         finished_at=timezone.now(),
     )
-    if job.run_id is not None and seconds > 0:
+    if seconds > 0:
         try:
             budgets.record_prediction(_actor(job), job.run, seconds)
         except Exception:
@@ -383,6 +491,8 @@ def _actor(job: LabelJob) -> Actor:
 
 
 def suggest(job: LabelJob) -> dict[str, Any]:
+    if job.kind != "suggest":
+        return _run_ml(job)
     label_set, run = job.label_set, job.run
     if run is None:
         raise SuggestError("The training was deleted.")

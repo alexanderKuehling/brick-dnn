@@ -271,6 +271,33 @@ export const labeling: Messages<typeof en> = {
     withSuggestions:
       'Trainiert mit {{confirmed}} bestätigten Kennzeichnungen und {{suggested}} Vorschlägen.',
   },
+  groups: {
+    title: 'Gruppen',
+    text: 'Ähnliche Einträge nebeneinander: Kennzeichnen Sie eine ganze Gruppe im Raster auf einmal und wählen Sie die Ausreißer ab.',
+    count: 'Gruppen',
+    auto: 'Automatisch',
+    make: 'Gruppen bilden',
+    list: 'Gruppen ähnlicher Einträge',
+    none: 'Alle Einträge',
+    group: 'Gruppe {{number}}',
+    mostly: 'meist {{value}}',
+    from: {
+      columns: 'Ähnlich nach den Spalten der Tabelle.',
+      training: 'Ähnlich nach den Ausgaben eines Trainings.',
+      pixels: 'Ähnlich nach Farben und Formen der kleinen Bilder.',
+      pretrained: 'Ähnlich nach einem vortrainierten Modell für Fotos.',
+    },
+    diversity: 'Gruppen im Wechsel',
+  },
+  more: {
+    menu: 'Schneller kennzeichnen',
+  },
+  jobs: {
+    queued: 'Wartet auf einen freien Platz …',
+    running_groups: 'Gruppen werden gebildet …',
+    done_groups: 'Die Gruppen sind fertig.',
+    failed: 'Das hat nicht geklappt.',
+  },
   readiness: {
     labelRows: 'Zeilen kennzeichnen',
   },

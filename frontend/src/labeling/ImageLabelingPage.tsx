@@ -48,6 +48,7 @@ import {
   ApiError,
   type Label,
   type LabelFilter,
+  type LabelInsights,
   type LabelItem,
   type LabelOrder,
   type LabelSet,
@@ -61,6 +62,7 @@ import { AcceptSuggestions, SuggestionsIntoTraining, type TrainingUse } from './
 import { ClassChips } from './ClassChips';
 import { downloadLabels, ExportMenu, ImportLabelsDialog } from './Exchange';
 import { JobNote } from './JobNote';
+import { GroupsPanel } from './MorePanels';
 import { countsText, KeysHint, SaveStatus, ShortcutsDialog, SuggestionNote } from './parts';
 import { SuggestDialog } from './SuggestDialog';
 import { AddImagesDialog } from './UploadImagesDialog';
@@ -160,6 +162,9 @@ function Workspace({ initial }: { initial: LabelSet }) {
   const [labelSet, setLabelSet] = useState(initial);
   const [filter, setFilter] = useState<LabelFilter>('open');
   const [order, setOrder] = useState<LabelOrder>('name');
+  // Phase C: the newest groups of similar images, and the one shown (null: all).
+  const [insights, setInsights] = useState<LabelInsights | null>(null);
+  const [group, setGroup] = useState<number | null>(null);
   const [layout, setLayout] = useState<Layout>('single');
   const [selected, setSelected] = useState<ReadonlySet<string>>(() => new Set());
   const [helpOpen, setHelpOpen] = useState(false);
@@ -189,7 +194,10 @@ function Workspace({ initial }: { initial: LabelSet }) {
     }
     return i18n.t('labeling.announce.set', { item: name, value: label.value });
   }, []);
-  const query = useMemo(() => ({ state: filter, order }), [filter, order]);
+  const query = useMemo(
+    () => ({ state: filter, order, ...(group !== null ? { group } : {}) }),
+    [filter, order, group]
+  );
   const session = useLabelSession(labelSet, query, describe);
   const current = session.current;
 
@@ -200,12 +208,30 @@ function Workspace({ initial }: { initial: LabelSet }) {
       .then(setLabelSet)
       .catch(() => undefined);
   }, [labelSet.id]);
+  const refreshInsights = useCallback(() => {
+    api.labeling.sets
+      .insights(labelSet.id)
+      .then(setInsights)
+      .catch(() => undefined);
+  }, [labelSet.id]);
+  useEffect(refreshInsights, [refreshInsights]);
   const labelJob = useLabelJob(labelSet.active_job ?? null, (job) => {
-    if (job.status === 'completed') {
+    if (job.status !== 'completed') {
+      return;
+    }
+    if (job.kind === 'suggest') {
       refreshSet();
       session.reload();
+    } else {
+      refreshInsights();
     }
   });
+  const showGroup = (next: number | null) => {
+    setGroup(next);
+    if (next !== null) {
+      setLayout('grid');
+    }
+  };
   const showSuggestions = () => {
     setFilter('suggested');
     setOrder('uncertain');
@@ -417,6 +443,9 @@ function Workspace({ initial }: { initial: LabelSet }) {
               <Radio value="uncertain" label={i18n.t('labeling.images.uncertainFirst')} />
               <Radio value="confidence" label={i18n.t('labeling.images.certainFirst')} />
               <Radio value="name" label={i18n.t('labeling.images.byName')} />
+              {insights?.groups && (
+                <Radio value="diversity" label={i18n.t('labeling.groups.diversity')} />
+              )}
             </Stack>
           </Radio.Group>
           <SegmentedControl
@@ -429,6 +458,16 @@ function Workspace({ initial }: { initial: LabelSet }) {
             ]}
             fullWidth
           />
+          {labelSet.kind === 'images' && (
+            <GroupsPanel
+              labelSet={labelSet}
+              onStarted={labelJob.follow}
+              busy={labelJob.active}
+              groups={insights?.groups ?? null}
+              current={group}
+              onShow={showGroup}
+            />
+          )}
         </aside>
       )}
 

@@ -206,6 +206,25 @@ Label Studio export (the same dialog as CSV) takes the first annotation's choice
 the best prediction with its score; images are matched by their path, or by their file name
 after Label Studio's upload prefix (`/data/upload/1/ab12cd-photo.jpg`).
 
+## More from few labels (phase C)
+
+Work that helps to label many items with few decisions. It runs as a label job like the
+suggestions (the lowest priority of the queue, CPU time counted as predictions) and only uses
+scikit-learn and the user's own data and trainings (`backend/brick_dnn_core/labeling_ml.py`).
+
+### Groups (L8)
+
+**Make groups** (left panel of the image view; *Label faster ▾* above the table rows) puts
+similar items together with k-means: as many groups as asked (2–50), or about √(n / 2).
+"Similar" means, for images, the outputs of a chosen training on them (its class scores) or,
+without one, the images made small (16 × 16 pixels) and reduced with PCA; for table rows the
+number columns (standardised) and the frequent categories (0/1), reduced with PCA (text
+columns are left out). Each group is listed with its size and the class most of its confirmed
+labels have; choosing one shows only its items in the grid, the most typical first, where a
+selection of them gets one class at once. The order *Groups in turn* takes the groups in turn,
+so that a few labels cover all kinds of items. The newest groups stay until new groups are
+made.
+
 ## Storage, plans and privacy
 
 Images, their thumbnails and masks count as the account's storage, like datasets; the labels
@@ -250,6 +269,9 @@ confirm them). Shapes: `frontend/src/api/types.ts`, section "Labeling".
 | POST | `sets/<id>/import/` | A CSV file of labels (multipart `file`, `state` `suggested` or `confirmed`): counts of what was imported and skipped |
 | POST | `sets/` `{practice: true}` | The practice set (300 shapes, no storage) |
 | GET / POST | `sets/<id>/suggest/` | GET: the trainings that can suggest, the estimate (items, plan limit, CPU minutes) and the latest jobs; POST `{run_id, limit?}`: queue suggestions (202 with the job) |
+| POST | `sets/<id>/jobs/` | `{kind: "groups", count?, run_id?}`: queue work of phase C (202 with the job) |
+| GET | `sets/<id>/insights/` | What the newest groups found: `{groups: {job, embedding, summary: [{group, size, confirmed, majority, majority_share}]}}` |
+| GET | `sets/<id>/items/?group=<n>` | The items of one group (also `order=diversity`: the groups in turn) |
 | GET | `jobs/<id>/` | A job of the user's label sets: `queued`, `running`, `completed` (with `result`) or `failed` (with `message`) |
 | POST | `sets/<id>/accept/` | `{min_confidence, value?, dry_run?}`: confirm the suggestions from a confidence on (people only) |
 | GET | `sets/?run=<id>` | The label sets a training learned from |

@@ -32,6 +32,7 @@ import {
   type DataPrep,
   type Label,
   type LabelFilter,
+  type LabelInsights,
   type LabelItem,
   type LabelSet,
   type PrepSettings,
@@ -42,6 +43,7 @@ import { AcceptSuggestions, SuggestionsIntoTraining, type TrainingUse } from './
 import { ClassChips } from './ClassChips';
 import { ExportMenu, ImportLabelsDialog } from './Exchange';
 import { JobNote } from './JobNote';
+import { GroupsPanel } from './MorePanels';
 import { countsText, KeysHint, SaveStatus, ShortcutsDialog, SuggestionNote } from './parts';
 import { SuggestDialog } from './SuggestDialog';
 import { useLabelJob } from './useLabelJob';
@@ -274,7 +276,20 @@ function RowLabeling({
     }
     return i18n.t('labeling.announce.set', { item: name, value: label.value });
   }, []);
-  const query = useMemo(() => ({ state: filter }), [filter]);
+  // Phase C: the newest groups of similar rows, and the one shown (null: all).
+  const [insights, setInsights] = useState<LabelInsights | null>(null);
+  const [group, setGroup] = useState<number | null>(null);
+  const refreshInsights = useCallback(() => {
+    api.labeling.sets
+      .insights(labelSet.id)
+      .then(setInsights)
+      .catch(() => undefined);
+  }, [labelSet.id]);
+  useEffect(refreshInsights, [refreshInsights]);
+  const query = useMemo(
+    () => ({ state: filter, ...(group !== null ? { group } : {}) }),
+    [filter, group]
+  );
   const session = useLabelSession(labelSet, query, describe);
   const [classList, setClassList] = useState(labelSet.classes);
   const [helpOpen, setHelpOpen] = useState(false);
@@ -289,9 +304,14 @@ function RowLabeling({
   const area = useRef<HTMLDivElement>(null);
   const regression = labelSet.task === 'regression';
   const labelJob = useLabelJob(labelSet.active_job ?? null, (job) => {
-    if (job.status === 'completed') {
+    if (job.status !== 'completed') {
+      return;
+    }
+    if (job.kind === 'suggest') {
       session.reload();
       onChanged?.();
+    } else {
+      refreshInsights();
     }
   });
   const current = session.current;
@@ -434,6 +454,25 @@ function RowLabeling({
               </Popover.Dropdown>
             </Popover>
           )}
+          <Popover position="bottom-end" width={320} withinPortal shadow="md">
+            <Popover.Target>
+              <Button size="sm" variant="subtle" rightSection={<IconChevronDown size={14} />}>
+                {i18n.t('labeling.more.menu')}
+              </Button>
+            </Popover.Target>
+            <Popover.Dropdown>
+              <Stack gap="md">
+                <GroupsPanel
+                  labelSet={labelSet}
+                  onStarted={labelJob.follow}
+                  busy={labelJob.active}
+                  groups={insights?.groups ?? null}
+                  current={group}
+                  onShow={setGroup}
+                />
+              </Stack>
+            </Popover.Dropdown>
+          </Popover>
           <ExportMenu labelSet={labelSet} />
           <Button size="sm" variant="subtle" onClick={() => setImportOpen(true)}>
             {i18n.t('labeling.exchange.import')}

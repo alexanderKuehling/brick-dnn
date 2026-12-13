@@ -41,8 +41,10 @@ import type {
   LabelCounts,
   LabelDownloadFormat,
   LabelImportResult,
+  LabelInsights,
   LabelItemsQuery,
   LabelJob,
+  LabelJobRequest,
   LabelPage,
   LabelSet,
   LabelSetChange,
@@ -1083,6 +1085,12 @@ const serverApi = {
           body: { practice: true, ...(name ? { name } : {}) },
           auth: true,
         }),
+      /** Queue work that helps to label: groups of similar items … (phase C). */
+      startJob: (id: number, body: LabelJobRequest) =>
+        request<LabelJob>(`/api/labeling/sets/${id}/jobs/`, { method: 'POST', body, auth: true }),
+      /** What the newest groups … found. */
+      insights: (id: number, signal?: AbortSignal) =>
+        request<LabelInsights>(`/api/labeling/sets/${id}/insights/`, { auth: true, signal }),
       /** The trainings that can suggest, what a run would cost, the latest jobs. */
       suggestOptions: (id: number, signal?: AbortSignal) =>
         request<SuggestOptions>(`/api/labeling/sets/${id}/suggest/`, { auth: true, signal }),

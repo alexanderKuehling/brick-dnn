@@ -242,6 +242,28 @@ class LabelSetViewSet(viewsets.GenericViewSet):
         return Response(labeling_jobs.job_data(job), status=status.HTTP_202_ACCEPTED)
 
     @action(detail=True, methods=["post"])
+    def jobs(self, request: Request, pk=None) -> Response:
+        """``{"kind": "groups", "count"?, "run_id"?}``: queue work that helps to label
+        (labeling concept 4, phase C)."""
+        from . import labeling_jobs
+        from .budgets import Actor
+
+        label_set = self.get_object()
+        body = request.data if isinstance(request.data, dict) else {}
+        try:
+            job = labeling_jobs.start_ml(label_set, body.get("kind"), Actor.of(request), body)
+        except labeling_jobs.SuggestError as exc:
+            return _bad(exc)
+        return Response(labeling_jobs.job_data(job), status=status.HTTP_202_ACCEPTED)
+
+    @action(detail=True, methods=["get"])
+    def insights(self, request: Request, pk=None) -> Response:
+        """What the newest groups (and the other work of phase C) found."""
+        from . import labeling_jobs
+
+        return Response(labeling_jobs.insights(self.get_object()))
+
+    @action(detail=True, methods=["post"])
     def accept(self, request: Request, pk=None) -> Response:
         """Confirm the suggestions at or above ``min_confidence`` (of ``value``, or all);
         ``dry_run``: only count them. People only."""

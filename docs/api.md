@@ -1505,6 +1505,8 @@ propose labels, never confirm them. See [labeling.md](labeling.md#api) for every
 | POST | `/api/labeling/sets/<id>/import/` | Labels from a CSV file (`file`, `state`) |
 | GET / POST | `/api/labeling/sets/<id>/suggest/` | The trainings that can suggest and the estimate / queue suggestions `{run_id, limit?}` |
 | GET | `/api/labeling/jobs/<id>/` | A job (suggestions …) of a label set |
+| POST | `/api/labeling/sets/<id>/jobs/` | Queue groups of similar items `{kind, count?, run_id?}` |
+| GET | `/api/labeling/sets/<id>/insights/` | What the newest groups found |
 | POST | `/api/labeling/sets/<id>/accept/` | Confirm suggestions from a confidence on (`dry_run` counts) |
 | GET | `/api/labeling/sets/<id>/file/?item=&size=&sig=` | An image, thumbnail or mask behind a signed link (no login) |
 

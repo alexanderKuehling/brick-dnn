@@ -50,6 +50,11 @@
   "The prediction failed: PredictionError:".
 
 ### Added
+- **Groups of similar items (L8).** *Make groups* puts similar images (by their pixels, or by
+  the outputs of a training on them) or table rows (by their columns) together with k-means;
+  each group is a filter of the grid, the most typical items first, where a selection gets one
+  class at once. The order *Groups in turn* takes the groups in turn. Runs as a label job at
+  the lowest priority of the queue.
 - **Assistants label, people confirm (L7).** MCP tools list label sets and items (table rows,
   thumbnails of images), propose labels (never over confirmed ones), get suggestions of a
   training, export a dataset of labeled images and delete a label set. Confirming labels always

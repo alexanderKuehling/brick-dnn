@@ -448,8 +448,8 @@ def _page_args(query: dict[str, Any]) -> tuple[str, str, int, int, str | None]:
     if state not in FILTERS:
         raise LabelingError(f"state must be one of {', '.join(FILTERS)}.")
     order = query.get("order") or "name"
-    if order not in ("name", "uncertain", "confidence"):
-        raise LabelingError("order must be name, uncertain or confidence.")
+    if order not in ("name", "uncertain", "confidence", "diversity"):
+        raise LabelingError("order must be name, uncertain, confidence or diversity.")
     try:
         cursor = int(query.get("cursor") or 0)
         limit = int(query.get("limit") or DEFAULT_PAGE)
@@ -492,7 +492,8 @@ def list_items(label_set: LabelSet, query: dict[str, Any]) -> Page:
     if state == "open" or (state == "all" and order == "name"):
         # Skipped items go to the end ("skip: stays open, moves to the end").
         chosen.sort(key=lambda item: state_of(item) == "skipped")
-    if order != "name":
+    chosen = _by_group(label_set, chosen, query.get("group"), order)
+    if order in ("uncertain", "confidence"):
         chosen = order_by_uncertainty(chosen, labels, most_certain=order == "confidence")
     window = chosen[cursor : cursor + limit]
     rows = _row_values(label_set, window) if label_set.kind == "table" else {}
@@ -516,6 +517,38 @@ def list_items(label_set: LabelSet, query: dict[str, Any]) -> Page:
         page.append(entry)
     following = cursor + limit
     return Page(page, len(chosen), following if following < len(chosen) else None)
+
+
+def _by_group(label_set: LabelSet, items: list[str], group: Any, order: str) -> list[str]:
+    """``group``: only the items of that group of the newest groups (labeling_ml.py), the most
+    typical first; order "diversity": the groups take turns."""
+    if (group in (None, "")) and order != "diversity":
+        return items
+    from .labeling_jobs import latest_result
+
+    found = latest_result(label_set, "groups")
+    if found is None:
+        raise LabelingError("Make groups first.")
+    members = [(str(item), int(number)) for item, number in found[1].get("members") or []]
+    wanted = set(items)
+    if group not in (None, ""):
+        try:
+            number = int(group)
+        except (TypeError, ValueError):
+            raise LabelingError("group must be a whole number.") from None
+        return [item for item, g in members if g == number and item in wanted]
+    queues: dict[int, list[str]] = {}
+    for item, g in members:
+        if item in wanted:
+            queues.setdefault(g, []).append(item)
+    ordered: list[str] = []
+    lists = list(queues.values())
+    while lists:
+        for queue in lists:
+            ordered.append(queue.pop(0))
+        lists = [queue for queue in lists if queue]
+    seen = set(ordered)
+    return ordered + [item for item in items if item not in seen]
 
 
 def order_by_uncertainty(
