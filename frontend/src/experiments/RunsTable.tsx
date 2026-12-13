@@ -166,7 +166,7 @@ function RunRows({
   const { t } = useTranslation();
   return (
     <Paper withBorder className={classes.stackCard}>
-      <ul className={classes.stack} aria-label={label}>
+      <ul className={`${classes.stack} bd-stagger`} aria-label={label}>
         {rows.map((row) => {
           const isSelected = selected?.includes(row.id) ?? false;
           const open = expanded.includes(row.id);
@@ -417,7 +417,7 @@ export function RunsTable({
               {columns.map(header)}
             </Table.Tr>
           </Table.Thead>
-          <Table.Tbody>
+          <Table.Tbody className="bd-stagger">
             {rows.map((row) => {
               const isSelected = selected?.includes(row.id) ?? false;
               const open = expanded.includes(row.id);

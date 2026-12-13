@@ -64,6 +64,43 @@
 }
 
 /*
+ * Success (concept 7.3): a sign that ran turns done, its arc closes to the full ring in the
+ * colour of success and the check draws itself, 520 ms in all (`--bd-t4`): the ring in 0.6 of
+ * it, the check in the rest. Both are dashes as long as their path (`pathLength` 1); like the
+ * progress arc, `stroke-dashoffset` is the thin exception to "transform and opacity only". With
+ * less motion the finished sign stands at once (global.css).
+ */
+.close {
+  stroke-dasharray: 1 1;
+  animation: glyph-close calc(var(--bd-t4) * 0.6) var(--bd-ease) both;
+}
+
+.tick {
+  stroke-dasharray: 1 1;
+  animation: glyph-draw calc(var(--bd-t4) * 0.4) var(--bd-ease) calc(var(--bd-t4) * 0.6) both;
+}
+
+@keyframes glyph-close {
+  from {
+    stroke-dashoffset: var(--glyph-from, 1);
+  }
+
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes glyph-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+/*
  * Without a known progress the arc turns: the loading ring, the one thing that moves without
  * end (its 1.1 s are one turn, not a transition). It stands still with less motion.
  */

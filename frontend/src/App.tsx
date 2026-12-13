@@ -11,6 +11,7 @@ import { AuthProvider } from './auth/AuthContext';
 import { PricingPage } from './billing/PricingPage';
 import { BuilderPage } from './builder/BuilderPage';
 import { AppHeader, HEADER_HEIGHT } from './components/AppHeader';
+import { PageEntrance } from './components/flow/pageTransition';
 import { DocumentTitle } from './components/DocumentTitle';
 import { EDITOR_PATH, RedirectToEditor } from './components/RedirectToEditor';
 import { RequireAuth } from './components/RequireAuth';
@@ -60,6 +61,7 @@ export default function App() {
           <BrowserRouter>
             <SkipLink />
             <DocumentTitle />
+            <PageEntrance id={MAIN_ID} />
             <AppShell header={{ height: HEADER_HEIGHT }} padding={0}>
               <AppShell.Header>
                 <AppHeader />

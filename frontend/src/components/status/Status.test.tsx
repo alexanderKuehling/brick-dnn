@@ -28,6 +28,25 @@ describe('StatusGlyph', () => {
     expect(new Set(shapes).size).toBe(KINDS.length);
   });
 
+  it('closes its ring and draws its check when a running sign turns done', () => {
+    const { container, rerender } = render(<StatusGlyph kind="running" progress={0.75} />);
+    const svg = () => container.querySelector('svg')!;
+    expect(svg()).not.toHaveAttribute('data-success');
+    rerender(<StatusGlyph kind="done" />);
+    expect(svg()).toHaveAttribute('data-success');
+    // The ring closes from where the arc was.
+    expect(svg().querySelector('circle')).toHaveStyle({ '--glyph-from': '0.25' });
+    expect(svg().querySelector('path')).toHaveAttribute('pathLength', '1');
+  });
+
+  it('is done at once when it was not running', () => {
+    const { container, rerender } = render(<StatusGlyph kind="waiting" />);
+    rerender(<StatusGlyph kind="done" />);
+    expect(container.querySelector('svg')).not.toHaveAttribute('data-success');
+    rerender(<StatusGlyph kind="failed" />);
+    expect(container.querySelector('svg')).not.toHaveAttribute('data-success');
+  });
+
   it('is hidden from screen readers', () => {
     const { container } = render(<StatusGlyph kind="done" />);
     const svg = container.querySelector('svg')!;
