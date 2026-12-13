@@ -1039,7 +1039,8 @@ Anders oder zusätzlich:
   keine View Transition, Ring und Haken des Erfolgs stehen ohne Wartezeit, `.bd-stagger` ohne
   Verzögerung, die Kennzahl steht. Die Pseudo-Elemente der View Transitions stehen in einer
   eigenen Regel neben der globalen: ein Browser ohne View Transitions verwirft eine Regel mit
-  einem Selektor, den er nicht kennt, und mit ihr wäre auch die globale Regel verloren.
+  einem Selektor, den er nicht kennt, und mit ihr wäre auch die globale Regel verloren (der Build
+  trennt solche Listen schon selbst, der Entwicklungsserver und der Quelltext nicht).
 
 ### 15 · Fläche in Bewegung
 
