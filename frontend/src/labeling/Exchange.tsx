@@ -21,6 +21,7 @@ const FALLBACK_NAMES: Record<LabelDownloadFormat, string> = {
   csv: 'labels.csv',
   folders: 'classes.zip',
   'label-studio': 'label-studio.json',
+  masks: 'masks.zip',
 };
 
 /** Download the labels (CSV, Label Studio JSON) or, for images, the class folders (ZIP). */
@@ -64,11 +65,14 @@ export function ExportMenu({ labelSet, size = 'sm' }: { labelSet: LabelSet; size
             {i18n.t('labeling.exchange.folders')}
           </Menu.Item>
         )}
-        {labelSet.kind !== 'segmentation' && (
-          <Menu.Item onClick={() => void downloadLabels(labelSet, 'label-studio')}>
-            {i18n.t('labeling.exchange.labelStudio')}
+        {labelSet.kind === 'segmentation' && (
+          <Menu.Item onClick={() => void downloadLabels(labelSet, 'masks')}>
+            {i18n.t('labeling.exchange.masks')}
           </Menu.Item>
         )}
+        <Menu.Item onClick={() => void downloadLabels(labelSet, 'label-studio')}>
+          {i18n.t('labeling.exchange.labelStudio')}
+        </Menu.Item>
       </Menu.Dropdown>
     </Menu>
   );
@@ -127,7 +131,9 @@ export function ImportLabelsDialog({
     <Modal opened={opened} onClose={onClose} title={i18n.t('labeling.exchange.importTitle')}>
       <Stack gap="sm">
         <Text size="sm" c="dimmed">
-          {i18n.t('labeling.exchange.importText')}
+          {labelSet.kind === 'segmentation'
+            ? i18n.t('labeling.exchange.importMasksText')
+            : i18n.t('labeling.exchange.importText')}
         </Text>
         <FileInput
           label={i18n.t('labeling.exchange.file')}

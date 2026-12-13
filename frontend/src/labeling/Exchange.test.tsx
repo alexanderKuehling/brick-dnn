@@ -38,6 +38,18 @@ it('downloads the labels for Label Studio', async () => {
   expect(api.labeling.sets.download).toHaveBeenCalledWith(5, 'label-studio');
 });
 
+it('downloads images and masks of a segmentation set', async () => {
+  const blob = new Blob(['zip']);
+  vi.mocked(api.labeling.sets.download).mockResolvedValue({ blob, filename: null });
+  const user = userEvent.setup();
+  render(<ExportMenu labelSet={{ ...IMAGE_SET, kind: 'segmentation' }} />);
+  await user.click(screen.getByRole('button', { name: 'Export' }));
+  expect(screen.queryByRole('menuitem', { name: 'Images in class folders (ZIP)' })).toBeNull();
+  await user.click(screen.getByRole('menuitem', { name: 'Images and masks (ZIP)' }));
+  await waitFor(() => expect(downloadBlob).toHaveBeenCalledWith('masks.zip', blob));
+  expect(api.labeling.sets.download).toHaveBeenCalledWith(5, 'masks');
+});
+
 it('imports a CSV file as suggestions unless chosen otherwise', async () => {
   vi.mocked(api.labeling.sets.importLabels).mockResolvedValue({
     imported: 2,

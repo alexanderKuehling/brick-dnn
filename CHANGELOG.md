@@ -50,6 +50,10 @@
   "The prediction failed: PredictionError:".
 
 ### Added
+- **Masks in and out (L13).** Masks of a segmentation label set come from COCO files
+  (polygons) and Label Studio exports (polygons and brushes), as suggestions or confirmed, and
+  go out as Label Studio JSON (brushes) and as a ZIP of `images/` and `masks/` with
+  `classes.txt`. Unlabeled pixels stay open (255).
 - **Spread labels (L11).** The confirmed labels become suggestions for the open items with
   `LabelSpreading` (k nearest neighbours) or a `SelfTrainingClassifier`, with their
   probability, to check and accept like a training's suggestions.

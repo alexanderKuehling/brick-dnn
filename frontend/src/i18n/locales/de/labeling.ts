@@ -194,6 +194,9 @@ export const labeling: Messages<typeof en> = {
     csv: 'Kennzeichnungen als CSV',
     folders: 'Bilder in Klassenordnern (ZIP)',
     labelStudio: 'Label Studio (JSON)',
+    masks: 'Bilder und Masken (ZIP)',
+    importMasksText:
+      'Masken aus einer COCO-Datei (Polygone) oder einem Export aus Label Studio (Polygone und Pinsel), etwa aus CVAT oder Label Studio. Unbekannte Klassen kommen dazu.',
     downloadFailed: 'Nicht heruntergeladen.',
     importTitle: 'Kennzeichnungen importieren',
     importMenu: 'Kennzeichnungen importieren …',

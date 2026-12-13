@@ -3619,8 +3619,11 @@ export interface LabelImportResult {
   counts: LabelCounts;
 }
 
-/** What a label set downloads as: CSV, class folders (ZIP) or Label Studio JSON. */
-export type LabelDownloadFormat = 'csv' | 'folders' | 'label-studio';
+/**
+ * What a label set downloads as: CSV, class folders (ZIP), Label Studio JSON or, for masks,
+ * images and masks (ZIP).
+ */
+export type LabelDownloadFormat = 'csv' | 'folders' | 'label-studio' | 'masks';
 
 export type LabelJobStatus = 'queued' | 'running' | 'completed' | 'failed';
 

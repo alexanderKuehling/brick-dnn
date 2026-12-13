@@ -267,6 +267,29 @@ networks, trained on datasets that keep their open rows. Here they make suggesti
 the label set instead: the user checks them like any other suggestion, nothing new reaches
 training without that, and datasets keep holding labeled rows only.
 
+## Masks (phase D)
+
+A label set of kind `segmentation` holds images and one mask per image: a palette PNG with a
+class id per pixel (the classes' ids, below 32) and 255 where nothing is labeled, the format
+`segmentation.py` reads; the training ignores pixels of 255, so a few strokes per class are
+already a mask to train on.
+
+### Masks in and out (L13)
+
+- **Import** (the same dialog as labels, *as suggestions* or *confirmed*): a **COCO** file
+  (instances with polygons; RLE masks are counted and skipped), or a **Label Studio** export
+  with `polygonlabels` (points in percent) or `brushlabels` (Label Studio's bit-packed RLE).
+  Images are matched by their path, or by their file name after a folder or Label Studio's
+  upload prefix. Classes that are new to the set are added. Later shapes paint over earlier
+  ones; what no shape covers stays open. Suggested masks never replace confirmed ones.
+- **Export → Label Studio (JSON)**: every image as a task, each class of a mask as a brush
+  (confirmed masks as annotations, suggestions as predictions).
+- **Export → Images and masks (ZIP)**: `images/`, `masks/` and `classes.txt` of the images
+  with a confirmed mask, numbered (`files.csv` lists which image is which): the folder layout
+  of a segmentation dataset, for other tools or to train elsewhere.
+
+Masks count as the account's storage like the images.
+
 ## Storage, plans and privacy
 
 Images, their thumbnails and masks count as the account's storage, like datasets; the labels
@@ -307,8 +330,8 @@ confirm them). Shapes: `frontend/src/api/types.ts`, section "Labeling".
 | POST | `sets/` (multipart) | Images to label: `file` (a ZIP file or one image), `name`, `kind` (`images` or `segmentation`); or JSON `{dataset_id, name?}` to open a dataset of class folders |
 | POST | `sets/<id>/files/` | More images: one or more `file` (ZIP files or images) |
 | POST | `sets/<id>/export/` | The training dataset of the labeled images (`reused` when nothing changed) |
-| GET | `sets/<id>/download/?format=csv\|folders\|label-studio` | The labels as CSV, or the confirmed images in class folders (ZIP) |
-| POST | `sets/<id>/import/` | A CSV file of labels (multipart `file`, `state` `suggested` or `confirmed`): counts of what was imported and skipped |
+| GET | `sets/<id>/download/?format=csv\|folders\|label-studio\|masks` | The labels as CSV, or the confirmed images in class folders (ZIP) |
+| POST | `sets/<id>/import/` | A CSV file of labels, a Label Studio export, or for masks a COCO or Label Studio file (multipart `file`, `state` `suggested` or `confirmed`): counts of what was imported and skipped |
 | POST | `sets/` `{practice: true}` | The practice set (300 shapes, no storage) |
 | GET / POST | `sets/<id>/suggest/` | GET: the trainings that can suggest, the estimate (items, plan limit, CPU minutes) and the latest jobs; POST `{run_id, limit?}`: queue suggestions (202 with the job) |
 | POST | `sets/<id>/jobs/` | `{kind: "groups" | "errors" | "semi", count?, run_id?, method?}`: queue work of phase C (202 with the job) |

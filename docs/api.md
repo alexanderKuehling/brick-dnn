@@ -1501,7 +1501,7 @@ propose labels, never confirm them. See [labeling.md](labeling.md#api) for every
 | PUT | `/api/labeling/sets/<id>/labels/` | Set, confirm, skip, clear or restore up to 500 labels |
 | POST | `/api/labeling/sets/<id>/files/` | More images (ZIP files or images) |
 | POST | `/api/labeling/sets/<id>/export/` | A training dataset of the labeled images |
-| GET | `/api/labeling/sets/<id>/download/?format=csv\|folders` | The labels as CSV, or the images in class folders (ZIP) |
+| GET | `/api/labeling/sets/<id>/download/?format=csv\|folders\|label-studio\|masks` | The labels as CSV or Label Studio JSON, the images in class folders, or images and masks (ZIP) |
 | POST | `/api/labeling/sets/<id>/import/` | Labels from a CSV file (`file`, `state`) |
 | GET / POST | `/api/labeling/sets/<id>/suggest/` | The trainings that can suggest and the estimate / queue suggestions `{run_id, limit?}` |
 | GET | `/api/labeling/jobs/<id>/` | A job (suggestions …) of a label set |

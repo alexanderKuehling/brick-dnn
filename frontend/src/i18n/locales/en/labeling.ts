@@ -190,6 +190,9 @@ export const labeling = {
     csv: 'Labels as CSV',
     folders: 'Images in class folders (ZIP)',
     labelStudio: 'Label Studio (JSON)',
+    masks: 'Images and masks (ZIP)',
+    importMasksText:
+      'Masks from a COCO file (polygons) or a Label Studio export (polygons and brushes), e.g. from CVAT or Label Studio. Unknown classes are added.',
     downloadFailed: 'Not downloaded.',
     importTitle: 'Import labels',
     importMenu: 'Import labels …',

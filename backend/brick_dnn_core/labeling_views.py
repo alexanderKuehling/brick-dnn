@@ -310,8 +310,8 @@ class LabelSetViewSet(viewsets.GenericViewSet):
 
     @action(detail=True, methods=["get"], content_negotiation_class=IgnoreFormatParam)
     def download(self, request: Request, pk=None) -> HttpResponse:
-        """``?format=csv`` (every label) or ``folders`` (a ZIP of the confirmed images in one
-        folder per class)."""
+        """``?format=csv`` (every label), ``folders`` (a ZIP of the confirmed images in one
+        folder per class), ``label-studio`` (JSON) or ``masks`` (a ZIP of images and masks)."""
         from django.utils.text import slugify
 
         from . import labeling_exchange
@@ -343,9 +343,23 @@ class LabelSetViewSet(viewsets.GenericViewSet):
                     filename=f"{stem}-classes.zip",
                     content_type="application/zip",
                 )
+            if fmt == "masks" and label_set.kind == "segmentation":
+                from . import labeling_masks
+
+                path = labeling_masks.masks_zip(label_set)
+                handle = path.open("rb")
+                path.unlink()
+                return FileResponse(
+                    handle,
+                    as_attachment=True,
+                    filename=f"{stem}-masks.zip",
+                    content_type="application/zip",
+                )
         except labeling_exchange.ExchangeError as exc:
             return _bad(exc)
-        return _bad(labeling.LabelingError("format must be csv, folders or label-studio."))
+        except ValueError as exc:  # labeling_masks.MaskError
+            return _bad(exc)
+        return _bad(labeling.LabelingError("format must be csv, folders, label-studio or masks."))
 
     @action(detail=True, methods=["post"], url_path="import", parser_classes=[MultiPartParser])
     def import_labels(self, request: Request, pk=None) -> Response:

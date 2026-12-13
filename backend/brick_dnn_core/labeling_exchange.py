@@ -153,6 +153,30 @@ def _rows(content: bytes) -> list[dict[str, str]]:
     return rows
 
 
+def _import_masks(
+    label_set: LabelSet, content: bytes, stripped: bytes, as_state: str, user, origin: str
+) -> dict:
+    """Masks from a COCO file (polygons) or a Label Studio export (polygons, brushes)."""
+    import json
+
+    from . import labeling_masks
+
+    if stripped[:1] not in (b"[", b"{"):
+        raise ExchangeError("Masks are imported from COCO or Label Studio files (JSON).")
+    try:
+        data = json.loads(content.decode("utf-8-sig"))
+    except (UnicodeDecodeError, ValueError):
+        raise ExchangeError("The file is not valid JSON.") from None
+    try:
+        with transaction.atomic():
+            if isinstance(data, dict) and "annotations" in data and "images" in data:
+                return labeling_masks.import_coco(label_set, data, as_state, user, origin)
+            tasks = data if isinstance(data, list) else [data]
+            return labeling_masks.import_label_studio(label_set, tasks, as_state, user, origin)
+    except labeling_masks.MaskError as exc:
+        raise ExchangeError(str(exc)) from None
+
+
 def import_labels(label_set: LabelSet, content: bytes, as_state: str, user, origin: str) -> dict:
     """Set labels from a CSV file (source "import"). ``as_state``: "suggested" (they never
     replace a confirmed label) or "confirmed". Values that are no class yet become classes;
@@ -170,9 +194,9 @@ def import_labels(label_set: LabelSet, content: bytes, as_state: str, user, orig
         raise ExchangeError('state must be "suggested" or "confirmed".')
     if len(content) > MAX_IMPORT_BYTES:
         raise ExchangeError(f"The file is larger than {MAX_IMPORT_BYTES // 1024**2} MB.")
-    if label_set.kind == "segmentation":
-        raise ExchangeError("Masks are imported as COCO or Label Studio files.")
     stripped = content.lstrip(b"\xef\xbb\xbf \t\r\n")
+    if label_set.kind == "segmentation":
+        return _import_masks(label_set, content, stripped, as_state, user, origin)
     rows = label_studio_rows(content, label_set) if stripped[:1] in (b"[", b"{") else _rows(content)
     known = set(all_items(label_set))
     unknown = empty = kept = 0

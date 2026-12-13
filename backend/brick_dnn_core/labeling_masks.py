@@ -5,6 +5,7 @@ nothing is labeled (the training ignores such pixels, brickdnn.training.segmenta
 from __future__ import annotations
 
 from pathlib import Path
+from typing import Any
 
 from .models import LabelSet
 
@@ -43,3 +44,469 @@ def merge_class(label_set: LabelSet, source: int | None, into: int | None) -> No
         if palette:
             merged.putpalette(palette)
         merged.save(path)
+
+
+# --------------------------------------------------------------------------- #
+# Reading and writing masks (L12, L13)
+# --------------------------------------------------------------------------- #
+
+# The training reads masks of class indices below this (brickdnn.training.segmentation).
+MAX_MASK_CLASSES = 32
+MAX_MASK_SIDE = 4096
+
+
+class MaskError(ValueError):
+    """A mask that cannot be used; the message is for the user."""
+
+
+def image_size(label_set: LabelSet, item: str) -> tuple[int, int]:
+    """``(width, height)`` of the image ``item`` of the set."""
+    from PIL import Image
+
+    from .labeling_images import IMAGES, set_dir
+
+    with Image.open(set_dir(label_set) / IMAGES / item) as image:
+        return image.size
+
+
+def class_ids(label_set: LabelSet) -> dict[str, int]:
+    return {str(c["name"]): int(c["id"]) for c in label_set.classes}
+
+
+def palette(label_set: LabelSet) -> list[int]:
+    """A PNG palette: each class id gets its colour, 255 (open) black."""
+    colors = [0] * (256 * 3)
+    for entry in label_set.classes:
+        value = str(entry.get("color") or "#888888").lstrip("#")
+        try:
+            rgb = [int(value[i : i + 2], 16) for i in (0, 2, 4)]
+        except ValueError:
+            rgb = [136, 136, 136]
+        colors[int(entry["id"]) * 3 : int(entry["id"]) * 3 + 3] = rgb
+    return colors
+
+
+def read_mask(label_set: LabelSet, item: str):
+    """The mask of ``item`` as an array of class ids (255: open), or None."""
+    import numpy as np
+    from PIL import Image
+
+    path = mask_path(label_set, item)
+    if not path.is_file():
+        return None
+    with Image.open(path) as image:
+        return np.array(image.convert("P") if image.mode != "P" else image, dtype=np.uint8)
+
+
+def check_pixels(label_set: LabelSet, item: str, pixels) -> None:
+    """The mask fits the image and holds only class ids of the set and 255."""
+    import numpy as np
+
+    width, height = image_size(label_set, item)
+    if pixels.shape != (height, width):
+        raise MaskError(
+            f"The mask of “{item}” is {pixels.shape[1]} × {pixels.shape[0]} pixels; the image "
+            f"is {width} × {height}."
+        )
+    allowed = set(class_ids(label_set).values()) | {IGNORE}
+    found = {int(v) for v in np.unique(pixels)}
+    if found - allowed:
+        raise MaskError(
+            f"The mask of “{item}” holds values that are no class of this set: "
+            f"{', '.join(str(v) for v in sorted(found - allowed)[:5])}."
+        )
+
+
+def write_mask(
+    label_set: LabelSet,
+    item: str,
+    pixels,
+    *,
+    state: str,
+    source: str,
+    user=None,
+    origin: str = "",
+    confidence: float | None = None,
+    run=None,
+) -> bool:
+    """Save ``pixels`` (class ids, 255 open) as the mask of ``item`` with its label. A
+    suggestion never replaces a confirmed mask (returns False then). A mask without any
+    labeled pixel removes the mask."""
+    import numpy as np
+    from PIL import Image
+
+    from .labeling import changed
+    from .models import Label
+
+    check_pixels(label_set, item, pixels)
+    label = Label.objects.filter(label_set=label_set, item=item).first()
+    if label is not None and label.state == "confirmed" and state == "suggested":
+        return False
+    path = mask_path(label_set, item)
+    before = path.stat().st_size if path.is_file() else 0
+    if not (pixels != IGNORE).any():
+        remove_mask(label_set, item)
+        if label is not None:
+            label.delete()
+        after = 0
+    else:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        image = Image.fromarray(np.asarray(pixels, dtype=np.uint8), mode="P")
+        image.putpalette(palette(label_set))
+        image.save(path, optimize=True)
+        after = path.stat().st_size
+        label = label or Label(label_set=label_set, item=item)
+        label.value, label.state, label.source = None, state, source
+        label.has_mask, label.confidence, label.margin = True, confidence, None
+        label.run, label.origin, label.note = run, origin[:120], ""
+        label.updated_by = user
+        label.save()
+    if after != before:
+        LabelSet.objects.filter(pk=label_set.pk).update(
+            size_bytes=max(0, (label_set.size_bytes or 0) + after - before)
+        )
+        label_set.refresh_from_db(fields=["size_bytes"])
+    changed(label_set)
+    return True
+
+
+def mask_from_png(label_set: LabelSet, item: str, content: bytes):
+    """A mask sent as PNG (palette or grey values: class ids, 255 open)."""
+    import io
+
+    import numpy as np
+    from PIL import Image, UnidentifiedImageError
+
+    if len(content) > 20 * 1024 * 1024:
+        raise MaskError("A mask may be at most 20 MB.")
+    try:
+        with Image.open(io.BytesIO(content)) as image:
+            if image.format != "PNG":
+                raise MaskError("Send the mask as a PNG file.")
+            if max(image.size) > MAX_MASK_SIDE:
+                raise MaskError("The mask is too large.")
+            if image.mode not in ("P", "L"):
+                raise MaskError("The mask must hold class ids (a palette or grey PNG).")
+            pixels = np.array(image, dtype=np.uint8)
+    except (UnidentifiedImageError, OSError):
+        raise MaskError("This is not a PNG file.") from None
+    check_pixels(label_set, item, pixels)
+    return pixels
+
+
+def rasterize(size: tuple[int, int], shapes: list[tuple[int, list[float]]]):
+    """Polygons ``[(class id, [x0, y0, x1, y1, …]), …]`` in pixels on a mask of ``size``
+    (width, height): later shapes paint over earlier ones, the rest stays 255 (open)."""
+    import numpy as np
+    from PIL import Image, ImageDraw
+
+    canvas = Image.new("L", size, IGNORE)
+    draw = ImageDraw.Draw(canvas)
+    for class_id, points in shapes:
+        pairs = [(float(points[i]), float(points[i + 1])) for i in range(0, len(points) - 1, 2)]
+        if len(pairs) >= 3:
+            draw.polygon(pairs, fill=int(class_id))
+    return np.array(canvas, dtype=np.uint8)
+
+
+def _new_class_ids(label_set: LabelSet, names: list[str]) -> dict[str, int]:
+    """The ids of ``names``, adding the classes that are missing."""
+    from .labeling import clean_classes
+
+    known = class_ids(label_set)
+    missing = [n for n in dict.fromkeys(names) if n not in known]
+    if missing:
+        label_set.classes = clean_classes(
+            [*label_set.classes, *({"name": n} for n in missing)], "segmentation", label_set.classes
+        )
+        label_set.save(update_fields=["classes"])
+        known = class_ids(label_set)
+    too_high = [n for n, cid in known.items() if cid >= MAX_MASK_CLASSES]
+    if too_high:
+        raise MaskError(f"Masks can have at most {MAX_MASK_CLASSES} classes.")
+    return known
+
+
+def _match_items(label_set: LabelSet) -> tuple[set[str], dict[str, str]]:
+    from .labeling import all_items
+
+    known = set(all_items(label_set))
+    return known, {item.rsplit("/", 1)[-1]: item for item in known}
+
+
+def _item_of(name: str, known: set[str], by_name: dict[str, str]) -> str | None:
+    if name in known:
+        return name
+    base = name.replace("\\", "/").rsplit("/", 1)[-1].split("?", 1)[0]
+    if base in by_name:
+        return by_name[base]
+    # Label Studio stores uploads as /data/upload/1/abc123-photo.jpg.
+    if "-" in base and base.split("-", 1)[1] in by_name:
+        return by_name[base.split("-", 1)[1]]
+    return None
+
+
+def import_coco(label_set: LabelSet, data: dict, as_state: str, user, origin: str) -> dict:
+    """Masks from COCO instances (polygons; RLE masks are counted and skipped)."""
+    images = {img.get("id"): img for img in data.get("images") or [] if isinstance(img, dict)}
+    categories = {
+        c.get("id"): str(c.get("name"))
+        for c in data.get("categories") or []
+        if isinstance(c, dict) and c.get("name")
+    }
+    known, by_name = _match_items(label_set)
+    shapes: dict[str, list[tuple[str, list[float]]]] = {}
+    skipped = unknown = 0
+    for annotation in data.get("annotations") or []:
+        if not isinstance(annotation, dict):
+            continue
+        image = images.get(annotation.get("image_id"))
+        item = _item_of(str((image or {}).get("file_name") or ""), known, by_name)
+        if item is None:
+            unknown += 1
+            continue
+        name = categories.get(annotation.get("category_id"))
+        polygons = annotation.get("segmentation")
+        if name is None or not isinstance(polygons, list):
+            skipped += 1  # RLE masks ("counts") and annotations without a category
+            continue
+        for polygon in polygons:
+            if isinstance(polygon, list) and all(isinstance(v, (int, float)) for v in polygon):
+                shapes.setdefault(item, []).append((name, [float(v) for v in polygon]))
+    return _write_shapes(label_set, shapes, {}, as_state, user, origin, skipped, unknown)
+
+
+def _write_shapes(
+    label_set: LabelSet,
+    shapes: dict[str, list[tuple[str, list[float]]]],
+    brushes: dict[str, list[tuple[str, Any]]],
+    as_state: str,
+    user,
+    origin: str,
+    skipped: int,
+    unknown: int,
+) -> dict:
+    import numpy as np
+
+    from .labeling import counts
+
+    names = [n for found in shapes.values() for n, _ in found]
+    names += [n for found in brushes.values() for n, _ in found]
+    ids = _new_class_ids(label_set, names)
+    written = kept = 0
+    for item in dict.fromkeys([*shapes, *brushes]):
+        size = image_size(label_set, item)
+        pixels = rasterize(size, [(ids[n], p) for n, p in shapes.get(item, [])])
+        for name, area in brushes.get(item, []):
+            if area.shape == pixels.shape:
+                pixels[area] = ids[name]
+            else:
+                skipped += 1
+        if not (pixels != IGNORE).any():
+            continue
+        done = write_mask(
+            label_set,
+            item,
+            np.asarray(pixels),
+            state=as_state,
+            source="import",
+            user=user,
+            origin=origin,
+        )
+        written += int(done)
+        kept += int(not done)
+    return {
+        "imported": written,
+        "kept_confirmed": kept,
+        "unknown_items": unknown,
+        "without_value": skipped,
+        "new_classes": [],
+        "counts": counts(label_set),
+    }
+
+
+# Label Studio's brush masks: a run-length code of the RGBA pixels, bit-packed
+# (label-studio-converter, brush.py). Each class of an image is one "brushlabels" result.
+
+
+def rle_decode(rle: list[int], width: int, height: int):
+    """The pixels a Label Studio brush covers, as a boolean array (height, width)."""
+    import numpy as np
+
+    bits = "".join(f"{int(b) & 0xFF:08b}" for b in rle)
+    position = 0
+
+    def read(n: int) -> int:
+        nonlocal position
+        if position + n > len(bits):
+            raise MaskError("A brush mask of the Label Studio file is broken.")
+        value = int(bits[position : position + n], 2) if n else 0
+        position += n
+        return value
+
+    total = read(32)
+    if total != width * height * 4:
+        raise MaskError("A brush mask of the Label Studio file does not fit its image.")
+    word = read(5) + 1
+    sizes = [read(4) + 1 for _ in range(4)]
+    out = np.zeros(total, dtype=np.uint8)
+    i = 0
+    while i < total:
+        repeat = read(1)
+        j = i + 1 + read(sizes[read(2)])
+        if repeat:
+            out[i:j] = read(word)
+            i = j
+        else:
+            while i < j:
+                out[i] = read(word)
+                i += 1
+    return out.reshape(height, width, 4)[:, :, 3] > 0
+
+
+def rle_encode(area) -> list[int]:
+    """A boolean array (height, width) as a Label Studio brush (white, opaque pixels)."""
+    import numpy as np
+
+    flat = np.repeat(np.where(area, 255, 0).astype(np.uint8).reshape(-1), 4)
+    sizes = (3, 6, 10, 16)
+    out = [f"{flat.size:032b}", f"{7:05b}", *(f"{s - 1:04b}" for s in sizes)]
+    i, total = 0, flat.size
+    changes = np.flatnonzero(np.diff(flat)) + 1
+    bounds = [0, *changes.tolist(), total]
+    for start, end in zip(bounds[:-1], bounds[1:], strict=True):
+        value = int(flat[start])
+        i = start
+        while i < end:
+            run = min(end - i, 1 << sizes[-1])
+            index = next(k for k, s in enumerate(sizes) if run - 1 < (1 << s))
+            out.append("1" + f"{index:02b}" + f"{run - 1:0{sizes[index]}b}" + f"{value:08b}")
+            i += run
+    bits = "".join(out)
+    bits += "0" * (-len(bits) % 8)
+    return [int(bits[k : k + 8], 2) for k in range(0, len(bits), 8)]
+
+
+def import_label_studio(label_set: LabelSet, tasks: list, as_state: str, user, origin: str):
+    """Masks from a Label Studio export: "polygonlabels" (points in percent) and
+    "brushlabels" (RLE); the first annotation of a task, or else its best prediction."""
+    known, by_name = _match_items(label_set)
+    shapes: dict[str, list[tuple[str, list[float]]]] = {}
+    brushes: dict[str, list[tuple[str, Any]]] = {}
+    skipped = unknown = 0
+    for task in tasks:
+        if not isinstance(task, dict):
+            continue
+        data = task.get("data") if isinstance(task.get("data"), dict) else {}
+        source = next((str(data[k]) for k in ("item", "image", "path", "file") if data.get(k)), "")
+        item = _item_of(source, known, by_name)
+        if item is None:
+            unknown += 1
+            continue
+        results = None
+        for annotation in task.get("annotations") or []:
+            if isinstance(annotation, dict) and not annotation.get("was_cancelled"):
+                results = annotation.get("result")
+                break
+        if results is None:
+            predictions = [p for p in task.get("predictions") or [] if isinstance(p, dict)]
+            predictions.sort(key=lambda p: -(p.get("score") or 0))
+            results = predictions[0].get("result") if predictions else []
+        for result in results if isinstance(results, list) else []:
+            value = result.get("value") if isinstance(result, dict) else None
+            if not isinstance(value, dict):
+                continue
+            width, height = result.get("original_width"), result.get("original_height")
+            if not (isinstance(width, int) and isinstance(height, int)):
+                width, height = image_size(label_set, item)
+            if result.get("type") == "polygonlabels" and value.get("polygonlabels"):
+                points = []
+                for point in value.get("points") or []:
+                    points += [point[0] * width / 100, point[1] * height / 100]
+                shapes.setdefault(item, []).append((str(value["polygonlabels"][0]), points))
+            elif result.get("type") == "brushlabels" and value.get("brushlabels"):
+                area = rle_decode(value.get("rle") or [], width, height)
+                brushes.setdefault(item, []).append((str(value["brushlabels"][0]), area))
+            else:
+                skipped += 1
+    return _write_shapes(label_set, shapes, brushes, as_state, user, origin, skipped, unknown)
+
+
+def label_studio_tasks(label_set: LabelSet) -> list[dict]:
+    """Every image as a task; each class of a mask as a brush (confirmed masks as
+    annotations, suggested ones as predictions)."""
+    from .labeling import all_items
+    from .models import Label
+
+    labels = {
+        label.item: label for label in Label.objects.filter(label_set=label_set, has_mask=True)
+    }
+    names = {int(c["id"]): str(c["name"]) for c in label_set.classes}
+    tasks = []
+    for number, item in enumerate(all_items(label_set), start=1):
+        task: dict[str, Any] = {"id": number, "data": {"image": item, "item": item}}
+        label = labels.get(item)
+        pixels = read_mask(label_set, item) if label is not None else None
+        if pixels is not None:
+            height, width = pixels.shape
+            result = [
+                {
+                    "from_name": "tag",
+                    "to_name": "image",
+                    "type": "brushlabels",
+                    "original_width": width,
+                    "original_height": height,
+                    "value": {
+                        "format": "rle",
+                        "rle": rle_encode(pixels == cid),
+                        "brushlabels": [name],
+                    },
+                }
+                for cid, name in names.items()
+                if (pixels == cid).any()
+            ]
+            if label.state == "confirmed":
+                task["annotations"] = [{"result": result}]
+            else:
+                task["predictions"] = [
+                    {"model_version": label.origin, "score": label.confidence, "result": result}
+                ]
+        tasks.append(task)
+    return tasks
+
+
+def masks_zip(label_set: LabelSet) -> Path:
+    """A ZIP of ``images/`` and ``masks/`` (the confirmed masks) with ``classes.txt``: the
+    folder layout of a segmentation dataset."""
+    import tempfile
+    import zipfile
+
+    from .labeling_images import IMAGES, set_dir
+    from .models import Label
+
+    items = list(
+        Label.objects.filter(label_set=label_set, has_mask=True, state="confirmed")
+        .order_by("item")
+        .values_list("item", flat=True)
+    )
+    if not items:
+        raise MaskError("No image has a confirmed mask yet.")
+    handle = tempfile.NamedTemporaryFile(prefix="brickdnn-masks-", suffix=".zip", delete=False)  # noqa: SIM115
+    handle.close()
+    target = Path(handle.name)
+    names = {int(c["id"]): str(c["name"]) for c in label_set.classes}
+    with zipfile.ZipFile(target, "w", zipfile.ZIP_DEFLATED) as archive:
+        for number, item in enumerate(items):
+            stem = f"{number:05d}"
+            suffix = Path(item).suffix.lower() or ".png"
+            archive.write(set_dir(label_set) / IMAGES / item, f"images/{stem}{suffix}")
+            archive.write(mask_path(label_set, item), f"masks/{stem}.png")
+        top = max(names) if names else -1
+        archive.writestr(
+            "classes.txt", "".join(f"{names.get(i, f'class {i}')}\n" for i in range(top + 1))
+        )
+        archive.writestr(
+            "files.csv",
+            "image,item\n" + "".join(f"{n:05d},{item}\n" for n, item in enumerate(items)),
+        )
+    return target
