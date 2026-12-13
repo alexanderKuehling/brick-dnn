@@ -274,6 +274,23 @@ async function check(browser, page, { language, scheme, loggedIn }) {
     if (page.prepare) {
       await page.prepare(tab);
     }
+    // Lists come in one after the other and pages fade in (wireframe 5.7): axe would measure
+    // the contrast of text that is still fading in. Wait until such animations have ended
+    // (the loading ring turns without end and is left alone).
+    await tab
+      .waitForFunction(
+        () =>
+          document
+            .getAnimations()
+            .every(
+              (animation) =>
+                animation.playState !== 'running' ||
+                animation.effect?.getComputedTiming().iterations === Infinity
+            ),
+        null,
+        { timeout: 5000 }
+      )
+      .catch(() => undefined);
     const result = await new AxeBuilder({ page: tab }).withTags(TAGS).analyze();
     await tab.screenshot({ path: join(OUT, `${page.name}-${language}-${scheme}.png`) });
     return { label, page: page.name, language, scheme, violations: result.violations };

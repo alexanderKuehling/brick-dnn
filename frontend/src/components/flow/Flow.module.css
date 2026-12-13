@@ -280,6 +280,9 @@
     calc(8px + env(safe-area-inset-left));
   border-top: 1px solid var(--bd-line);
   background: var(--mantine-color-body);
+
+  /* It stays above the page while the step changes (global.css). */
+  view-transition-name: bd-steps;
 }
 
 .bottomStep {
