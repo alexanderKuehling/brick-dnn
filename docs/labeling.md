@@ -290,6 +290,30 @@ already a mask to train on.
 
 Masks count as the account's storage like the images.
 
+### The mask editor (L12)
+
+For a label set of masks the single view is the editor: the image with its mask over it
+(opacity adjustable), the classes as colours to paint with (keys 1–9), and the tools
+**Brush** (B; size with `[` and `]`), **Eraser** (E: back to open), **Fill** (F: the connected
+area of one value) and **Polygon** (P: click the corners, double-click or Enter closes it,
+Escape drops it), **Undo** (Ctrl+Z, 30 steps) and **Save mask** (Ctrl+S). Pixels nobody
+painted stay open (255), so a few strokes per class are already a mask to train on. No zoom
+and no layers, on purpose (concept 5.5). The masks are sent as class ids, one byte per pixel
+(`GET`/`PUT sets/<id>/mask/`), and stored as palette PNGs; a saved mask is confirmed.
+
+- **Suggestions from a U-Net.** *Get suggestions* with a finished segmentation training of the
+  user: its class map, scaled to each image, becomes a suggested mask (classes by name, the
+  others stay open); *Accept the suggested mask* confirms it, or paint over it and save.
+- **Training.** *Train with this data* makes a segmentation dataset of the confirmed masks
+  (`images/`, `masks/`, `classes.txt`; files are linked, not copied, where the file system
+  allows): at least two masks, at most 32 classes. Unchanged masks give the dataset made
+  before.
+- **Phones** show the image with its mask and accept suggestions; painting needs a larger
+  screen.
+- **Keyboard.** Choosing tools, classes, sizes, undo and save work by keyboard, and suggested
+  and imported masks can be accepted by keyboard; painting itself needs a pointer (mouse, pen
+  or touch).
+
 ## Storage, plans and privacy
 
 Images, their thumbnails and masks count as the account's storage, like datasets; the labels
@@ -338,6 +362,7 @@ confirm them). Shapes: `frontend/src/api/types.ts`, section "Labeling".
 | GET / PUT | `sets/<id>/rules/` | Tables: the rules and what they would do; PUT `{rules, apply?}` checks and keeps them, with `apply` also writes their suggestions |
 | GET | `sets/<id>/insights/` | What the newest groups and search for wrong labels found: `{groups: {job, embedding, summary: [{group, size, confirmed, majority, majority_share}]}, errors: {checked, flagged: [{item, label, model, probability, own}], conflicts, count}}` |
 | GET | `sets/<id>/items/?group=<n>` | The items of one group (also `order=diversity`: the groups in turn; `flagged=1`: what the search for wrong labels found) |
+| GET / PUT | `sets/<id>/mask/` | Masks: GET `?item=` the mask as `{width, height, data}` (class ids, one byte per pixel, base64; `data` null without one); PUT `{item, width, height, data}` saves it as confirmed (people only) |
 | GET | `jobs/<id>/` | A job of the user's label sets: `queued`, `running`, `completed` (with `result`) or `failed` (with `message`) |
 | POST | `sets/<id>/accept/` | `{min_confidence, value?, dry_run?}`: confirm the suggestions from a confidence on (people only) |
 | GET | `sets/?run=<id>` | The label sets a training learned from |

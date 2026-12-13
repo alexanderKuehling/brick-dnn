@@ -170,30 +170,6 @@ def write_mask(
     return True
 
 
-def mask_from_png(label_set: LabelSet, item: str, content: bytes):
-    """A mask sent as PNG (palette or grey values: class ids, 255 open)."""
-    import io
-
-    import numpy as np
-    from PIL import Image, UnidentifiedImageError
-
-    if len(content) > 20 * 1024 * 1024:
-        raise MaskError("A mask may be at most 20 MB.")
-    try:
-        with Image.open(io.BytesIO(content)) as image:
-            if image.format != "PNG":
-                raise MaskError("Send the mask as a PNG file.")
-            if max(image.size) > MAX_MASK_SIDE:
-                raise MaskError("The mask is too large.")
-            if image.mode not in ("P", "L"):
-                raise MaskError("The mask must hold class ids (a palette or grey PNG).")
-            pixels = np.array(image, dtype=np.uint8)
-    except (UnidentifiedImageError, OSError):
-        raise MaskError("This is not a PNG file.") from None
-    check_pixels(label_set, item, pixels)
-    return pixels
-
-
 def rasterize(size: tuple[int, int], shapes: list[tuple[int, list[float]]]):
     """Polygons ``[(class id, [x0, y0, x1, y1, …]), …]`` in pixels on a mask of ``size``
     (width, height): later shapes paint over earlier ones, the rest stays 255 (open)."""
@@ -510,3 +486,157 @@ def masks_zip(label_set: LabelSet) -> Path:
             "image,item\n" + "".join(f"{n:05d},{item}\n" for n, item in enumerate(items)),
         )
     return target
+
+
+# --------------------------------------------------------------------------- #
+# Masks suggested by a segmentation network (L12) and the training dataset
+# --------------------------------------------------------------------------- #
+
+
+def suggest_masks(label_set: LabelSet, run, items: list[str], job) -> dict[str, Any]:
+    """Every image without a confirmed mask through the run's network: its class map,
+    scaled to the image, becomes a suggested mask (classes by name; others stay open)."""
+    import base64
+    import io
+
+    import numpy as np
+    from PIL import Image
+
+    from brickdnn.training import inference
+    from brickdnn.training.predict import load
+
+    from .labeling_images import IMAGES, set_dir
+    from .labeling_jobs import IMAGE_BATCH, _class_names, _preprocessing
+    from .training_service import run_dir
+
+    names = _class_names(run) or []
+    ids = class_ids(label_set)
+    lookup = np.full(256, IGNORE, dtype=np.uint8)
+    for index, name in enumerate(names):
+        if name in ids:
+            lookup[index] = ids[name]
+    if not (lookup != IGNORE).any():
+        from .labeling_jobs import SuggestError
+
+        raise SuggestError("The training knows none of the classes of these masks.")
+    target = (run.plan.get("targets") or [{}])[0]
+    predictor = load(run_dir(run.pk))
+    image = inference.image_request(_preprocessing(run))
+    folder = set_dir(label_set) / IMAGES
+    written = 0
+    for start in range(0, len(items), IMAGE_BATCH):
+        batch = items[start : start + IMAGE_BATCH]
+        files = [base64.b64encode((folder / item).read_bytes()).decode() for item in batch]
+        answer = predictor(
+            {
+                "images": files,
+                "image": image,
+                "segmentation": {
+                    "binary": bool(target.get("binary")),
+                    "num_classes": len(names),
+                    "mask": "png",
+                },
+            }
+        )
+        for item, mask in zip(batch, answer.get("masks") or [], strict=False):
+            with Image.open(io.BytesIO(base64.b64decode(mask["png"]))) as picture:
+                size = image_size(label_set, item)
+                scaled = picture.resize(size, Image.NEAREST)
+                classes = lookup[np.array(scaled, dtype=np.uint8)]
+            written += int(
+                write_mask(
+                    label_set,
+                    item,
+                    classes,
+                    state="suggested",
+                    source="model",
+                    origin=run.name,
+                    run=run,
+                )
+            )
+    return {"suggested": written}
+
+
+def export_dataset(label_set: LabelSet, user) -> tuple[Any, bool]:
+    """A segmentation dataset of the confirmed masks: images/, masks/ (links to the set's
+    files where the file system allows, copies otherwise) and classes.txt. Unchanged masks
+    give the dataset made before."""
+    import os
+    import shutil
+    import uuid
+
+    from brickdnn.training.segmentation import inspect_segmentation_folder
+
+    from . import budgets
+    from .labeling import touch
+    from .labeling_images import IMAGES, export_fingerprint, set_dir
+    from .models import Dataset, Label
+    from .training_service import dataset_dir, training_dir
+
+    items = list(
+        Label.objects.filter(label_set=label_set, has_mask=True, state="confirmed")
+        .order_by("item")
+        .values_list("item", flat=True)
+    )
+    if len(items) < 2:
+        raise MaskError("Paint and confirm the masks of at least two images first.")
+    if any(int(c["id"]) >= MAX_MASK_CLASSES for c in label_set.classes):
+        raise MaskError(f"Masks can have at most {MAX_MASK_CLASSES} classes.")
+    fingerprint = export_fingerprint(label_set, {"masks": True})
+    touch(label_set)
+    found = (
+        Dataset.objects.filter(owner=label_set.owner, label_set=label_set, fingerprint=fingerprint)
+        .order_by("-created_at", "-id")
+        .first()
+    )
+    if found is not None and (dataset_dir(found.pk) / "masks").is_dir():
+        return found, True
+    datasets = training_dir() / "datasets"
+    datasets.mkdir(parents=True, exist_ok=True)
+    work = datasets / f".upload-{uuid.uuid4().hex}"
+    (work / "images").mkdir(parents=True)
+    (work / "masks").mkdir()
+    dataset = None
+
+    def place(source: Path, target: Path) -> None:
+        try:
+            os.link(source, target)
+        except OSError:
+            shutil.copyfile(source, target)
+
+    try:
+        for number, item in enumerate(items):
+            stem = f"{number:05d}"
+            place(
+                set_dir(label_set) / IMAGES / item, work / "images" / f"{stem}{Path(item).suffix}"
+            )
+            place(mask_path(label_set, item), work / "masks" / f"{stem}.png")
+        names = {int(c["id"]): str(c["name"]) for c in label_set.classes}
+        top = max(names) if names else 0
+        (work / "classes.txt").write_text(
+            "".join(f"{names.get(i, f'class {i}')}\n" for i in range(top + 1)), encoding="utf-8"
+        )
+        dataset = Dataset.objects.create(
+            owner=label_set.owner, name=label_set.name, kind="segmentation", label_set=label_set
+        )
+        final = dataset_dir(dataset.pk)
+        shutil.rmtree(final, ignore_errors=True)
+        os.replace(work, final)
+        data = inspect_segmentation_folder(final, name=label_set.name).to_dict()
+        data["labels"] = {
+            "confirmed": len(items),
+            "suggested": 0,
+            "by_source": {},
+            "label_set": label_set.pk,
+        }
+        dataset.info = data
+        dataset.size_bytes = budgets.folder_size(final)
+        dataset.fingerprint = fingerprint
+        dataset.save(update_fields=["info", "size_bytes", "fingerprint"])
+    except BaseException:
+        shutil.rmtree(work, ignore_errors=True)
+        if dataset is not None:
+            shutil.rmtree(dataset_dir(dataset.pk), ignore_errors=True)
+            dataset.delete()
+        raise
+    return dataset, False

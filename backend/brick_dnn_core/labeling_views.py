@@ -201,14 +201,63 @@ class LabelSetViewSet(viewsets.GenericViewSet):
             )
         body = request.data if isinstance(request.data, dict) else {}
         try:
-            dataset, reused = labeling_images.export_dataset(label_set, body, request.user)
-        except labeling_images.ImageError as exc:
+            if label_set.kind == "segmentation":
+                from . import labeling_masks
+
+                dataset, reused = labeling_masks.export_dataset(label_set, request.user)
+            else:
+                dataset, reused = labeling_images.export_dataset(label_set, body, request.user)
+        except (labeling_images.ImageError, ValueError) as exc:
             return _bad(exc)
         answer = DatasetSerializer(dataset, context={"request": request}).data
         return Response(
             {**answer, "reused": reused},
             status=status.HTTP_200_OK if reused else status.HTTP_201_CREATED,
         )
+
+    @action(detail=True, methods=["get", "put"])
+    def mask(self, request: Request, pk=None) -> Response:
+        """The mask of one image as class ids (one byte per pixel, row by row, base64; 255
+        open). GET ``?item=``: ``{width, height, data}`` (``data`` null without a mask). PUT
+        ``{item, width, height, data}``: the mask painted in the editor, confirmed (people
+        only)."""
+        import base64
+        import binascii
+
+        import numpy as np
+
+        from . import labeling_masks
+
+        label_set = self.get_object()
+        if label_set.kind != "segmentation":
+            return _bad(labeling.LabelingError("Only label sets of masks have masks."))
+        body = request.data if isinstance(request.data, dict) else {}
+        item = request.query_params.get("item") if request.method == "GET" else body.get("item")
+        if not isinstance(item, str) or item not in set(labeling.all_items(label_set)):
+            raise Http404("This image is not in the label set.")
+        width, height = labeling_masks.image_size(label_set, item)
+        if request.method == "GET":
+            pixels = labeling_masks.read_mask(label_set, item)
+            data = base64.b64encode(pixels.tobytes()).decode() if pixels is not None else None
+            return Response({"width": width, "height": height, "data": data})
+        self._people_only(request)
+        if body.get("width") != width or body.get("height") != height:
+            return _bad(labeling.LabelingError(f"The image is {width} × {height} pixels."))
+        try:
+            raw = base64.b64decode(str(body.get("data") or ""), validate=True)
+        except (binascii.Error, ValueError):
+            return _bad(labeling.LabelingError("data must be the pixels in base64."))
+        if len(raw) != width * height:
+            return _bad(labeling.LabelingError("data must hold one byte per pixel."))
+        pixels = np.frombuffer(raw, dtype=np.uint8).reshape(height, width)
+        try:
+            labeling_masks.write_mask(
+                label_set, item, pixels, state="confirmed", source="human", user=request.user
+            )
+        except labeling_masks.MaskError as exc:
+            return _bad(exc)
+        label = labeling.Label.objects.filter(label_set=label_set, item=item).first()
+        return Response({"label": labeling.label_data(label), "counts": labeling.counts(label_set)})
 
     @action(detail=True, methods=["get", "post"])
     def suggest(self, request: Request, pk=None) -> Response:

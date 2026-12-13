@@ -514,6 +514,12 @@ die Chips 48 px hoch und die Hauptaktion in der schwebenden `ActionBar`.
   wie *Zeilen filtern*, Treffer und Übereinstimmung; darunter Abdeckung und Widersprüche;
   Hauptaktion des Modals „… Kennzeichnungen vorschlagen“). Auf dem Telefon gibt es sie nicht (dort nur Ansehen und
   Kennzeichnen).
+- **Masken** (Phase D, 5.5): In einem Bestand für Masken ist die Einzelansicht der Editor: über
+  dem Bild die Werkzeuge (Pinsel, Radierer, Füllen, Polygon als SegmentedControl mit Taste,
+  Rückgängig), darunter Bild mit Maske, die Klassen als Chips („Malen mit Klasse“), Pinselgröße
+  und Deckkraft, dann „Maske speichern“ (Sekundär; die Hauptaktion der Seite bleibt „Mit diesen
+  Daten trainieren“) und bei Vorschlägen „Vorgeschlagene Maske übernehmen“. Auf dem Telefon nur
+  Ansehen und Übernehmen.
 - **Ergebnisseite** (2.2): „Offene Daten vorschlagen“ ist eine weitere Sekundär-Aktion neben
   „Gewichte“, nur wenn das Training aus einem Bestand mit offenen Einträgen gelernt hat; sie
   öffnet den Bestand mit dem Dialog und diesem Training. Die Hauptaktion bleibt „Vorhersagen“.

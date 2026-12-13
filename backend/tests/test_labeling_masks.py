@@ -183,3 +183,99 @@ def test_masks_of_others_are_not_found_and_bad_files_are_refused(ada_client, mal
         format="multipart",
     )
     assert response.status_code == 400
+
+
+def paint(client, label_set, item, pixels):
+    import base64
+
+    pixels = np.asarray(pixels, dtype=np.uint8)
+    return client.put(
+        f"/api/labeling/sets/{label_set.pk}/mask/",
+        {
+            "item": item,
+            "width": pixels.shape[1],
+            "height": pixels.shape[0],
+            "data": base64.b64encode(pixels.tobytes()).decode(),
+        },
+        format="json",
+    )
+
+
+def test_the_editor_saves_a_painted_mask(ada_client, cells):
+    ids = labeling_masks.class_ids(cells)
+    pixels = np.full((30, 40), 255)
+    pixels[2:8, 3:9] = ids["cell"]  # a few strokes are a mask
+    response = paint(ada_client, cells, "cell_0.png", pixels)
+    assert response.status_code == 200, response.data
+    assert response.data["label"]["has_mask"] and response.data["label"]["state"] == "confirmed"
+    assert (labeling_masks.read_mask(cells, "cell_0.png") == pixels).all()
+    read = ada_client.get(f"/api/labeling/sets/{cells.pk}/mask/?item=cell_0.png").data
+    assert (read["width"], read["height"]) == (40, 30) and read["data"]
+    # Wrong size, unknown values, other users, API tokens.
+    assert paint(ada_client, cells, "cell_0.png", np.zeros((10, 10))).status_code == 400
+    assert paint(ada_client, cells, "cell_0.png", np.full((30, 40), 9)).status_code == 400
+    assert paint(ada_client, cells, "../secret.png", pixels).status_code == 404
+
+
+def test_others_cannot_paint(mallory_client, cells):
+    assert paint(mallory_client, cells, "cell_0.png", np.full((30, 40), 255)).status_code == 404
+
+
+def test_confirmed_masks_become_a_segmentation_dataset(ada_client, cells):
+    from brick_dnn_core.models import Dataset
+
+    url = f"/api/labeling/sets/{cells.pk}/export/"
+    assert ada_client.post(url, {}, format="json").status_code == 400
+    ids = labeling_masks.class_ids(cells)
+    for i in range(4):
+        pixels = np.full((30, 40), ids["background"])
+        pixels[5 : 10 + i, 5:20] = ids["cell"]
+        paint(ada_client, cells, f"cell_{i}.png", pixels)
+    response = ada_client.post(url, {}, format="json")
+    assert response.status_code == 201, response.data
+    dataset = Dataset.objects.get(pk=response.data["id"])
+    assert dataset.kind == "segmentation" and dataset.label_set_id == cells.pk
+    assert dataset.info["class_names"][:2] == ["background", "cell"]
+    assert ada_client.post(url, {}, format="json").data["reused"] is True
+
+
+def test_a_segmentation_network_suggests_masks(ada_client, cells, monkeypatch):
+    import base64
+
+    from brick_dnn_core import labeling_jobs
+    from brickdnn.training import inference, predict
+
+    def fake_load(path):
+        def run(request):
+            out = io.BytesIO()
+            picture = np.zeros((16, 16), dtype=np.uint8)
+            picture[:8] = 1
+            Image.fromarray(picture, mode="L").save(out, format="PNG")
+            png = base64.b64encode(out.getvalue()).decode()
+            return {"masks": [{"png": png} for _ in request["images"]]}
+
+        return run
+
+    monkeypatch.setattr(predict, "load", fake_load)
+    monkeypatch.setattr(inference, "image_request", lambda preprocessing: {})
+    monkeypatch.setattr(labeling_jobs, "_class_names", lambda run: ["background", "cell"])
+    monkeypatch.setattr(labeling_jobs, "_preprocessing", lambda run: {})
+
+    import uuid
+
+    from brick_dnn_core.models import TrainingRun
+
+    run = TrainingRun.objects.create(
+        id=uuid.uuid4(),
+        owner=cells.owner,
+        name="U-Net",
+        status="completed",
+        plan={"targets": [{"kind": "mask"}]},
+    )
+    result = labeling_masks.suggest_masks(cells, run, ["cell_1.png", "cell_2.png"], None)
+    assert result["suggested"] == 2
+    pixels = labeling_masks.read_mask(cells, "cell_2.png")
+    ids = labeling_masks.class_ids(cells)
+    assert pixels[0, 0] == ids["cell"] and pixels[29, 39] == ids["background"]
+    label = Label.objects.get(label_set=cells, item="cell_2.png")
+    assert (label.state, label.source, label.origin) == ("suggested", "model", "U-Net")

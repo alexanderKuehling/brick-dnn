@@ -50,6 +50,11 @@
   "The prediction failed: PredictionError:".
 
 ### Added
+- **The mask editor (L12).** Masks are painted in the image view of a segmentation label
+  set: brush, eraser, fill, polygon and undo, with the classes as colours and keys for every
+  tool; unpainted pixels stay open, so a few strokes are already a mask. A U-Net of the user
+  suggests masks to accept or correct, and *Train with this data* makes a segmentation
+  dataset of the confirmed masks. Phones show masks and accept suggestions.
 - **Masks in and out (L13).** Masks of a segmentation label set come from COCO files
   (polygons) and Label Studio exports (polygons and brushes), as suggestions or confirmed, and
   go out as Label Studio JSON (brushes) and as a ZIP of `images/` and `masks/` with

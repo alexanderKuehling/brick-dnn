@@ -1507,6 +1507,7 @@ propose labels, never confirm them. See [labeling.md](labeling.md#api) for every
 | GET | `/api/labeling/jobs/<id>/` | A job (suggestions …) of a label set |
 | POST | `/api/labeling/sets/<id>/jobs/` | Queue groups of similar items `{kind, count?, run_id?}` |
 | GET / PUT | `/api/labeling/sets/<id>/rules/` | Rules of a table's label set: what they would do; `{rules, apply?}` |
+| GET / PUT | `/api/labeling/sets/<id>/mask/` | The mask of one image as class ids (`?item=`; PUT `{item, width, height, data}`) |
 | GET | `/api/labeling/sets/<id>/insights/` | What the newest groups found |
 | POST | `/api/labeling/sets/<id>/accept/` | Confirm suggestions from a confidence on (`dry_run` counts) |
 | GET | `/api/labeling/sets/<id>/file/?item=&size=&sig=` | An image, thumbnail or mask behind a signed link (no login) |

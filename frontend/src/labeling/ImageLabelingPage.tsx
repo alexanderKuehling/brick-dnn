@@ -62,6 +62,7 @@ import { AcceptSuggestions, SuggestionsIntoTraining, type TrainingUse } from './
 import { ClassChips } from './ClassChips';
 import { downloadLabels, ExportMenu, ImportLabelsDialog } from './Exchange';
 import { JobNote } from './JobNote';
+import { MaskEditor } from './MaskEditor';
 import { ErrorSearchPanel, GroupsPanel, SpreadPanel } from './MorePanels';
 import { countsText, KeysHint, SaveStatus, ShortcutsDialog, SuggestionNote } from './parts';
 import { SuggestDialog } from './SuggestDialog';
@@ -80,6 +81,10 @@ type Layout = 'single' | 'grid';
 export function blockedReason(labelSet: LabelSet): string | null {
   if (labelSet.classes.length < 2) {
     return i18n.t('labeling.images.needClasses');
+  }
+  if (labelSet.kind === 'segmentation') {
+    // A dataset of masks needs two confirmed ones; the classes are counted in the pixels.
+    return labelSet.counts.confirmed >= 2 ? null : i18n.t('labeling.masks.needMasks');
   }
   const counts = labelSet.classes
     .map((entry) => labelSet.class_counts[entry.name] ?? 0)
@@ -167,6 +172,8 @@ function Workspace({ initial }: { initial: LabelSet }) {
   const [group, setGroup] = useState<number | null>(null);
   const [flagged, setFlagged] = useState(false);
   const [layout, setLayout] = useState<Layout>('single');
+  // A label set of masks: the single view is the mask editor (L12).
+  const masks = labelSet.kind === 'segmentation';
   const [selected, setSelected] = useState<ReadonlySet<string>>(() => new Set());
   const [helpOpen, setHelpOpen] = useState(false);
   const [addOpen, setAddOpen] = useState(false);
@@ -275,12 +282,15 @@ function Workspace({ initial }: { initial: LabelSet }) {
     area,
     useMemo(
       () => ({
-        onClass: (position: number) => {
-          const entry = labelSet.classes[position];
-          if (entry && (current || chosenItems)) {
-            choose(entry.name);
-          }
-        },
+        // Masks: the editor takes the number keys (the class to paint with) and Ctrl+Z.
+        onClass: masks
+          ? undefined
+          : (position: number) => {
+              const entry = labelSet.classes[position];
+              if (entry && (current || chosenItems)) {
+                choose(entry.name);
+              }
+            },
         onAccept: () => {
           if (layout === 'single' && current?.label?.state === 'suggested') {
             session.confirm();
@@ -289,15 +299,15 @@ function Workspace({ initial }: { initial: LabelSet }) {
         onNext: layout === 'single' ? session.next : undefined,
         onPrevious: layout === 'single' ? session.previous : undefined,
         onSkip: layout === 'single' ? session.skip : undefined,
-        onClear: () => session.clear(chosenItems),
-        onUndo: session.undo,
-        onRedo: session.redo,
+        onClear: masks ? undefined : () => session.clear(chosenItems),
+        onUndo: masks ? undefined : session.undo,
+        onRedo: masks ? undefined : session.redo,
         onToggleView: () => setLayout((value) => (value === 'single' ? 'grid' : 'single')),
         onSearch: labelSet.classes.length > 10 ? () => searchRef.current?.focus() : undefined,
         onHelp: () => setHelpOpen(true),
       }),
       // `choose` reads the same values as the dependencies.
-      [labelSet.classes, current, chosenItems, layout, session]
+      [labelSet.classes, current, chosenItems, layout, session, masks]
     ),
     singleKeys
   );
@@ -655,6 +665,19 @@ function Workspace({ initial }: { initial: LabelSet }) {
               onFocus={session.setIndex}
               classes={labelSet.classes.map((entry) => entry.name)}
             />
+          ) : masks ? (
+            current && (
+              <MaskEditor
+                labelSet={labelSet}
+                item={current}
+                readOnly={phone}
+                onSaved={() => {
+                  refreshSet();
+                  session.reload();
+                }}
+                onAccept={() => session.confirm()}
+              />
+            )
           ) : (
             current && (
               <SingleImage
@@ -672,7 +695,7 @@ function Workspace({ initial }: { initial: LabelSet }) {
               />
             )
           )}
-          {layout === 'grid' && session.items.length > 0 && (
+          {layout === 'grid' && !masks && session.items.length > 0 && (
             <Box px="md" pb="md">
               <ClassChips
                 classes={labelSet.classes}

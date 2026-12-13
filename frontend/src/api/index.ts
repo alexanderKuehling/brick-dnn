@@ -37,6 +37,7 @@ import type {
   HubPublishRequest,
   HubPublishResult,
   ImportOptions,
+  Label,
   LabelAction,
   LabelCounts,
   LabelDownloadFormat,
@@ -1097,6 +1098,19 @@ const serverApi = {
           body,
           auth: true,
           signal,
+        }),
+      /** The mask of one image: class ids, one byte per pixel (base64; 255 open). */
+      mask: (id: number, item: string, signal?: AbortSignal) =>
+        request<{ width: number; height: number; data: string | null }>(
+          `/api/labeling/sets/${id}/mask/?item=${encodeURIComponent(item)}`,
+          { auth: true, signal }
+        ),
+      /** Save a mask painted in the editor (confirmed). */
+      saveMask: (id: number, item: string, width: number, height: number, data: string) =>
+        request<{ label: Label | null; counts: LabelCounts }>(`/api/labeling/sets/${id}/mask/`, {
+          method: 'PUT',
+          body: { item, width, height, data },
+          auth: true,
         }),
       /** What the newest groups … found. */
       insights: (id: number, signal?: AbortSignal) =>
