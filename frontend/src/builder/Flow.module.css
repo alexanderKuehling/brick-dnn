@@ -63,3 +63,36 @@
   background: var(--bd-raised);
   box-shadow: var(--bd-e2);
 }
+
+/*
+ * Data flowing along a connection (the tour's step, a running training; design concept 7.3):
+ * a dot in the accent, r 2.5, travels its length (MotionEdge.tsx moves it by `transform`, which
+ * the browser plays off the main thread). With less motion there is no dot: the connection
+ * itself takes the accent, so the same connections stand out.
+ */
+.flowDot {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+  will-change: transform;
+}
+
+/* The dot itself, centred on the point; kept at its size on the screen when zoomed out. */
+.flowDotMark {
+  position: absolute;
+  top: -2.5px;
+  left: -2.5px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--app-focus-ring);
+  box-shadow: 0 0 0 1.5px var(--bd-sunk);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  path.flowing {
+    stroke: var(--app-focus-ring);
+    stroke-width: 2.25;
+  }
+}

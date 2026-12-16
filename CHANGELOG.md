@@ -53,6 +53,13 @@
   "The prediction failed: PredictionError:".
 
 ### Added
+- **The canvas moves with the hand.** A dragged layer hangs a little in the hand and settles
+  when let go, as does a layer added from the palette. While a connection is drawn, the ports it
+  fits light up and the others step back (their tooltip says why); a new connection draws
+  itself from source to target and the target's shape fades in. In the tour *How data flows*
+  and while a training of the network runs, dots travel along the connections; they stand
+  still while the canvas is moved. With *reduce motion* in the system nothing moves: the same
+  connections are drawn in the accent instead.
 - **An editor made for phones.** Below tablet width the layers stand one below the other in the
   order data flows through them, each as wide as the screen with its output shape on the right
   of its name; a connection to the next layer is a short line, and skip connections (U-Net,

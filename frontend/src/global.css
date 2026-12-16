@@ -438,6 +438,14 @@ body {
   stroke-linecap: round;
 }
 
+/* A connection being drawn: dashed in the accent until it is made (design concept 7.3). */
+.react-flow__connection-path {
+  stroke: var(--app-focus-ring);
+  stroke-dasharray: 5 4;
+  stroke-linecap: round;
+  stroke-width: 2;
+}
+
 /* Hovered or selected: the selection's colour (special connections keep theirs), wider. */
 .react-flow__edge:hover .react-flow__edge-path,
 .react-flow__edge.selected .react-flow__edge-path {

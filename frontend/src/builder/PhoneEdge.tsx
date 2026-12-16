@@ -1,13 +1,9 @@
 import { memo } from 'react';
-import { BaseEdge, useInternalNode, type Edge, type EdgeProps } from '@xyflow/react';
+import { useInternalNode, type Edge, type EdgeProps } from '@xyflow/react';
+import { MotionPath, type MotionEdgeData } from './MotionEdge';
 
-/** What the phone layout (phoneLayout.ts) tells a connection about its way. */
-export interface PhoneEdgeData extends Record<string, unknown> {
-  /** The x of its lane, for a connection that does not join neighbours; else missing. */
-  laneX?: number;
-}
-
-export type PhoneFlowEdge = Edge<PhoneEdgeData, 'phone'>;
+/** What the phone layout (phoneLayout.ts) tells a connection: `laneX`, the x of its lane. */
+export type PhoneFlowEdge = Edge<MotionEdgeData, 'phone'>;
 
 /** Radius of the bends of a bracket (the soft corners of design concept 6.3). */
 const BEND = 8;
@@ -46,7 +42,7 @@ function PhoneEdgeView({
   const laneX = data?.laneX;
   if (laneX === undefined || !from || !to) {
     return (
-      <BaseEdge
+      <MotionPath
         id={id}
         path={`M ${sourceX},${sourceY} L ${targetX},${targetY}`}
         style={style}
@@ -56,6 +52,7 @@ function PhoneEdgeView({
         labelStyle={labelStyle}
         labelBgStyle={labelBgStyle}
         interactionWidth={interactionWidth}
+        flowing={data?.flowing}
       />
     );
   }
@@ -70,7 +67,7 @@ function PhoneEdgeView({
     `H ${to.x + 1}`,
   ].join(' ');
   return (
-    <BaseEdge
+    <MotionPath
       id={id}
       path={path}
       style={style}
@@ -81,6 +78,7 @@ function PhoneEdgeView({
       labelStyle={labelStyle}
       labelBgStyle={labelBgStyle}
       interactionWidth={interactionWidth}
+      flowing={data?.flowing}
     />
   );
 }
