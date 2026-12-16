@@ -3,6 +3,9 @@
 ## Unreleased
 
 ### Fixed
+- **An app page that was open during an update no longer shows an error when it opens another
+  step.** It reloads instead, as intended, rather than failing for a moment with „Cannot read
+  properties of undefined“.
 - **German without English bits.** The inspector says „8×8 Pixel“ and „Eingabepixel“ instead
   of „8×8 pixels“ and „Eingabe-pixels“; the importance of the features „Validierungsgenauigkeit
   74,8 %“ instead of „Validierung accuracy 74.8 %“ (with the numbers in German); the result of
