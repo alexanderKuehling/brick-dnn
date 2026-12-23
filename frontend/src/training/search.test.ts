@@ -44,7 +44,15 @@ describe('objective metrics', () => {
     ]);
     expect(names(availableMetrics('classification', 3))).not.toContain('roc_auc');
     expect(names(availableMetrics('regression', null))).toEqual(['loss', 'rmse', 'mae', 'r2']);
-    expect(names(availableMetrics('segmentation', 2))).toEqual(['loss']);
+    expect(names(availableMetrics('segmentation', 2))).toEqual(['loss', 'iou', 'dice']);
+    expect(
+      names(
+        planMetrics({
+          ...plan([{ kind: 'mask', num_classes: 3, binary: false }], 3),
+          task: 'segmentation',
+        })
+      )
+    ).toEqual(['loss', 'iou', 'dice']);
     expect(names(planMetrics(plan([{ kind: 'class', num_classes: 2 }], 2)))).toContain('pr_auc');
     expect(names(planMetrics(plan([{ kind: 'value', shape: [1] }], null)))).toContain('mae');
     expect(names(planMetrics(plan([{ kind: 'value', shape: [3] }], null)))).toEqual(['loss']);
@@ -56,6 +64,8 @@ describe('objective metrics', () => {
     expect(metricDirection('r2')).toBe('higher is better');
     expect(metricInSentence('balanced_accuracy')).toBe('balanced accuracy');
     expect(metricInSentence('roc_auc')).toBe('ROC AUC');
+    expect(metricInSentence('iou')).toBe('IoU');
+    expect(metricInSentence('dice')).toBe('Dice');
     expect(metricInSentence('loss')).toBe('the loss');
     expect(formatMetricValue('accuracy', 0.9312)).toBe('93.1%');
     expect(formatMetricValue('roc_auc', 0.91234)).toBe('0.9123');

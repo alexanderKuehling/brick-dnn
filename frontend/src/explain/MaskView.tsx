@@ -5,6 +5,7 @@
  */
 import { Paper, Stack, Text } from '@mantine/core';
 import { i18n, useTranslation } from '@/i18n';
+import { mainIou } from '@/training/format';
 import { ClassLegend } from '@/training/SegmentationResults';
 import { percent } from './format';
 import type { MaskView as MaskAnswer } from './types';
@@ -21,7 +22,7 @@ export function MaskView({ view, image }: { view: MaskAnswer; image?: string }) 
   const caption =
     view.truth !== undefined
       ? i18n.t('ui.explain.MaskView.iouPixelAccuracy', {
-          iou: percent(view.iou),
+          iou: percent(mainIou(view)),
           pixel_accuracy: percent(view.pixel_accuracy),
           map: (view.classes ?? []).map((index) => view.class_names[index] ?? index).join(', '),
         })

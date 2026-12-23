@@ -47,6 +47,8 @@ export function curveMetrics(curves: RunCurve[]): string[] {
     'train_accuracy',
     'val_rmse',
     'val_r2',
+    'val_fg_iou',
+    'val_fg_dice',
     'val_iou',
     'val_dice',
     'val_pixel_accuracy',
@@ -61,14 +63,14 @@ export function curveMetrics(curves: RunCurve[]): string[] {
 export function mainMetric(curves: RunCurve[]): string | null {
   const available = curveMetrics(curves);
   const tasks = new Set(curves.map((c) => c.task));
-  const preferred: Record<string, string> = {
-    classification: 'val_accuracy',
-    regression: 'val_rmse',
-    segmentation: 'val_iou',
+  const preferred: Record<string, string[]> = {
+    classification: ['val_accuracy'],
+    regression: ['val_rmse'],
+    segmentation: ['val_fg_iou', 'val_iou'],
   };
   for (const task of tasks) {
-    const key = task ? preferred[task] : undefined;
-    if (key && available.includes(key)) {
+    const key = preferred[task ?? '']?.find((name) => available.includes(name));
+    if (key) {
       return key;
     }
   }

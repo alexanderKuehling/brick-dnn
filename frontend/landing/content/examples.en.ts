@@ -148,7 +148,7 @@ const examples: ExampleCopy[] = [
       'For two classes (foreground and background) set the last convolution to one channel; for more classes, one channel per class.',
     ],
     train:
-      'Press <strong>Train</strong>, choose <strong>Built-in → Shapes</strong> and start: the generated dataset (400 training and 100 test images of squares, circles and triangles, with a mask for each) fits the network as it is, and ten epochs reach about 80 % mean IoU on a CPU. Your own data is a ZIP file with the folders <code>images/</code> and <code>masks/</code>. Every epoch reports mean IoU, Dice and pixel accuracy, and the run shows predicted masks next to the true ones. The <a href="/guides/image-segmentation-u-net/">segmentation guide</a> goes through it step by step.',
+      'Press <strong>Train</strong>, choose <strong>Built-in → Shapes</strong> and start: the generated dataset (400 training and 100 test images of squares, circles and triangles, with a mask for each) fits the network as it is, and ten epochs reach an IoU of about 74 % without the background on a CPU. Your own data is a ZIP file with the folders <code>images/</code> and <code>masks/</code>. Every epoch reports IoU, Dice and pixel accuracy, and the run shows predicted masks next to the true ones. The <a href="/guides/image-segmentation-u-net/">segmentation guide</a> goes through it step by step.',
     related: ['unet_classifier', 'resnet_block', 'cnn_mnist'],
   },
   {

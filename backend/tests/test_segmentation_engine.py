@@ -770,7 +770,7 @@ def test_the_best_epoch_can_be_chosen_by_the_iou(tmp_path, monkeypatch):
     assert result.weights_epoch == 3
     assert result.best["epoch"] == 3 and result.best["val_loss"] == 0.9
     assert result.best["select_by"] == "iou" and result.best["value"] == 0.6
-    assert "(best validation IoU)" in result.message
+    assert "(chosen by the validation IoU)" in result.message
 
 
 def test_early_stopping_follows_the_chosen_metric(tmp_path):

@@ -2868,7 +2868,7 @@ export const ui = {
       lossCrossEntropyOfThe: 'Loss: cross-entropy of the predicted class probabilities.',
       lossOnly: 'loss {{value}}',
       lossTheCurvesEarlyStopping:
-        'Loss: {{loss}}. The curves, early stopping and the kept epoch use this loss; losses of different kinds are not comparable, so compare runs by their metrics.',
+        'Loss: {{loss}}. The curves show this loss, and early stopping and the best epoch use it unless another value was chosen; losses of different kinds are not comparable, so compare runs by their metrics.',
       lossValue: 'loss {{loss}} · ',
       meanIou: 'Mean IoU',
       meanOverTheClasses: 'mean over the classes',
@@ -2984,6 +2984,7 @@ export const ui = {
       validationAccuracy: 'Validation accuracy',
       validationDice: 'Validation Dice',
       validationIou: 'Validation IoU',
+      validationIouForeground: 'Validation IoU without background',
       validationLoss: 'Validation loss',
       validationR: 'Validation R²',
       validationRmse: 'Validation RMSE',
@@ -2991,6 +2992,7 @@ export const ui = {
       weightsPt: 'Weights (.pt)',
       modelAndFiles: 'Model and files',
       trainingCurves: 'Training curves',
+      withoutTheBackground: 'without the background',
     },
     SegmentationResults: {
       cannotLoadThePredictions: 'Cannot load the predictions',
@@ -3003,10 +3005,12 @@ export const ui = {
       iouPerClass: 'IoU per class',
       iouPixelAccuracy: 'IoU {{iou}} · pixel accuracy {{pixel_accuracy}} · {{map}}',
       iouTheOverlapOfThe:
-        'IoU: the overlap of the predicted and the true area of a class, divided by their union. “–”: the class does not occur.',
+        'IoU: the overlap of the predicted and the true area of a class, divided by their union. The background is easy to find and lifts the mean of all classes. “–”: the class does not occur.',
       loadingThePredictions: 'Loading the predictions …',
       mask: 'Mask',
       mean: 'Mean',
+      meanOfAllClasses: 'Mean of all classes',
+      meanWithoutTheBackground: 'Mean without background',
       ofImage: '{{label}} of {{split}} image {{value}}',
       overlay: 'Overlay',
       prediction: 'Prediction',
@@ -3026,7 +3030,7 @@ export const ui = {
     },
     SettingsForm: {
       allTrialsUseTheSame:
-        '{{value}}{{value2}} All trials use the same data and starting weights; the trial with the best objective metric wins (each trial keeps the weights of its epoch with the lowest validation loss).',
+        '{{value}}{{value2}} All trials use the same data and starting weights; the trial with the best objective metric wins (each trial keeps the weights of its best epoch).',
       batchSize: 'Batch size',
       batchSizesToTry: 'Batch sizes to try',
       classWeights: 'Class weights',
@@ -3096,7 +3100,7 @@ export const ui = {
       smallestLearningRate: 'Smallest learning rate',
       text110OrFraud10: '1, 10   or   fraud: 10, ok: 1',
       theBestTrialIsMeasured: 'The best trial is measured on the test rows like a single fit.',
-      theCurvesAndEarlyStopping: '{{value}} The curves and early stopping use it.',
+      theCurvesAndEarlyStopping: '{{value}} The curves show it.',
       theFitOptimisesTheKernel:
         'The fit optimises the kernel hyperparameters itself: a search can only vary alpha, the normalisation of the targets and the optimizer restarts.',
       theFitOptimisesTheKernel2:
@@ -3375,6 +3379,7 @@ export const ui = {
       stoppedEarlyAfterEpoch: 'stopped early after epoch {{epoch}}',
       testAccuracy: 'test accuracy',
       testLoss: 'test loss',
+      testForegroundIou: 'test IoU without background',
       testMeanIou: 'test mean IoU',
       testR2: 'test R²',
       testRmse: 'test RMSE',
@@ -3386,6 +3391,7 @@ export const ui = {
       trials_other: '{{count}} trials',
       validationAccuracy: 'validation accuracy',
       validationLoss: 'validation loss',
+      validationForegroundIou: 'validation IoU without background',
       validationMeanIou: 'validation mean IoU',
       validationR2: 'validation R²',
       validationRmse: 'validation RMSE',
@@ -3394,6 +3400,7 @@ export const ui = {
       weightedCrossEntropy: 'Weighted cross-entropy',
       weightsFromEpoch: 'Weights from epoch {{epoch}}',
       weightsFromEpochBest: 'Weights from epoch {{epoch}} (lowest validation loss)',
+      weightsFromEpochBestBy: 'Weights from epoch {{epoch}} (best validation {{metric}})',
     },
     loadImage: {
       thisBrowserCannotReadImages: 'This browser cannot read images.',

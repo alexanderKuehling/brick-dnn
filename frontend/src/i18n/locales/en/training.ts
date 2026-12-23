@@ -208,6 +208,7 @@ export const training = {
     seed: 'seed {{seed}}',
     splitVal: 'validation {{value}} %',
     splitTest: 'test {{value}} %',
+    splitGroups: 'by groups',
     problems_one: '1 problem',
     problems_other: '{{count}} problems',
     frozen:
@@ -242,6 +243,9 @@ export const training = {
       'No validation data: the last epoch is kept, no early stopping or search; scores only on test (or training) data.',
     officialTest: 'Test on the official test images',
     holdOut: 'Hold out a test set',
+    keepGroups: 'Keep groups together',
+    keepGroupsHint:
+      '{{count}} groups in the file names ({{examples}} …). Images of one patient or video look alike: in both parts they would make the result look better than it is.',
     ownSplitImages:
       'Split by the folders train, val and test: {{split}} images; training uses it as it is.',
     ownSplitRows:
@@ -289,7 +293,12 @@ export const training = {
     advanced: 'Advanced settings',
     weightDecay: 'Weight decay',
     earlyStopping: 'Early stopping',
-    earlyStoppingHint: 'Stop when the validation loss has not improved for this many epochs',
+    earlyStoppingHint: 'Stop when no better epoch has come for this many epochs',
+    selectBy: 'Best epoch by',
+    selectByHint:
+      'The value on the validation data that decides which epoch is the best: its weights are kept, and early stopping waits for a better one.',
+    selectByHintMasks:
+      'The value on the validation data that decides which epoch is the best: its weights are kept, and early stopping waits for a better one. IoU and Dice leave out the background.',
     restoreBest: 'Keep the weights of the best epoch',
     restoreBestNoVal: 'Not used without validation data: the weights of the last epoch are kept.',
     options: {

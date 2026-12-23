@@ -61,7 +61,12 @@ export interface CommonTexts {
     /** The parameter total of a classical model, which has no trainable parameters. */
     noParams: string;
     defaults: string;
-    codeIntro: (framework: ExampleFramework, filename: string, csvLoop: boolean) => string;
+    /** `loop`: what the training loop of the script reads (null: it has none). */
+    codeIntro: (
+      framework: ExampleFramework,
+      filename: string,
+      loop: 'csv' | 'masks' | null
+    ) => string;
     codeLabel: string;
     diagram: DiagramLabels;
   };
@@ -188,11 +193,11 @@ export const COMMON: Record<Lang, CommonTexts> = {
       total: 'Total',
       noParams: 'none: fitted by scikit-learn',
       defaults: 'defaults',
-      codeIntro: (framework, filename, csvLoop) =>
+      codeIntro: (framework, filename, loop) =>
         framework === 'scikit-learn'
           ? `This is the scikit-learn script that the editor’s code dialog generates from the graph above (<code>${filename}</code>). It runs on its own: <code>python ${filename}</code> fits the model to random data, <code>--csv data.csv</code> fits it to your table and saves it, <code>--predict</code> predicts new rows.`
           : framework === 'pytorch'
-            ? `This is the PyTorch script that the editor’s code dialog generates from the graph above (<code>${filename}</code>): an <code>nn.Module</code> with one attribute per layer and a <code>forward</code> method, plus a check that runs a random batch through it${csvLoop ? ', and, because the network takes one flat vector and returns one, a training loop for CSV files (<code>--csv data.csv</code>)' : ''}. It needs nothing but PyTorch.`
+            ? `This is the PyTorch script that the editor’s code dialog generates from the graph above (<code>${filename}</code>): an <code>nn.Module</code> with one attribute per layer and a <code>forward</code> method, plus a check that runs a random batch through it${loop === 'csv' ? ', and, because the network takes one flat vector and returns one, a training loop for CSV files (<code>--csv data.csv</code>)' : loop === 'masks' ? ', a training loop for a folder of images and masks (<code>--data folder</code>) and the mask of a new image (<code>--predict image.png</code>)' : ''}. It needs ${loop === 'masks' ? 'PyTorch, Pillow and NumPy' : 'nothing but PyTorch'}.`
             : `This is the script that the editor’s code dialog generates from the graph above (<code>${filename}</code>): the neural layers as a PyTorch module, the classical model as a scikit-learn pipeline, and the code that trains both phases on a CSV file.`,
       codeLabel: 'Generated Python code',
       diagram: {
@@ -279,11 +284,11 @@ export const COMMON: Record<Lang, CommonTexts> = {
       total: 'Gesamt',
       noParams: 'keine: scikit-learn passt das Modell an',
       defaults: 'Standardwerte',
-      codeIntro: (framework, filename, csvLoop) =>
+      codeIntro: (framework, filename, loop) =>
         framework === 'scikit-learn'
           ? `Das ist das scikit-learn-Skript, das der Code-Dialog des Editors aus dem Graphen oben erzeugt (<code>${filename}</code>). Es läuft für sich: <code>python ${filename}</code> passt das Modell an Zufallsdaten an, <code>--csv daten.csv</code> an Ihre Tabelle und speichert es, <code>--predict</code> sagt neue Zeilen vorher.`
           : framework === 'pytorch'
-            ? `Das ist das PyTorch-Skript, das der Code-Dialog des Editors aus dem Graphen oben erzeugt (<code>${filename}</code>): ein <code>nn.Module</code> mit einem Attribut je Schicht und einer <code>forward</code>-Methode, dazu ein Test, der einen zufälligen Batch durch das Netz schickt${csvLoop ? ', und, weil das Netz einen flachen Vektor nimmt und einen ausgibt, eine Trainingsschleife für CSV-Dateien (<code>--csv daten.csv</code>)' : ''}. Es braucht nur PyTorch.`
+            ? `Das ist das PyTorch-Skript, das der Code-Dialog des Editors aus dem Graphen oben erzeugt (<code>${filename}</code>): ein <code>nn.Module</code> mit einem Attribut je Schicht und einer <code>forward</code>-Methode, dazu ein Test, der einen zufälligen Batch durch das Netz schickt${loop === 'csv' ? ', und, weil das Netz einen flachen Vektor nimmt und einen ausgibt, eine Trainingsschleife für CSV-Dateien (<code>--csv daten.csv</code>)' : loop === 'masks' ? ', eine Trainingsschleife für einen Ordner mit Bildern und Masken (<code>--data ordner</code>) und die Maske für ein neues Bild (<code>--predict bild.png</code>)' : ''}. Es braucht ${loop === 'masks' ? 'PyTorch, Pillow und NumPy' : 'nur PyTorch'}.`
             : `Das ist das Skript, das der Code-Dialog des Editors aus dem Graphen oben erzeugt (<code>${filename}</code>): die neuronalen Schichten als PyTorch-Modul, das klassische Modell als scikit-learn-Pipeline und der Code, der beide Phasen auf einer CSV-Datei trainiert.`,
       codeLabel: 'Erzeugter Python-Code',
       diagram: {

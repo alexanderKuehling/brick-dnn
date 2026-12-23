@@ -2,7 +2,8 @@
  * The one number that tells most about a run, and the best run of several (the best training
  * of a network on „My networks“, the figure in a row of the runs list on a phone, the main
  * figure of a results page). The same order as `headlineMetric` in training/format.ts: a test
- * result before a validation result; accuracy, mean IoU or R² before an error or a loss; the
+ * result before a validation result; accuracy, IoU (without the background where it is known) or
+ * R² before an error or a loss; the
  * training result (optimistic) only without either.
  *
  * Every figure is shown with the name of its metric under it („Testgenauigkeit“, „R²
@@ -14,11 +15,13 @@ import { formatMetricOf, lowerIsBetter } from './columns';
 /** Metric keys from the most to the least telling. */
 export const HEADLINE_KEYS = [
   'test_accuracy',
+  'test_fg_iou',
   'test_iou',
   'test_r2',
   'test_rmse',
   'test_loss',
   'val_accuracy',
+  'val_fg_iou',
   'val_iou',
   'val_r2',
   'val_rmse',

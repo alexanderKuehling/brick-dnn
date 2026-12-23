@@ -60,11 +60,13 @@ export const experiments = {
   /** The name under a run's result figure (experiments/headline.ts). */
   headline: {
     test_accuracy: 'Test accuracy',
+    test_fg_iou: 'IoU without background (test)',
     test_iou: 'Mean IoU (test)',
     test_r2: 'R² (test)',
     test_rmse: 'RMSE (test)',
     test_loss: 'Test loss',
     val_accuracy: 'Validation accuracy',
+    val_fg_iou: 'IoU without background (validation)',
     val_iou: 'Mean IoU (validation)',
     val_r2: 'R² (validation)',
     val_rmse: 'RMSE (validation)',
@@ -108,6 +110,8 @@ export const experiments = {
     val_split: 'Validation split',
     test_split: 'Test split',
     patience: 'Patience',
+    select_by: 'Best epoch by',
+    split_by: 'Split by groups',
     seed: 'Seed',
     max_samples: 'Max. samples',
     label_smoothing: 'Label smoothing',
@@ -117,6 +121,11 @@ export const experiments = {
     method: 'Ensemble method',
     search: 'Search',
     trials: 'Trials',
+  },
+  splitBy: {
+    auto: 'Automatic',
+    groups: 'By groups',
+    random: 'Random',
   },
   searchMethod: {
     grid: 'Grid',
@@ -138,6 +147,8 @@ export const experiments = {
     mape: 'MAPE',
     median_absolute_error: 'Median absolute error',
     max_error: 'Max. error',
+    fg_iou: 'IoU without background',
+    fg_dice: 'Dice without background',
     iou: 'Mean IoU',
     dice: 'Dice',
     pixel_accuracy: 'Pixel accuracy',

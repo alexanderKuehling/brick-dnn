@@ -8,6 +8,7 @@ import type {
   LossName,
   LossTask,
   Optimizer,
+  SelectMetric,
   TrainingConfig,
   TrainingPlan,
   TrainingStatus,
@@ -59,10 +60,17 @@ export interface SettingsValues {
   max_samples: NumberField;
   /** Empty: a random seed. */
   seed: NumberField;
-  /** Early stopping: epochs without improvement of the validation loss. Empty: off. */
+  /** Early stopping: epochs without a better one (`select_by`). Empty: off. */
   patience: NumberField;
-  /** Keep the weights of the epoch with the lowest validation loss (not the last one). */
+  /** Keep the weights of the best epoch on the validation data (not the last one). */
   restore_best: boolean;
+  /**
+   * What decides which epoch is the best one (for `restore_best` and early stopping); one of
+   * another task (the data changed) counts as the loss, see `effectiveSelect`.
+   */
+  select_by: SelectMetric;
+  /** Images whose file names name a group: all of one group in one part of the split. */
+  keep_groups: boolean;
   /**
    * Segmentation has a batch size of its own: every layer keeps its output for all pixels of
    * a batch, so batches are much smaller than for other data.
@@ -155,6 +163,7 @@ const NUMBER_FIELDS = [
 const BOOLEAN_FIELDS = [
   'test_enabled',
   'restore_best',
+  'keep_groups',
   'search',
   'search_neural',
   'tune_learning_rate',
@@ -190,6 +199,8 @@ export const DEFAULT_SETTINGS: SettingsValues = {
   seed: '',
   patience: '',
   restore_best: true,
+  select_by: 'loss',
+  keep_groups: true,
   segmentation_batch_size: 8,
   loss: 'auto',
   class_weights_mode: 'balanced',
@@ -395,6 +406,18 @@ export const LOSS_PARAMS: Record<LossParam, readonly LossName[]> = {
 export type LossParam = 'class_weights' | 'focal_gamma' | 'label_smoothing' | 'huber_delta';
 
 /** Whether `loss` (of `task`) uses `param`; label smoothing is for classification only. */
+/** What can decide which epoch is the best one (backend/brickdnn/training/config.py). */
+export const SELECT_METRICS: Record<LossTask, SelectMetric[]> = {
+  classification: ['loss', 'accuracy', 'balanced_accuracy', 'macro_f1'],
+  regression: ['loss', 'rmse', 'r2'],
+  segmentation: ['loss', 'iou', 'dice'],
+};
+
+/** The chosen one, or the loss when it does not fit the task. */
+export function effectiveSelect(values: SettingsValues, task: LossTask): SelectMetric {
+  return SELECT_METRICS[task].includes(values.select_by) ? values.select_by : 'loss';
+}
+
 export function usesParam(param: LossParam, loss: LossName, task: LossTask): boolean {
   if (param === 'label_smoothing' && task !== 'classification') {
     return false;
@@ -687,6 +710,7 @@ export const FROZEN_UNUSED = [
   'weight_decay',
   'patience',
   'restore_best',
+  'select_by',
   'loss',
   'class_weights_text',
   'focal_gamma',
@@ -1268,6 +1292,7 @@ export function toConfig(
     hybrid = false,
     segmentation = false,
     loss = null,
+    groups = false,
   }: {
     builtin?: boolean;
     classical?: boolean;
@@ -1275,13 +1300,18 @@ export function toConfig(
     segmentation?: boolean;
     /** The task whose losses are offered (a segmentation's without it; null: none). */
     loss?: LossScope | null;
+    /** The file names of the images name groups. */
+    groups?: boolean;
   } = {}
 ): Partial<TrainingConfig> {
   if (hybrid) {
     // The neural settings learn the features; those a search varies are left out, and
     // frozen features use none of them.
     const config: Partial<TrainingConfig> = {
-      ...toConfig({ ...values, search: searchesNeural(values) }, { builtin, segmentation, loss }),
+      ...toConfig(
+        { ...values, search: searchesNeural(values) },
+        { builtin, segmentation, loss, groups }
+      ),
       feature_training: values.feature_training,
     };
     if (values.feature_training === 'frozen') {
@@ -1322,6 +1352,8 @@ export function toConfig(
     seed: number(values.seed),
     patience: number(values.patience),
     restore_best: values.restore_best,
+    ...(scope ? { select_by: effectiveSelect(values, scope.task) } : {}),
+    ...(groups && !values.keep_groups ? { split_by: 'random' as const } : {}),
     ...(scope ? lossConfig(values, scope, tuned) : {}),
   };
 }
@@ -1639,6 +1671,9 @@ export function loadSettings(): SettingsValues {
   }
   if (!FEATURE_TRAININGS.some((option) => option.value === values.feature_training)) {
     values.feature_training = DEFAULT_SETTINGS.feature_training;
+  }
+  if (!Object.values(SELECT_METRICS).some((names) => names.includes(values.select_by))) {
+    values.select_by = DEFAULT_SETTINGS.select_by;
   }
   for (const key of BOOLEAN_FIELDS) {
     if (typeof values[key] !== 'boolean') {

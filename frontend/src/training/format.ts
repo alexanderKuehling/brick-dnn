@@ -16,7 +16,7 @@ import type {
 import type { StatusKind } from '@/components/status';
 import { currentLanguage, currentLocale, i18n, lowerCase } from '@/i18n';
 import { isClassicalRun, isHybridRun } from './classical';
-import { classicalParamLabel } from './search';
+import { classicalParamLabel, metricInSentence } from './search';
 
 /** Not finished yet: waiting in the queue or training. */
 export const ACTIVE_STATUSES: readonly RunStatus[] = ['queued', 'starting', 'preparing', 'running'];
@@ -657,6 +657,23 @@ export function isSegmentation(run: RunSummary, history: HistoryEntry[] = []): b
   );
 }
 
+/**
+ * Whether a segmentation run leaves the background out of its main IoU and Dice. The mean over
+ * all classes is shown for older runs and for masks without a background.
+ */
+export function leavesOutBackground(run: RunSummary | RunDetail): boolean {
+  const state = 'state' in run ? run.state?.segmentation : null;
+  return typeof state?.background === 'number' || typeof run.metrics?.val_fg_iou === 'number';
+}
+
+/** The IoU of one image: without the background where the server says so. */
+export function mainIou(values: {
+  iou?: number | null;
+  fg_iou?: number | null;
+}): number | null | undefined {
+  return values.fg_iou === undefined ? values.iou : values.fg_iou;
+}
+
 /** Whether the run is about classes (accuracy) rather than values (RMSE). */
 export function isClassification(run: RunSummary, history: HistoryEntry[] = []): boolean {
   if (run.task === 'classification') {
@@ -711,7 +728,11 @@ export function headlineMetric(metrics: RunMetrics | null | undefined): [string,
   if (typeof metrics.test_accuracy === 'number') {
     return [formatPercent(metrics.test_accuracy), i18n.t('ui.training.format.testAccuracy')];
   }
-  // Segmentation: the mean IoU says more than the pixel accuracy (most pixels are background).
+  // Segmentation: the IoU says more than the pixel accuracy (most pixels are background), and
+  // most without the background, which nearly every network finds.
+  if (typeof metrics.test_fg_iou === 'number') {
+    return [formatPercent(metrics.test_fg_iou), i18n.t('ui.training.format.testForegroundIou')];
+  }
   if (typeof metrics.test_iou === 'number') {
     return [formatPercent(metrics.test_iou), i18n.t('ui.training.format.testMeanIou')];
   }
@@ -727,6 +748,12 @@ export function headlineMetric(metrics: RunMetrics | null | undefined): [string,
   }
   if (typeof metrics.val_accuracy === 'number') {
     return [formatPercent(metrics.val_accuracy), i18n.t('ui.training.format.validationAccuracy')];
+  }
+  if (typeof metrics.val_fg_iou === 'number') {
+    return [
+      formatPercent(metrics.val_fg_iou),
+      i18n.t('ui.training.format.validationForegroundIou'),
+    ];
   }
   if (typeof metrics.val_iou === 'number') {
     return [formatPercent(metrics.val_iou), i18n.t('ui.training.format.validationMeanIou')];
@@ -782,9 +809,15 @@ export function weightsNote(run: RunDetail): string | null {
   }
   const last = state?.history.at(-1)?.epoch ?? run.epochs_done;
   const best = epoch !== last && run.config.restore_best !== false;
+  const by = run.config.select_by ?? 'loss';
   const parts = [
     best
-      ? i18n.t('ui.training.format.weightsFromEpochBest', { epoch })
+      ? by === 'loss'
+        ? i18n.t('ui.training.format.weightsFromEpochBest', { epoch })
+        : i18n.t('ui.training.format.weightsFromEpochBestBy', {
+            epoch,
+            metric: metricInSentence(by),
+          })
       : i18n.t('ui.training.format.weightsFromEpoch', { epoch }),
   ];
   if (state?.stopped_early) {

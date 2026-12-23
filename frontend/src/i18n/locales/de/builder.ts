@@ -339,13 +339,13 @@ export const builder: Messages<typeof en> = {
     className: 'Klassenname',
     runnable: 'Ausführbares Skript (__main__)',
     fitCsv: 'An eine CSV-Datei anpassen (--csv)',
-    csvLoop: 'Trainingsschleife für CSV',
+    csvLoop: 'Trainingsschleife',
     noteSklearn:
       'make_model() gibt eine scikit-learn-Pipeline zurück, die die Merkmale standardisiert. Das Skript passt sie an eine CSV-Datei an, speichert sie mit joblib (--save) und sagt neue Zeilen vorher (--predict), auch mit einem in Brick DNN trainierten Modell.',
     noteHybrid:
       'Die neuronalen Schichten (FeatureExtractor) lernen die Merkmale mit einem temporären linearen Kopf auf der Zielspalte, dann wird make_model() an sie angepasst. --csv trainiert beide Phasen und speichert die neuronalen Schichten (--weights) und das klassische Modell (--save); --predict verwendet beide, auch die eines in Brick DNN trainierten Modells.',
     notePytorch:
-      'Die Trainingsschleife wird für Modelle mit einer flachen Eingabe und einer flachen Ausgabe (Tabellendaten) hinzugefügt.',
+      'Eine Trainingsschleife gibt es für Tabellen (eine CSV-Datei) und für Segmentierung (ein Ordner mit Bildern und Masken). Bei anderen Netzen enthält das Skript keine und sagt das.',
   },
   conflict: {
     title: 'Dieses Netz wurde geändert',

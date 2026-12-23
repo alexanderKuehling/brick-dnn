@@ -551,7 +551,7 @@ def test_model_card_of_a_segmentation(web, ada, hub, training_dir):
     assert '      name: "Mean IoU (validation)"' in meta and "value: 0.58" in meta
     assert "| Test | 0.58 | 0.7 | 0.88 |" in card
     assert "Classes: background, square, circle, triangle" in card
-        # Images: Pillow is needed and the user's own image stays where the code runs.
+    # Images: Pillow is needed and the user's own image stays where the code runs.
     assert "torch safetensors pillow`" in card or "torch pillow`" in card
     assert 'Image.open("example.png")' in card and "stands for an image of your own" in card
     assert "your own folder of images and masks" in card and "Test share" not in card

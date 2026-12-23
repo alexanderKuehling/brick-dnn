@@ -57,8 +57,8 @@ stored per user.
    [early stopping](#early-stopping-and-the-kept-weights) end the training when the network
    stops improving, or let a [hyperparameter search](#hyperparameter-search) choose some of
    the settings.
-5. Watch loss and accuracy (for a regression: RMSE and R², for a segmentation: mean IoU,
-   Dice and pixel accuracy) per epoch. You can close the panel; the training continues and
+5. Watch loss and accuracy (for a regression: RMSE and R², for a segmentation: IoU, Dice
+   and pixel accuracy) per epoch. You can close the panel; the training continues and
    the **Train** button shows its progress (*Training… 45%*, the epoch below it, or the place
    in the queue) and opens the run again.
 6. When the run is finished (or stopped), download the **weights** (`.pt`) and the matching
@@ -156,8 +156,10 @@ follows the data.
 | Device | Automatic | CUDA → Apple GPU (Apple Silicon) → CPU |
 | Max. samples | all | Train on a subset for quick experiments; validation shrinks in proportion |
 | Seed | random | Fix it for reproducible runs |
-| Early stopping (patience) | off | Stop when the validation loss has not improved for this many epochs (needs validation data) |
-| Keep the best weights | on | Test and save the weights of the epoch with the lowest validation loss, not those of the last epoch (without validation data the last epoch is always kept) |
+| Keep groups together | on | Uploaded images whose file names name a group: see [Images that belong together](#images-that-belong-together) |
+| Early stopping (patience) | off | Stop when no better epoch has come for this many epochs (needs validation data) |
+| Best epoch by | Loss | The value on the validation data that decides which epoch is the best, see [Early stopping and the kept weights](#early-stopping-and-the-kept-weights) |
+| Keep the best weights | on | Test and save the weights of the best epoch, not those of the last epoch (without validation data the last epoch is always kept) |
 | Loss | Automatic | The default of the task, or a loss of it, see [Losses](#losses) |
 | Features | Learn them | [Hybrid networks](#hybrid-networks) only: learn the features with a temporary head (`pretrain`), or keep random ones (`frozen`) |
 
@@ -249,6 +251,29 @@ The data is split randomly (with the seed) into up to three parts:
 When rows belong together (several measurements of one person), split them by group in the
 *Data* tab (*Target & split → Keep rows of a group together*): the exported dataset brings
 that split along, so no person is in training and validation at once.
+
+#### Images that belong together
+
+The frames of a video or the slices of one patient look almost the same. A random split puts
+such twins into the training **and** the validation data, and the result looks much better than
+the network is on a new video or patient. Name the files with the group, two underscores and
+the image, and the images of a group stay in one part of the split:
+
+```
+patient01__frame001.png   patient01__frame002.png   patient02__frame001.png   …
+```
+
+- This works for uploaded image folders and for images with masks, with at least 3 groups (in
+  image folders: at least 2 in every class). Images without two underscores in their name count
+  as a group of their own.
+- It is on by default (*Keep groups together*, `split_by: "auto"`). `"groups"` insists on it
+  (an error without groups) and `"random"` (`--split-by random`) splits the images one by one;
+  the check then warns.
+- The parts have the shares you set as closely as whole groups allow. The log and
+  `state.preprocessing.split` say how many images and groups each part has.
+- Without such names, the check compares neighbouring images and warns when many of them look
+  alike, as in a video.
+- A dataset that brings its own split (folders `train` and `val`) is used as it is.
 
 #### Training without validation data
 
@@ -404,13 +429,19 @@ they are tested). It is stored in the run state (`evaluation`, see the [REST API
 
 Training longer does not always help: once the network starts to memorise the training data
 (overfitting), the validation loss goes up again. Brick DNN therefore remembers the weights of
-the epoch with the **lowest validation loss** (of the chosen [loss](#losses)) and keeps those
-at the end: they are measured on the test set and saved as `weights.pt`, and the run view says
-which epoch they come from (`weights_epoch` in the run state). Switch *Keep the best weights*
-off (`restore_best: false`, `--no-restore-best`) to keep the weights of the last epoch instead.
+the **best epoch** and keeps those at the end: they are measured on the test set and saved as
+`weights.pt`, and the run view says which epoch they come from (`weights_epoch` in the run
+state). Switch *Keep the best weights* off (`restore_best: false`, `--no-restore-best`) to
+keep the weights of the last epoch instead.
 
-With **early stopping** (*Patience* N, `patience`, `--patience N`), the training ends when the
-validation loss has not improved for N epochs in a row, for example *"Stopped early after epoch
+The best epoch is the one with the **lowest validation loss** (of the chosen [loss](#losses)).
+*Best epoch by* (`select_by`, `--select-by`) chooses another value on the validation data:
+`accuracy`, `balanced_accuracy` or `macro_f1` for a classification, `rmse` or `r2` for a
+regression, `iou` or `dice` (without the background) for a segmentation. That helps when the
+loss goes up again while the result you care about still gets better.
+
+With **early stopping** (*Patience* N, `patience`, `--patience N`), the training ends when no
+better epoch has come for N epochs in a row, for example *"Stopped early after epoch
 12: no improvement for 5 epochs; kept the weights of epoch 7."* Such a run counts as completed
 and is tested like any other. Early stopping is off by default, so every epoch is trained.
 
@@ -472,19 +503,21 @@ the API, `--metric` on the command line). Its direction follows from the metric:
 | RMSE | `rmse` | lower | regression |
 | MAE | `mae` | lower | regression |
 | R² | `r2` | higher | regression |
+| IoU without the background | `iou` | higher | segmentation |
+| Dice without the background | `dice` | higher | segmentation |
 
 The metrics other than the loss need a single class output or a single value output (the
-networks that get a [final evaluation](#metrics-of-the-finished-model); not segmentations) and
-are computed like there. The check refuses a metric the data does not have, e.g. *"The
-objective metric ROC AUC needs two classes, this data has 3. Possible: loss, accuracy, …"*. On
-imbalanced data, balanced accuracy, macro F1 or PR AUC rank the trials better than the
-accuracy, and they are the metrics to compare trials (or runs) with different
-[losses](#losses). Within a trial of a neural network the kept epoch is still the one with
-the lowest validation loss (early stopping and *Keep the best weights* are unchanged); the
-metric only ranks the trials. Metrics that are not in the history (balanced accuracy, macro F1, the AUCs,
-MAE) cost one more pass over the validation data per trial. Every trial stores its value as
-`score` (see the [REST API](api.md)); the run view shows it in a column of the trial table and
-names the metric and its direction above it. Runs of older versions have no `score`: their
+networks that get a [final evaluation](#metrics-of-the-finished-model)) and are computed like
+there, or a segmentation ([its metrics](#metrics)). The check refuses a metric the data does
+not have, e.g. *"The objective metric ROC AUC needs two classes, this data has 3. Possible:
+loss, accuracy, …"*. On imbalanced data, balanced accuracy, macro F1 or PR AUC rank the trials
+better than the accuracy, and they are the metrics to compare trials (or runs) with different
+[losses](#losses). Within a trial of a neural network the kept epoch is still the one
+of *Best epoch by* (by default the lowest validation loss); the metric only ranks the trials.
+Metrics that are not in the history (balanced accuracy, macro F1, the
+AUCs, MAE) cost one more pass over the validation data per trial. Every trial stores its value
+as `score` (see the [REST API](api.md)); the run view shows it in a column of the trial table
+and names the metric and its direction above it. Runs of older versions have no `score`: their
 trials were ranked by the loss.
 
 Tuning parameters of the layers of a network (e.g. the size of a `Linear` layer) is not
@@ -834,7 +867,8 @@ option `dataset` of the code generation chooses one of them. On the command line
 A segmentation network gives every pixel of an image a class instead of one answer for the
 whole image: its output is as high and wide as its Input. Load the example **U-Net (image
 segmentation)**, press **Train**, choose **Built-in → Shapes** and start: it fits as it is
-(Input `3, 64, 64`, four classes) and reaches about 80 % mean IoU in ten epochs on a CPU.
+(Input `3, 64, 64`, four classes) and reaches an IoU of about 74 % without the background
+(80 % with it) in ten epochs on a CPU.
 **Built-in → Cells** has three classes: choosing it sets the last layer of the example
 (`mask`) to 3 output channels (see [Adapting the network](#adapting-the-network-to-the-data);
 the check warns about the fourth channel and offers the fix if it was not applied).
@@ -946,12 +980,11 @@ file, both with the reason; classical models do not segment.
   Dice term or the weights help when a class covers only a few pixels; the check suggests
   them when one class has more than 97 % of the pixels.
 - **Time.** CPU time grows with the number of pixels. On an otherwise idle CPU, the U-Net
-  example needs about 0.05 CPU seconds per training image and epoch at 64×64 (about four
-  times that at 128×128): ten epochs on Shapes take about 3 CPU minutes, on Cells at its 96×96
-  about 5, on a busy machine up to three times as much. (Cells is 96×96 rather than 128×128
-  for that reason: a nucleus is still about 5 to 15 pixels across.) The estimate before the start is cautious for this network
-  (about 9 CPU minutes for ten epochs). Use a smaller Input, *Max. samples* or fewer epochs
-  for a first try.
+  example needs about 0.05 CPU seconds per training image and epoch at 64×64 (about four times
+  that at 128×128): ten epochs on Shapes take about 3 CPU minutes, on Cells at its 96×96 about
+  5, on a busy machine up to three times as much. (Cells is 96×96 rather than 128×128 for that
+  reason: a nucleus is still about 5 to 15 pixels across.) Use a smaller Input, *Max. samples*
+  or fewer epochs for a first try.
 - Datasets up to 256 MB (at the size of the Input, one byte per pixel and channel plus the
   mask) are loaded into memory; larger ones are read from disk batch by batch.
 
@@ -959,22 +992,33 @@ file, both with the reason; classical models do not segment.
 
 After every epoch the validation images are measured, and the test images once at the end:
 
-- **Mean IoU** (`val_iou`, `test_iou`): for each class the pixels that are both predicted and
+- **IoU** (`val_fg_iou`, `test_fg_iou`): for each class the pixels that are both predicted and
   truly of that class, divided by the pixels that are predicted or truly of it (intersection
   over union), counted over all pixels of the split together; then the mean over the classes
-  that occur in the masks or the predictions.
-- **Dice** (`val_dice`, `test_dice`): `2 · overlap / (predicted + true pixels)` per class,
+  that occur in the masks or the predictions, **without the background**. Nearly every network
+  finds the background, so with it a poor mask looks good: a network that misses the only
+  other class completely would still have a mean of about 50 %. This is the headline number of
+  a run.
+- **Dice** (`val_fg_dice`, `test_fg_dice`): `2 · overlap / (predicted + true pixels)` per class,
   averaged the same way. It is always at least the IoU.
+- **Mean IoU and Dice of all classes** (`val_iou`, `val_dice`, `test_iou`, `test_dice`): the
+  same with the background, as other tools often report them. The table of the classes has both.
+  The background is class 0 if it is called *background* (or *bg*, *unlabeled*, …; two classes
+  from black and white masks always have one). Without a background these are the main numbers,
+  as in runs of older versions.
 - **Pixel accuracy** (`val_pixel_accuracy`, `test_pixel_accuracy`): the share of pixels with
-  the right class. With much background it is high even for a poor network, which is why the
-  mean IoU is the headline number of a run.
+  the right class. With much background it is high even for a poor network.
 
 The kept weights are those of the epoch with the **lowest validation loss**, as for every
-other training (also for early stopping and for the best trial of a search), so the kept
-epoch is not always the one with the highest IoU. The run view shows the three numbers as
+other training, so the kept epoch is not always the one with the highest IoU: choose
+*Best epoch by* → *IoU* or *Dice* ([more](#early-stopping-and-the-kept-weights)) for that. A
+search can rank its trials by them too (`metric`). The run view shows the three numbers as
 tiles and as curves per epoch, a table with the IoU of every class for the kept weights
 (validation and test), and the IoU of every trial of a search. Run lists show the
-test mean IoU (without a test set, the validation mean IoU).
+test IoU without the background (without a test set, the validation IoU).
+
+The [exported script](graph-format.md#generated-code) of a segmentation network trains and
+measures it the same way on a folder of your images and masks.
 
 ### Seeing the predictions
 
@@ -1352,7 +1396,9 @@ includes it) and save the fitted model as `<name>.joblib`.
 
 Options: `--epochs`, `--batch-size`, `--lr`, `--optimizer`, `--weight-decay`, `--val-split`,
 `--test-split`, `--device`, `--max-samples`, `--seed`, `--patience N` (early stopping),
-`--no-restore-best` (keep the weights of the last epoch), `--loss NAME` (see
+`--select-by METRIC` (what decides which epoch is the best), `--split-by auto|groups|random`
+([images that belong together](#images-that-belong-together)), `--no-restore-best` (keep the
+weights of the last epoch), `--loss NAME` (see
 [Losses](#losses)) with `--class-weights balanced|1,25|fraud=25`, `--focal-gamma`,
 `--label-smoothing` and `--huber-delta`, `--frozen-features` (a hybrid
 network: fit the classical model on random features), `--save weights.pt` (a hybrid network:
@@ -1396,9 +1442,10 @@ A classical model without `--tune-param` searches its default parameters.
 The command prints every trial, a table of all trials (best first) and the test result, and
 saves the weights of the best trial. Regressions add the RMSE and R² everywhere, for example
 `Epoch   3/10  train loss 0.2412  val loss 0.2287  val rmse 41.27  val R² 0.823` and
-`Test: loss 0.2034, rmse 43.9, R² 0.796`. Segmentations print the mean IoU, Dice and pixel
-accuracy instead (`val IoU 76.6%  val Dice 86.0%  val pixel acc 96.9%`) and, at the end, a
-table with the IoU of every class.
+`Test: loss 0.2034, rmse 43.9, R² 0.796`. Segmentations print the IoU and Dice without the
+background and the pixel accuracy instead
+(`val IoU 69.3%  val Dice 81.6%  val pixel acc 96.9%`) and, at the end, a table with the IoU of
+every class.
 
 ## How it works
 
@@ -1694,7 +1741,9 @@ money.
   training step costs about three passes, plus a cost per step, per sample and for the start.
   Gaussian processes cost about n³ per optimizer step for n training rows, SVMs about n². It
   was calibrated with the examples on a 4-core Xeon and was within 0.4–2.5× of the measured
-  CPU time; it is labelled as a rough estimate with a range (a third to three times the
+  CPU time. The server then corrects it by its own trainings: the median of measured to
+  estimated CPU time of the last 30 finished networks (`estimate.details.speed_factor`,
+  between 0.25 and 4; 1 while there are none). It is labelled as a rough estimate with a range (a third to three times the
   estimate). A run whose estimate exceeds what it may use gets a warning; one where even the
   low end exceeds it is refused (`estimate_too_high`).
 - **Predictions** need compute left; **uploads**, imports in the Data tab and datasets made

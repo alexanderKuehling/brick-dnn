@@ -255,12 +255,14 @@ def test_metrics_per_task(tmp_path):
     ]
     assert "roc_auc" not in objectives.available(three)
     assert objectives.available(value) == ["loss", "rmse", "mae", "r2"]
-    assert objectives.available(masks) == ["loss"]
+    assert objectives.available(masks) == ["loss", "iou", "dice"]
+    assert objectives.metric_error("dice", masks) is None
+    assert objectives.metric_error("iou", binary) is not None
     assert "needs two classes, this data has 3" in objectives.metric_error("roc_auc", three)
     assert "is for regression, and this is a classification" in objectives.metric_error(
         "rmse", binary
     )
-    assert "single class or value output" in objectives.metric_error("accuracy", masks)
+    assert "and this is a segmentation" in objectives.metric_error("accuracy", masks)
     assert objectives.metric_error("loss", masks) is None
     assert objectives.parse_metric(None) == "loss" == objectives.parse_metric("log loss")
     assert objectives.parse_metric("ROC-AUC") == "roc_auc"

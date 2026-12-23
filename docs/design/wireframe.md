@@ -380,7 +380,7 @@ So umgesetzt (`src/experiments/RunPage.tsx`, Atelier-Schritt 10; die Teile komme
 - **Hauptkennzahl** (fertig oder gestoppt): die Testkennzahl, sonst die Validierung, sonst
   (optimistisch) das Training; 72 px (Telefon 56 px) in Inter 600 mit Tabellenziffern (nicht in
   der Display-Schrift, Konzept 15.8), darunter der Name ihrer Metrik („Testgenauigkeit“,
-  „Mittlere IoU (Test)“, „R² (Validierung)“; `experiments/headline.ts`), darunter ein Satz,
+  „IoU ohne Hintergrund (Test)“, „R² (Validierung)“; `experiments/headline.ts`), darunter ein Satz,
   wie sie gemessen wurde („2.958 von 3.000 Testbeispielen richtig erkannt.“; bei einer Suche
   „Versuch 3, der beste von 16.“). Rechts bis zu vier Nebenwerte als Zeile, jede Zahl (18/600)
   mit ihrem Namen darunter (auf dem Telefon zwei Spalten darunter), keine Kacheln. Läuft das Training, steht an ihrer Stelle der Fortschritt;

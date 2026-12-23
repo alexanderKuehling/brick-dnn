@@ -17,9 +17,11 @@ import {
 } from '@mantine/core';
 import type {
   FeatureTraining,
+  ImageGroups,
   LossName,
   LossTask,
   Optimizer,
+  SelectMetric,
   TrainingDevice,
   TuningMethod,
   TuningMetric,
@@ -32,6 +34,7 @@ import {
   CLASSICAL_TUNABLES,
   FOLDS,
   metricDirection,
+  metricInfo,
   METRICS,
   type MetricInfo,
   type ParamState,
@@ -42,6 +45,7 @@ import {
   classicalParams,
   classWeightModes,
   effectiveLoss,
+  effectiveSelect,
   FEATURE_TRAININGS,
   FOCAL_GAMMA_PRESETS,
   hasValidation,
@@ -58,6 +62,7 @@ import {
   plannedHybridTrials,
   plannedTrials,
   searchesNeural,
+  SELECT_METRICS,
   tunedSettings,
   usesParam,
   WEIGHT_DECAY_PRESETS,
@@ -114,6 +119,8 @@ interface SettingsFormProps {
    * check; a segmentation's without it). Null: not known, the loss is the task's default.
    */
   loss?: LossScope | null;
+  /** The groups named in the file names of the images (null: none, or a split of its own). */
+  groups?: ImageGroups | null;
 }
 
 export interface ClassicalSettings {
@@ -174,6 +181,7 @@ export function SettingsForm({
   segmentation = null,
   metrics = null,
   loss = null,
+  groups = null,
 }: SettingsFormProps) {
   const { t } = useTranslation();
   const set =
@@ -213,6 +221,7 @@ export function SettingsForm({
   const featuresId = useId();
   const lossId = useId();
   const patienceId = useId();
+  const selectId = useId();
   const splitSummary = fixed
     ? formatSplit(fixed)
     : [
@@ -220,6 +229,7 @@ export function SettingsForm({
         testEnabled && !builtin
           ? t('training.wizard.splitTest', { value: formatNumber(values.test_split) })
           : null,
+        groups && values.keep_groups ? t('training.wizard.splitGroups') : null,
       ]
         .filter(Boolean)
         .join(' · ');
@@ -281,6 +291,17 @@ export function SettingsForm({
           label={t('training.settings.holdOut')}
           checked={testEnabled}
           onChange={(event) => set('test_enabled')(event.currentTarget.checked)}
+        />
+      )}
+      {groups && (
+        <Switch
+          label={t('training.settings.keepGroups')}
+          description={t('training.settings.keepGroupsHint', {
+            count: groups.count,
+            examples: groups.examples.join(', '),
+          })}
+          checked={values.keep_groups}
+          onChange={(event) => set('keep_groups')(event.currentTarget.checked)}
         />
       )}
     </>
@@ -604,6 +625,27 @@ export function SettingsForm({
                     error={errors.patience}
                   />
                 </div>
+                {task && validates && (
+                  <div>
+                    <HintedLabel id={selectId} label={t('training.settings.selectBy')}>
+                      {t(
+                        task === 'segmentation'
+                          ? 'training.settings.selectByHintMasks'
+                          : 'training.settings.selectByHint'
+                      )}
+                    </HintedLabel>
+                    <Select
+                      id={selectId}
+                      data={SELECT_METRICS[task].map((name) => ({
+                        value: name,
+                        label: metricInfo(name).label,
+                      }))}
+                      value={effectiveSelect(values, task)}
+                      onChange={(value) => value && set('select_by')(value as SelectMetric)}
+                      allowDeselect={false}
+                    />
+                  </div>
+                )}
               </SimpleGrid>
               <Checkbox
                 label={t('training.settings.restoreBest')}

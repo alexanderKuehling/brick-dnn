@@ -123,7 +123,7 @@ export const en: LandingContent = {
       },
       {
         title: 'Image segmentation',
-        html: 'Train a U-Net, or any network that keeps the image size, on a ZIP file of images and masks, or on the built-in <em>Shapes</em> dataset without uploading anything. Each epoch reports mean IoU, Dice and pixel accuracy, and the predicted masks are shown next to the true ones.',
+        html: 'Train a U-Net, or any network that keeps the image size, on a ZIP file of images and masks, or on the built-in <em>Shapes</em> dataset without uploading anything. Each epoch reports IoU, Dice and pixel accuracy, and the predicted masks are shown next to the true ones.',
         image: {
           id: 'segmentation',
           alt: 'Predictions of a U-Net trained on the built-in Shapes dataset: for each validation image the image, the true mask, the predicted mask and an overlay, with IoU and pixel accuracy.',
@@ -335,7 +335,7 @@ export const en: LandingContent = {
       },
       {
         question: 'Which frameworks does the exported code use?',
-        html: 'Neural networks export as PyTorch code (an <code>nn.Module</code> with a sanity check and, for tabular data, a training loop for CSV files). Classical models and ensembles export as scikit-learn scripts, and data preparations as pandas scripts. Trained weights can be downloaded together with the matching script.',
+        html: 'Neural networks export as PyTorch code (an <code>nn.Module</code> with a sanity check and a training loop for tabular data and for segmentation). Classical models and ensembles export as scikit-learn scripts, and data preparations as pandas scripts. Trained weights can be downloaded together with the matching script.',
       },
       {
         question: 'Where is my data stored and processed?',

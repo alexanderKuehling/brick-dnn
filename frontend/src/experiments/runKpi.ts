@@ -202,8 +202,8 @@ export function moreFigures(model: RunModel, shown: MetricItem[]): MetricItem[] 
   add(
     'testDice',
     i18n.t('training.page.testDice'),
-    result.dice,
-    formatPercent(result.dice ?? null)
+    model.foreground ? result.fg_dice : result.dice,
+    formatPercent((model.foreground ? result.fg_dice : result.dice) ?? null)
   );
   add(
     'testPixelAccuracy',

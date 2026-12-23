@@ -220,12 +220,12 @@ const guides: Guide[] = [
     slug: 'image-segmentation-u-net',
     title: 'Image segmentation with a U-Net: from masks to a trained model',
     description:
-      'Deep learning for image segmentation: train a U-Net, prepare images and masks, check the network, choose batch size and loss, and read mean IoU and Dice.',
+      'Deep learning for image segmentation: train a U-Net, prepare images and masks, check the network, choose batch size and loss, and read IoU and Dice.',
     h1: 'Image segmentation with a U-Net: from masks to a trained model',
     short: 'Image segmentation with a U-Net',
     topic: 'Images',
     summary:
-      'From a ZIP file of images and masks to a trained U-Net, with mean IoU, Dice and the predicted masks.',
+      'From a ZIP file of images and masks to a trained U-Net, with IoU, Dice and the predicted masks.',
     lead: 'To train a segmentation model, pair every image with a mask that gives each pixel its class (background, road, cell, defect) and train a network whose output keeps the height and width of the image, with one channel per class, such as a U-Net. This guide does that in Brick DNN, first on the built-in Shapes data, then on your own images and masks, and explains how to read the results.',
     published: DATE,
     modified: UPDATED_DATE,
@@ -252,14 +252,14 @@ const guides: Guide[] = [
           },
           {
             title: 'Start the training',
-            html: 'Keep the batch size of 8 and ten epochs and start. On a CPU this takes a few CPU minutes and reaches about 80 % mean IoU, well within the 15 CPU minutes per run of the free plan.',
+            html: 'Keep the batch size of 8 and ten epochs and start. On a CPU this takes a few CPU minutes and reaches an IoU of about 74 % without the background, well within the 15 CPU minutes per run of the free plan.',
           },
         ],
       },
       {
         id: 'data',
         title: 'Prepare your own images and masks',
-        html: '<p>Your data is one ZIP file with a folder <code>images</code> and a folder <code>masks</code>. An image and its mask have the same file name; the mask may also end in <code>_mask</code>, <code>_label</code>, <code>_seg</code> or <code>_gt</code>, and the extension may differ:</p><pre class="snippet"><code>images/001.jpg        masks/001.png\nimages/002.jpg        masks/002_mask.png\nclasses.txt           (optional: one class name per line)</code></pre><p>Folders <code>train/</code> and <code>val/</code> (and optionally <code>test/</code>), each with its own <code>images</code> and <code>masks</code>, fix the split; otherwise the pairs are split at random. Images may have any size up to 4096 × 4096 and are resized to the Input; masks are resized with nearest neighbour, so no classes are mixed.</p><p>How a mask is read is decided once for the whole dataset:</p><div class="table" role="region" aria-labelledby="masks-caption" tabindex="0"><table><caption id="masks-caption">Mask formats that Brick DNN reads</caption><thead><tr><th scope="col">Masks</th><th scope="col">Read as</th></tr></thead><tbody><tr><td>Only black (0) and white (255)</td><td>Two classes: background and foreground</td></tr><tr><td>Grey values or palette indices below 32</td><td>The class of each pixel (0, 1, 2 …); 255 marks pixels to ignore</td></tr><tr><td>At most 32 other grey values, e.g. 0, 128, 255</td><td>Classes in ascending order</td></tr><tr><td>Colour masks with at most 32 colours</td><td>One class per colour (order from <code>classes.json</code>, or black first)</td></tr></tbody></table></div><p>Save masks as PNG without smoothing. JPEG compression and anti-aliased edges create in-between values, and such masks are refused at upload with the reason.</p>',
+        html: '<p>Your data is one ZIP file with a folder <code>images</code> and a folder <code>masks</code>. An image and its mask have the same file name; the mask may also end in <code>_mask</code>, <code>_label</code>, <code>_seg</code> or <code>_gt</code>, and the extension may differ:</p><pre class="snippet"><code>images/001.jpg        masks/001.png\nimages/002.jpg        masks/002_mask.png\nclasses.txt           (optional: one class name per line)</code></pre><p>Folders <code>train/</code> and <code>val/</code> (and optionally <code>test/</code>), each with its own <code>images</code> and <code>masks</code>, fix the split; otherwise the pairs are split at random. If several images show the same patient or video, start their names with it and two underscores (<code>patient01__001.png</code>): Brick DNN then keeps them in one part of the split, so the result is not better than it would be on a new patient. Images may have any size up to 4096 × 4096 and are resized to the Input; masks are resized with nearest neighbour, so no classes are mixed.</p><p>How a mask is read is decided once for the whole dataset:</p><div class="table" role="region" aria-labelledby="masks-caption" tabindex="0"><table><caption id="masks-caption">Mask formats that Brick DNN reads</caption><thead><tr><th scope="col">Masks</th><th scope="col">Read as</th></tr></thead><tbody><tr><td>Only black (0) and white (255)</td><td>Two classes: background and foreground</td></tr><tr><td>Grey values or palette indices below 32</td><td>The class of each pixel (0, 1, 2 …); 255 marks pixels to ignore</td></tr><tr><td>At most 32 other grey values, e.g. 0, 128, 255</td><td>Classes in ascending order</td></tr><tr><td>Colour masks with at most 32 colours</td><td>One class per colour (order from <code>classes.json</code>, or black first)</td></tr></tbody></table></div><p>Save masks as PNG without smoothing. JPEG compression and anti-aliased edges create in-between values, and such masks are refused at upload with the reason.</p>',
       },
       {
         id: 'network',
@@ -274,7 +274,7 @@ const guides: Guide[] = [
       {
         id: 'results',
         title: 'Read the results',
-        html: '<p>After every epoch Brick DNN measures three numbers on the validation images:</p><ul class="checks"><li><strong>Mean IoU</strong>, for each class the overlap of predicted and true pixels divided by their union, averaged over the classes. It is the headline number.</li><li><strong>Dice</strong>, twice the overlap divided by the sum of both, averaged the same way; always at least the IoU.</li><li><strong>Pixel accuracy</strong>, the share of pixels with the right class. With a lot of background it is high even for a poor network, so do not judge by it alone.</li></ul><p>The run view adds the IoU of every class for the kept weights and shows predictions for eight validation images: the image, the true mask, the predicted mask and an overlay.</p>',
+        html: '<p>After every epoch Brick DNN measures three numbers on the validation images:</p><ul class="checks"><li><strong>IoU</strong>, for each class the overlap of predicted and true pixels divided by their union, averaged over the classes without the background. It is the headline number: nearly every network finds the background, so with it a poor mask looks good.</li><li><strong>Dice</strong>, twice the overlap divided by the sum of both, averaged the same way; always at least the IoU.</li><li><strong>Pixel accuracy</strong>, the share of pixels with the right class. With a lot of background it is high even for a poor network, so do not judge by it alone.</li></ul><p>The run view adds the IoU of every class for the kept weights and shows predictions for eight validation images: the image, the true mask, the predicted mask and an overlay.</p>',
         image: {
           id: 'segmentation',
           alt: 'Predictions of a U-Net trained on the Shapes data: for each validation image the image, the true mask, the predicted mask and an overlay, with IoU and pixel accuracy.',

@@ -101,6 +101,8 @@ export interface ListedSample {
   predicted_value?: number | null;
   /** Segmentation: how well the predicted mask fits the true one. */
   iou?: number | null;
+  /** Without the background (missing on older servers). */
+  fg_iou?: number | null;
   pixel_accuracy?: number | null;
   /** Segmentation: the classes in the true or the predicted mask. */
   classes?: number[];
@@ -250,6 +252,8 @@ export interface MaskView {
   /** Set if some pixels of the true mask have no class. */
   ignore_color?: string;
   iou?: number | null;
+  /** Without the background (missing on older servers). */
+  fg_iou?: number | null;
   pixel_accuracy?: number | null;
   classes?: number[];
 }

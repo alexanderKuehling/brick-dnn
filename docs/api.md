@@ -103,12 +103,14 @@ it keeps `--predict` to use a downloaded `.joblib` file. A hybrid network gets b
 (`--csv`, `--frozen`) and `--predict` with `--weights features.pt --save model.joblib`; see
 [graph-format.md](graph-format.md#generated-code).
 
-`options` may also hold the loss of the CSV training loop of a neural network, like the
+`options` may also hold the loss of the training loop of a neural network, like the
 training settings ([training.md](training.md#losses)): `loss` (`auto`, the default; for one
 output per class `cross_entropy`, `weighted_cross_entropy`, `focal`; for one output `mse`,
 `mae`, `huber`), `class_weights` (`"balanced"`, computed from the CSV in the script, or a
 weight per class; `{class: weight}` takes the class indices of the script), `focal_gamma`,
-`label_smoothing` and `huber_delta`. The script then has them as constants (`LOSS`,
+`label_smoothing` and `huber_delta`; for a segmentation, whose script trains on a folder of
+images and masks (`--data`), `cross_entropy`, `cross_entropy_dice` or
+`weighted_cross_entropy`. The script then has them as constants (`LOSS`,
 `CLASS_WEIGHTS`, …) with `make_loss()` and, for classification, `focal_loss()`. The script
 does not standardise the target of a regression, so it multiplies Huber's delta by the
 standard deviation of the training targets. A loss that does not fit the outputs is a `400`.
@@ -471,9 +473,14 @@ are refused for neural networks), `test_split` (0 = no test set; validation and 
 datasets take `val_split` of their training images and always test on their official test
 images, `test_split` is not used for them),
 `device` (`auto`, `cpu`, `cuda`, `mps`), `max_samples`, `seed`, `patience` (early stopping:
-stop when the validation loss has not improved for this many epochs, 1–1000; `null`, the
-default, trains every epoch), `restore_best` (default `true`: test and save the weights of
-the epoch with the lowest validation loss instead of the last one) and the loss of a neural
+stop when no better epoch has come for this many epochs, 1–1000; `null`, the default, trains
+every epoch), `restore_best` (default `true`: test and save the weights of the best epoch
+instead of the last one), `select_by` (what decides which epoch is the best on the validation
+data: `loss`, the default; `accuracy`, `balanced_accuracy`, `macro_f1` for a classification,
+`rmse`, `r2` for a regression, `iou`, `dice` for a segmentation; `GET /api/training/` lists them
+under `select_by`), `split_by` (`auto`, the default, and `groups` keep uploaded images whose
+names start with the same group and two underscores in one part of the split, `random` does not;
+[training.md](training.md#images-that-belong-together)) and the loss of a neural
 network (see [training.md](training.md#losses)): `loss` is `auto` (the default: the default
 of the task) or, for classification, `cross_entropy`, `weighted_cross_entropy`, `focal`, for
 regression `mse`, `mae`, `huber`, for a segmentation `cross_entropy`, `cross_entropy_dice`,
@@ -583,7 +590,9 @@ of images and a folder of masks becomes a dataset of `kind` `segmentation`; the 
 `kind` (`segmentation` or `images`) says which one is meant when the folders should not
 decide. Its `info` has `num_samples` (images with a mask), `sample_shape` (channels, height
 and width of the most common image size), `class_names`, `predefined_split` (with `train`,
-`val` and `test` folders) and `segmentation`: `mask_format` (`binary`, `indices`, `levels` or
+`val` and `test` folders), `groups` (the groups the file names name: `{count, largest, single,
+examples}`, or `null`; image folders have them too), `similar_images` (neighbouring images look
+alike and no groups are named) and `segmentation`: `mask_format` (`binary`, `indices`, `levels` or
 `colors`), `ignore_index` (255 or null), `class_pixel_share` (one share per class),
 `image_sizes`, `unmatched_images`, `unmatched_masks`, `unmatched_examples` and
 `mask_size_mismatches`. `GET /api/training/` lists the limits under `segmentation`
@@ -697,19 +706,22 @@ members: [{id, name, weight}]}`. Ensembles take rows (prepared or raw), not imag
 `input_scale` `normalized`. `weights` answers `404`: an ensemble has no weights of its own.
 Deleting a run that an ensemble you can see uses answers `409`; delete the ensemble first.
 
-Runs of a segmentation have `val_iou`, `val_dice` and `val_pixel_accuracy` in every entry of
-`state.history` and in `metrics` (there also `test_iou`, `test_dice`, `test_pixel_accuracy`);
-the accuracies are null. Once the weights are saved, `state.segmentation` has the results of
+Runs of a segmentation have `val_fg_iou` and `val_fg_dice` (without the background: the main
+results), `val_iou`, `val_dice` (over all classes) and `val_pixel_accuracy` in every entry of
+`state.history` and in `metrics` (there also `test_fg_iou`, `test_fg_dice`, `test_iou`,
+`test_dice`, `test_pixel_accuracy`; the `fg` ones only if there is a background); the
+accuracies are null. Once the weights are saved, `state.segmentation` has the results of
 the kept weights per class and the previews:
 
 ```json
 "segmentation": {
-  "loss": "cross_entropy", "binary": false, "ignore_index": null,
+  "loss": "cross_entropy", "binary": false, "ignore_index": null, "background": 0,
   "class_names": ["background", "square", "circle", "triangle"],
   "colors": ["#1a1a19", "#3987e5", "#d95926", "#199e70"],
-  "validation": {"epoch": 7, "iou": 0.79, "dice": 0.88, "pixel_accuracy": 0.97,
+  "validation": {"epoch": 7, "iou": 0.79, "dice": 0.88, "fg_iou": 0.73, "fg_dice": 0.84,
+                 "pixel_accuracy": 0.97,
                  "class_iou": [0.98, 0.8, 0.82, 0.56], "class_dice": [0.99, 0.89, 0.9, 0.72]},
-  "test": {"iou": 0.78, "dice": 0.87, "pixel_accuracy": 0.97, "class_iou": […], "class_dice": […]},
+  "test": {"iou": 0.78, "dice": 0.87, "fg_iou": 0.71, "fg_dice": 0.83, "pixel_accuracy": 0.97, "class_iou": […], "class_dice": […]},
   "previews": {"count": 8, "epoch": 7, "split": "validation"}
 }
 ```
@@ -720,14 +732,15 @@ the kept weights per class and the previews:
 {"epoch": 7, "split": "validation", "width": 64, "height": 64, "input_size": [64, 64],
  "class_names": ["background", "square", "circle", "triangle"], "colors": ["#1a1a19", …],
  "ignore_color": "#8a8f98",
- "samples": [{"index": 0, "iou": 0.92, "pixel_accuracy": 0.97, "classes": [0, 1, 3],
+ "samples": [{"index": 0, "iou": 0.92, "fg_iou": 0.89, "pixel_accuracy": 0.97, "classes": [0, 1, 3],
               "image": {"file": "0_image.png", "url": "data:image/png;base64,…"},
               "truth": {…}, "prediction": {…}, "overlay": {…}}]}
 ```
 
 `image` is the picture as the network got it, `truth` its mask and `prediction` the predicted
 mask (palette PNGs whose pixel values are the class indices, shown in `colors`), `overlay` the
-prediction drawn over the image; `iou` is the mean IoU of that image over its `classes`.
+prediction drawn over the image; `iou` is the mean IoU of that image over its `classes`,
+`fg_iou` the same without the background.
 `?embed=0` leaves the data URLs out; `GET …/previews/0_overlay.png` returns one file.
 
 The check also has `estimate` and `budget` (pass `config` and `tuning` as for the start):
@@ -799,11 +812,11 @@ note, tags and dataset), `ids` (comma separated), `sort` (`name`, `status`, `cre
 ```
 
 `settings` has the main settings of `config` that are set (`optimizer`, `learning_rate`,
-`batch_size`, `epochs`, `weight_decay`, `loss`, `val_split`, `test_split`, `patience`, `seed`,
-`max_samples`, `label_smoothing`, `focal_gamma`, `huber_delta`, `feature_training`), an
+`batch_size`, `epochs`, `weight_decay`, `loss`, `val_split`, `test_split`, `patience`,
+`select_by`, `split_by`, `seed`, `max_samples`, `label_smoothing`, `focal_gamma`, `huber_delta`, `feature_training`), an
 ensemble's `method`, and a search's `search` (`random`, `grid`), `trials` and
 `search_metric`. `metrics` are the numbers of the kept epoch (`train_loss`, `val_loss`,
-`val_accuracy`, `val_rmse`, `val_r2`, `test_*`, a segmentation's `val_iou`, `val_dice` …) and of
+`val_accuracy`, `val_rmse`, `val_r2`, `test_*`, a segmentation's `val_fg_iou`, `val_iou` …) and of
 the final evaluation per split (`val_` and `test_` + `accuracy`, `balanced_accuracy`,
 `macro_f1`, `weighted_f1`, `log_loss`, `roc_auc`, `pr_auc`, `mae`, `mse`, `rmse`, `r2`,
 `mape`, `median_absolute_error`, `max_error`), and `best_epoch`. They are read from a finished
