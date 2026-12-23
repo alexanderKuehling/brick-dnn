@@ -3,6 +3,9 @@
 ## Unreleased
 
 ### Fixed
+- **An app page that was open during an update no longer shows an error when it opens another
+  step.** It reloads instead, as intended, rather than failing for a moment with „Cannot read
+  properties of undefined“.
 - **German without English bits.** The inspector says „8×8 Pixel“ and „Eingabepixel“ instead
   of „8×8 pixels“ and „Eingabe-pixels“; the importance of the features „Validierungsgenauigkeit
   74,8 %“ instead of „Validierung accuracy 74.8 %“ (with the numbers in German); the result of
@@ -50,6 +53,13 @@
   "The prediction failed: PredictionError:".
 
 ### Added
+- **An editor made for phones.** Below tablet width the layers stand one below the other in the
+  order data flows through them, each as wide as the screen with its output shape on the right
+  of its name; a connection to the next layer is a short line, and skip connections (U-Net,
+  residual blocks) and branches run as brackets on the right. The list scrolls up and down at
+  full size. An action bar under the canvas has *Add a layer* and *Show properties*, which open
+  as sheets from below, and *Train*. The network keeps its layout for wider screens, which is
+  what is saved.
 - **Labeling together (phase E).** A label set can be shared in a project: members see it,
   editors label it. The owner gives open items to people (*Given to me* filters them), members
   give blind second opinions on others' labels, and the dialog shows the agreement (share and
@@ -243,6 +253,39 @@
   `/de/preise/`). The wording changed, not the meaning.
 
 ### Changed
+- **The way moves.** Changing the step in the step bar (or the steps at the bottom of phones)
+  lets the old page fade out a little against the way and the new one come in from the
+  direction of the way, while the marker glides to the new step; going back mirrors it
+  (a view transition; browsers without them only fade the new page in). The steps of the
+  training setup slide in from the side you go to, and the stepper's lines fill as you go on.
+  A training that finishes closes its ring and draws its check; the main figure of a results
+  page counts up from 0 when it comes into view; network cards and rows of trainings come in
+  one after the other once they have loaded. Nothing takes longer than 520 ms, and with
+  *reduce motion* set in the system everything stands at once and shows the same.
+- **Setting up a training takes three steps.** The training panel asks *What should the
+  network learn from?* (sample datasets, your datasets or random test data as three cards; the
+  sample datasets as a quiet list that says which ones fit the network), then *How long and how
+  fast?* (epochs, learning rate and batch size; *Advanced settings* and *Search* fold out and
+  show the current choice next to them), then *Review & start* with a summary, the name and the
+  estimated compute. A stepper with the signs of the step bar shows where you are, and a footer
+  that stays at the bottom of the panel keeps the estimate, *Back* and the one main action in
+  view; *Start now* starts from the first step. Settings that do not apply are left out and
+  said in a sentence (the split a dataset brings, the official test images of a sample dataset,
+  the training settings of frozen features) instead of standing there disabled. The panel's
+  title is the network's name under „Training“. Visitors see the same steps with *Sign in to
+  train*. German: „Mitgelieferte Datensätze“ and „Ihre Datensätze“ instead of „Eingebaut“ and
+  „Ihre Daten“.
+- **The app starts faster.** It loaded 2.6 MB of JavaScript for every page, both languages
+  included; now each page is a part of its own that loads with the app (the editor 1.7 MB
+  instead of 2.6, the trainings and the data page 1.6 MB), and the German texts load only in
+  German. On a throttled phone connection the editor shows its first content after 4.7 s
+  instead of 6 s.
+- **"Sign up" in the header is outlined for visitors.** Without an account, *Sign up* next to
+  *Log in* (and alone on phones) is a secondary button, so that every view has one filled
+  button: its main action (*Train* in the editor, *Log in to train* in the guest demo).
+- **The hero picture of the website shows "Train" at 1280 px.** The editor is photographed in a
+  window of 1280 px and the picture is at most 50rem wide beside the headline: it still runs
+  out over the right edge, but no longer cuts off the editor's *Train* button on laptops.
 - **One look everywhere before the launch.** The last leftovers of the old look are gone: no
   more `light` buttons for actions (they are secondary buttons now, errors' *Try again*
   included; the drop and remove actions of the data analysis are red text buttons), no tinted

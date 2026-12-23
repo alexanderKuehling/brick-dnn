@@ -665,7 +665,7 @@ function Workspace({ initial }: { initial: LabelSet }) {
               }))}
               style={{ flex: 1 }}
             />
-            <Button size="xs" variant="default" onClick={classesDrawer.open}>
+            <Button size="sm" variant="default" onClick={classesDrawer.open}>
               {i18n.t('labeling.images.classes')}
             </Button>
           </Group>

@@ -166,7 +166,7 @@ function RunRows({
   const { t } = useTranslation();
   return (
     <Paper withBorder className={classes.stackCard}>
-      <ul className={classes.stack} aria-label={label}>
+      <ul className={`${classes.stack} bd-stagger`} aria-label={label}>
         {rows.map((row) => {
           const isSelected = selected?.includes(row.id) ?? false;
           const open = expanded.includes(row.id);
@@ -417,7 +417,7 @@ export function RunsTable({
               {columns.map(header)}
             </Table.Tr>
           </Table.Thead>
-          <Table.Tbody>
+          <Table.Tbody className="bd-stagger">
             {rows.map((row) => {
               const isSelected = selected?.includes(row.id) ?? false;
               const open = expanded.includes(row.id);
@@ -528,7 +528,8 @@ export function RunsTable({
                     ))}
                   </Table.Tr>
                   {open && (
-                    <Table.Tr id={detailsId}>
+                    // Opened by a click: it comes at once, without the wait of the staggered rows.
+                    <Table.Tr id={detailsId} data-detail>
                       <Table.Td colSpan={span}>
                         <TrialsOfRun row={row} />
                       </Table.Td>

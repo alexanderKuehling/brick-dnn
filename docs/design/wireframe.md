@@ -44,7 +44,9 @@ Schritt führt.
   Tastenkürzel · Kontakt · Rechtliches (Impressum, Datenschutz, AGB, Barrierefreiheit) · Quellcode
   auf GitHub ↗.
 - **Konto (A)▾** (siehe 1.3).
-- Gäste sehen statt (A)▾: `Anmelden` (Sekundär) und `Kostenlos registrieren` (Primär).
+- Gäste sehen statt (A)▾: `Anmelden` (Tertiär) und `Registrieren` (Sekundär, umrandet): die
+  Hauptaktion der Seite bleibt der eine gefüllte Button der Ansicht (4.1; Entscheidung von
+  Alexander, Dezember 2026; zuerst war „Kostenlos registrieren“ gefüllt gezeichnet).
 
 **Umgesetzt (Atelier-Schritt 9, `src/components/flow/`):**
 
@@ -105,7 +107,8 @@ Schritt führt.
   Sekundär-Aktion mit Symbol und ⋯). `PageShell` hält unten Platz für sie frei. Hat eine Seite
   ihre Hauptaktion im `PageHeader`, wandert sie auf dem Telefon von selbst hierher.
 - Kein ☰-Menü mehr: Seiten sind die vier Schritte unten, alles andere steckt im Konto-Menü.
-- Gäste: oben rechts `Registrieren` statt (A); unten dieselbe Navigation mit der Gast-Demo (1.5).
+- Gäste: oben rechts `Registrieren` (Sekundär, umrandet) statt (A); unten dieselbe Navigation mit
+  der Gast-Demo (1.5).
 - Sprache und Design liegen im Konto-Menü (Gäste: im Hilfe-Abschnitt des Menüs ⋯).
 - ✅ Umgesetzt (Atelier-Schritt 9): Kopf mit Logo-Zeichen, Umschalter, „?“ und Konto (Gäste
   „Registrieren“, Anmelden im „?“); unten `BottomSteps` (56 px plus Home-Leiste, Symbol 20 px,
@@ -180,7 +183,8 @@ Trainings und alles, was Rechenzeit oder Speicher kostet, brauchen ein Konto.
   wie ungespeicherte Netze ihre Trainings finden), sonst `/runs`. Ohne Arbeitsstand im Browser
   zählt das Netz, das der Editor beim ersten Besuch öffnet (Small CNN, MNIST). Rechts „?“
   (mit Sprache und Design), `Anmelden`, `Registrieren`; auf dem Telefon nur `Registrieren`
-  (Entscheidung 15.6). Den Netz-Umschalter haben Gäste weiter nur im Editor.
+  (Entscheidung 15.6). `Registrieren` ist Sekundär (umrandet), damit jede Ansicht genau eine
+  gefüllte Hauptaktion hat (4.1). Den Netz-Umschalter haben Gäste weiter nur im Editor.
 - **Notiz** auf jeder Ansicht der Demo (4.7, `GuestNote`): Zeichen „Hinweis“, Leitwort „Sie sehen
   Beispiele.“, Satz „Melden Sie sich an, um eigene Daten hochzuladen, zu trainieren und
   Ergebnisse zu behalten.“, Link „Kostenloses Konto erstellen“ (zurück auf dieselbe Seite). Im
@@ -560,6 +564,36 @@ Telefon:
 └──────────────────────────────┘
 ```
 
+✅ Umgesetzt (Atelier-Schritt 16, Migrationsschritt 12):
+
+- **Auto-Layout** (`builder/phoneLayout.ts`): unter `sm` stehen die Schichten in der Reihenfolge,
+  in der die Daten fließen (eine Kette bleibt zusammen, sonst die Reihenfolge des Netzes),
+  12 px vom Rand, 16 px Abstand, so breit wie die Fläche. Die Positionen gelten nur fürs Zeigen:
+  das Netz behält das Layout breiter Bildschirme, und das wird gespeichert.
+- **Knoten** (`VerticalLayerNode`): die Form als Chip rechts im Kopf, die Parameter rechts neben
+  der Zusammenfassung, nichts unter 12 px. Eingänge oben, Ausgang unten; die Ports erscheinen
+  am gewählten Knoten, beim Hover und während eine Verbindung gezogen wird (sonst ist die Linie
+  zwischen zwei Schichten die Verbindung).
+- **Verbindungen** (`PhoneEdge`): zur nächsten Schicht eine kurze Linie ohne Pfeil; jede andere
+  (Skip-Verbindung, zweiter Eingang eines Merge, Zweige) als Klammer in einer Spur rechts, aus
+  der rechten Seite der Quelle in die rechte Seite des Ziels, mit Pfeil. Überlappende Klammern
+  bekommen eigene Spuren (die inneren näher an den Knoten, höchstens fünf); die Knoten werden
+  dafür schmaler.
+- **Fläche**: scrollt senkrecht, Zoom mindestens 100 % (Zusammenziehen vergrößert nur); keine
+  Zoom-Insel, keine Minimap. Eine neue Schicht und ein Schritt der Tour werden ins Bild gescrollt.
+- **Aktionsleiste** unter der Fläche, über der unteren Navigation (`PhoneActionBar`): `[+]`
+  „Schicht hinzufügen“ und `[⚙]` „Eigenschaften anzeigen“ als Symbol-Buttons, „Trainieren“ füllt
+  den Rest. Wer nur ansehen darf, hat dort nur „Eigenschaften“.
+- **Bottom-Sheets** für Palette (80 % hoch; Antippen fügt die Schicht hinter der gewählten an)
+  und Eigenschaften (so hoch wie der Inhalt, höchstens 85 %), mit Griff 36 × 4 px.
+- **Werkzeugleiste**: Status, ⋯ und `.py exportieren` als Symbol; Schichten- und
+  Eigenschaften-Button sind in die Aktionsleiste gewandert.
+
+Abweichungen: `.py exportieren` bleibt als Symbol in der Leiste statt im ⋯ (die Einführung zeigt
+dort auf „Code“). Die Aktionsleiste ist ein Teil der Editor-Seite (ein Element unter der Fläche
+im Aussehen der schwebenden `ActionBar`), damit die Fläche über ihr endet und nichts verdeckt.
+Klammern für Verbindungen, die Schichten überspringen, zeigt das Bild oben nicht.
+
 ### 2.4 Ablauf / Wizard (Training starten)
 
 Heute ist das ein langes Formular im Drawer. Ziel: drei Schritte im selben Panel, mit festem
@@ -589,6 +623,43 @@ zutreffende Felder werden ausgeblendet statt deaktiviert. Schritt 3: Zusammenfas
 springen.
 
 Telefon: Vollbild, Stepper als „Schritt 1 von 3“, Fuß fest über der Home-Leiste.
+
+**Umgesetzt (Atelier-Schritt 13, `training/SetupView.tsx`, `SetupSteps.tsx`):**
+
+- Kopf des Panels: „Training“ (meta) über dem Namen des Netzes (Display 22); darunter die
+  Register „Neues Training · Trainings“, dann der Stepper: drei Schritte mit den Zeichen der
+  Schritt-Leiste (Zahl im Ring offen, gefüllter Punkt hier, Haken erledigt), dazwischen
+  Haarlinien, die sich in Erfolg füllen. Die Schritte sind Buttons (`nav` „Schritte der
+  Einrichtung“, `aria-current="step"`): zurück immer, vorwärts, sobald die Schritte davor
+  vollständig sind. Auf schmalen Panels nur das Zeichen der anderen Schritte und „Schritt 1 von
+  3“. Beim Wechsel bekommt die Frage des Schritts (`h3`) den Fokus.
+- ① **Daten** „Womit soll das Netz lernen?“: drei Auswahl-Karten (Mitgelieferte Datensätze mit
+  der Wahl und „passt zu Ihrem Netz (1×28×28)“ in Erfolg, Ihre Datensätze, Zufällige
+  Testdaten), darunter das Prüfergebnis als Notiz, dann die mitgelieferten Datensätze als
+  ruhige Liste (Name, rechts „10 Klassen · 28×28“ bzw. „passt nicht: 3×32×32“) bzw. die
+  eigenen Datensätze mit Hochladen. Probleme des Netzes und ein laufendes Training stehen
+  darüber. „Weiter“ erst, wenn Netz und Daten passen.
+- ② **Einstellungen** „Wie lange und wie schnell?“: Epochen, Lernrate, Batchgröße in einer
+  Reihe (klassisches Modell: Zeilen und Seed, „Wie soll das Modell angepasst werden?“), darunter
+  die Zeilen „Erweiterte Einstellungen“ (Optimierer, Weight Decay, Loss, Early Stopping,
+  Aufteilung, Gerät, Zeilen, Seed) und „Suche“, rechts die aktuelle Wahl („Adam ·
+  Kreuzentropie · Early Stopping nach 3“, „aus“, „an · 10 Versuche“); mit einem Fehler darin
+  öffnen sie sich und nennen die Zahl („1 Problem“). Aufklappen ohne Höhen-Animation, der
+  Inhalt blendet ein. Ausgeblendet statt deaktiviert: die Felder der Aufteilung, wenn sie aus
+  dem Datensatz kommt („Aufteilung aus dem Daten-Tab: 840 / 180 / 180 Zeilen …“), der Schalter
+  der Testmenge bei mitgelieferten Datensätzen (ein Satz zu den offiziellen Testbildern), alle
+  Trainingseinstellungen bei eingefrorenen Merkmalen (ein Satz).
+- ③ **Prüfen & starten** „Alles bereit“: Definitionsliste Netz (Name · Parameter), Daten
+  (Zusammenfassung der Prüfung), Einstellungen („10 Epochen · Lernrate 0,001 · Batch 64 ·
+  Adam“), Suche; der Name des Trainings (freiwillig), die ausführliche Schätzung, Warteschlange,
+  Verbrauch des Monats, Fehler des Starts und die Notiz „Sie können das Fenster schließen …“.
+- **Fuß** (klebt unten im Panel): links die Kosten kurz („≈ 0,5 CPU-Min. · noch 50 CPU-Min.
+  diesen Monat“; abgelehnt: „Nicht genug Rechenzeit“ in Fehlerfarbe), rechts „Zurück“ (Ghost),
+  in Schritt 1 „Direkt starten“ (Tertiär, nur wenn der Start möglich ist) und die Hauptaktion
+  „Weiter ›“ bzw. „▷ Training starten“ / „Suche starten“.
+- Gäste (1.5): dieselben Schritte ohne Prüfung und Kosten; links „Noch kein Konto? Kostenlos
+  registrieren“, rechts „Weiter“ als Sekundär-Button und in jedem Schritt die Hauptaktion
+  „Anmelden, um zu trainieren“; „So sieht ein fertiges Training aus“ in Schritt 1.
 
 ### 2.5 Einstellungsseite
 
@@ -662,7 +733,8 @@ mit Spinner und „Epoche 4/30“, solange ein Training läuft, auf jeder Seite 
 
 ### 4.1 Buttons
 - **Primär** (`variant="filled"`, Farbe `brick`): genau einer pro Ansicht bzw. pro Dialog. Immer
-  mit Text, Verb zuerst („Training starten“, nicht „Start“).
+  mit Text, Verb zuerst („Training starten“, nicht „Start“). Der Kopf zählt mit: „Registrieren“
+  der Gäste ist Sekundär.
 - **Sekundär** (`variant="default"`): weitere Aktionen in Kopf- und Aktionsleisten.
 - **Tertiär** (`variant="subtle"`): Links-artige Aktionen in Karten und Tabellen („Alle
   anzeigen“, „Zurücksetzen“).
@@ -1032,6 +1104,7 @@ Werte aus dem Konzept (3.8, 7). Eine Quelle: `src/motion.ts` (Zahlen für Mantin
 | `--bd-t2` | 200 ms | Menü, Popover, Dialog, Toast, Register-Strich, Segment, Hebung einer Karte |
 | `--bd-t3` | 320 ms | Drawer, Sheet, Fortschrittsbogen je Epoche |
 | `--bd-t4` | 520 ms | Erfolg, Kennzahl zählt hoch (Schritt 14) |
+| `--bd-stagger` | 40 ms | Abstand der Karten und Zeilen nach Skeletten (Schritt 14) |
 | `--bd-ease` | `cubic-bezier(0.22, 0.8, 0.24, 1)` | alles, was erscheint oder antwortet |
 | `--bd-ease-in` | `cubic-bezier(0.5, 0, 0.9, 0.4)` | schließen, verlassen; Dauer × 0,7 (`exitDuration`: 200 → 140, 320 → 220) |
 | `--bd-ease-inout` | `cubic-bezier(0.6, 0, 0.2, 1)` | bewegen: Register-Strich, Daumen des Segments |
@@ -1050,6 +1123,11 @@ Werte aus dem Konzept (3.8, 7). Eine Quelle: `src/motion.ts` (Zahlen für Mantin
 | Register (`RegisterList`) | der Strich gleitet zum neuen Abschnitt (nur `transform`), der Abschnitt blendet ein |
 | Fortschrittsbogen (`StatusGlyph`) | wächst je Epoche, 320 ms |
 | Marke der Schritt-Leiste | gleitet zum Schritt der neuen Seite (`transform`, ihre Breite folgt der des Schritts), 320 ms `--bd-ease-inout`; erscheint und geht per Einblendung |
+| Schritt wechseln (Atelier-Schritt 14) | View Transition nur des Hauptbereichs: alte Seite 140 ms hinaus (−12 px gegen den Weg, `--bd-ease-in`), neue 200 ms herein (12 px aus der Richtung des Wegs); zurück gespiegelt (`data-flow-direction` an `<html>`). Kopf und untere Schritte (Telefon) sind eigene Gruppen über der Seite und stehen. Ohne View Transitions blendet nur die neue Seite ein |
+| Wizard vor/zurück | der neue Schritt gleitet 16 px aus der Richtung des Wegs und blendet ein (200 ms); die Linien im Stepper füllen sich von links (`scaleX`, 200 ms) |
+| Erfolg (`StatusGlyph`) | „läuft“ → „fertig“: der Bogen schließt sich vom letzten Stand zum Ring (0,6 × 520 ms), dann zeichnet sich der Haken (0,4 × 520 ms) |
+| Kennzahl (`CountUp`) | die Hauptkennzahl der Ergebnisseite zählt beim ersten Erscheinen von 0 auf den Wert (520 ms, im Format der Sprache) |
+| Inhalt nach Skeletten (`.bd-stagger`) | Karten und Zeilen steigen 8 px und blenden ein, 200 ms, 40 ms Abstand (`--bd-stagger`), höchstens sechs Stufen; was ein Klick aufklappt (`data-detail`), kommt ohne Wartezeit |
 
 Regeln: Nur `transform` und `opacity` bewegen sich; Ausnahmen sind Farbe und Schatten beim
 Zustandswechsel von Buttons und Zeilen (120 ms), der dünne Fortschrittsbogen
@@ -1061,8 +1139,15 @@ hereinkommt. Mit `prefers-reduced-motion: reduce` erscheinen Panels, Dialoge, Me
 sofort (Mantine: `respectReducedMotion`, sonst die globale Regel), Buttons und Karten wechseln nur
 Farbe und Schatten, Strich und Bogen springen, der Lade-Ring steht.
 
-Später: der Seitenwechsel mit View Transitions, Wizard, Erfolg, Kennzahl, Skelette
-(Umsetzungsplan, Schritt 14) und die Fläche (Schritt 15).
+Ausnahmen von „nur transform und opacity“ seit Schritt 14 zusätzlich: der Ring und der Haken
+des Erfolgs (`stroke-dashoffset`, dünne Pfade von 16 px). Die Schritt-Links starten die View
+Transition selbst (`components/flow/pageTransition.ts`), weil `BrowserRouter` `<Link
+viewTransition>` übergeht. Mit `prefers-reduced-motion: reduce` stehen auch View Transitions,
+Wizard, Erfolg (Ring und Haken ohne Wartezeit), Kennzahl und Staffel sofort; die Pseudo-Elemente
+der View Transitions haben dafür eine eigene Regel, damit ein Browser ohne sie die globale Regel
+nicht mit verwirft.
+
+Später: die Fläche (Umsetzungsplan, Schritt 15).
 
 ---
 
@@ -1191,14 +1276,14 @@ aufnehmen, wo Bilder betroffen sind). Reihenfolge nach Wirkung pro Aufwand.
    das Training läuft als Hauptaktion, danach neben „Alle Trainings“), ebenso die Nachricht
    „Training fertig“ und die Zeilen in `/runs`. „Erklären“ ist dabei eine normale Sekundär-Aktion
    geworden (4.1, kein Lila mehr). Offen: die Agenten-Aktivität öffnet ein Training noch im Panel
-   (mit Schritt 6), die Kurven noch ohne Fläche und Marke „Beste Epoche“, die Kennzahl zählt noch
-   nicht hoch (Umsetzungsplan Schritt 14), Ensembles ohne Register.
+   (mit Schritt 6), die Kurven noch ohne Fläche und Marke „Beste Epoche“, Ensembles ohne
+   Register. ✅ Die Kennzahl zählt hoch (Atelier-Schritt 14).
 9. **PR „Schritt-Leiste“**: Daten · Netz · Training · Ergebnisse im App-Kopf mit Status. Netz-Umschalter
    am Netznamen. Untere Navigation auf dem Telefon. „Builder“ → „Editor“ (EN).
    ✅ erledigt (Atelier-Schritt 9, siehe 1.1, 1.2, 2.3): Leiste mit gleitender Marke, Umschalter
    (im Editor der Name als Feld), untere Navigation, „?“-Menü mit „Preise“ für Gäste, Speichern
    als Status, „Editor“ in EN (Test auf „Builder“ in beiden Sprachen). Offen: Tastenkürzel im
-   „?“, der Seitenwechsel mit View Transitions (Umsetzungsplan, Schritt 14).
+   „?“. ✅ Der Seitenwechsel mit View Transitions (Atelier-Schritt 14, siehe 5.7).
     **Gast-Demo** (nach Schritt 9, vor dem Launch; siehe 1.5): ✅ erledigt. Gäste sehen die
     Schritt-Leiste und die untere Navigation mit den Beispielen des Servers: die Beispiel-Tabelle
     mit Aufbereitung in Daten, im Training-Panel die Einrichtung mit „Anmelden, um zu
@@ -1208,6 +1293,11 @@ aufnehmen, wo Bilder betroffen sind). Reihenfolge nach Wirkung pro Aufwand.
     im „?“.
 10. **PR „Training als Wizard“**: SetupView in drei Schritte mit festem Fuß und Kostenzeile.
     Nicht zutreffende Felder ausblenden.
+    ✅ erledigt (Atelier-Schritt 13, siehe 2.4): Stepper in der Zeichensprache, fester Fuß mit
+    Kosten in jedem Schritt, „Direkt starten“, „Erweitert“ und „Suche“ als aufklappbare Zeilen
+    mit der aktuellen Wahl; nicht Zutreffendes steht als Satz da. Gäste behalten „Anmelden, um
+    zu trainieren“ als Hauptaktion. Glossar: „Mitgelieferte Datensätze“, „Ihre Datensätze“ in
+    der Auswahl (Wireframe-Schritt 11 teilweise).
 
 ### Phase 4: Feinschliff (je S–M)
 
@@ -1228,6 +1318,9 @@ aufnehmen, wo Bilder betroffen sind). Reihenfolge nach Wirkung pro Aufwand.
     Deutsch. Weiter offen: die Zeilen unter den Schritten („bounds … · 16 outliers“), die
     Aktivität der Agenten und die Texte der Freigaben (Server-Sätze, nur Englisch).
 12. **PR „Telefon-Editor“**: senkrechtes Auto-Layout unter `sm`, Mindestzoom, Bottom-Sheets.
+    ✅ erledigt (Atelier-Schritt 16, siehe 2.3 Telefon): Schichten untereinander in voller
+    Breite, Klammern für Skip-Verbindungen, Mindestzoom 100 %, Palette und Eigenschaften als
+    Sheets, Aktionsleiste „+ · Eigenschaften · Trainieren“.
 13. **PR „Preise aus einer Quelle“**: eine Preis-Komponente für EN und DE; „≈ N Trainings wie …“ pro
     Tarif. Landing folgt der Design-Wahl der App.
 14. **PR „Dunkler Modus“**: dezente Alerts und Auswahlen, Primär `brick-5`.

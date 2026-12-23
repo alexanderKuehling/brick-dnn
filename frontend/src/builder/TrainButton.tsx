@@ -4,8 +4,8 @@
  * yet (no layers, problems to fix), that the data is chosen next, or how far the running
  * training is (it opens that run then).
  */
-import { IconPlayerPlay } from '@tabler/icons-react';
-import { Box, Button, Tooltip } from '@mantine/core';
+import { IconAdjustmentsHorizontal, IconPlayerPlay, IconPlus } from '@tabler/icons-react';
+import { ActionIcon, Button, Tooltip } from '@mantine/core';
 import type { Analysis, RunSummary } from '@/api/types';
 import { StatusGlyph } from '@/components/status';
 import { currentLocale, useTranslation } from '@/i18n';
@@ -160,11 +160,79 @@ export function TrainButton({ state, onClick, fullWidth = false, tour }: TrainBu
   );
 }
 
-/** Phones: the button in a bar under the canvas, where the thumb reaches it. */
-export function TrainBar({ state, onClick }: { state: TrainState; onClick: () => void }) {
+interface PhoneActionBarProps {
+  state: TrainState;
+  onTrain: () => void;
+  /** Opens the sheet of layers. */
+  onAddLayer: () => void;
+  /** Opens the sheet of the selected layer's properties. */
+  onShowProperties: () => void;
+  /** Whether the sheets are open (for screen readers). */
+  layersOpen: boolean;
+  propertiesOpen: boolean;
+  /** View only: no layers to add, nothing to train; the properties are the only action. */
+  readOnly?: boolean;
+}
+
+/**
+ * Phones (docs/design/wireframe.md 2.3, design concept 6.6): the editor's actions in a bar under
+ * the canvas, where the thumb reaches them: "Add a layer" and "Properties" as icon buttons, each
+ * opening its sheet, and "Train" filling the rest.
+ */
+export function PhoneActionBar({
+  state,
+  onTrain,
+  onAddLayer,
+  onShowProperties,
+  layersOpen,
+  propertiesOpen,
+  readOnly = false,
+}: PhoneActionBarProps) {
+  const { t } = useTranslation();
+  if (readOnly) {
+    return (
+      <div className={classes.bar}>
+        <Button
+          variant="default"
+          fullWidth
+          size="md"
+          leftSection={<IconAdjustmentsHorizontal size={18} />}
+          onClick={onShowProperties}
+          aria-expanded={propertiesOpen}
+        >
+          {t('builder.page.properties')}
+        </Button>
+      </div>
+    );
+  }
   return (
-    <Box hiddenFrom="sm" className={classes.bar}>
-      <TrainButton state={state} onClick={onClick} fullWidth tour="train-icon" />
-    </Box>
+    <div className={classes.bar}>
+      <Tooltip label={t('builder.toolbar.addLayer')}>
+        <ActionIcon
+          variant="default"
+          size="input-md"
+          onClick={onAddLayer}
+          aria-label={t('builder.toolbar.addLayer')}
+          aria-expanded={layersOpen}
+          data-tour="palette-phone"
+        >
+          <IconPlus size={20} />
+        </ActionIcon>
+      </Tooltip>
+      <Tooltip label={t('builder.toolbar.showProperties')}>
+        <ActionIcon
+          variant="default"
+          size="input-md"
+          onClick={onShowProperties}
+          aria-label={t('builder.toolbar.showProperties')}
+          aria-expanded={propertiesOpen}
+        >
+          <IconAdjustmentsHorizontal size={20} />
+        </ActionIcon>
+      </Tooltip>
+      <div className={classes.barTrain}>
+        <TrainButton state={state} onClick={onTrain} fullWidth tour="train-icon" />
+      </div>
+    </div>
   );
 }

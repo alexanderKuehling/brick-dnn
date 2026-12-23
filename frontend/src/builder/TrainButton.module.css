@@ -39,12 +39,26 @@
 }
 
 /*
- * Phones: under the canvas, above the home indicator of the screen. Like the toolbar it floats
- * on the canvas's surface (Builder.module.css), the button the only thing on it.
+ * Phones: the action bar under the canvas, above the bottom navigation (PhoneActionBar). A
+ * raised card floating on the canvas's surface like the toolbar (Builder.module.css,
+ * docs/design/wireframe.md 1.2): 6 px inside, so the buttons' radius of 10 follows the card's 16.
  */
 .bar {
+  display: flex;
   flex: none;
-  padding: var(--float, 6px) var(--float, 6px) calc(var(--float, 6px) + env(safe-area-inset-bottom));
+  gap: 6px;
+  align-items: center;
+  margin: 0 var(--float, 6px) calc(var(--float, 6px) + env(safe-area-inset-bottom));
+  padding: 6px;
+  border: 1px solid var(--bd-line);
+  border-radius: var(--mantine-radius-lg);
+  background: var(--bd-raised);
+  box-shadow: var(--bd-e2);
+}
+
+.barTrain {
+  flex: 1;
+  min-width: 0;
 }
 
 .bar .label {

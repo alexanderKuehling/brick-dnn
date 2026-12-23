@@ -384,7 +384,7 @@ export function NetworksPage() {
     } else if (phone) {
       content = (
         <>
-          <ul className={classes.rows}>
+          <ul className={`${classes.rows} bd-stagger`}>
             {found.map((project) => (
               <NetworkRow key={project.id} {...cardProps(project)} />
             ))}
@@ -394,7 +394,7 @@ export function NetworksPage() {
       );
     } else {
       content = (
-        <SimpleGrid cols={{ base: 1, sm: 2, md: 3 }} spacing="md">
+        <SimpleGrid cols={{ base: 1, sm: 2, md: 3 }} spacing="md" className="bd-stagger">
           {found.map((project) => (
             <NetworkCard key={project.id} {...cardProps(project)} />
           ))}

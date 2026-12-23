@@ -51,10 +51,10 @@ das Arbeitsmaterial des Konzepts (dort in der Einleitung). Stand `origin/main` `
 | 11 | Landing-Screenshots und Marken-Bilder neu | S | **Vor**, nach dem letzten UI-Schritt | 2–10 |
 | 12 | Durchsicht vor dem Launch | S | **Vor**, zuletzt | alle |
 | 12a | Gast-Demo: Leiste und Beispiele ohne Konto ✅ | M | **Vor** | 9, 10, 12 |
-| 13 | Training als Wizard (Wireframe 10) | M–L | Nach | 6, 9 |
-| 14 | Bewegung, Ablauf | M | Nach | 9, 10 |
+| 13 | Training als Wizard (Wireframe 10) ✅ | M–L | Nach | 6, 9 |
+| 14 | Bewegung, Ablauf ✅ | M | Nach | 9, 10 |
 | 15 | Fläche in Bewegung | M | Nach | 2 |
-| 16 | Telefon-Editor (Wireframe 12) | M–L | Nach | 2 |
+| 16 | Telefon-Editor (Wireframe 12) ✅ | M–L | Nach | 2 |
 | 17 | Preise aus einer Quelle (Wireframe 13), Wording-Rest (Wireframe 11) | M | Nach | 8 |
 
 **Wenn die Zeit knapp wird:** Die Schritte 1–5 und 11 ergeben schon einen launchfähigen Stand (die
@@ -443,8 +443,7 @@ Bewegung. Maßstab: `20`, `21`.
   Feste Zeiten bleiben nur, wo sie keine Übergänge sind: eine Umdrehung des Lade-Rings (1,1 s),
   das Nachleuchten neuer Einträge der Aktivität (2,4 s, eine Farbe) und eine Wartezeit (250 ms).
 - Segment: der Daumen gleitet mit `--bd-ease-inout` (200 ms).
-- Noch nicht: Kennzahl zählt hoch, Erfolg, Schritt-Marke, Wizard (Schritt 14; es gibt sie noch
-  nicht), die Fläche (Schritt 15), `Collapse` (Mantine animiert dort noch die Höhe; Konzept 7.2
+- Noch nicht: Kennzahl zählt hoch, Erfolg, Schritt-Marke, Wizard (Schritt 14, ✅), die Fläche (Schritt 15), `Collapse` (Mantine animiert dort noch die Höhe; Konzept 7.2
   „Höhe springt“), Fehler-Toasts, die stehen bleiben (Wireframe 4.4).
 
 ---
@@ -954,14 +953,28 @@ kein Zugriff auf fremde Daten (Tests); `axe-smoke` als Gast und angemeldet ohne 
   outliers“, „was …“, „kept 3 of 8 categories“, „12 quantiles, median …“; zwölf Stellen in
   `brickdnn/data/steps`) und die übrigen holprigen Zusammenfassungen („{0} von {1} entfernt
   {2}“, „{1} von Zeilen von {2} hinzugefügt“). Mit Schritt 17.
-- **Gäste: „Registrieren“ gefüllt im Kopf** neben der Hauptaktion der Seite (Editor
+- ✅ **Gäste: „Registrieren“ gefüllt im Kopf** neben der Hauptaktion der Seite (Editor
   „Trainieren“, Anmelden, Registrieren, 404, geteilte Seiten): zwei gefüllte Buttons je Ansicht.
-  Eine Entscheidung (Werbung für das Konto oder Regel 4.1), keine Korrektur.
+  Eine Entscheidung (Werbung für das Konto oder Regel 4.1), keine Korrektur. Erledigt:
+  „Registrieren“ ist für Gäste Sekundär (umrandet), auf dem Desktop und auf dem Telefon
+  (Wireframe 1.1, 1.2, 1.5, 4.1; unten unter „Was Alexander entschieden hat“).
 - **Button-Größen:** `xs` und `compact-xs` stehen noch an vielen Stellen (Wireframe 4.1: nur
   `md`, `sm`, `compact-sm`).
 - **Leistung des Editors:** Lighthouse mobil 47 auf `/app` (FCP 6 s bei gedrosseltem Netz
   ohne Kompression), weil der Editor ein JavaScript-Bündel von 1,3 MB (390 KB gzip) lädt. Teilen
   (Diagramme, Erklärungen, Daten-Seite als eigene Chunks) ist mehr als ein schneller Gewinn.
+  ✅ erledigt (PR „Editor-Bündel“): jede Seite der App ist ein eigener Chunk (`lazyPage` in
+  `App.tsx`, der Editor auch), Deutsch ein eigener Chunk, den nur deutsche Besuche laden, die
+  Symbole ein Chunk. Damit keine Seite nach dem App-Chunk auf ihren eigenen wartet, lädt ein
+  kleines Skript im Kopf von `app.html` (`landing/preload.ts`) die Chunks und Stylesheets der
+  Seite, mit der sie öffnet, und für deutsche Besuche die Texte gleich mit. Vorher lud jede Seite
+  2,6 MB JavaScript (796 KB gzip), jetzt `/app` 1,7 MB (533 KB), `/runs` 1,6 MB (504 KB),
+  `/data` 1,6 MB (511 KB); Deutsch dazu 240 KB (79 KB). Lighthouse (`vite preview`, je vier
+  Läufe abwechselnd vorher/nachher, Median): FCP mobil `/app` 6,0 → 4,7 s, `/runs` 6,3 → 4,4 s,
+  `/data` 5,9 → 4,4 s, Desktop 1,3 → 1,0 s; übertragen `/app` 1087 → 889 KB. Die Punktzahl
+  schwankte auf der ausgelasteten Maschine mit der Blockierzeit (auch die Landing ohne
+  JavaScript fiel zeitweise auf 78), sie taugt hier nicht zum Vergleich. Was bleibt: React DOM,
+  Mantine und React Flow (zusammen gut 1 MB) und Sentry (160 KB) im ersten Chunk.
 - **Entwicklungsserver:** zwei gleichzeitige erste Anfragen an `/api/data/steps/` können in
   `manage.py runserver` (Threads) beim Import von `brickdnn.data.steps` eine
   `_DeadlockError` (500) auslösen; gunicorn (Produktion, synchrone Worker) nicht. Einmal
@@ -974,6 +987,27 @@ drei Schritte mit festem Fuß (Konzept 5.6, Bild `14`), Stepper in der Zeichensp
 Zutreffendes ausblenden, „Direkt starten“. Akzeptanz: MNIST-Beispiel → Trainieren → „Weiter“ →
 „Weiter“ → „Training starten“ ohne Scrollen bei 1280 × 800; Kosten in jedem Schritt sichtbar.
 
+✅ erledigt (Branch `claude/design-13-wizard`). Umgesetzt wie Wireframe 2.4 (dort „Umgesetzt“);
+anders oder zusätzlich:
+
+- Die Schritte des Steppers sind Buttons: zurück immer, vorwärts, sobald die Schritte davor
+  vollständig sind (Daten: Netz gültig, Daten gewählt und passend; Einstellungen: ohne Fehler).
+  „Weiter“ ist ebenso gesperrt, der Grund steht im Schritt. Beim Wechsel geht der Fokus auf die
+  Frage des neuen Schritts.
+- Über dem Stepper bleiben die Register „Neues Training · Trainings“ (im Bild `14` fehlen sie);
+  das Panel bleibt randbündig (nicht schwebend mit Radius 24).
+- Der Fuß zeigt die Schätzung kurz („≈ 0,5 CPU-Min. · noch 50 CPU-Min. diesen Monat“, bei einer
+  Ablehnung „Nicht genug Rechenzeit“ in Fehlerfarbe); die ausführliche Schätzung, der Verbrauch
+  des Monats, Warteschlange und Fehler des Starts stehen in Schritt 3, ebenso der Name des
+  Trainings. Scheitert „Direkt starten“, springt der Ablauf zu Schritt 3 und sagt dort, warum.
+- Auswahl-Karten: Titel ist die Quelle („Mitgelieferte Datensätze“, „Ihre Datensätze“,
+  „Zufällige Testdaten“), darunter die Wahl und „passt zu Ihrem Netz (1×28×28)“; die Liste
+  darunter enthält alle mitgelieferten Datensätze (die gewählte Zeile mit Beschreibung).
+- „Erweitert“ enthält Optimierer, Weight Decay, Loss, Early Stopping, die Aufteilung und
+  „Gerät, Zeilen und Seed“; mit einem Fehler darin öffnet es sich und nennt die Zahl.
+- Gäste: dieselben drei Schritte; Hauptaktion in jedem Schritt „Anmelden, um zu trainieren“,
+  „Weiter“ sekundär daneben, „So sieht ein fertiges Training aus“ in Schritt 1.
+
 ### 14 · Bewegung, Ablauf
 
 Schritt-Wechsel mit gleitender Marke (View Transitions über `<Link viewTransition>`), Wizard
@@ -981,6 +1015,46 @@ vor/zurück, Fortschrittsring je Epoche, Erfolg (Ring schließt, Haken, Kennzahl
 gestaffeltes Einblenden nach Skeletten (Konzept 7.2, 7.3; Bilder `20`, `21`). Akzeptanz: mit
 reduzierter Bewegung identischer Informationsstand; kein Übergang über 520 ms; in Firefox ohne
 View Transitions keine Fehler.
+
+✅ erledigt (Branch `claude/design-14-motion`, auf Schritt 13). Werte aus `motion.ts`
+(`--bd-t1` … `--bd-t4`, Kurven, neu `--bd-stagger` 40 ms); Wireframe 5.7 beschreibt alles.
+Anders oder zusätzlich:
+
+- **Schritt-Wechsel:** `BrowserRouter` übergeht `<Link viewTransition>` (React Router startet View
+  Transitions nur in seinen Daten-Routern). Die Links der Schritt-Leiste und der unteren
+  Navigation starten die Transition deshalb selbst wie React Router
+  (`components/flow/pageTransition.ts`: `document.startViewTransition` um eine synchrone
+  Navigation). Nur der Hauptbereich hat einen `view-transition-name`; der Kopf bleibt die
+  lebende Seite, die Marke gleitet dort wie bisher (320 ms). Alte Seite 140 ms hinaus (−12 px
+  gegen den Weg), neue 200 ms herein (12 px aus der Richtung des Wegs), zurück gespiegelt. Ohne
+  View Transitions (Firefox bis zur Unterstützung) kommt nur die neue Seite herein (Web
+  Animations, 200 ms). Getestet in Chromium, Firefox ohne View Transitions nachgestellt
+  (`startViewTransition` entfernt): keine Fehler. Ein echtes Firefox ließ sich im Container nicht
+  installieren. Ein Klick auf den Schritt der offenen Seite bewegt nichts. Der Kopf und die
+  Schritte unten auf dem Telefon haben eigene Namen (`bd-header`, `bd-steps`) und liegen während
+  der Transition über der Seite: sonst schien Inhalt, der unter ihnen lag, durch, solange er sich
+  bewegte (auf dem Telefon immer, auf dem Desktop nach dem Scrollen).
+- **Wizard:** der neue Schritt gleitet 16 px aus der Richtung des Wegs und blendet ein (200 ms),
+  die Linien im Stepper füllen sich von links (200 ms); der erste Schritt beim Öffnen steht.
+- **Fortschrittsring je Epoche:** war mit Schritt 5 vorgezogen (`StatusGlyph`, 320 ms).
+- **Erfolg:** ein Zeichen, das „läuft“ war und „fertig“ wird, schließt den Bogen von seinem
+  letzten Stand zum Ring und zeichnet den Haken (zusammen 520 ms; Status im Panel, Schritt-Leiste,
+  Trainings-Liste). Der Toast „Training abgeschlossen“ und „1 neu“ an den Ergebnissen bestanden
+  schon; der Toast kommt, wenn man das Training nicht im Panel verfolgt (dort sagt es die Notiz
+  „Fertig.“), und führt mit „Ergebnisse anzeigen“ zur Ergebnisseite, deren Kennzahl hochzählt.
+- **Kennzahl zählt hoch:** die Hauptkennzahl der Ergebnisseite (`CountUp`), beim ersten
+  Erscheinen im Bild (IntersectionObserver), im Format der Sprache; Screenreader hören den Wert
+  sofort. Die Kacheln im Panel zählen nicht (sie wachsen während des Trainings schon mit).
+- **Gestaffeltes Einblenden:** die Klasse `.bd-stagger` an den Netz-Karten (und Zeilen auf dem
+  Telefon) und den Zeilen der Trainings-Tabelle (und den gestapelten Zeilen): 8 px, 200 ms,
+  40 ms Abstand, höchstens sechs Stufen. Was ein Klick in der Tabelle aufklappt (die Versuche
+  einer Suche), kommt ohne Wartezeit.
+- **Weniger Bewegung:** alles steht sofort, Informationsstand gleich: die Schritt-Links starten
+  keine View Transition, Ring und Haken des Erfolgs stehen ohne Wartezeit, `.bd-stagger` ohne
+  Verzögerung, die Kennzahl steht. Die Pseudo-Elemente der View Transitions stehen in einer
+  eigenen Regel neben der globalen: ein Browser ohne View Transitions verwirft eine Regel mit
+  einem Selektor, den er nicht kennt, und mit ihr wäre auch die globale Regel verloren (der Build
+  trennt solche Listen schon selbst, der Entwicklungsserver und der Quelltext nicht).
 
 ### 15 · Fläche in Bewegung
 
@@ -993,6 +1067,16 @@ Mittelklasse-Telefon (DevTools, 4-fache Drosselung als Näherung).
 
 Senkrechtes Auto-Layout unter `sm`, Knoten in voller Breite, Bottom-Sheets für Palette und
 Eigenschaften, Aktionsleiste (Bild `17`, vierter Screen).
+
+✅ erledigt (dieser PR; Wireframe 2.3 „Telefon“). Anders als oben oder zusätzlich:
+
+- Die Reihenfolge folgt den Daten, nicht den Zeilen des Desktop-Layouts; Verbindungen, die nicht
+  zur nächsten Schicht gehen (U-Net, Residual, Zweige), laufen als Klammern in Spuren rechts.
+  Gespeichert wird weiter das Layout breiter Bildschirme; „Layout aufräumen“ wirkt darauf.
+- Ports nur am gewählten Knoten, beim Hover und beim Verbinden; Verbinden geht auch über
+  „Verbindungen“ in den Eigenschaften.
+- `.py exportieren` bleibt als Symbol in der Werkzeugleiste (Ziel der Einführung), statt im ⋯.
+- Desktop und Tablet (ab `sm`) unverändert (pixelgleich auf den Bildern).
 
 ### 17 · Preise aus einer Quelle (Wireframe-Schritt 13), Wording-Rest (Schritt 11)
 
@@ -1040,3 +1124,8 @@ Ergebniszahlen nach Durchsicht in Inter 600, mit dem Namen der Metrik darunter: 
 auf zwei Sätze; vor dem Launch die Schritte 0–12; Feldlinie 3:1; Landing-Bilder nur hell;
 Telefon-Kopf für Gäste nur mit „Registrieren“; „Preise“ für Angemeldete im Konto-Menü, für Gäste
 im Hilfe-Menü, sobald der Link im Kopf entfällt.
+
+Nach der Durchsicht (Dezember 2026): „Registrieren“ im Kopf der Gäste ist Sekundär (umrandet),
+auf dem Desktop und auf dem Telefon, damit jede Ansicht genau eine gefüllte Hauptaktion hat
+(Regel 4.1 statt Werbung für das Konto). Das Hero-Bild der Landing läuft weiter über den rechten
+Rand, zeigt bei 1280 px aber „Trainieren“ ganz.

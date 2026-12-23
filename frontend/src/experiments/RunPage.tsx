@@ -63,6 +63,7 @@ import {
   usePhone,
   type PageAction,
 } from '@/components/layout';
+import { CountUp } from '@/components/motion/CountUp';
 import { EDITOR_PATH } from '@/components/RedirectToEditor';
 import { StatusGlyph } from '@/components/status';
 import { RegisterList } from '@/components/theme/RegisterList';
@@ -424,7 +425,10 @@ function MainFigure({ kpi, figures }: { kpi: Kpi; figures: MetricItem[] }) {
     >
       <div className={classes.kpi}>
         <p className={classes.kpiLine}>
-          <span className={classes.kpiValue}>{kpi.value}</span>{' '}
+          <span className={classes.kpiValue}>
+            {/* It counts up when it first comes into view (concept 7.3). */}
+            <CountUp value={kpi.value} />
+          </span>{' '}
           <span className={classes.kpiLabel}>{kpi.label}</span>
         </p>
         <p className={classes.kpiSentence}>{kpi.sentence}</p>
