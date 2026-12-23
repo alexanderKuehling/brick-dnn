@@ -86,6 +86,9 @@ _PLACEHOLDER = re.compile(r"\{(\d+)\}")
 # (and its language) is around. tests/test_languages.py checks that their text is still in
 # the source.
 EXTRA_TEMPLATES = (
+    # A source of a join or append step that is gone or not shared (data_service.py).
+    "This table does not exist (any more).",
+    "This table does not exist (any more) or is not shared with you.",
     # The final message of a run (training/engine.py, classical_engine.py, hybrid_engine.py,
     # ensemble.py) and its parts.
     "Finished: {0}",
@@ -275,6 +278,8 @@ METRIC_NOTES = (
 METRIC_PREFIXES = ("stopped early, weights of epoch {0}: {1}", "weights of epoch {0}: {1}")
 # The end of a list that names only its first items: "a, b and 3 more".
 MORE_TEMPLATE = "{0} and {1} more"
+# The names of columns in quotes ("'a', 'b' and 'c'"): the word before the last one.
+AND_TEMPLATE = "{0} and {1}"
 # The rows a message is about, where the value stands directly before "rows", "scores" or
 # "images" ("no {0} rows"): translated to the first part of a German compound ("Validierungs",
 # for "{0}zeilen"). Elsewhere a value "test" may be the name of a column.
@@ -441,6 +446,7 @@ def phrases() -> tuple[str, ...]:
         *METRIC_NOTES,
         *METRIC_PREFIXES,
         MORE_TEMPLATE,
+        AND_TEMPLATE,
         *SPLIT_WORDS,
         *DATE_PARTS,
         *DETAIL_TEMPLATES,
@@ -610,6 +616,10 @@ def _translate_value(value: str, depth: int) -> str:
     parts = value.split(", ")
     if all(part in DATE_PARTS for part in parts):
         return ", ".join(pgettext(CONTEXT, part) for part in parts)
+    names = _QUOTED_NAMES.match(value)
+    if names:
+        both = pgettext(CONTEXT, AND_TEMPLATE)
+        return both.replace("{0}", names.group(1)).replace("{1}", names.group(2))
     if depth >= 2 or " " not in value.strip():
         return value
     metrics = _translate_metrics(value)
@@ -629,6 +639,8 @@ def _translate_value(value: str, depth: int) -> str:
     return translated
 
 
+# "'a' and 'b'", "'a', 'b' and 'c'".
+_QUOTED_NAMES = re.compile(r"^('[^']*'(?:, '[^']*')*) and ('[^']*')$")
 # The end of a sentence inside a value (not the stop of "e.g.").
 _STOP = re.compile(r"(?<!e\.g)[.!?]\s+(?=[A-Z])")
 _Matcher = tuple[re.Pattern[str], str, frozenset[str]]

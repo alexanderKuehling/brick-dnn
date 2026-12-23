@@ -331,23 +331,37 @@ class DropMissing(Step):
         missing = table.df[columns].isna()
         drop = (missing.any(axis=1) if params["how"] == "any" else missing.all(axis=1)).to_numpy()
         removed = int(drop.sum())
+        rows, share = plural(removed, "row"), fmt_share(removed, table.n_rows)
+        # Whole sentences for each case, so that they can be translated.
         if params["columns"] and len(columns) == 1:
-            where = f"a missing {columns[0]}"
-        elif params["how"] == "any":
-            where = f"a missing value in any of {plural(len(columns), 'column')}"
-        else:
-            where = f"all of {plural(len(columns), 'column')} missing"
-        if removed and removed == table.n_rows:
-            raise DataError(
-                f"Every row has {where}, so no row would be left. Choose fewer columns or fill "
-                "the missing values first."
+            name = columns[0]
+            everything = (
+                f"Every row has a missing {name}, so no row would be left. Fill the missing "
+                "values first."
             )
+            nothing = f"No row has a missing {name}; nothing removed."
+            summary = f"Removed {rows} ({share}) with a missing {name}."
+        elif params["how"] == "any":
+            of = plural(len(columns), "column")
+            everything = (
+                f"Every row has a missing value in any of {of}, so no row would be left. Choose "
+                "fewer columns or fill the missing values first."
+            )
+            nothing = f"No row has a missing value in any of {of}; nothing removed."
+            summary = f"Removed {rows} ({share}) with a missing value in any of {of}."
+        else:
+            of = plural(len(columns), "column")
+            everything = (
+                f"Every row has all of {of} missing, so no row would be left. Choose fewer "
+                "columns or fill the missing values first."
+            )
+            nothing = f"No row has all of {of} missing; nothing removed."
+            summary = f"Removed {rows} ({share}) with all of {of} missing."
+        if removed and removed == table.n_rows:
+            raise DataError(everything)
         if not removed:
-            return StepResult(table, f"No row has {where}; nothing removed.")
-        return StepResult(
-            table.take(~drop),
-            f"Removed {plural(removed, 'row')} ({fmt_share(removed, table.n_rows)}) with {where}.",
-        )
+            return StepResult(table, nothing)
+        return StepResult(table.take(~drop), summary)
 
     def to_pandas(
         self, params: dict[str, Any], fitted: dict[str, Any] | None, ctx: StepContext

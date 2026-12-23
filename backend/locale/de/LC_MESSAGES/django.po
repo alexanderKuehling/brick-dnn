@@ -8439,6 +8439,23 @@ msgstr "{0} von {1} Zeilen behalten, bei denen {2} (entfernt: {3})."
 
 #: brickdnn
 msgctxt "brickdnn"
+msgid ""
+"Every row has a missing {0}, so no row would be left. Fill the missing values first."
+msgstr ""
+"In jeder Zeile fehlt {0}, es bliebe also keine Zeile übrig. Füllen Sie zuerst die fehlenden Werte auf."
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "No row has a missing {0}; nothing removed."
+msgstr "In keiner Zeile fehlt {0}; nichts entfernt."
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "Removed {0} ({1}) with a missing {2}."
+msgstr "{0} ({1}) ohne Wert in {2} entfernt."
+
+#: brickdnn
+msgctxt "brickdnn"
 msgid "No duplicate rows found."
 msgstr "Keine doppelten Zeilen gefunden."
 
@@ -8470,14 +8487,36 @@ msgstr "Es gibt keine Spalten; nichts geändert."
 #: brickdnn
 msgctxt "brickdnn"
 msgid ""
-"Every row has {0}, so no row would be left. Choose fewer columns or fill the missing values first."
+"Every row has a missing value in any of {0}, so no row would be left. Choose fewer columns or fill the missing values first."
 msgstr ""
-"Jede Zeile hat {0}, daher bliebe keine Zeile übrig. Wählen Sie weniger Spalten oder füllen Sie zuerst die fehlenden Werte auf."
+"In jeder Zeile fehlt mindestens ein Wert ({0} geprüft), es bliebe also keine Zeile übrig. Wählen Sie weniger Spalten oder füllen Sie zuerst die fehlenden Werte auf."
 
 #: brickdnn
 msgctxt "brickdnn"
-msgid "No row has {0}; nothing removed."
-msgstr "Keine Zeile hat {0}; nichts entfernt."
+msgid "No row has a missing value in any of {0}; nothing removed."
+msgstr "In keiner Zeile fehlt ein Wert ({0} geprüft); nichts entfernt."
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "Removed {0} ({1}) with a missing value in any of {2}."
+msgstr "{0} ({1}) entfernt, in denen mindestens ein Wert fehlt ({2} geprüft)."
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid ""
+"Every row has all of {0} missing, so no row would be left. Choose fewer columns or fill the missing values first."
+msgstr ""
+"In jeder Zeile fehlen alle Werte ({0} geprüft), es bliebe also keine Zeile übrig. Wählen Sie weniger Spalten oder füllen Sie zuerst die fehlenden Werte auf."
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "No row has all of {0} missing; nothing removed."
+msgstr "In keiner Zeile fehlen alle Werte ({0} geprüft); nichts entfernt."
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "Removed {0} ({1}) with all of {2} missing."
+msgstr "{0} ({1}) entfernt, in denen alle Werte fehlen ({2} geprüft)."
 
 #: brickdnn
 msgctxt "brickdnn"
@@ -8792,6 +8831,17 @@ msgstr ""
 msgctxt "brickdnn"
 msgid "'{0}' has fewer than two different training values; left unchanged."
 msgstr "'{0}' hat weniger als zwei verschiedene Trainingswerte; unverändert."
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "This table does not exist (any more)."
+msgstr "Diese Tabelle gibt es nicht (mehr)."
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "This table does not exist (any more) or is not shared with you."
+msgstr ""
+"Diese Tabelle gibt es nicht (mehr), oder sie ist nicht mit Ihnen geteilt."
 
 #: brickdnn
 msgctxt "brickdnn"
@@ -9528,6 +9578,11 @@ msgstr "Gewichte von Epoche {0}: {1}"
 msgctxt "brickdnn"
 msgid "{0} and {1} more"
 msgstr "{0} und {1} weitere"
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "{0} and {1}"
+msgstr "{0} und {1}"
 
 #: brickdnn
 msgctxt "brickdnn"
