@@ -953,11 +953,14 @@ kein Zugriff auf fremde Daten (Tests); `axe-smoke` als Gast und angemeldet ohne 
   outliers“, „was …“, „kept 3 of 8 categories“, „12 quantiles, median …“; zwölf Stellen in
   `brickdnn/data/steps`) und die übrigen holprigen Zusammenfassungen („{0} von {1} entfernt
   {2}“, „{1} von Zeilen von {2} hinzugefügt“). Mit Schritt 17.
-- **Gäste: „Registrieren“ gefüllt im Kopf** neben der Hauptaktion der Seite (Editor
+- ✅ **Gäste: „Registrieren“ gefüllt im Kopf** neben der Hauptaktion der Seite (Editor
   „Trainieren“, Anmelden, Registrieren, 404, geteilte Seiten): zwei gefüllte Buttons je Ansicht.
-  Eine Entscheidung (Werbung für das Konto oder Regel 4.1), keine Korrektur.
-- **Button-Größen:** `xs` und `compact-xs` stehen noch an vielen Stellen (Wireframe 4.1: nur
-  `md`, `sm`, `compact-sm`).
+  Eine Entscheidung (Werbung für das Konto oder Regel 4.1), keine Korrektur. Erledigt:
+  „Registrieren“ ist für Gäste Sekundär (umrandet), auf dem Desktop und auf dem Telefon
+  (Wireframe 1.1, 1.2, 1.5, 4.1; unten unter „Was Alexander entschieden hat“).
+- ✅ **Button-Größen:** `xs` und `compact-xs` stehen noch an vielen Stellen (Wireframe 4.1: nur
+  `md`, `sm`, `compact-sm`). Erledigt: 87 Stellen, `xs` → `sm`, `compact-xs` → `compact-sm`
+  (auch neben Text in Zeilen und Notizen, als Abweichung in Wireframe 4.1 notiert).
 - **Leistung des Editors:** Lighthouse mobil 47 auf `/app` (FCP 6 s bei gedrosseltem Netz
   ohne Kompression), weil der Editor ein JavaScript-Bündel von 1,3 MB (390 KB gzip) lädt. Teilen
   (Diagramme, Erklärungen, Daten-Seite als eigene Chunks) ist mehr als ein schneller Gewinn.
@@ -973,10 +976,12 @@ kein Zugriff auf fremde Daten (Tests); `axe-smoke` als Gast und angemeldet ohne 
   schwankte auf der ausgelasteten Maschine mit der Blockierzeit (auch die Landing ohne
   JavaScript fiel zeitweise auf 78), sie taugt hier nicht zum Vergleich. Was bleibt: React DOM,
   Mantine und React Flow (zusammen gut 1 MB) und Sentry (160 KB) im ersten Chunk.
-- **Entwicklungsserver:** zwei gleichzeitige erste Anfragen an `/api/data/steps/` können in
+- ✅ **Entwicklungsserver:** zwei gleichzeitige erste Anfragen an `/api/data/steps/` können in
   `manage.py runserver` (Threads) beim Import von `brickdnn.data.steps` eine
   `_DeadlockError` (500) auslösen; gunicorn (Produktion, synchrone Worker) nicht. Einmal
-  gesehen, nicht geändert.
+  gesehen. Erledigt: `wsgi.py` und `asgi.py` laden die Schritte und die Aufbereitung vor der
+  ersten Anfrage (`brick_dnn_site/preload.py`, `tests/test_preload.py`); Daphnes Threads
+  betraf es ebenso. Verwaltungsbefehle laden sie weiter erst bei Bedarf.
 
 ### 13 · Training als Wizard (Wireframe-Schritt 10)
 
@@ -1114,3 +1119,8 @@ Ergebniszahlen nach Durchsicht in Inter 600, mit dem Namen der Metrik darunter: 
 auf zwei Sätze; vor dem Launch die Schritte 0–12; Feldlinie 3:1; Landing-Bilder nur hell;
 Telefon-Kopf für Gäste nur mit „Registrieren“; „Preise“ für Angemeldete im Konto-Menü, für Gäste
 im Hilfe-Menü, sobald der Link im Kopf entfällt.
+
+Nach der Durchsicht (Dezember 2026): „Registrieren“ im Kopf der Gäste ist Sekundär (umrandet),
+auf dem Desktop und auf dem Telefon, damit jede Ansicht genau eine gefüllte Hauptaktion hat
+(Regel 4.1 statt Werbung für das Konto). Das Hero-Bild der Landing läuft weiter über den rechten
+Rand, zeigt bei 1280 px aber „Trainieren“ ganz.

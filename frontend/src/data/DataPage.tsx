@@ -175,7 +175,7 @@ function ReusedDataset({ created, text, train, onExportAgain }: ReusedDatasetPro
       </Text>
       <Group gap="xs" mt={6}>
         {train}
-        <Button size="compact-xs" variant="subtle" onClick={onExportAgain}>
+        <Button size="compact-sm" variant="subtle" onClick={onExportAgain}>
           {i18n.t('ui.data.DataPage.exportAgain')}
         </Button>
       </Group>
@@ -1101,7 +1101,7 @@ function Welcome({
               {sources.map((s) => (
                 <Button
                   key={s.id}
-                  size="xs"
+                  size="sm"
                   variant="default"
                   leftSection={<IconPlus size={14} />}
                   onClick={() => onNewPrep(s)}
@@ -1436,7 +1436,7 @@ function Notices({ prep, resources, split, onViewChange }: PrepContentProps) {
   );
   const failed = failedIndex >= 0 ? prep.steps[failedIndex] : null;
   const showSteps = !split && (
-    <Button size="compact-xs" variant="default" mt={6} onClick={() => onViewChange('steps')}>
+    <Button size="compact-sm" variant="default" mt={6} onClick={() => onViewChange('steps')}>
       {i18n.t('ui.data.DataPage.showSteps')}
     </Button>
   );
@@ -1449,7 +1449,7 @@ function Notices({ prep, resources, split, onViewChange }: PrepContentProps) {
             <Text size="sm">
               {i18n.t('ui.data.DataPage.thePreviewCouldNotBe', { previewError: prep.previewError })}
             </Text>
-            <Button size="compact-xs" variant="default" onClick={prep.retryPreview}>
+            <Button size="compact-sm" variant="default" onClick={prep.retryPreview}>
               {i18n.t('ui.data.DataPage.tryAgain')}
             </Button>
           </Group>
@@ -1475,7 +1475,7 @@ function Notices({ prep, resources, split, onViewChange }: PrepContentProps) {
                 label: label(prep.steps[uptoIndex].type),
               })}
             </Text>
-            <Button size="compact-xs" variant="default" onClick={() => prep.setUpto(null)}>
+            <Button size="compact-sm" variant="default" onClick={() => prep.setUpto(null)}>
               {i18n.t('ui.data.DataPage.showTheResultOfAll')}
             </Button>
           </Group>

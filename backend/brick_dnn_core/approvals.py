@@ -52,6 +52,7 @@ from datetime import datetime, timedelta
 from typing import Any
 
 from django.conf import settings
+from django.core.exceptions import ValidationError as InvalidValue
 from django.db import IntegrityError, transaction
 from django.utils import timezone
 from rest_framework import status
@@ -63,6 +64,7 @@ from rest_framework.views import APIView
 from . import agent_activity as activity
 from . import budgets
 from .api_tokens import IsLoggedInUser
+from .ids import parse_id
 from .models import (
     ApiToken,
     ApprovalRequest,
@@ -210,12 +212,32 @@ class Gate:
     follow: Callable[[Any], tuple[dict, str, list, dict] | None] | None = None
 
 
-def _int(value: Any) -> int | None:
-    if isinstance(value, str) and value.isdigit() and len(value) < 18:
-        value = int(value)
-    if isinstance(value, int) and not isinstance(value, bool) and 0 < value < 2**63:
-        return value
-    return None
+class GateRefused(Exception):
+    """A gated call that is refused instead of running without its gate: e.g. its gate cannot
+    tell what it is about."""
+
+
+def _gate_id(args: dict[str, Any], what: str) -> int:
+    """The ``id`` of a gated call, read as its tool reads it (ids.parse_id)."""
+    number = parse_id(args.get("id"))
+    if number is None:
+        raise GateRefused(f"'id' must be the number of {what}.")
+    return number
+
+
+def _gate_run(request, args: dict[str, Any], key: str = "id"):
+    """The run a gated call is about, found and brought up to date as its tool does (mcp._run),
+    or None if there is no such run (the tool says so)."""
+    from . import training_service as training
+    from .shared_data import visible_runs
+
+    try:
+        run = visible_runs(request.user).filter(pk=args.get(key)).first()
+    except (InvalidValue, ValueError):
+        raise GateRefused(
+            "No such training run. list_training_runs shows the user's runs."
+        ) from None
+    return training.sync_run(run) if run is not None else None
 
 
 def _people(project: Project, user) -> str:
@@ -232,10 +254,19 @@ def _people(project: Project, user) -> str:
 def _editable_project(user, project_id: Any) -> Project | None:
     from .shared_data import editable_projects
 
-    number = _int(project_id)
+    number = parse_id(project_id)
     if number is None or not isinstance(project_id, int):
         return None
     return editable_projects(user).filter(pk=number).first()
+
+
+def _gate_project(user, args: dict[str, Any]) -> Project | None:
+    """The project of a gated call's ``project_id`` (a number, as its tools take it), or None
+    if the user cannot share or train in it (the tool says so)."""
+    project_id = args["project_id"]
+    if parse_id(project_id) is None or not isinstance(project_id, int):
+        raise GateRefused("'project_id' must be the number of a project.")
+    return _editable_project(user, project_id)
 
 
 def _training_check(request, args: dict[str, Any]) -> dict[str, Any] | None:
@@ -250,7 +281,7 @@ def _training_check(request, args: dict[str, Any]) -> dict[str, Any] | None:
     name = args.get("name")
     if name is not None and (not isinstance(name, str) or len(name.strip()) > 120):
         return None
-    if args.get("project_id") is not None and _editable_project(user, args["project_id"]) is None:
+    if args.get("project_id") is not None and _gate_project(user, args) is None:
         return None
     try:
         training.validate_graph(graph)
@@ -265,7 +296,7 @@ def _training_check(request, args: dict[str, Any]) -> dict[str, Any] | None:
         data = training.budget_check(
             budgets.Actor.of(request), graph, dataset, config, result, search
         )
-    except Exception:  # invalid input: start_training explains it
+    except training.TrainingInputError:  # invalid input: start_training explains it
         logger.debug("No approval check for an invalid training", exc_info=True)
         return None
     if not (data.get("budget") or {}).get("allowed", True):
@@ -340,14 +371,10 @@ def _gate_training(request, args: dict[str, Any], rule: Rule) -> Gate | None:
 def _gate_weights(request, args: dict[str, Any], rule: Rule) -> Gate | None:
     from . import training_service as training
     from .downloads import LINK_SECONDS
-    from .shared_data import visible_runs
 
     if not rule.publishing:
         return None
-    try:
-        run = visible_runs(request.user).filter(pk=args.get("id")).first()
-    except Exception:
-        run = None
+    run = _gate_run(request, args)
     if run is None or training.weights_path(run) is None:
         return None
     ref = activity.run_ref(request.user, str(run.pk), run.name)
@@ -379,7 +406,7 @@ def _share_follow(kind: str, user, project: Project):
         if not isinstance(result, dict):
             return None
         item = result.get("dataset" if kind == "dataset" else "preparation")
-        item_id = _int(item.get("id")) if isinstance(item, dict) else None
+        item_id = parse_id(item.get("id")) if isinstance(item, dict) else None
         if item_id is None:
             return None
         if kind == "dataset":
@@ -404,7 +431,7 @@ def _share_follow(kind: str, user, project: Project):
 def _gate_upload(request, args: dict[str, Any], rule: Rule) -> Gate | None:
     if not rule.publishing or args.get("project_id") is None:
         return None
-    project = _editable_project(request.user, args["project_id"])
+    project = _gate_project(request.user, args)
     if project is None:
         return None  # upload_dataset explains it
     first = {key: value for key, value in args.items() if key != "project_id"}
@@ -423,7 +450,7 @@ def _gate_upload(request, args: dict[str, Any], rule: Rule) -> Gate | None:
 def _gate_prep(request, args: dict[str, Any], rule: Rule) -> Gate | None:
     if not rule.publishing or args.get("project_id") is None:
         return None
-    project = _editable_project(request.user, args["project_id"])
+    project = _gate_project(request.user, args)
     if project is None:
         return None
     first = {key: value for key, value in args.items() if key != "project_id"}
@@ -446,7 +473,7 @@ def _gate_upload_link(request, args: dict[str, Any], rule: Rule) -> Gate | None:
         return None
     if args.get("purpose") != "training_dataset" or not settings.TRAINING_ENABLED:
         return None
-    project = _editable_project(request.user, args["project_id"])
+    project = _gate_project(request.user, args)
     if project is None:
         return None
     user = request.user
@@ -474,16 +501,12 @@ def _gate_upload_link(request, args: dict[str, Any], rule: Rule) -> Gate | None:
 def _gate_hub_publish(request, args: dict[str, Any], rule: Rule) -> Gate | None:
     from . import hub_publish
     from .hub_client import HubToken
-    from .shared_data import visible_runs
 
     if not rule.publishing or args.get("approval_id") is not None:
         return None  # an approved grant is checked by the tool itself
     if not hub_publish.enabled() or not isinstance(args.get("hf_token"), HubToken):
         return None
-    try:
-        run = visible_runs(request.user).filter(pk=args.get("run_id")).first()
-    except Exception:
-        run = None
+    run = _gate_run(request, args, "run_id")
     if run is None or hub_publish.problem(run) or not hub_publish.can_publish(request.user, run):
         return None  # the tool explains it
     try:
@@ -536,27 +559,25 @@ def _deleting(tool: str, phrase: str, targets: list, args: dict[str, Any]) -> Ga
 def _gate_delete_project(request, args: dict[str, Any], rule: Rule) -> Gate | None:
     from .projects import projects_for, role_of
 
-    project_id = _int(args.get("id"))
-    if not rule.deleting or project_id is None:
+    if not rule.deleting:
         return None
+    project_id = _gate_id(args, "a project")
     project = projects_for(request.user).filter(pk=project_id).first()
     if project is None or role_of(request.user, project) != "owner":
-        return None
-    described = activity.describe_tool(request.user, "delete_project", args, None)
-    return _deleting("delete_project", described.phrase, described.targets, args)
+        return None  # delete_project explains it
+    arguments = {"id": project.pk}
+    described = activity.describe_tool(request.user, "delete_project", arguments, None)
+    return _deleting("delete_project", described.phrase, described.targets, arguments)
 
 
 def _gate_delete_run(request, args: dict[str, Any], rule: Rule) -> Gate | None:
-    from .shared_data import can_delete_run, visible_runs
+    from .shared_data import can_delete_run
 
     if not rule.deleting:
         return None
-    try:
-        run = visible_runs(request.user).filter(pk=args.get("id")).first()
-    except Exception:
-        run = None
+    run = _gate_run(request, args)
     if run is None or not can_delete_run(request.user, run):
-        return None
+        return None  # delete_training_run explains it
     ref = activity.run_ref(request.user, str(run.pk), run.name)
     return _deleting(
         "delete_training_run",
@@ -567,12 +588,12 @@ def _gate_delete_run(request, args: dict[str, Any], rule: Rule) -> Gate | None:
 
 
 def _gate_delete_dataset(request, args: dict[str, Any], rule: Rule) -> Gate | None:
-    dataset_id = _int(args.get("id"))
-    if not rule.deleting or dataset_id is None:
+    if not rule.deleting:
         return None
+    dataset_id = _gate_id(args, "a dataset")
     dataset = Dataset.objects.filter(owner=request.user, pk=dataset_id).first()
     if dataset is None:
-        return None
+        return None  # delete_dataset explains it
     ref = activity.dataset_ref(request.user, dataset.pk, dataset.name)
     return _deleting(
         "delete_dataset", f"delete {activity.phrase_of(ref, 'dataset')}", [ref], {"id": dataset.pk}
@@ -582,9 +603,9 @@ def _gate_delete_dataset(request, args: dict[str, Any], rule: Rule) -> Gate | No
 def _gate_delete_source(request, args: dict[str, Any], rule: Rule) -> Gate | None:
     from . import data_service as data
 
-    source_id = _int(args.get("id"))
-    if not rule.deleting or source_id is None or data.unavailable_reason() is not None:
+    if not rule.deleting or data.unavailable_reason() is not None:
         return None
+    source_id = _gate_id(args, "a data source")
     source = DataSource.objects.filter(owner=request.user, pk=source_id).first()
     if source is None or data.preps_using(source):
         return None  # delete_data_source explains it
@@ -600,12 +621,12 @@ def _gate_delete_source(request, args: dict[str, Any], rule: Rule) -> Gate | Non
 def _gate_delete_prep(request, args: dict[str, Any], rule: Rule) -> Gate | None:
     from . import data_service as data
 
-    prep_id = _int(args.get("id"))
-    if not rule.deleting or prep_id is None or data.unavailable_reason() is not None:
+    if not rule.deleting or data.unavailable_reason() is not None:
         return None
+    prep_id = _gate_id(args, "a data preparation")
     prep = DataPrep.objects.filter(owner=request.user, pk=prep_id).first()
     if prep is None:
-        return None
+        return None  # delete_data_prep explains it
     ref = activity.prep_ref(request.user, prep.pk, prep.name)
     return _deleting(
         "delete_data_prep",
@@ -674,10 +695,6 @@ class Held:
     summary: str | None = None
     targets: list[dict[str, Any]] | None = None
     arguments: dict[str, Any] | None = None  # logged instead of the call's arguments
-
-
-class GateRefused(Exception):
-    pass
 
 
 def _agent_of(token: ApiToken) -> tuple[str, int, str]:
@@ -771,8 +788,10 @@ def _waiting_message(approval: ApprovalRequest, tool: str, done: str = "") -> st
 
 def hold(request, tool, args: dict[str, Any], run: Callable[[dict], tuple[Any, str | None]]):
     """Called by mcp.py before ``tool`` runs: ``None`` if it may run now, otherwise the
-    answer (a waiting approval request). ``run(arguments)`` runs the tool (for calls whose
-    first part is done right away, e.g. an upload that is shared once approved)."""
+    answer (a waiting approval request, or the error of a refused call). ``run(arguments)``
+    runs the tool (for calls whose first part is done right away, e.g. an upload that is
+    shared once approved). Errors of a gate other than GateRefused propagate: mcp.py then
+    answers with an internal error and the tool does not run."""
     gate_of = GATES.get(tool.name)
     token = getattr(request, "auth", None)
     if gate_of is None or not isinstance(token, ApiToken):
@@ -784,10 +803,12 @@ def hold(request, tool, args: dict[str, Any], run: Callable[[dict], tuple[Any, s
     rule = rule_of(token)
     if rule == OFF:
         return None
-    gate = gate_of(request, args, rule)
-    if gate is None:
-        return None
     try:
+        # A gate that cannot tell what the call is about refuses it (GateRefused); None only
+        # when no approval is needed or the tool will refuse the call itself.
+        gate = gate_of(request, args, rule)
+        if gate is None:
+            return None
         return _held(request, tool, args, gate, run)
     except GateRefused as exc:
         return Held(None, str(exc))
@@ -899,7 +920,7 @@ def _current(approval: ApprovalRequest) -> ApprovalRequest:
 
 def get_for_agent(request, approval_id: Any) -> dict[str, Any] | None:
     """A request of the calling token or app (None: no such request of theirs)."""
-    number = _int(approval_id)
+    number = parse_id(approval_id)
     token = getattr(request, "auth", None)
     if number is None or not isinstance(token, ApiToken):
         return None
@@ -947,7 +968,7 @@ ALREADY = {
 
 
 def _mine(user, approval_id: Any) -> ApprovalRequest:
-    number = _int(approval_id)
+    number = parse_id(approval_id)
     approval = ApprovalRequest.objects.filter(owner=user, pk=number).first() if number else None
     if approval is None:
         raise NotFound("No such approval request.")
@@ -1037,7 +1058,7 @@ def _share(kind: str):
 
     def run(request, args: dict[str, Any]) -> tuple[Any, str | None]:
         user = request.user
-        item = model.objects.filter(owner=user, pk=_int(args.get(key))).first()
+        item = model.objects.filter(owner=user, pk=parse_id(args.get(key))).first()
         if item is None:
             return None, f"The {noun} was deleted in the meantime."
         project = _editable_project(user, args.get("project_id"))
@@ -1143,7 +1164,7 @@ def needs_approval(request, category: str) -> bool:
 def claim_grant(request, approval_id: Any, action: str, arguments: dict[str, Any]):
     """Take the approved grant ``approval_id`` for ``action`` with exactly ``arguments``.
     Raises GrantError; :func:`finish_grant` (or :func:`release_grant` if it failed) ends it."""
-    number = _int(approval_id)
+    number = parse_id(approval_id)
     token = getattr(request, "auth", None)
     if number is None or not isinstance(token, ApiToken):
         raise GrantError("'approval_id' must be the id of an approval request (list_approvals).")

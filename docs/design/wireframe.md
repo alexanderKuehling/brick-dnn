@@ -44,7 +44,9 @@ Schritt führt.
   Tastenkürzel · Kontakt · Rechtliches (Impressum, Datenschutz, AGB, Barrierefreiheit) · Quellcode
   auf GitHub ↗.
 - **Konto (A)▾** (siehe 1.3).
-- Gäste sehen statt (A)▾: `Anmelden` (Sekundär) und `Kostenlos registrieren` (Primär).
+- Gäste sehen statt (A)▾: `Anmelden` (Tertiär) und `Registrieren` (Sekundär, umrandet): die
+  Hauptaktion der Seite bleibt der eine gefüllte Button der Ansicht (4.1; Entscheidung von
+  Alexander, Dezember 2026; zuerst war „Kostenlos registrieren“ gefüllt gezeichnet).
 
 **Umgesetzt (Atelier-Schritt 9, `src/components/flow/`):**
 
@@ -105,7 +107,8 @@ Schritt führt.
   Sekundär-Aktion mit Symbol und ⋯). `PageShell` hält unten Platz für sie frei. Hat eine Seite
   ihre Hauptaktion im `PageHeader`, wandert sie auf dem Telefon von selbst hierher.
 - Kein ☰-Menü mehr: Seiten sind die vier Schritte unten, alles andere steckt im Konto-Menü.
-- Gäste: oben rechts `Registrieren` statt (A); unten dieselbe Navigation mit der Gast-Demo (1.5).
+- Gäste: oben rechts `Registrieren` (Sekundär, umrandet) statt (A); unten dieselbe Navigation mit
+  der Gast-Demo (1.5).
 - Sprache und Design liegen im Konto-Menü (Gäste: im Hilfe-Abschnitt des Menüs ⋯).
 - ✅ Umgesetzt (Atelier-Schritt 9): Kopf mit Logo-Zeichen, Umschalter, „?“ und Konto (Gäste
   „Registrieren“, Anmelden im „?“); unten `BottomSteps` (56 px plus Home-Leiste, Symbol 20 px,
@@ -179,7 +182,8 @@ Trainings und alles, was Rechenzeit oder Speicher kostet, brauchen ein Konto.
   wie ungespeicherte Netze ihre Trainings finden), sonst `/runs`. Ohne Arbeitsstand im Browser
   zählt das Netz, das der Editor beim ersten Besuch öffnet (Small CNN, MNIST). Rechts „?“
   (mit Sprache und Design), `Anmelden`, `Registrieren`; auf dem Telefon nur `Registrieren`
-  (Entscheidung 15.6). Den Netz-Umschalter haben Gäste weiter nur im Editor.
+  (Entscheidung 15.6). `Registrieren` ist Sekundär (umrandet), damit jede Ansicht genau eine
+  gefüllte Hauptaktion hat (4.1). Den Netz-Umschalter haben Gäste weiter nur im Editor.
 - **Notiz** auf jeder Ansicht der Demo (4.7, `GuestNote`): Zeichen „Hinweis“, Leitwort „Sie sehen
   Beispiele.“, Satz „Melden Sie sich an, um eigene Daten hochzuladen, zu trainieren und
   Ergebnisse zu behalten.“, Link „Kostenloses Konto erstellen“ (zurück auf dieselbe Seite). Im
@@ -641,7 +645,8 @@ mit Spinner und „Epoche 4/30“, solange ein Training läuft, auf jeder Seite 
 
 ### 4.1 Buttons
 - **Primär** (`variant="filled"`, Farbe `brick`): genau einer pro Ansicht bzw. pro Dialog. Immer
-  mit Text, Verb zuerst („Training starten“, nicht „Start“).
+  mit Text, Verb zuerst („Training starten“, nicht „Start“). Der Kopf zählt mit: „Registrieren“
+  der Gäste ist Sekundär.
 - **Sekundär** (`variant="default"`): weitere Aktionen in Kopf- und Aktionsleisten.
 - **Tertiär** (`variant="subtle"`): Links-artige Aktionen in Karten und Tabellen („Alle
   anzeigen“, „Zurücksetzen“).
@@ -658,6 +663,13 @@ mit Spinner und „Epoche 4/30“, solange ein Training läuft, auf jeder Seite 
   Sekundär-Buttons, „Freigeben“ mit grünem Haken; keine gefüllten Buttons je Zeile.
 - **Größen**: `md` in Seitenköpfen, Werkzeug- und Aktionsleisten, `sm` in Karten, Formularen und
   Dialogen, `compact-sm` nur in Tabellenzeilen. `xs`/`compact-xs` entfallen.
+  ✅ Umgesetzt (nach der Durchsicht): kein Button hat mehr `xs` oder `compact-xs`. Aus `xs`
+  wurde `sm` (Kommentare, Teilen, Versionen, Budget, Konto, Tour …). Abweichung: aus
+  `compact-xs` wurde `compact-sm`, nicht `sm`, auch außerhalb von Tabellenzeilen, nämlich
+  überall, wo ein kleiner Button in einer Zeile mit Text steht: „Erneut versuchen“ in
+  Fehler-Notizen, „Alle anzeigen“ und „Zurücksetzen“ unter Listen, die Zeilen der
+  Datenanalyse, die Felder eines Aufbereitungs-Schritts, Budget und Freigabe-Regel neben ihrem
+  Satz, „Vergleichen“ im Verlauf. Ein `sm`-Button (36 px) würde diese Zeilen aufreißen.
 - **Symbol-Buttons** (`ActionIcon`): nur für Allgemeinbekanntes (Schließen, ⋯, Zoom, Kopieren),
   immer mit Tooltip und `aria-label`.
 - **Lila (`grape`) entfällt** als Aktionsfarbe. „Erklären“ wird eine normale Sekundär-Aktion.

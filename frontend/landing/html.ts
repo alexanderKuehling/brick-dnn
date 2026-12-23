@@ -48,7 +48,7 @@ export function scriptJson(value: unknown): string {
 /** Where an image is shown, for `sizes`: the width it takes on the page. */
 export const SIZES = {
   /** Beside the headline from 68rem (landing.css), under it before. */
-  hero: '(min-width: 68rem) 54rem, calc(100vw - 2.5rem)',
+  hero: '(min-width: 68rem) 50rem, calc(100vw - 2.5rem)',
   row: '(min-width: 72rem) 37rem, (min-width: 60rem) 55vw, calc(100vw - 2.5rem)',
   tile: '(min-width: 72rem) 33rem, (min-width: 52rem) 45vw, calc(100vw - 2.5rem)',
   step: '(min-width: 60rem) 21rem, calc(100vw - 2.5rem)',

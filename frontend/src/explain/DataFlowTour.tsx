@@ -204,7 +204,7 @@ export function DataFlowTour({ analysis, specs, links, focusNode, onStep }: Data
       <Panel position="bottom-center" className={flowClasses.island}>
         <Tooltip label={t('builder.flow.tooltip')}>
           <Button
-            size="xs"
+            size="sm"
             variant="subtle"
             color="gray"
             radius="sm"

@@ -3,6 +3,29 @@
 ## Unreleased
 
 ### Fixed
+- **An app page that was open during an update no longer shows an error when it opens another
+  step.** It reloads instead, as intended, rather than failing for a moment with „Cannot read
+  properties of undefined“.
+- **Approvals can no longer be skipped by writing an id differently.** An AI agent whose token
+  or app needs approval for deleting could call e.g. `delete_dataset` with the id written with
+  leading zeros (`"000000000000000005"`): the approval check did not recognise it and the
+  dataset was deleted right away. Approval checks and tools now read ids with the same parser
+  (the digits 0–9 only, at most 19 of them, a positive 64-bit number; „²“ or „٥“ are not
+  ids), and a call whose approval check cannot tell what it is about is refused instead of
+  running without approval. The checks of weights links and Hugging Face uploads look at the
+  run as up to date as the tool does.
+- **Members of a project read only the data sources shared with them.** In a preview of a
+  shared data preparation, a viewer or editor could add a join or append step with the id of
+  another data source of its owner and see its rows, although that source was not shared with
+  them. Join and append steps now read, for members, only sources they can open themselves
+  (their own and those of preparations shared with them): in previews, row analyses,
+  downloads and exports. Editors can no longer save such a step or make such a source the one
+  the preparation reads; a step the owner saved stays as it is, but stops at that step for
+  members if its source is not shared with them.
+- **The first requests to the data page no longer fail on a threaded server.** Two at once
+  could import the data preparation steps from two threads and end in a `_DeadlockError` (500)
+  in `manage.py runserver` and Daphne; the web server's entry points now import them before the
+  first request.
 - **German without English bits.** The inspector says „8×8 Pixel“ and „Eingabepixel“ instead
   of „8×8 pixels“ and „Eingabe-pixels“; the importance of the features „Validierungsgenauigkeit
   74,8 %“ instead of „Validierung accuracy 74.8 %“ (with the numbers in German); the result of
@@ -193,6 +216,16 @@
   instead of 2.6, the trainings and the data page 1.6 MB), and the German texts load only in
   German. On a throttled phone connection the editor shows its first content after 4.7 s
   instead of 6 s.
+- **"Sign up" in the header is outlined for visitors.** Without an account, *Sign up* next to
+  *Log in* (and alone on phones) is a secondary button, so that every view has one filled
+  button: its main action (*Train* in the editor, *Log in to train* in the guest demo).
+- **The hero picture of the website shows "Train" at 1280 px.** The editor is photographed in a
+  window of 1280 px and the picture is at most 50rem wide beside the headline: it still runs
+  out over the right edge, but no longer cuts off the editor's *Train* button on laptops.
+- **Buttons in two sizes less.** No button is extra small (`xs`, `compact-xs`) any more: they
+  are `sm` in cards, forms and dialogs, and `compact-sm` where a small button stands in a line
+  of text (*Try again* in error notes, *Show all*, the rows of the data analysis, the fields of
+  a preparation step). They are a little larger and easier to hit.
 - **One look everywhere before the launch.** The last leftovers of the old look are gone: no
   more `light` buttons for actions (they are secondary buttons now, errors' *Try again*
   included; the drop and remove actions of the data analysis are red text buttons), no tinted

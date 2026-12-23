@@ -753,19 +753,19 @@ export function RelationshipsView({
             {i18n.t('ui.data.RelationshipsView.selected', { size: formatCount(selected.size) })}
           </Text>
           {selected.size > 0 && (
-            <Button size="compact-xs" variant="subtle" onClick={() => setSelection(new Set())}>
+            <Button size="compact-sm" variant="subtle" onClick={() => setSelection(new Set())}>
               {i18n.t('ui.data.RelationshipsView.clear')}
             </Button>
           )}
           {selected.size > 0 && (
-            <Button size="compact-xs" variant="subtle" onClick={() => setChoice('selected')}>
+            <Button size="compact-sm" variant="subtle" onClick={() => setChoice('selected')}>
               {i18n.t('ui.data.RelationshipsView.showInTheHeatmap')}
             </Button>
           )}
           {!readOnly && selected.size > 0 && (
             <>
               <Button
-                size="compact-xs"
+                size="compact-sm"
                 variant="subtle"
                 color="red"
                 disabled={addedKeys.includes('drop')}
@@ -780,7 +780,7 @@ export function RelationshipsView({
                     })}
               </Button>
               <Button
-                size="compact-xs"
+                size="compact-sm"
                 variant="default"
                 disabled={others.length === 0 || addedKeys.includes('keep')}
                 title={i18n.t('ui.data.RelationshipsView.dropsTheOtherNumberColumns', {
