@@ -3,6 +3,9 @@
 ## Unreleased
 
 ### Fixed
+- **An app page that was open during an update no longer shows an error when it opens another
+  step.** It reloads instead, as intended, rather than failing for a moment with „Cannot read
+  properties of undefined“.
 - **Approvals can no longer be skipped by writing an id differently.** An AI agent whose token
   or app needs approval for deleting could call e.g. `delete_dataset` with the id written with
   leading zeros (`"000000000000000005"`): the approval check did not recognise it and the
