@@ -131,7 +131,7 @@ function SaveState({
         w={260}
       >
         <Button
-          size="compact-xs"
+          size="compact-sm"
           variant="default"
           leftSection={<IconCloudX size={14} />}
           onClick={onRetry}

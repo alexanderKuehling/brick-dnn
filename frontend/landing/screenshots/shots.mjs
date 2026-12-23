@@ -163,11 +163,13 @@ async function paperOf(locator) {
 export const SHOTS = [
   {
     // The hero: a CNN with every shape, a Conv2d selected (its parameters and receptive field),
-    // the step bar above and "Train" as the one filled button.
+    // the step bar above and "Train" as the one filled button. A window of 1280 px, so that
+    // "Train" ends at 73 % of the picture: the landing page lets the picture run out over
+    // the right edge, and that much of it stays in view (landing.css, `.hero .shot`).
     id: 'editor',
-    display: 1088,
+    display: 800,
     widths: [720, 1280, 2560],
-    viewport: [1440, 860],
+    viewport: [1280, 800],
     path: () => '/app',
     storage: (ctx) => draft(ctx.examples.cnn_mnist.graph, ctx.examples.cnn_mnist.name),
     async take(page, ctx) {
@@ -177,7 +179,7 @@ export const SHOTS = [
         .first()
         .click();
       await page.mouse.move(5, 500);
-      return { x: 0, y: 0, width: 1440, height: 860 };
+      return { x: 0, y: 0, width: 1280, height: 800 };
     },
   },
   {

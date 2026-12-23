@@ -95,7 +95,7 @@ export function TextPredict({ runId, form }: { runId: string; form: PredictionFo
           {text.examples.map((example, index) => (
             <Button
               key={example.text}
-              size="compact-xs"
+              size="compact-sm"
               variant="default"
               title={example.text}
               onClick={() => setValue(example.text)}
@@ -104,7 +104,7 @@ export function TextPredict({ runId, form }: { runId: string; form: PredictionFo
             </Button>
           ))}
           <Button
-            size="compact-xs"
+            size="compact-sm"
             variant="subtle"
             onClick={() => setValue(text.examples.map((example) => example.text).join('\n'))}
           >

@@ -64,7 +64,7 @@ export function ColumnPicker({
           </Stack>
         </ScrollArea.Autosize>
         <Group justify="flex-end" mt="sm">
-          <Button size="compact-xs" variant="subtle" onClick={onReset}>
+          <Button size="compact-sm" variant="subtle" onClick={onReset}>
             {t('experiments.columns.reset')}
           </Button>
         </Group>

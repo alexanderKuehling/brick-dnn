@@ -212,12 +212,12 @@ function CommentItem({ comment, viewer, store, root = false, replyCount = 0 }: C
                   })
                 : i18n.t('ui.comments.CommentThread.deleteThisComment')}
             </Text>
-            <Button variant="default" size="xs" onClick={() => setConfirmDelete(false)}>
+            <Button variant="default" size="sm" onClick={() => setConfirmDelete(false)}>
               {i18n.t('ui.comments.CommentThread.cancel')}
             </Button>
             <Button
               color="red"
-              size="xs"
+              size="sm"
               loading={busy}
               onClick={() =>
                 void run(async () => {
@@ -287,7 +287,7 @@ export function CommentThread({ thread, viewer, store, layer, highlight }: Comme
           {canResolve && (
             <Button
               variant="subtle"
-              size="compact-xs"
+              size="compact-sm"
               leftSection={<IconRefresh size={12} />}
               loading={reopening}
               onClick={() => void reopen()}
@@ -314,7 +314,7 @@ export function CommentThread({ thread, viewer, store, layer, highlight }: Comme
       ) : (
         <Button
           variant="subtle"
-          size="compact-xs"
+          size="compact-sm"
           mt={6}
           onClick={() => setReplying(true)}
           aria-label={i18n.t('ui.comments.CommentThread.replyTo', {

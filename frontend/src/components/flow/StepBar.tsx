@@ -14,6 +14,7 @@ import { Tooltip, VisuallyHidden } from '@mantine/core';
 import { useMediaQuery } from '@mantine/hooks';
 import { useTranslation } from '@/i18n';
 import type { EditorStatus } from './editorStatus';
+import { useStepNavigation } from './pageTransition';
 import { StepGlyph } from './StepGlyph';
 import { useStepText } from './stepText';
 import type { FlowStatus, FlowStep, StepKey } from './useFlowStatus';
@@ -51,6 +52,8 @@ export function StepBar({ flow }: { flow: FlowStatus }) {
   const trackRef = useRef<HTMLDivElement>(null);
   const markerRef = useRef<HTMLSpanElement>(null);
   const active = flow.active;
+  const activeIndex = flow.steps.findIndex((step) => step.key === active);
+  const go = useStepNavigation();
 
   // The marker: under the current step, placed with a translation and as wide as the step.
   useLayoutEffect(() => {
@@ -105,7 +108,12 @@ export function StepBar({ flow }: { flow: FlowStatus }) {
               here={active === step.key}
               collapsed={collapsed}
               text={text(step)}
-              onClick={stepClick(step.key, flow.editor)}
+              onClick={go(
+                step.to,
+                step.linkState,
+                index < activeIndex ? 'back' : 'forward',
+                stepClick(step.key, flow.editor)
+              )}
             />
           </Fragment>
         ))}

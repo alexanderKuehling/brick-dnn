@@ -4,6 +4,7 @@
  * next to a word that says the state (StatusLabel, a note's lead, a toast's title) and is hidden
  * from screen readers.
  */
+import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import classes from './Status.module.css';
 
 export type StatusKind =
@@ -44,13 +45,40 @@ function Dot({ cx = 8, cy, r }: { cx?: number; cy: number; r: number }) {
   return <circle cx={cx} cy={cy} r={r} fill="currentColor" stroke="none" />;
 }
 
-function Marks({ kind, share }: { kind: StatusKind; share: number | null }) {
+function Marks({
+  kind,
+  share,
+  closing,
+}: {
+  kind: StatusKind;
+  share: number | null;
+  /** Done right after running: the arc closes from this share and the check draws itself. */
+  closing: number | null;
+}) {
   switch (kind) {
     case 'done':
-      return (
+      return closing === null ? (
         <>
           <Ring />
           <path d="m5.2 8.2 1.9 1.9 3.8-4.1" strokeWidth="1.5" />
+        </>
+      ) : (
+        <>
+          <circle
+            cx="8"
+            cy="8"
+            r="6.4"
+            pathLength={1}
+            transform="rotate(-90 8 8)"
+            className={classes.close}
+            style={{ '--glyph-from': 1 - closing } as CSSProperties}
+          />
+          <path
+            d="m5.2 8.2 1.9 1.9 3.8-4.1"
+            strokeWidth="1.5"
+            pathLength={1}
+            className={classes.tick}
+          />
         </>
       );
     case 'failed':
@@ -125,6 +153,27 @@ function Marks({ kind, share }: { kind: StatusKind; share: number | null }) {
   }
 }
 
+/**
+ * Success (design concept 7.3): when a sign that was running turns done, the arc closes from
+ * where it was to the full ring and the check draws itself (520 ms together). Returns the share
+ * the arc had, or null when there is nothing to show. Measured before the browser paints, so
+ * the finished ring does not flash first.
+ */
+function useSuccess(kind: StatusKind, share: number | null): number | null {
+  const last = useRef<{ kind: StatusKind; share: number | null }>({ kind, share });
+  const [closing, setClosing] = useState<number | null>(null);
+  useLayoutEffect(() => {
+    const before = last.current;
+    last.current = { kind, share };
+    if (kind !== 'done') {
+      setClosing(null);
+    } else if (before.kind === 'running') {
+      setClosing(Math.min(1, Math.max(0, before.share ?? 0)));
+    }
+  }, [kind, share]);
+  return kind === 'done' ? closing : null;
+}
+
 export function StatusGlyph({
   kind,
   progress = null,
@@ -133,10 +182,12 @@ export function StatusGlyph({
   className,
 }: StatusGlyphProps) {
   const share = typeof progress === 'number' && Number.isFinite(progress) ? progress : null;
+  const closing = useSuccess(kind, share);
   return (
     <svg
       className={className ? `${classes.glyph} ${className}` : classes.glyph}
       data-kind={kind}
+      data-success={closing !== null || undefined}
       data-inverse={inverse || undefined}
       width={size}
       height={size}
@@ -149,7 +200,7 @@ export function StatusGlyph({
       aria-hidden="true"
       focusable="false"
     >
-      <Marks kind={kind} share={share} />
+      <Marks kind={kind} share={share} closing={closing} />
     </svg>
   );
 }

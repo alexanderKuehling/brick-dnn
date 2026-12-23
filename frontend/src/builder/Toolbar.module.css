@@ -172,3 +172,10 @@
     }
   }
 }
+
+/* Phones: the layers and the properties are in the action bar under the canvas. */
+@media (max-width: 47.99em) {
+  .toolbar .notOnPhone {
+    display: none;
+  }
+}

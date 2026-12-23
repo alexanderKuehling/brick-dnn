@@ -370,12 +370,12 @@ export function ShareDialog({
                 {i18n.t('ui.sharing.ShareDialog.leaveYouLoseAccessTo', { name: project.name })}
               </Text>
               <Group justify="flex-end" gap="xs" mt="sm">
-                <Button variant="default" size="xs" onClick={() => setConfirming(null)}>
+                <Button variant="default" size="sm" onClick={() => setConfirming(null)}>
                   {i18n.t('ui.sharing.ShareDialog.cancel')}
                 </Button>
                 <Button
                   color="red"
-                  size="xs"
+                  size="sm"
                   loading={busyMember !== null && busyMember === own?.id}
                   onClick={() => void leave()}
                 >
@@ -433,11 +433,11 @@ export function ShareDialog({
                     <div className={classes.confirm}>
                       <Text size="sm">{i18n.t('ui.sharing.ShareDialog.createANewLinkThe')}</Text>
                       <Group justify="flex-end" gap="xs" mt="sm">
-                        <Button variant="default" size="xs" onClick={() => setConfirming(null)}>
+                        <Button variant="default" size="sm" onClick={() => setConfirming(null)}>
                           {i18n.t('ui.sharing.ShareDialog.cancel')}
                         </Button>
                         <Button
-                          size="xs"
+                          size="sm"
                           loading={linkBusy}
                           onClick={() => void changeLink(true, true)}
                         >
