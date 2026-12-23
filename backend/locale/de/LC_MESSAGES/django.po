@@ -204,19 +204,19 @@ msgstr "Diesen Bestand gibt es nicht (mehr)."
 msgid "A class"
 msgstr "Eine Klasse"
 
-#: brick_dnn_core/labeling.py:692
+#: brick_dnn_core/labeling.py:697
 msgid "A value"
 msgstr "Ein Wert"
 
-#: brick_dnn_core/labeling.py:976
+#: brick_dnn_core/labeling.py:983
 msgid "The class to merge"
 msgstr "Die Klasse, die zusammengeführt wird,"
 
-#: brick_dnn_core/labeling.py:977
+#: brick_dnn_core/labeling.py:984
 msgid "The class to merge into"
 msgstr "Die Klasse, in die zusammengeführt wird,"
 
-#: brick_dnn_core/labeling.py:1008
+#: brick_dnn_core/labeling.py:1015
 msgid ""
 "The training dataset %(names)s uses these images. Delete it first (Training → Your datasets), then the label set."
 msgstr ""
@@ -271,66 +271,66 @@ msgstr "Die Schlüsselspalte kann nicht die Zielspalte sein."
 msgid "The task must be \"classification\" or \"regression\"."
 msgstr "Die Aufgabe muss \"classification\" oder \"regression\" sein."
 
-#: brick_dnn_core/labeling.py:491
+#: brick_dnn_core/labeling.py:496
 msgid "order must be name, uncertain, confidence or diversity."
 msgstr "order muss name, uncertain, confidence oder diversity sein."
 
-#: brick_dnn_core/labeling.py:579
+#: brick_dnn_core/labeling.py:584
 msgid "Search for wrong labels first."
 msgstr "Suchen Sie zuerst nach falschen Kennzeichnungen."
 
-#: brick_dnn_core/labeling.py:593
+#: brick_dnn_core/labeling.py:598
 msgid "Make groups first."
 msgstr "Bilden Sie zuerst Gruppen."
 
-#: brick_dnn_core/labeling.py:694
+#: brick_dnn_core/labeling.py:699
 msgid "Masks are written with their own endpoint, not as values."
 msgstr ""
 "Masken werden über einen eigenen Endpunkt gespeichert, nicht als Werte."
 
-#: brick_dnn_core/labeling.py:714
+#: brick_dnn_core/labeling.py:719
 msgid "There is no class “%(text)s”. Add it first."
 msgstr "Es gibt keine Klasse „%(text)s“. Fügen Sie sie zuerst hinzu."
 
-#: brick_dnn_core/labeling.py:735
+#: brick_dnn_core/labeling.py:740
 msgid "Assistants can only propose labels (propose_labels)."
 msgstr "Assistenten können Kennzeichnungen nur vorschlagen (propose_labels)."
 
-#: brick_dnn_core/labeling.py:737
+#: brick_dnn_core/labeling.py:742
 msgid "Send the labels as a list."
 msgstr "Senden Sie die Kennzeichnungen als Liste."
 
-#: brick_dnn_core/labeling.py:858
+#: brick_dnn_core/labeling.py:863
 msgid "label must be an object or null."
 msgstr "label muss ein Objekt oder null sein."
 
-#: brick_dnn_core/labeling.py:862
+#: brick_dnn_core/labeling.py:867
 msgid "The label to restore has an unknown state or source."
 msgstr ""
 "Die Kennzeichnung, die wiederhergestellt werden soll, hat einen unbekannten Zustand oder eine unbekannte Quelle."
 
-#: brick_dnn_core/labeling.py:870
+#: brick_dnn_core/labeling.py:875
 msgid "confidence must be between 0 and 1."
 msgstr "confidence muss zwischen 0 und 1 liegen."
 
-#: brick_dnn_core/labeling.py:924
+#: brick_dnn_core/labeling.py:929
 msgid "A label set of numbers (regression) has no classes."
 msgstr "Ein Bestand mit Zahlen (Regression) hat keine Klassen."
 
-#: brick_dnn_core/labeling.py:975
+#: brick_dnn_core/labeling.py:982
 msgid "merge must be {\"from\": class, \"into\": class}."
 msgstr "merge muss {\"from\": Klasse, \"into\": Klasse} sein."
 
-#: brick_dnn_core/labeling.py:980
+#: brick_dnn_core/labeling.py:987
 msgid "Choose two different classes of this label set to merge."
 msgstr ""
 "Wählen Sie zwei verschiedene Klassen dieses Bestands zum Zusammenführen."
 
-#: brick_dnn_core/labeling.py:1115
+#: brick_dnn_core/labeling.py:1122
 msgid "min_confidence must be a number between 0.5 and 1."
 msgstr "min_confidence muss eine Zahl zwischen 0,5 und 1 sein."
 
-#: brick_dnn_core/labeling.py:1117
+#: brick_dnn_core/labeling.py:1124
 msgid "min_confidence must be between 0.5 and 1."
 msgstr "min_confidence muss zwischen 0,5 und 1 liegen."
 
@@ -383,39 +383,39 @@ msgid "The values of “%(key_column)s” are too long to name the rows."
 msgstr ""
 "Die Werte von „%(key_column)s“ sind zu lang, um die Zeilen zu benennen."
 
-#: brick_dnn_core/labeling.py:487
+#: brick_dnn_core/labeling.py:492
 msgid "state must be one of %(join)s."
 msgstr "state muss einer dieser Werte sein: %(join)s."
 
-#: brick_dnn_core/labeling.py:496
+#: brick_dnn_core/labeling.py:501
 msgid "cursor and limit must be whole numbers."
 msgstr "cursor und limit müssen ganze Zahlen sein."
 
-#: brick_dnn_core/labeling.py:711
+#: brick_dnn_core/labeling.py:716
 msgid ""
 "There is no class “%(text)s”. Only the owner of the label set adds classes."
 msgstr ""
 "Es gibt keine Klasse „%(text)s“. Klassen fügt nur der Besitzer des Bestands hinzu."
 
-#: brick_dnn_core/labeling.py:740
+#: brick_dnn_core/labeling.py:745
 msgid "At most %(max_labels_per_request)s labels per request."
 msgstr "Höchstens %(max_labels_per_request)s Kennzeichnungen pro Anfrage."
 
-#: brick_dnn_core/labeling.py:746
+#: brick_dnn_core/labeling.py:751
 msgid "Every label needs an item."
 msgstr "Jede Kennzeichnung braucht einen Eintrag."
 
-#: brick_dnn_core/labeling.py:756
+#: brick_dnn_core/labeling.py:761
 msgid "There is no item “%(unknown)s” in this label set."
 msgstr "Dieser Bestand hat keinen Eintrag „%(unknown)s“."
 
-#: brick_dnn_core/labeling.py:949
+#: brick_dnn_core/labeling.py:954
 msgid ""
 "The class “%(gone)s” still has labels. Merge it into another class or remove its labels first."
 msgstr ""
 "Die Klasse „%(gone)s“ hat noch Kennzeichnungen. Führen Sie sie mit einer anderen Klasse zusammen oder entfernen Sie zuerst ihre Kennzeichnungen."
 
-#: brick_dnn_core/labeling.py:959
+#: brick_dnn_core/labeling.py:966
 msgid ""
 "A class of the masks cannot be removed while masks use it; merge it instead."
 msgstr ""
@@ -439,29 +439,29 @@ msgid ""
 msgstr ""
 "„%(target)s“ hat mehr als %(max_classes)s verschiedene Werte; kennzeichnen Sie sie stattdessen als Zahlen (Regression)."
 
-#: brick_dnn_core/labeling.py:600
+#: brick_dnn_core/labeling.py:605
 msgid "group must be a whole number."
 msgstr "group muss eine ganze Zahl sein."
 
-#: brick_dnn_core/labeling.py:701
+#: brick_dnn_core/labeling.py:706
 msgid "“%(text)s” is not a finite number."
 msgstr "„%(text)s“ ist keine endliche Zahl."
 
-#: brick_dnn_core/labeling.py:749
+#: brick_dnn_core/labeling.py:754
 msgid "action must be one of %(join)s."
 msgstr "action muss einer dieser Werte sein: %(join)s."
 
-#: brick_dnn_core/labeling.py:806
+#: brick_dnn_core/labeling.py:811
 msgid "“%(item)s” has no suggestion to accept."
 msgstr "„%(item)s“ hat keinen Vorschlag, der übernommen werden kann."
 
-#: brick_dnn_core/labeling.py:992
+#: brick_dnn_core/labeling.py:999
 msgid ""
 "“%(source)s” was merged into “%(into)s” in part of the masks (up to %(left)s are left). Merge again to finish."
 msgstr ""
 "„%(source)s“ wurde in einem Teil der Masken mit „%(into)s“ zusammengeführt (bis zu %(left)s sind noch übrig). Führen Sie sie noch einmal zusammen, um es abzuschließen."
 
-#: brick_dnn_core/labeling.py:1125
+#: brick_dnn_core/labeling.py:1132
 msgid "The class"
 msgstr "Die Klasse"
 
@@ -469,7 +469,7 @@ msgstr "Die Klasse"
 msgid "%(what)s must be a finite number."
 msgstr "%(what)s muss eine endliche Zahl sein."
 
-#: brick_dnn_core/labeling.py:699
+#: brick_dnn_core/labeling.py:704
 msgid "“%(text)s” is not a number."
 msgstr "„%(text)s“ ist keine Zahl."
 
@@ -777,107 +777,107 @@ msgstr "count muss eine ganze Zahl von 2 bis %(max_groups)s sein."
 msgid "The training could not predict the rows: %(reason)s"
 msgstr "Das Training konnte die Zeilen nicht vorhersagen: %(reason)s"
 
-#: brick_dnn_core/labeling_masks.py:423
+#: brick_dnn_core/labeling_masks.py:479
 msgid "A brush mask of the Label Studio file is broken."
 msgstr "Eine Pinselmaske der Label-Studio-Datei ist beschädigt."
 
-#: brick_dnn_core/labeling_masks.py:343
+#: brick_dnn_core/labeling_masks.py:399
 msgid "The file holds the masks of too many images at once. Split it up."
 msgstr ""
 "Die Datei enthält die Masken von zu vielen Bildern auf einmal. Teilen Sie sie auf."
 
-#: brick_dnn_core/labeling_masks.py:444
+#: brick_dnn_core/labeling_masks.py:500
 msgid "A brush mask of the Label Studio file does not fit its image."
 msgstr "Eine Pinselmaske der Label-Studio-Datei passt nicht zu ihrem Bild."
 
-#: brick_dnn_core/labeling_masks.py:657
+#: brick_dnn_core/labeling_masks.py:713
 msgid "No image has a confirmed mask yet."
 msgstr "Noch kein Bild hat eine bestätigte Maske."
 
-#: brick_dnn_core/labeling_masks.py:720
+#: brick_dnn_core/labeling_masks.py:776
 msgid "The training knows none of the classes of these masks."
 msgstr "Das Training kennt keine der Klassen dieser Masken."
 
-#: brick_dnn_core/labeling_masks.py:781
+#: brick_dnn_core/labeling_masks.py:837
 msgid "Paint and confirm the masks of at least two images first."
 msgstr ""
 "Malen und bestätigen Sie zuerst die Masken von mindestens zwei Bildern."
 
-#: brick_dnn_core/labeling_masks.py:908
+#: brick_dnn_core/labeling_masks.py:964
 msgid "Click inside the object at least once."
 msgstr "Klicken Sie mindestens einmal in das Objekt."
 
-#: brick_dnn_core/labeling_masks.py:135
+#: brick_dnn_core/labeling_masks.py:190
 msgid ""
 "The mask of “%(item)s” is %(mask_width)s × %(mask_height)s pixels; the image is %(width)s × %(height)s."
 msgstr ""
 "Die Maske von „%(item)s“ hat %(mask_width)s × %(mask_height)s Pixel, das Bild %(width)s × %(height)s."
 
-#: brick_dnn_core/labeling_masks.py:150
+#: brick_dnn_core/labeling_masks.py:205
 msgid ""
 "The mask of “%(item)s” holds values that are no class of this set: %(join)s."
 msgstr ""
 "Die Maske von „%(item)s“ enthält Werte, die keine Klasse dieses Bestands sind: %(join)s."
 
-#: brick_dnn_core/labeling_masks.py:241
+#: brick_dnn_core/labeling_masks.py:297
 msgid ""
 "“%(missing)s” is no class of this label set. Only the owner of the label set adds classes."
 msgstr ""
 "„%(missing)s“ ist keine Klasse dieses Bestands. Klassen fügt nur der Besitzer des Bestands hinzu."
 
-#: brick_dnn_core/labeling_masks.py:255
+#: brick_dnn_core/labeling_masks.py:311
 msgid "Masks can have at most %(max_mask_classes)s classes."
 msgstr "Masken können höchstens %(max_mask_classes)s Klassen haben."
 
-#: brick_dnn_core/labeling_masks.py:314
+#: brick_dnn_core/labeling_masks.py:370
 msgid "A polygon of the file has more than %(max_polygon_points)s points."
 msgstr "Ein Polygon der Datei hat mehr als %(max_polygon_points)s Punkte."
 
-#: brick_dnn_core/labeling_masks.py:331
+#: brick_dnn_core/labeling_masks.py:387
 msgid ""
 "The polygons of the file have more than %(max_import_points)s points. Import them in several files."
 msgstr ""
 "Die Polygone der Datei haben mehr als %(max_import_points)s Punkte. Importieren Sie sie in mehreren Dateien."
 
-#: brick_dnn_core/labeling_masks.py:411
+#: brick_dnn_core/labeling_masks.py:467
 msgid "Masks can be at most %(max_mask_side)s pixels wide and high."
 msgstr "Masken können höchstens %(max_mask_side)s Pixel breit und hoch sein."
 
-#: brick_dnn_core/labeling_masks.py:497
+#: brick_dnn_core/labeling_masks.py:553
 msgid ""
 "A mask has more than %(max_rle_runs)s runs, too many for Label Studio's format. Download the masks as a ZIP file instead."
 msgstr ""
 "Eine Maske hat mehr als %(max_rle_runs)s Läufe der Lauflängenkodierung, zu viele für das Format von Label Studio. Laden Sie die Masken stattdessen als ZIP-Datei herunter."
 
-#: brick_dnn_core/labeling_masks.py:870
+#: brick_dnn_core/labeling_masks.py:926
 msgid "Send 1 to %(max_clicks)s clicks."
 msgstr "Senden Sie 1 bis %(max_clicks)s Klicks."
 
-#: brick_dnn_core/labeling_masks.py:895
+#: brick_dnn_core/labeling_masks.py:951
 msgid "A click is {x, y, positive}."
 msgstr "Ein Klick ist {x, y, positive}."
 
-#: brick_dnn_core/labeling_masks.py:902
+#: brick_dnn_core/labeling_masks.py:958
 msgid "A click lies outside the image."
 msgstr "Ein Klick liegt außerhalb des Bildes."
 
-#: brick_dnn_core/labeling_masks.py:455
+#: brick_dnn_core/labeling_masks.py:511
 msgid ""
 "A brush mask of the Label Studio file has more than %(max_rle_runs)s runs."
 msgstr ""
 "Eine Pinselmaske der Label-Studio-Datei hat mehr als %(max_rle_runs)s Läufe der Lauflängenkodierung."
 
-#: brick_dnn_core/labeling_masks.py:900
+#: brick_dnn_core/labeling_masks.py:956
 msgid "A click needs x and y in pixels."
 msgstr "Ein Klick braucht x und y in Pixeln."
 
-#: brick_dnn_core/labeling_masks.py:615
+#: brick_dnn_core/labeling_masks.py:671
 msgid ""
 "The masks are too large for one Label Studio file. Download them as a ZIP file instead."
 msgstr ""
 "Die Masken sind zu groß für eine Label-Studio-Datei. Laden Sie sie stattdessen als ZIP-Datei herunter."
 
-#: brick_dnn_core/labeling_masks.py:577
+#: brick_dnn_core/labeling_masks.py:633
 msgid "A polygon of the file has a broken point."
 msgstr "Ein Polygon der Datei hat einen fehlerhaften Punkt."
 
