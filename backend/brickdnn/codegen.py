@@ -854,10 +854,13 @@ class _Generator:
         name = self._loss_name("segmentation")
         weights = self._weight_vector(name, classes)
         loss = [
-            '# The class weights of the cross-entropy: "balanced" (from the training masks), a',
-            "# weight per class, or None.",
+            "# The loss (as in Brick DNN): cross_entropy, weighted_cross_entropy,",
+            "# cross_entropy_dice (plus the Dice loss), dice (alone) or focal.",
+            f'LOSS = "{name}"',
+            '# "balanced" (from the pixels of the training masks), a weight per class, or None.',
+            "# The focal loss uses them as alpha.",
             f"CLASS_WEIGHTS = {_literal(weights)}",
-            f"DICE = {name == 'cross_entropy_dice'}  # add the Dice loss to the cross-entropy",
+            f"FOCAL_GAMMA = {float(self.opt.focal_gamma)!r}  # focal: 0 is the cross-entropy",
         ]
         header = (
             HEADER.replace("[[CHANNELS]]", str(channels))

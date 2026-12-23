@@ -161,7 +161,13 @@ def test_capabilities_list_shapes_and_the_limits(web, training_dir, monkeypatch)
         "max_images": 20_000,
         "max_input_side": 512,
         "batch_memory_mb": 900,
-        "losses": ["cross_entropy", "cross_entropy_dice", "weighted_cross_entropy"],
+        "losses": [
+            "cross_entropy",
+            "cross_entropy_dice",
+            "dice",
+            "weighted_cross_entropy",
+            "focal",
+        ],
     }
     # Without torchvision, Shapes and Cells still pass the check; MNIST does not.
     check = web.post("/api/training/check/", {"graph": NET, "dataset": SHAPES}, format="json")
@@ -343,14 +349,15 @@ def test_datasets_over_mcp_are_compact(mcp, web, user, training_dir):
     dataset_id = upload(web, "squares.zip", zip_bytes(files), name="Squares").data["id"]
     options, size = answer(mcp, "get_training_options")
     # With the hyperparameter search options (about 3,300 bytes, 1,500 of them for XGBoost,
-    # LightGBM and CatBoost), the losses per task with their settings (about 560 bytes) and
-    # eight built-in datasets (Cells adds about 500, the text datasets about 700 each).
-    assert size < 11_800
+    # LightGBM and CatBoost), the losses per task with their settings (about 560 bytes), the
+    # schedules and changes of images (about 330) and eight built-in datasets (Cells adds about
+    # 500, the text datasets about 700 each).
+    assert size < 12_200
     assert options["select_by"]["segmentation"] == "loss, iou, dice"
     assert options["segmentation"]["max_classes"] == 32
     assert options["config_defaults"]["loss"] == "auto"  # cross_entropy for a segmentation
     assert options["losses"]["segmentation"] == (
-        "cross_entropy*, cross_entropy_dice, weighted_cross_entropy"
+        "cross_entropy*, cross_entropy_dice, dice, weighted_cross_entropy, focal"
     )
     shapes, cells = options["builtin_datasets"][3:5]
     assert (shapes["id"], shapes["task"], shapes["available"]) == ("shapes", "segmentation", True)

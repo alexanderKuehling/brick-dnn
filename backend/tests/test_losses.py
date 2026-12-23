@@ -148,7 +148,7 @@ def test_settings_are_parsed_and_their_ranges_checked():
     }
     assert TrainingConfig.from_dict(TrainingConfig().to_dict()) == TrainingConfig()
     for data, message in [
-        ({"loss": "dice"}, "Loss must be one of: auto, cross_entropy, weighted_cross_entropy"),
+        ({"loss": "iou"}, "Loss must be one of: auto, cross_entropy, weighted_cross_entropy"),
         ({"focal_gamma": 11}, "Focal gamma must be at least 0 and at most 10."),
         ({"label_smoothing": 0.5}, "Label smoothing must be at least 0 and at most 0.3."),
         ({"huber_delta": 0}, "Huber delta must be greater than 0 and at most 10."),
@@ -179,7 +179,7 @@ def test_the_loss_must_fit_the_task(tmp_path):
         "Possible: auto, cross_entropy, weighted_cross_entropy, focal."
     ]
     assert check(mlp(3, 1), prices, loss="focal").errors == [
-        "The loss 'focal' is for classification, and this is a regression. "
+        "The loss 'focal' is for classification and segmentation, and this is a regression. "
         "Possible: auto, mse, mae, huber."
     ]
     assert (
@@ -200,12 +200,14 @@ def test_segmentation_losses(tmp_path):
     from .segmentation_helpers import tiny_unet
 
     unet = tiny_unet(classes=4, size=32, width=8)
-    for loss in ("cross_entropy", "cross_entropy_dice", "weighted_cross_entropy"):
-        assert check(unet, shapes, loss=loss, batch_size=4).ok, loss
-    errors = check(unet, shapes, loss="focal", batch_size=4).errors
-    assert errors == [
-        "The loss 'focal' is for classification, and this is a segmentation. "
-        "Possible: auto, cross_entropy, cross_entropy_dice, weighted_cross_entropy."
+    for loss in ("cross_entropy", "cross_entropy_dice", "weighted_cross_entropy", "focal"):
+        result = check(unet, shapes, loss=loss, batch_size=4)
+        assert result.ok and not any("Dice loss alone" in w for w in result.warnings), loss
+    alone = check(unet, shapes, loss="dice", batch_size=4)
+    assert alone.ok and any("Dice loss alone can get stuck" in w for w in alone.warnings)
+    assert check(unet, shapes, loss="huber", batch_size=4).errors == [
+        "The loss 'huber' is for regression, and this is a segmentation. "
+        "Possible: auto, cross_entropy, cross_entropy_dice, dice, weighted_cross_entropy, focal."
     ]
     # Label smoothing is for classification only: a segmentation ignores it.
     warnings = check(unet, shapes, label_smoothing=0.1, batch_size=4).warnings
@@ -535,7 +537,7 @@ def test_search_parses_losses_and_their_settings():
     log = TuningConfig.from_dict({"space": {"huber_delta": {"min": 0.1, "max": 5, "scale": "log"}}})
     assert TuningConfig.from_dict(log.to_dict()).space["huber_delta"].log is True
     for space, message in [
-        ({"loss": ["dice"]}, "the loss must be one of: auto, "),
+        ({"loss": ["iou"]}, "the loss must be one of: auto, "),
         ({"label_smoothing": [0.5]}, "must be at least 0 and at most 0.3"),
         ({"huber_delta": {"min": 0, "max": 1}}, "must be greater than 0 and at most 10"),
     ]:

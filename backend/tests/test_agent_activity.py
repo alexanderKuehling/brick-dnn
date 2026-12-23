@@ -174,7 +174,7 @@ def test_failed_tool_calls_are_logged_with_the_message(ada):
     assert missing.summary == "Could not open network #404"
     assert missing.error == "No such project. list_projects shows the user's projects."
     assert no_dataset.summary == "Could not start a training on a dataset"
-    assert no_dataset.error == "Missing argument: dataset."
+    assert no_dataset.error.startswith("Missing argument: dataset. Give graph (or project_id")
     assert no_dataset.writes is True
     assert read_only.agent_name == "Read-only bot"
     assert read_only.error.startswith("This API token is read-only.")

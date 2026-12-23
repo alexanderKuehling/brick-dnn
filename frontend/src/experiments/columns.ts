@@ -11,6 +11,7 @@ import {
   formatMetric,
   formatPercent,
   formatSetting,
+  imageChange,
   LOSS_NAMES,
   runDatasetName,
   SETTING_LABELS,
@@ -52,7 +53,9 @@ export const SETTING_KEYS = [
   'batch_size',
   'epochs',
   'weight_decay',
+  'lr_schedule',
   'loss',
+  'augment',
   'val_split',
   'test_split',
   'patience',
@@ -189,6 +192,9 @@ export function formatSettingOf(key: string, value: number | string | undefined)
   if (key === 'split_by' && (value === 'auto' || value === 'groups' || value === 'random')) {
     return i18n.t(`experiments.splitBy.${value}`);
   }
+  if (key === 'augment') {
+    return String(value).split(', ').map(imageChange).join(', ');
+  }
   if (key === 'search') {
     return i18n.t(`experiments.searchMethod.${value === 'grid' ? 'grid' : 'random'}`);
   }
@@ -296,7 +302,9 @@ export function modelText(row: RunRow): string {
 /** Settings that are words, not numbers. */
 const WORD_SETTINGS = [
   'optimizer',
+  'lr_schedule',
   'loss',
+  'augment',
   'select_by',
   'split_by',
   'feature_training',

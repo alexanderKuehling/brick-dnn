@@ -165,6 +165,8 @@ export const training = {
     adapt: 'Adapt network to “{{name}}”',
   },
   wizard: {
+    imageChanges_one: '{{count}} image change',
+    imageChanges_other: '{{count}} image changes',
     overline: 'Training',
     steps: { data: 'Data', settings: 'Settings', review: 'Review & start' },
     stepsLabel: 'Steps of the setup',
@@ -292,6 +294,27 @@ export const training = {
     lossHint: 'The Dice term helps classes that cover only a few pixels',
     advanced: 'Advanced settings',
     weightDecay: 'Weight decay',
+    lrSchedule: 'Learning rate schedule',
+    lrScheduleHints: {
+      constant: 'The learning rate stays the same in every epoch.',
+      cosine:
+        'The learning rate falls in a smooth curve to a hundredth. The network learns in finer steps at the end, often with a better result.',
+      one_cycle:
+        'The learning rate rises in the first third and then falls almost to 0. The learning rate you set is the highest value and may be a little larger. Use it without early stopping: the network gets best at the end.',
+      step: 'The learning rate falls to a tenth after half and again after three quarters of the epochs.',
+    },
+    augmentText:
+      'Every image looks a little different in every epoch. This helps when there are few images.',
+    augmentHint:
+      'Random changes of the training images only, for a segmentation of the masks in the same way. Validation and test images stay as they are. Choose only what happens in real images: do not flip digits or text, for example. Training takes a little longer and often needs more epochs.',
+    augment: {
+      flip_horizontal: 'Flip left-right',
+      flip_vertical: 'Flip upside down',
+      rotate: 'Rotate (±15°)',
+      shift: 'Shift (±10%)',
+      zoom: 'Zoom (±15%)',
+      brightness: 'Brightness (±20%)',
+    },
     earlyStopping: 'Early stopping',
     earlyStoppingHint: 'Stop when no better epoch has come for this many epochs',
     selectBy: 'Best epoch by',
@@ -314,6 +337,7 @@ export const training = {
     sections: {
       model: 'Model and optimizer',
       schedule: 'Epochs and early stopping',
+      images: 'Change the training images',
       split: 'Validation and test data',
       search: 'Search',
       more: 'Device, rows and seed',

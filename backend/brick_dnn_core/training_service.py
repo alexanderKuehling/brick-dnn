@@ -91,6 +91,7 @@ from brickdnn.training import (
     torch_installed,
     torchvision_installed,
 )
+from brickdnn.training import augment as training_augment
 from brickdnn.training import losses as training_losses
 from brickdnn.training.compat import MAX_SEGMENTATION_SIDE
 from brickdnn.training.config import (
@@ -104,6 +105,7 @@ from brickdnn.training.datasets import list_image_files
 from brickdnn.training.estimate import STARTUP_CPU_SECONDS, Estimate, estimate_training
 from brickdnn.training.groups import describe_groups
 from brickdnn.training.job import graph_family, search_config
+from brickdnn.training.schedule import SCHEDULES
 from brickdnn.training.segmentation import (
     MAX_PAIRS,
     MAX_SEGMENTATION_CLASSES,
@@ -498,6 +500,10 @@ def capabilities(user=None) -> dict[str, Any]:
         "losses": training_losses.capabilities(),
         # What can decide which epoch is the best (config select_by), per task.
         "select_by": {task: list(names) for task, names in TASK_SELECT_METRICS.items()},
+        # How the learning rate changes (lr_schedule; the first one is the default) and the
+        # random changes of training images (augment), see schedule.py and augment.py.
+        "lr_schedules": list(SCHEDULES),
+        "augmentations": training_augment.capabilities(),
         "max_upload_mb": settings.TRAINING_MAX_UPLOAD_MB,
         # The processor cores one training may use at once (budgets.training_cores): a minute
         # of training is up to this many CPU minutes.

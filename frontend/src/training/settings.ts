@@ -5,8 +5,10 @@ import type {
   DatasetRef,
   FeatureTraining,
   GraphDocument,
+  ImageChange,
   LossName,
   LossTask,
+  LrSchedule,
   Optimizer,
   SelectMetric,
   TrainingConfig,
@@ -69,6 +71,10 @@ export interface SettingsValues {
    * another task (the data changed) counts as the loss, see `effectiveSelect`.
    */
   select_by: SelectMetric;
+  /** How the learning rate changes from the first to the last epoch. */
+  lr_schedule: LrSchedule;
+  /** Image data: the random changes of the training images, with their usual strengths. */
+  augment: ImageChange[];
   /** Images whose file names name a group: all of one group in one part of the split. */
   keep_groups: boolean;
   /**
@@ -200,6 +206,8 @@ export const DEFAULT_SETTINGS: SettingsValues = {
   patience: '',
   restore_best: true,
   select_by: 'loss',
+  lr_schedule: 'constant',
+  augment: [],
   keep_groups: true,
   segmentation_batch_size: 8,
   loss: 'auto',
@@ -270,6 +278,17 @@ export const OPTIMIZERS: { value: Optimizer; label: string }[] = [
   },
   { value: 'adamw', label: 'AdamW' },
   { value: 'sgd', label: 'SGD' },
+];
+
+export const LR_SCHEDULES: LrSchedule[] = ['constant', 'cosine', 'one_cycle', 'step'];
+
+export const IMAGE_CHANGES: ImageChange[] = [
+  'flip_horizontal',
+  'flip_vertical',
+  'rotate',
+  'shift',
+  'zoom',
+  'brightness',
 ];
 
 export const FEATURE_TRAININGS: { value: FeatureTraining; label: string }[] = [
@@ -385,6 +404,24 @@ export const LOSS_OPTIONS: Record<LossTask, LossOption[]> = {
       },
       get help() {
         return i18n.t('ui.training.settings.pixelsOfRareClassesCount');
+      },
+    },
+    {
+      value: 'focal',
+      get label() {
+        return i18n.t('ui.training.settings.focalLoss');
+      },
+      get help() {
+        return i18n.t('ui.training.settings.wellClassifiedPixelsCountLess');
+      },
+    },
+    {
+      value: 'dice',
+      get label() {
+        return i18n.t('ui.training.settings.diceLoss');
+      },
+      get help() {
+        return i18n.t('ui.training.settings.onlyTheOverlapCounts');
       },
     },
   ],
@@ -711,6 +748,8 @@ export const FROZEN_UNUSED = [
   'patience',
   'restore_best',
   'select_by',
+  'lr_schedule',
+  'augment',
   'loss',
   'class_weights_text',
   'focal_gamma',
@@ -1293,6 +1332,7 @@ export function toConfig(
     segmentation = false,
     loss = null,
     groups = false,
+    images = false,
   }: {
     builtin?: boolean;
     classical?: boolean;
@@ -1302,6 +1342,8 @@ export function toConfig(
     loss?: LossScope | null;
     /** The file names of the images name groups. */
     groups?: boolean;
+    /** The network learns from images, which the training can change. */
+    images?: boolean;
   } = {}
 ): Partial<TrainingConfig> {
   if (hybrid) {
@@ -1310,7 +1352,7 @@ export function toConfig(
     const config: Partial<TrainingConfig> = {
       ...toConfig(
         { ...values, search: searchesNeural(values) },
-        { builtin, segmentation, loss, groups }
+        { builtin, segmentation, loss, groups, images }
       ),
       feature_training: values.feature_training,
     };
@@ -1353,6 +1395,8 @@ export function toConfig(
     patience: number(values.patience),
     restore_best: values.restore_best,
     ...(scope ? { select_by: effectiveSelect(values, scope.task) } : {}),
+    ...(values.lr_schedule !== 'constant' ? { lr_schedule: values.lr_schedule } : {}),
+    ...(images && values.augment.length > 0 ? { augment: values.augment } : {}),
     ...(groups && !values.keep_groups ? { split_by: 'random' as const } : {}),
     ...(scope ? lossConfig(values, scope, tuned) : {}),
   };
@@ -1675,6 +1719,9 @@ export function loadSettings(): SettingsValues {
   if (!Object.values(SELECT_METRICS).some((names) => names.includes(values.select_by))) {
     values.select_by = DEFAULT_SETTINGS.select_by;
   }
+  if (!LR_SCHEDULES.includes(values.lr_schedule)) {
+    values.lr_schedule = DEFAULT_SETTINGS.lr_schedule;
+  }
   for (const key of BOOLEAN_FIELDS) {
     if (typeof values[key] !== 'boolean') {
       values[key] = DEFAULT_SETTINGS[key];
@@ -1692,6 +1739,7 @@ export function loadSettings(): SettingsValues {
   // Lists: only values the form offers, without duplicates.
   const only = <V>(list: unknown, allowed: readonly V[], fallback: V[]): V[] =>
     Array.isArray(list) ? allowed.filter((value) => list.includes(value)) : fallback;
+  values.augment = only(values.augment, IMAGE_CHANGES, DEFAULT_SETTINGS.augment);
   values.lr_values = only(values.lr_values, LR_PRESETS, DEFAULT_SETTINGS.lr_values);
   values.batch_sizes = only(values.batch_sizes, BATCH_SIZE_PRESETS, DEFAULT_SETTINGS.batch_sizes);
   values.weight_decays = only(

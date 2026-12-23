@@ -7,6 +7,7 @@ import os
 from dataclasses import asdict, dataclass
 from typing import Any
 
+from .augment import AugmentError, parse_augment
 from .groups import SPLIT_BY
 from .losses import (
     FOCAL_GAMMA,
@@ -17,13 +18,14 @@ from .losses import (
     LossError,
     parse_class_weights,
 )
+from .schedule import SCHEDULES
 
 OPTIMIZERS = ("adam", "adamw", "sgd")
 DEVICES = ("auto", "cpu", "cuda", "mps")
 # The losses of neural networks per task are in losses.py: "auto" is the default of the
 # task (classification and segmentation: cross_entropy, regression: mse); a segmentation
 # can add a Dice term (cross_entropy_dice), which helps when a class covers only a few
-# pixels.
+# pixels, or use it alone (dice).
 SEGMENTATION_LOSSES = TASK_LOSSES["segmentation"]
 # Hybrid networks (neural layers before a classical model): how the neural layers learn the
 # features before the classical model is fitted on them. "pretrain": like a network of their
@@ -134,8 +136,9 @@ def _float(
     except ValueError as exc:
         raise ConfigError(f"{label} must be a number.") from exc
     if not math.isfinite(number) or number > hi or number < lo or (open_lo and number == lo):
-        bound = "greater than" if open_lo else "at least"
-        raise ConfigError(f"{label} must be {bound} {lo:g} and at most {hi:g}.")
+        if open_lo:
+            raise ConfigError(f"{label} must be greater than {lo:g} and at most {hi:g}.")
+        raise ConfigError(f"{label} must be at least {lo:g} and at most {hi:g}.")
     return number
 
 
@@ -164,6 +167,13 @@ def _class_weights(value: Any) -> str | list[float] | dict[str, float] | None:
     try:
         return parse_class_weights(value)
     except LossError as exc:
+        raise ConfigError(str(exc)) from None
+
+
+def _augment(value: Any) -> dict[str, float | bool] | None:
+    try:
+        return parse_augment(value)
+    except AugmentError as exc:
         raise ConfigError(str(exc)) from None
 
 
@@ -212,6 +222,12 @@ class TrainingConfig:
     # What decides which epoch was the best (restore_best, patience), measured on the
     # validation data (see objectives.py): the loss, or a metric of the task.
     select_by: str = "loss"
+    # How the learning rate changes during the training (see schedule.py): learning_rate is
+    # its highest value.
+    lr_schedule: str = "constant"
+    # Small random changes of the training images in every epoch (see augment.py), e.g.
+    # {"flip_horizontal": True, "rotate": 15.0} (None: off; other data ignore it).
+    augment: dict[str, float | bool] | None = None
     # Hybrid networks only (see FEATURE_TRAINING).
     feature_training: str = "pretrain"
 
@@ -259,6 +275,10 @@ class TrainingConfig:
             huber_delta=_float(data, "huber_delta", "Huber delta", cls.huber_delta, *HUBER_DELTA),
             split_by=_choice(data, "split_by", "Split by", cls.split_by, SPLIT_BY),
             select_by=_choice(data, "select_by", "Best epoch by", cls.select_by, SELECT_METRICS),
+            lr_schedule=_choice(
+                data, "lr_schedule", "Learning rate schedule", cls.lr_schedule, SCHEDULES
+            ),
+            augment=_augment(data.get("augment")),
             feature_training=_choice(
                 data,
                 "feature_training",

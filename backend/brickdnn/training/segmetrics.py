@@ -26,7 +26,9 @@ class SegmentationLoss(nn.Module):
     the soft Dice loss is added: one minus the Dice score of the predicted probabilities,
     averaged over the classes (of the whole batch). ``weight`` (one per class) weights the
     cross-entropy of every pixel by its class (the mean is then divided by the sum of the
-    weights of the pixels, like ``torch.nn.functional.cross_entropy``)."""
+    weights of the pixels, like ``torch.nn.functional.cross_entropy``). ``pixels`` False
+    leaves only the Dice loss. ``gamma`` makes it the focal loss of every pixel (see
+    loss_functions.FocalLoss, whose mean the weights do not divide)."""
 
     def __init__(
         self,
@@ -34,15 +36,34 @@ class SegmentationLoss(nn.Module):
         binary: bool,
         dice: bool = False,
         weight: torch.Tensor | None = None,
+        pixels: bool = True,
+        gamma: float | None = None,
     ):
         super().__init__()
         self.num_classes = num_classes
         self.binary = binary
         self.dice = dice
         self.weight = weight
+        self.pixels = pixels
+        self.gamma = gamma
+
+    def _focal(self, output: torch.Tensor, target: torch.Tensor, valid: torch.Tensor):
+        """The focal loss of every pixel that counts, averaged over them."""
+        assert self.gamma is not None
+        labels = target.clamp(max=self.num_classes - 1).long()
+        if self.binary:  # the score of class 1, 0 for class 0
+            output = torch.cat([torch.zeros_like(output), output], dim=1)
+        log_p = F.log_softmax(output, dim=1).gather(1, labels.unsqueeze(1)).squeeze(1)
+        loss = -((1.0 - log_p.exp()).clamp(min=0.0) ** self.gamma) * log_p
+        if self.weight is not None:
+            loss = loss * self.weight.to(output.device, output.dtype)[labels]
+        known = valid.to(output.dtype)
+        return (loss * known).sum() / known.sum().clamp(min=1.0)
 
     def forward(self, output: torch.Tensor, target: torch.Tensor) -> torch.Tensor:
         valid = target != IGNORE_INDEX
+        if self.gamma is not None:
+            return self._focal(output, target, valid)
         weight = self.weight.to(output.device, output.dtype) if self.weight is not None else None
         if self.binary:
             logits = output[:, 0]
@@ -52,8 +73,13 @@ class SegmentationLoss(nn.Module):
                 weights = weights * weight[(target == 1).long()]
             pixels = weights.sum().clamp(min=1e-12 if weight is not None else 1.0)
             loss = (
-                F.binary_cross_entropy_with_logits(logits, labels, reduction="none") * weights
-            ).sum() / pixels
+                (
+                    F.binary_cross_entropy_with_logits(logits, labels, reduction="none") * weights
+                ).sum()
+                / pixels
+                if self.pixels
+                else output.new_zeros(())
+            )
             if self.dice:
                 mask = valid.to(logits.dtype)
                 probability = torch.sigmoid(logits) * mask
@@ -67,7 +93,11 @@ class SegmentationLoss(nn.Module):
             return loss
         if not bool(valid.any()):
             return output.sum() * 0.0  # a batch of ignored pixels only: nothing to learn
-        loss = F.cross_entropy(output, target, weight=weight, ignore_index=IGNORE_INDEX)
+        loss = (
+            F.cross_entropy(output, target, weight=weight, ignore_index=IGNORE_INDEX)
+            if self.pixels
+            else output.new_zeros(())
+        )
         if self.dice:
             weights = valid.unsqueeze(1).to(output.dtype)
             probability = output.softmax(dim=1) * weights

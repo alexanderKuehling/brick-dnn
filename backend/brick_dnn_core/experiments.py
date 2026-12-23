@@ -64,6 +64,8 @@ SETTING_KEYS = (
     "val_split",
     "test_split",
     "patience",
+    "lr_schedule",
+    "augment",
     "select_by",
     "split_by",
     "seed",
@@ -270,6 +272,8 @@ def _settings(run: TrainingRun) -> dict[str, Any]:
             found[key] = value[:60]
         elif _number(value) is not None:
             found[key] = value
+        elif key == "augment" and isinstance(value, dict):
+            found[key] = ", ".join(str(name) for name in value)  # e.g. "rotate, shift"
     if run.kind == "ensemble":
         method = config.get("method")
         if isinstance(method, str):

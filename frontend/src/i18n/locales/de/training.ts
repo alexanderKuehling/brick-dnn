@@ -175,6 +175,8 @@ export const training: Messages<typeof en> = {
     adapt: 'Netz an „{{name}}“ anpassen',
   },
   wizard: {
+    imageChanges_one: '{{count}} Bildänderung',
+    imageChanges_other: '{{count}} Bildänderungen',
     overline: 'Training',
     steps: { data: 'Daten', settings: 'Einstellungen', review: 'Prüfen & starten' },
     stepsLabel: 'Schritte der Einrichtung',
@@ -304,6 +306,27 @@ export const training: Messages<typeof en> = {
     lossHint: 'Der Dice-Term hilft Klassen, die nur wenige Pixel einnehmen',
     advanced: 'Erweiterte Einstellungen',
     weightDecay: 'Weight Decay',
+    lrSchedule: 'Lernratenverlauf',
+    lrScheduleHints: {
+      constant: 'Die Lernrate bleibt in allen Epochen gleich.',
+      cosine:
+        'Die Lernrate sinkt in einem sanften Bogen auf ein Hundertstel. Das Netz lernt am Ende feiner, oft mit einem besseren Ergebnis.',
+      one_cycle:
+        'Die Lernrate steigt im ersten Drittel an und sinkt dann fast auf 0. Die eingestellte Lernrate ist der höchste Wert und darf etwas größer sein. Ohne Early Stopping verwenden: Am Ende wird das Netz am besten.',
+      step: 'Die Lernrate sinkt nach der Hälfte und nach drei Vierteln der Epochen jeweils auf ein Zehntel.',
+    },
+    augmentText:
+      'Jedes Bild sieht in jeder Epoche etwas anders aus. Das hilft bei wenigen Bildern.',
+    augmentHint:
+      'Zufällige Änderungen nur an den Trainingsbildern, bei einer Segmentierung genauso an den Masken. Validierungs- und Testbilder bleiben, wie sie sind. Wählen Sie nur, was in echten Bildern vorkommt: Ziffern und Schrift zum Beispiel nicht spiegeln. Das Training dauert etwas länger und braucht oft mehr Epochen.',
+    augment: {
+      flip_horizontal: 'Links-rechts spiegeln',
+      flip_vertical: 'Oben-unten spiegeln',
+      rotate: 'Drehen (±15°)',
+      shift: 'Verschieben (±10\u00a0%)',
+      zoom: 'Zoomen (±15\u00a0%)',
+      brightness: 'Helligkeit (±20\u00a0%)',
+    },
     earlyStopping: 'Early Stopping',
     earlyStoppingHint: 'Stoppen, wenn so viele Epochen lang keine bessere kam',
     selectBy: 'Beste Epoche nach',
@@ -327,6 +350,7 @@ export const training: Messages<typeof en> = {
     sections: {
       model: 'Modell und Optimierer',
       schedule: 'Epochen und Early Stopping',
+      images: 'Trainingsbilder verändern',
       split: 'Validierungs- und Testdaten',
       search: 'Suche',
       more: 'Gerät, Zeilen und Seed',

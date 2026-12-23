@@ -30,6 +30,8 @@ import torch
 import torch.nn as nn
 
 from ..codegen import generate_code
+from .augment import text as augment_text
+from .augmentation import augmenter_for
 from .compat import TrainingPlan, check_compatibility, segmentation_memory_error
 from .config import NO_VALIDATION_SEARCH, TrainingConfig
 from .data import PreparedData, Source, class_counts, iterate_batches, prepare_data
@@ -58,6 +60,8 @@ from .reporting import (
     TrainingError,
     short_error,
 )
+from .schedule import LABELS as SCHEDULE_LABELS
+from .schedule import factor as schedule_factor
 from .segmentation import (
     SEGMENTATION_HISTORY_KEYS,
     SEGMENTATION_KEYS,
@@ -484,6 +488,7 @@ class _Run:
         self._check_memory(self.config)
         self._build(self.config)
         self._log_loss()
+        self._log_changes()
         self.reporter.setup(self._setup_info())
         self._to_device(check=True)
         self.optimizer = self._optimizer()
@@ -571,6 +576,27 @@ class _Run:
                 "decides about early stopping and the kept epoch."
             )
 
+    def _log_changes(self) -> None:
+        """Say how the learning rate and the training images change."""
+        schedule = self.config.lr_schedule
+        if schedule != "constant":
+            last = schedule_factor(
+                schedule,
+                self.steps_per_epoch * self.config.epochs - 1,
+                self.steps_per_epoch,
+                self.config.epochs,
+            )
+            rate = self.config.learning_rate
+            self.reporter.log(
+                f"Learning rate: {SCHEDULE_LABELS[schedule]}, at most {rate:g}, "
+                f"{rate * last:.3g} at the end."
+            )
+        if self.augmenter is not None:
+            self.reporter.log(
+                f"Augmentation: {augment_text(self.config.augment)}. The training images change "
+                "in every epoch, so the training loss can be higher than the validation loss."
+            )
+
     def _check_memory(self, config: TrainingConfig) -> None:
         """Segmentation: refuse a batch that would not fit into memory (the process would be
         killed instead of failing with a message)."""
@@ -606,6 +632,8 @@ class _Run:
         # channel"), so it is skipped; every other sample is used in every epoch.
         self.drop_last = n_train > config.batch_size and n_train % config.batch_size == 1
         self.steps_per_epoch = math.ceil(n_train / config.batch_size) - int(self.drop_last)
+        # Random numbers of its own: the order of the batches is the same with and without.
+        self.augmenter = augmenter_for(config, self.data.preprocessing, self.seed + 2)
 
     def _setup_info(self) -> dict[str, Any]:
         assert self.model is not None
@@ -706,6 +734,15 @@ class _Run:
             return torch.optim.AdamW(params, lr=lr, weight_decay=wd)
         return torch.optim.Adam(params, lr=lr, weight_decay=wd)
 
+    def _set_learning_rate(self, step: int) -> None:
+        """The learning rate of the optimizer step ``step`` (from 0) with ``lr_schedule``."""
+        schedule = self.config.lr_schedule
+        if schedule == "constant":
+            return
+        factor = schedule_factor(schedule, step, self.steps_per_epoch, self.config.epochs)
+        for group in self.optimizer.param_groups:
+            group["lr"] = self.config.learning_rate * factor
+
     # -- training ---------------------------------------------------------- #
 
     def _forward(self, inputs: list[torch.Tensor]) -> tuple[torch.Tensor, ...]:
@@ -754,6 +791,8 @@ class _Run:
                 "val_accuracy": val_acc,
                 "seconds": round(time.perf_counter() - started, 3),
             }
+            if self.config.lr_schedule != "constant":
+                entry["learning_rate"] = self.optimizer.param_groups[0]["lr"]
             if self.regression:
                 entry["val_rmse"] = measured.get("rmse")
                 entry["val_r2"] = measured.get("r2")
@@ -825,6 +864,9 @@ class _Run:
         )
         for step, (inputs, targets) in enumerate(batches, start=1):
             self._check_stop()
+            if self.augmenter is not None:
+                inputs, targets = self.augmenter(inputs, targets, masks=self.segmentation)
+            self._set_learning_rate((epoch - 1) * self.steps_per_epoch + step - 1)
             outputs = self._forward(inputs)
             loss = self._loss(outputs, targets)
             value = float(loss.item())

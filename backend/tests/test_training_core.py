@@ -61,6 +61,8 @@ def test_config_defaults():
         "restore_best": True,
         "select_by": "loss",
         "split_by": "auto",
+        "lr_schedule": "constant",
+        "augment": None,
         # The default of the task (see losses.py); a run stores the loss it trains with.
         "loss": "auto",
         "class_weights": None,

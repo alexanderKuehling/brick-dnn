@@ -250,7 +250,7 @@ def predict_mask(model: nn.Module, path: str, image_path: Path) -> None:
 # make_loss() for the losses of a segmentation (training/segmetrics.SegmentationLoss).
 LOSS_CODE = '''\
 def pixel_weights(masks: list[Path]) -> torch.Tensor | None:
-    """The weight of every class in the cross-entropy. "balanced": n / (k * count) from the
+    """The weight of every class in the loss. "balanced": n / (k * count) from the
     pixels of the training masks (k: the classes that occur)."""
     if CLASS_WEIGHTS is None:
         return None
@@ -266,8 +266,8 @@ def pixel_weights(masks: list[Path]) -> torch.Tensor | None:
 
 
 def make_loss(masks: list[Path], device: str):
-    """The loss function: the cross-entropy of every pixel, with DICE plus one minus the Dice
-    score of the predicted probabilities (the mean over the classes)."""
+    """The loss function LOSS. The Dice loss is one minus the Dice score of the predicted
+    probabilities (the mean over the classes), the other ones are means over the pixels."""
     weight = pixel_weights(masks)
     if weight is not None:
         weight = weight.to(device)
@@ -279,11 +279,22 @@ def make_loss(masks: list[Path], device: str):
         valid = targets != IGNORE
         if not valid.any():
             return outputs.sum() * 0.0
-        loss = nn.functional.cross_entropy(outputs, targets, weight=weight, ignore_index=IGNORE)
-        if DICE:
+        labels = targets.clamp(max=NUM_CLASSES - 1)
+        if LOSS == "focal":  # pixels the network is sure about count less
+            log_p = outputs.log_softmax(dim=1).gather(1, labels.unsqueeze(1))[:, 0]
+            pixels = -((1 - log_p.exp()).clamp(min=0) ** FOCAL_GAMMA) * log_p
+            if weight is not None:
+                pixels = pixels * weight[labels]
+            return pixels[valid].mean()
+        loss = torch.zeros((), device=outputs.device)
+        if LOSS != "dice":
+            loss = nn.functional.cross_entropy(
+                outputs, targets, weight=weight, ignore_index=IGNORE
+            )
+        if LOSS in ("dice", "cross_entropy_dice"):
             known = valid.unsqueeze(1).float()
             predicted = outputs.softmax(dim=1) * known
-            classes = nn.functional.one_hot(targets.clamp(max=NUM_CLASSES - 1), NUM_CLASSES)
+            classes = nn.functional.one_hot(labels, NUM_CLASSES)
             true = classes.permute(0, 3, 1, 2).float() * known
             if BINARY:
                 predicted, true = predicted[:, 1:], true[:, 1:]

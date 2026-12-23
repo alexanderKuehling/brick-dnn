@@ -69,9 +69,10 @@ def run_for_link(signature: str, run_id: str) -> TrainingRun:
     return training.sync_run(run)
 
 
-def weights_info(request: Request, run: TrainingRun, user) -> dict[str, Any]:
+def weights_info(request: Request, run: TrainingRun, user, *, code: bool = True) -> dict[str, Any]:
     """Everything an assistant needs to hand over the weights: the link, the model code,
-    how inputs were prepared and a snippet that loads the weights and predicts."""
+    how inputs were prepared and a snippet that loads the weights and predicts. ``code``
+    False leaves out the model code and the snippet."""
     path = training.weights_path(run)
     assert path is not None
     filename = training.weights_filename(run)
@@ -99,23 +100,26 @@ def weights_info(request: Request, run: TrainingRun, user) -> dict[str, Any]:
             '"task" and "class_names" (one per column of predict_proba). Load it with '
             "joblib.load(path); it is a pickle, so only load files you trust."
             if classical
-            else "PyTorch state_dict of the class NeuralNetwork in model_code (torch.save); "
+            else "PyTorch state_dict of the generated class NeuralNetwork (torch.save); "
             "load it with model.load_state_dict(torch.load(path, weights_only=True))."
         ),
         "notes": [
             "The link works without logging in until it expires; treat it like a password.",
         ],
     }
-    try:
-        code = generate_code(run.graph, {"include_main": False, "include_training": False})
-    except (GraphValidationError, ValueError):
-        code = None
-        info["notes"].append(
-            "The network of this run cannot be turned into code any more; call "
-            "generate_pytorch_code with its graph (get_training_run) for details."
-        )
-    info["model_code_filename"] = f"{module}.py"
-    info["model_code"] = code
+    model_code = None
+    if code:
+        try:
+            model_code = generate_code(
+                run.graph, {"include_main": False, "include_training": False}
+            )
+        except (GraphValidationError, ValueError):
+            info["notes"].append(
+                "The network of this run cannot be turned into code any more; call "
+                "generate_pytorch_code with its graph (get_training_run) for details."
+            )
+        info["model_code_filename"] = f"{module}.py"
+        info["model_code"] = model_code
     state = training.state_of(run) or {}
     preprocessing = state.get("preprocessing")
     try:
@@ -125,7 +129,8 @@ def weights_info(request: Request, run: TrainingRun, user) -> dict[str, Any]:
             info["inputs"] += " " + raw
         info["class_names"] = inference.class_names(run.plan, preprocessing)
         info["preprocessing"] = preprocessing
-        info["how_to_use"] = inference.usage_snippet(run.plan, preprocessing, module, filename)
+        if code:
+            info["how_to_use"] = inference.usage_snippet(run.plan, preprocessing, module, filename)
     except inference.UnknownPreprocessing as exc:
         info["notes"].append(str(exc))
     if hybrid:
@@ -134,14 +139,14 @@ def weights_info(request: Request, run: TrainingRun, user) -> dict[str, Any]:
             f"file with both parts: python {module}.py --predict new.csv --weights "
             "<name>.features.pt --save <name>.joblib."
         )
-    elif code is not None and classical:
+    elif model_code is not None and classical:
         info["notes"].append(
             "The joblib file holds the whole fitted pipeline: model_code (make_model) is "
             "only needed to fit it again. generate_pytorch_code gives the full scikit-learn "
             f"script, whose --predict reads the file: python {module}.py --predict new.csv "
             f"--save {filename}."
         )
-    elif code is not None:
+    elif model_code is not None:
         tabular = isinstance(preprocessing, dict) and preprocessing.get("kind") == "tabular"
         info["notes"].append(
             "Save model_code as "
@@ -154,7 +159,7 @@ def weights_info(request: Request, run: TrainingRun, user) -> dict[str, Any]:
         info["decision_threshold"] = threshold
         info["notes"].append(
             f"The server predicts '{names[1]}' when its probability is at least the run's "
-            f"decision threshold {threshold:g} (else '{names[0]}'); the snippet takes the most "
-            f"probable class. To match the server: probabilities[:, 1] >= {threshold:g}."
+            f"decision threshold {threshold:g} (else '{names[0]}'), not the most probable "
+            f"class. To match the server: probabilities[:, 1] >= {threshold:g}."
         )
     return info

@@ -19,6 +19,7 @@ from typing import Any
 
 from ..graph import Analysis, analyze
 from ..layers import BOOSTING_LIBRARIES, REGISTRY, ClassicalModel, Ensemble, fmt_shape
+from .augment import NO_IMAGES
 from .config import (
     NO_VALIDATION_PATIENCE,
     NO_VALIDATION_SEARCH,
@@ -31,6 +32,7 @@ from .groups import MIN_GROUPS, splits_by_groups
 from .losses import config_problems, search_problems
 from .objectives import selectable
 from .reporting import TrainingError
+from .schedule import problems as schedule_problems
 from .tabular import has_validation, split_sizes
 
 MAX_IMAGE_SIDE = 1024
@@ -190,6 +192,9 @@ def _check_loss(
             f"The best epoch of this network cannot be chosen by '{config.select_by}'. "
             f"Possible: {', '.join(possible)}."
         )
+    warnings += schedule_problems(config)
+    if config.augment and plan.image is None:
+        warnings.append(NO_IMAGES)
     if search is not None and not errors:
         errors, more = search_problems(search, plan, config)
         warnings += more

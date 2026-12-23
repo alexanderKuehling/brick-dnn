@@ -109,8 +109,8 @@ output per class `cross_entropy`, `weighted_cross_entropy`, `focal`; for one out
 `mae`, `huber`), `class_weights` (`"balanced"`, computed from the CSV in the script, or a
 weight per class; `{class: weight}` takes the class indices of the script), `focal_gamma`,
 `label_smoothing` and `huber_delta`; for a segmentation, whose script trains on a folder of
-images and masks (`--data`), `cross_entropy`, `cross_entropy_dice` or
-`weighted_cross_entropy`. The script then has them as constants (`LOSS`,
+images and masks (`--data`), `cross_entropy`, `cross_entropy_dice`, `dice`,
+`weighted_cross_entropy` or `focal`. The script then has them as constants (`LOSS`,
 `CLASS_WEIGHTS`, …) with `make_loss()` and, for classification, `focal_loss()`. The script
 does not standardise the target of a regression, so it multiplies Huber's delta by the
 standard deviation of the training targets. A loss that does not fit the outputs is a `400`.
@@ -480,11 +480,17 @@ data: `loss`, the default; `accuracy`, `balanced_accuracy`, `macro_f1` for a cla
 `rmse`, `r2` for a regression, `iou`, `dice` for a segmentation; `GET /api/training/` lists them
 under `select_by`), `split_by` (`auto`, the default, and `groups` keep uploaded images whose
 names start with the same group and two underscores in one part of the split, `random` does not;
-[training.md](training.md#images-that-belong-together)) and the loss of a neural
+[training.md](training.md#images-that-belong-together)), `lr_schedule` (`constant`, the
+default, `cosine`, `one_cycle`, `step`;
+[training.md](training.md#learning-rate-schedule)), `augment` (random changes of the training
+images: `null`, the default; a list of `flip_horizontal`, `flip_vertical`, `rotate`, `shift`, `zoom`
+and `brightness` for their usual strengths; or `{"rotate": 30}` with strengths;
+[training.md](training.md#changing-the-training-images); a run stores the object;
+`GET /api/training/` lists both under `lr_schedules` and `augmentations`) and the loss of a neural
 network (see [training.md](training.md#losses)): `loss` is `auto` (the default: the default
 of the task) or, for classification, `cross_entropy`, `weighted_cross_entropy`, `focal`, for
 regression `mse`, `mae`, `huber`, for a segmentation `cross_entropy`, `cross_entropy_dice`,
-`weighted_cross_entropy`; `class_weights` (`"balanced"`, the default of
+`dice`, `weighted_cross_entropy`, `focal`; `class_weights` (`"balanced"`, the default of
 `weighted_cross_entropy`; a list with one weight per class; or `{"class": weight}`; also the
 alpha of `focal`), `focal_gamma` (0–10, default 2), `label_smoothing` (0–0.3, default 0;
 the cross-entropies of a classification) and `huber_delta` (above 0 to 10, default 1, in
@@ -515,7 +521,7 @@ per task under `losses` (`{default, tasks, labels, params}`).
 
 `method` is `random` (default) or `grid` (every combination; lists only, at most 100).
 `learning_rate` and `weight_decay` take a list or a range `{min, max}` (log-uniform, min > 0),
-`batch_size` and `optimizer` a list (at most 20 values each); `loss` a list of losses of the
+`batch_size`, `optimizer` and `lr_schedule` a list (at most 20 values each); `loss` a list of losses of the
 task, `focal_gamma`, `label_smoothing` and `huber_delta` a list or a range `{min, max}` drawn
 evenly (`"scale": "log"`: log-uniform). A setting of a loss needs that loss in the trials, and
 a search over several losses needs a `metric` other than `loss` (losses of different kinds
@@ -813,7 +819,7 @@ note, tags and dataset), `ids` (comma separated), `sort` (`name`, `status`, `cre
 
 `settings` has the main settings of `config` that are set (`optimizer`, `learning_rate`,
 `batch_size`, `epochs`, `weight_decay`, `loss`, `val_split`, `test_split`, `patience`,
-`select_by`, `split_by`, `seed`, `max_samples`, `label_smoothing`, `focal_gamma`, `huber_delta`, `feature_training`), an
+`lr_schedule`, `augment` (the names of the changes), `select_by`, `split_by`, `seed`, `max_samples`, `label_smoothing`, `focal_gamma`, `huber_delta`, `feature_training`), an
 ensemble's `method`, and a search's `search` (`random`, `grid`), `trials` and
 `search_metric`. `metrics` are the numbers of the kept epoch (`train_loss`, `val_loss`,
 `val_accuracy`, `val_rmse`, `val_r2`, `test_*`, a segmentation's `val_fg_iou`, `val_iou` …) and of
@@ -1099,7 +1105,8 @@ classical model once it is fitted.
 
 A run's `status` is `starting`, `preparing` (loading or downloading data), `running`,
 `completed`, `stopped` or `failed`. `GET /api/training/runs/<id>/` includes `state` with the
-per-epoch `history` (`train_loss`, `val_loss`, `train_accuracy`, `val_accuracy`, `val_rmse`),
+per-epoch `history` (`train_loss`, `val_loss`, `train_accuracy`, `val_accuracy`, `val_rmse`, and
+`learning_rate` at the end of the epoch when `lr_schedule` changes it),
 the current `progress`, the `best` epoch, `weights_epoch` (the epoch whose weights are tested
 and saved, set when the epochs are over), `stopped_early`, the `test` result, `preprocessing`,
 `loss` (the loss the network trains with, `{name, label, task}` and the settings it uses:

@@ -59,6 +59,7 @@ from .objectives import DEFAULT_METRIC, METRICS, metric_error
 from .objectives import format_value as format_metric
 from .objectives import label as metric_label
 from .reporting import Reporter
+from .schedule import SCHEDULES
 from .segmentation import inspect_segmentation_folder, is_segmentation_folder
 from .state import preprocessing_path
 from .tuning import (
@@ -482,7 +483,7 @@ def parse_values(text: str, name: str) -> dict[str, Any] | list[Any]:
             values["scale"] = scale.strip().lower()
         return values
     items = [item.strip() for item in text.split(",") if item.strip()]
-    if name in ("optimizer", "loss"):
+    if name in ("optimizer", "loss", "lr_schedule"):
         return items
     return [_to_number(item) for item in items]
 
@@ -570,12 +571,26 @@ def build_parser() -> argparse.ArgumentParser:
         "random ignores them",
     )
     parser.add_argument(
+        "--lr-schedule",
+        choices=SCHEDULES,
+        help="how the learning rate changes (--lr is its highest value): constant (default), "
+        "cosine (falls to a hundredth), one_cycle (rises, then falls to nearly 0), step (a "
+        "tenth after half and again after three quarters of the epochs)",
+    )
+    parser.add_argument(
+        "--augment",
+        metavar="CHANGES",
+        help="images: change every training image a little in every epoch, e.g. "
+        "flip_horizontal,rotate=10,shift,zoom,brightness (flip_vertical as well; without a "
+        "number the default strength: rotate 15 degrees, shift 0.1, zoom 0.15, brightness 0.2)",
+    )
+    parser.add_argument(
         "--loss",
         choices=LOSSES,
         help="auto (default: cross_entropy, for a regression mse); classification: "
         "cross_entropy, weighted_cross_entropy, focal; regression: mse, mae, huber; "
         "segmentation: cross_entropy, cross_entropy_dice (adds a Dice term for classes with "
-        "few pixels), weighted_cross_entropy",
+        "few pixels), dice, weighted_cross_entropy, focal",
     )
     parser.add_argument(
         "--class-weights",
@@ -642,12 +657,15 @@ def build_parser() -> argparse.ArgumentParser:
         choices=list(METRICS),
         help="what ranks the trials (default loss); classification: accuracy, "
         "balanced_accuracy, macro_f1, with two classes roc_auc and pr_auc; regression: rmse, "
-        "mae, r2",
+        "mae, r2; segmentation: iou, dice",
     )
     search.add_argument("--tune-lr", metavar="VALUES", help="learning rates to try")
     search.add_argument("--tune-batch-size", metavar="VALUES", help="batch sizes to try")
     search.add_argument("--tune-optimizer", metavar="VALUES", help="optimizers to try")
     search.add_argument("--tune-weight-decay", metavar="VALUES", help="weight decays to try")
+    search.add_argument(
+        "--tune-lr-schedule", metavar="VALUES", help="learning rate schedules to try"
+    )
     search.add_argument(
         "--tune-loss",
         metavar="VALUES",
@@ -678,11 +696,25 @@ TUNE_OPTIONS = {
     "batch_size": "tune_batch_size",
     "optimizer": "tune_optimizer",
     "weight_decay": "tune_weight_decay",
+    "lr_schedule": "tune_lr_schedule",
     "loss": "tune_loss",
     "focal_gamma": "tune_focal_gamma",
     "label_smoothing": "tune_label_smoothing",
     "huber_delta": "tune_huber_delta",
 }
+
+
+def parse_augment_option(text: str | None) -> Any:
+    """``--augment``: names with an optional strength, ``"flip_horizontal,rotate=10"``
+    (validated by TrainingConfig)."""
+    if text is None:
+        return None
+    pairs = [item.partition("=") for item in text.split(",") if item.strip()]
+    return {
+        name.strip(): _to_number(value) if given else True
+        for name, given, value in pairs
+        if name.strip().lower() != "none"
+    }
 
 
 def parse_class_weights(text: str | None) -> Any:
@@ -817,6 +849,8 @@ def main(argv: list[str] | None = None) -> int:
                 "restore_best": args.restore_best,
                 "select_by": args.select_by,
                 "split_by": args.split_by,
+                "lr_schedule": args.lr_schedule,
+                "augment": parse_augment_option(args.augment),
                 "loss": args.loss,
                 "class_weights": parse_class_weights(args.class_weights),
                 "focal_gamma": args.focal_gamma,

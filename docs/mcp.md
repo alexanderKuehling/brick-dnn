@@ -142,7 +142,7 @@ Locally the URL is `http://localhost:8000/api/mcp/` (`make backend`) or
 | `get_training_run`      | read   |             | One run as a summary (`include`: history, graph, plan, log, trials, preprocessing); a run logged from elsewhere adds `ran_elsewhere` and `reported` (the numbers its script sent) |
 | `stop_training`         | full   |             | Stop a run after the current batch, or cancel a queued one (starter, project editors) |
 | `delete_training_run`   | full   | yes         | Delete a run with its weights (starter, project owner)          |
-| `get_weights_download`  | read   |             | Short-lived download link for the trained weights, with model code and preprocessing |
+| `get_weights_download`  | read   |             | Short-lived download link for the trained weights, with model code and preprocessing (`include_code: false` leaves out the code) |
 | `publish_to_huggingface` | full  |             | Publish a finished run as a model repository on the Hugging Face Hub, with the user's access token for this call only ([huggingface.md](huggingface.md#mcp)) |
 | `predict`               | read   |             | Run a trained network on up to 64 samples, or on image files (base64) |
 | `set_decision_threshold` | full  |             | Binary classification: the threshold `predict` uses (0–1; who started the run) |
@@ -265,6 +265,27 @@ check_training {graph, dataset, tuning: {trials: 20, metric: "pr_auc", cv_folds:
 start_training {…same…} · get_training_run {id, include: ["trials"]}
   → tuning {metric: "pr_auc", direction: "maximize", cv_folds: 5, best_trial: {score, params}}
 ```
+
+**Again with other settings.** `start_training` and `check_training` do not need the graph a second
+time, which saves the assistant's tokens:
+
+- `like_run`: the id of a run. Its network, dataset, `config` and `tuning` are taken; what the call
+  gives replaces them, the `config` key by key (`null`: the default; `tuning: null`: no search).
+  Name and project are those of the run, the project only if the user may edit it. It works for
+  the trainings the user can see, not for ensembles and runs that ran elsewhere.
+- `project_id` without `graph`: the saved network is trained as it is now.
+
+Both are looked up before anything else: an [approval](#approvals) shows and stores the network,
+data and settings that will run, and later changes to the network do not change it.
+
+```text
+start_training {like_run: "<id>", config: {epochs: 40, lr_schedule: "cosine", augment: ["flip_horizontal", "rotate"]}}
+start_training {project_id: 7, dataset: {"kind": "upload", "id": 12}, config: {epochs: 20}}
+```
+
+**Schedules and changed images.** `lr_schedule` in the config lowers the learning rate during a
+training, and `augment` changes the training images at random (masks move with them); see
+[training.md](training.md#learning-rate-schedule). `get_training_options` lists the values.
 
 **Losses.** The `config` of `check_training` and `start_training` takes `loss` (`auto` by
 default) and its settings `class_weights`, `focal_gamma`, `label_smoothing` and

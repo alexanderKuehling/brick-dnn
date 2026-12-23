@@ -66,8 +66,10 @@ def build_loss(config: Any, target: dict[str, Any], weights: list[float] | None)
         return SegmentationLoss(
             int(target["num_classes"]),
             bool(target.get("binary")),
-            dice=name == "cross_entropy_dice",
-            weight=weight if name == "weighted_cross_entropy" else None,
+            dice=name in ("cross_entropy_dice", "dice"),
+            weight=weight if name in ("weighted_cross_entropy", "focal") else None,
+            pixels=name != "dice",
+            gamma=float(config.focal_gamma) if name == "focal" else None,
         )
     if kind == "class":
         name = loss_for(name, "classification")

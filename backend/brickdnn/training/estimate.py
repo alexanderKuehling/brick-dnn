@@ -61,6 +61,9 @@ SAMPLE_CPU_SECONDS = {
     "csv": 1e-6,
     "random": 1e-6,
 }
+# Changing a training image (augment.py), per value of the image and its mask: about 15 to
+# 35 ns with a rotation, less without.
+AUGMENT_CPU_SECONDS = 25e-9
 # Starting the process, importing PyTorch, loading the data and building the model.
 STARTUP_CPU_SECONDS = 3.0
 # Built-in datasets are read once (and downloaded the first time).
@@ -160,6 +163,11 @@ def forward_seconds(analysis: Analysis) -> float:
     return conv / CONV_FLOPS_PER_CPU_SECOND + other / FLOPS_PER_CPU_SECOND
 
 
+def _input_values(analysis: Analysis) -> int:
+    """The values of one sample over all inputs."""
+    return sum(_prod(analysis.nodes[nid].shape or ()) for nid in analysis.inputs)
+
+
 def _demo_sample_bytes(plan: dict[str, Any]) -> int:
     size = 0
     for spec in plan.get("inputs") or []:
@@ -244,6 +252,8 @@ def estimate_training(
     passes = (3 * n_train + n_val) * epochs + n_test
     step_overhead = steps * epochs * (STEP_CPU_SECONDS + layers * LAYER_STEP_CPU_SECONDS)
     data = (n_train + n_val) * epochs * per_sample
+    if config.augment and info.kind in ("builtin", "images", "segmentation"):
+        data += n_train * epochs * AUGMENT_CPU_SECONDS * _input_values(analysis)
     startup = STARTUP_CPU_SECONDS + (BUILTIN_LOAD_CPU_SECONDS if info.kind == "builtin" else 0)
     seconds = startup + passes * forward_seconds(analysis) + step_overhead + data
     runs = f"{config.epochs} epochs" + (f" × {trials} trials" if trials > 1 else "")

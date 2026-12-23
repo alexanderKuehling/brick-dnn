@@ -67,7 +67,9 @@ Using Brick DNN in teaching or research? [CITATION.cff](CITATION.cff) says how t
   checks beforehand whether network and data fit and says what to change. Choose the
   **loss** of the task: cross-entropy, weighted cross-entropy with balanced or given class
   weights and focal loss for imbalanced classes (with label smoothing), mean squared error,
-  mean absolute error or Huber loss for regressions. Hold out a test set,
+  mean absolute error or Huber loss for regressions, and Dice for segmentations. Let the learning
+  rate fall during the training (cosine, one cycle, step decay), and flip, turn, shift or zoom
+  the training images at random when there are few of them. Hold out a test set,
   stop early when the validation loss no longer improves (the weights of the best epoch are
   kept), let a **hyperparameter search** find a good learning rate, batch size, optimizer or
   loss (or, for a classical model, the parameters of its brick, with cross-validation on the

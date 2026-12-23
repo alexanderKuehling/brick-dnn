@@ -289,6 +289,7 @@ def test_capabilities_without_torch(client, training_dir, monkeypatch):
             "batch_size",
             "optimizer",
             "weight_decay",
+            "lr_schedule",
             "loss",
             "focal_gamma",
             "label_smoothing",
@@ -316,9 +317,18 @@ def test_capabilities_without_torch(client, training_dir, monkeypatch):
     assert data["losses"]["tasks"] == {
         "classification": ["cross_entropy", "weighted_cross_entropy", "focal"],
         "regression": ["mse", "mae", "huber"],
-        "segmentation": ["cross_entropy", "cross_entropy_dice", "weighted_cross_entropy"],
+        "segmentation": [
+            "cross_entropy",
+            "cross_entropy_dice",
+            "dice",
+            "weighted_cross_entropy",
+            "focal",
+        ],
     }
     assert data["losses"]["params"]["label_smoothing"]["max"] == 0.3
+    assert data["lr_schedules"] == ["constant", "cosine", "one_cycle", "step"]
+    assert data["augmentations"]["flip_vertical"] == {"kind": "flip"}
+    assert data["augmentations"]["rotate"] == {"kind": "strength", "default": 15.0, "max": 180.0}
     builtin = data["builtin_datasets"]
     assert [d["id"] for d in builtin] == [
         *("mnist", "fashion_mnist", "cifar10", "shapes", "cells"),

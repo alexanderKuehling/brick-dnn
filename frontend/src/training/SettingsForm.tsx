@@ -2,6 +2,7 @@ import { useId, type ReactNode } from 'react';
 import {
   Box,
   Checkbox,
+  Chip,
   Group,
   Input,
   MultiSelect,
@@ -17,9 +18,11 @@ import {
 } from '@mantine/core';
 import type {
   FeatureTraining,
+  ImageChange,
   ImageGroups,
   LossName,
   LossTask,
+  LrSchedule,
   Optimizer,
   SelectMetric,
   TrainingDevice,
@@ -50,12 +53,14 @@ import {
   FOCAL_GAMMA_PRESETS,
   hasValidation,
   HUBER_DELTA_PRESETS,
+  IMAGE_CHANGES,
   LABEL_SMOOTHING_PRESETS,
   LIMITS,
   LOSS_OPTIONS,
   lossesInUse,
   lossUses,
   LR_PRESETS,
+  LR_SCHEDULES,
   OPTIMIZERS,
   parseField,
   plannedClassicalTrials,
@@ -121,6 +126,8 @@ interface SettingsFormProps {
   loss?: LossScope | null;
   /** The groups named in the file names of the images (null: none, or a split of its own). */
   groups?: ImageGroups | null;
+  /** The network learns from images: the form offers to change them during the training. */
+  images?: boolean;
 }
 
 export interface ClassicalSettings {
@@ -182,6 +189,7 @@ export function SettingsForm({
   metrics = null,
   loss = null,
   groups = null,
+  images = false,
 }: SettingsFormProps) {
   const { t } = useTranslation();
   const set =
@@ -222,6 +230,7 @@ export function SettingsForm({
   const lossId = useId();
   const patienceId = useId();
   const selectId = useId();
+  const scheduleId = useId();
   const splitSummary = fixed
     ? formatSplit(fixed)
     : [
@@ -476,6 +485,12 @@ export function SettingsForm({
   const advancedSummary = [
     !frozen && (tuned.optimizer ? null : formatSetting('optimizer', values.optimizer)),
     !frozen && task && !tuned.loss ? formatSetting('loss', effectiveLoss(values, task)) : null,
+    !frozen && values.lr_schedule !== 'constant'
+      ? formatSetting('lr_schedule', values.lr_schedule)
+      : null,
+    !frozen && images && values.augment.length > 0
+      ? t('training.wizard.imageChanges', { count: values.augment.length })
+      : null,
     !frozen && typeof parseField(values.patience) === 'number'
       ? t('training.wizard.earlyStopping', { count: Number(parseField(values.patience)) })
       : null,
@@ -606,9 +621,33 @@ export function SettingsForm({
             </FormSection>
           )}
 
+          {!frozen && images && (
+            <FormSection
+              title={t('training.settings.sections.images')}
+              info={t('training.settings.augmentHint')}
+            >
+              <AugmentField values={values.augment} onChange={set('augment')} />
+            </FormSection>
+          )}
+
           {!frozen && (
             <FormSection title={t('training.settings.sections.schedule')}>
               <SimpleGrid cols={{ base: 1, xs: 2 }} spacing="sm" verticalSpacing="sm">
+                <div>
+                  <HintedLabel id={scheduleId} label={t('training.settings.lrSchedule')}>
+                    {t(`training.settings.lrScheduleHints.${values.lr_schedule}`)}
+                  </HintedLabel>
+                  <Select
+                    id={scheduleId}
+                    data={LR_SCHEDULES.map((value) => ({
+                      value,
+                      label: formatSetting('lr_schedule', value),
+                    }))}
+                    value={values.lr_schedule}
+                    onChange={(value) => value && set('lr_schedule')(value as LrSchedule)}
+                    allowDeselect={false}
+                  />
+                </div>
                 <div>
                   <HintedLabel id={patienceId} label={t('training.settings.earlyStopping')}>
                     {t('training.settings.earlyStoppingHint')}
@@ -781,6 +820,35 @@ function searchSummary(on: boolean, trials: number | null): string {
 }
 
 /** A labelled group of settings (model and optimizer, schedule …). */
+/** The random changes of the training images as chips; none is on by default. */
+function AugmentField({
+  values,
+  onChange,
+}: {
+  values: ImageChange[];
+  onChange: (values: ImageChange[]) => void;
+}) {
+  const { t } = useTranslation();
+  return (
+    <div>
+      <Text size="sm">{t('training.settings.augmentText')}</Text>
+      <Chip.Group
+        multiple
+        value={values}
+        onChange={(next) => onChange(IMAGE_CHANGES.filter((name) => next.includes(name)))}
+      >
+        <Group gap={6} mt={8} role="group" aria-label={t('training.settings.sections.images')}>
+          {IMAGE_CHANGES.map((name) => (
+            <Chip key={name} value={name} size="xs" variant="outline">
+              {t(`training.settings.augment.${name}`)}
+            </Chip>
+          ))}
+        </Group>
+      </Chip.Group>
+    </div>
+  );
+}
+
 function FormSection({
   title,
   info,
