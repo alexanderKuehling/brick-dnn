@@ -263,6 +263,8 @@ export function SetupView({
   const named = choice.tab === 'upload' && !predefinedSplit ? upload?.info.groups : null;
   const groups = named?.count ? (named as ImageGroups) : null;
   const hasGroups = groups !== null;
+  // The training can change the images of a network that learns from images.
+  const images = !classicalModel && Boolean(checkedPlan?.image);
   const errors = validateSettings(settings, {
     classical: classical && { maxRows, model: searchType },
     hybrid: hybrid && { model: searchType },
@@ -301,6 +303,7 @@ export function SetupView({
           segmentation: segmentationSource,
           loss: lossScope,
           groups: hasGroups,
+          images,
         }
       ),
     [
@@ -312,6 +315,7 @@ export function SetupView({
       segmentationSource,
       lossScope,
       hasGroups,
+      images,
     ]
   );
   const tuning = useMemo(
@@ -590,6 +594,7 @@ export function SetupView({
               metrics={metrics}
               loss={lossScope}
               groups={groups}
+              images={images}
             />
           </section>
         )}

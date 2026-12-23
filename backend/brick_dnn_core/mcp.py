@@ -239,6 +239,13 @@ DATASET_SCHEMA: dict[str, Any] = {
     "required": ["kind"],
 }
 
+LIKE_RUN_SCHEMA: dict[str, Any] = {
+    "type": "string",
+    "description": "Id of a run: take its network, dataset, config and tuning. What you give "
+    "replaces them; config key by key, e.g. {epochs: 40, augment: [rotate]}, null: the "
+    "default. tuning null: no search",
+}
+
 STEP_SCHEMA: dict[str, Any] = {
     "type": "object",
     "description": 'A preparation step: {"type": "impute", "params": {"strategy": "median"}}; '
@@ -336,6 +343,8 @@ class Tool:
     destructive: bool = False
     # Reaches a service outside Brick DNN (the Hugging Face Hub).
     open_world: bool = False
+    # Completes the arguments before anything else sees them (approvals, the activity log).
+    prepare: Callable[[Request, dict[str, Any]], dict[str, Any]] | None = None
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -526,6 +535,8 @@ def get_training_options(request: Request, args: dict[str, Any]) -> Any:
         # The losses of neural networks per task and their settings (config).
         "losses": compact.loss_options(capabilities["losses"]),
         "select_by": {task: ", ".join(names) for task, names in capabilities["select_by"].items()},
+        "lr_schedule": ", ".join(capabilities["lr_schedules"]),
+        "augment": compact.augment_options(capabilities["augmentations"]),
         "classical": compact.classical_options(capabilities["classical"]),
         # Segmentation (a class for every pixel): its limits. The ZIP layout of a dataset is
         # in the description of create_upload_link.
@@ -1191,6 +1202,47 @@ def delete_data_source(request: Request, args: dict[str, Any]) -> Any:
     return deleted
 
 
+def training_arguments(request: Request, args: dict[str, Any]) -> dict[str, Any]:
+    """The arguments of check_training and start_training in full: ``like_run`` stands for the
+    network, data and settings of a run, ``project_id`` alone for its saved network. This
+    happens before the approval, so what is approved is what runs, whatever becomes of the run
+    or the network in between."""
+    args = dict(args)
+    like = args.pop("like_run", None)
+    if like is not None:
+        run = _run(request, {"id": like})
+        if run.kind != "training" or not isinstance(run.graph, dict) or not run.graph.get("nodes"):
+            raise ToolError(
+                "Only trainings of a network on this server can be repeated with like_run, no "
+                "ensembles and no runs that ran elsewhere. Give graph and dataset instead."
+            )
+        given = args.get("config")
+        if given is not None and not isinstance(given, dict):
+            raise ToolError("'config' must be an object.")
+        if args.get("graph") is None:
+            args["graph"] = run.graph
+        if args.get("dataset") is None:
+            kind, number = (run.dataset or {}).get("kind"), (run.dataset or {}).get("id")
+            args["dataset"] = {"kind": kind} if number is None else {"kind": kind, "id": number}
+        args["config"] = {**(run.config or {}), **(given or {})}
+        if "tuning" not in args and run.tuning:
+            args["tuning"] = run.tuning
+        if args.get("name") is None:
+            args["name"] = run.name
+        editable = editable_projects(request.user).filter(pk=run.project_id)
+        if args.get("project_id") is None and editable.exists():
+            args["project_id"] = run.project_id
+    elif args.get("graph") is None and args.get("project_id") is not None:
+        args["graph"] = _project(request, {"id": _data_id(args, "project_id", "a project")}).graph
+    missing = [name for name in ("graph", "dataset") if args.get(name) is None]
+    if missing:
+        raise ToolError(
+            f"Missing argument: {', '.join(missing)}. Give graph (or project_id of a saved "
+            "network) and dataset, or like_run to repeat a run with other settings."
+        )
+    return args
+
+
 def check_training(request: Request, args: dict[str, Any]) -> Any:
     _require_training()
     try:
@@ -1292,7 +1344,9 @@ def get_weights_download(request: Request, args: dict[str, Any]) -> Any:
     run = _run(request, args)
     if training.weights_path(run) is None:
         raise ToolError(training.no_weights_reason(run))
-    return downloads.weights_info(request, run, request.user)
+    return downloads.weights_info(
+        request, run, request.user, code=args.get("include_code") is not False
+    )
 
 
 class _PredictScope:
@@ -2095,22 +2149,30 @@ TOOLS: dict[str, Tool] = {
                 "graph": GRAPH_SCHEMA,
                 "dataset": DATASET_SCHEMA,
                 "config": {"type": "object"},
-                "tuning": {"type": "object"},
+                "tuning": {"type": ["object", "null"]},
+                "like_run": LIKE_RUN_SCHEMA,
+                "project_id": {
+                    "type": "integer",
+                    "description": "Without graph: check this saved network",
+                },
             },
-            ("graph", "dataset"),
+            prepare=training_arguments,
         ),
         Tool(
             "start_training",
             "Start a training",
-            "Train a network on the server. Runs in the background: follow it with "
-            "get_training_run. On a server with a training queue the run starts as queued "
-            "(queue: its position and the estimated wait) and trains when a worker is "
-            "free; stop_training cancels it. config overrides the defaults from "
-            "get_training_options "
+            "Train a network on the server: give graph and dataset, or save tokens with "
+            "project_id (a saved network) or like_run (repeat a run with other settings). Runs "
+            "in the background: follow it with get_training_run. On a server with a training "
+            "queue the run starts as queued (queue: its position and the estimated wait) and "
+            "trains when a worker is free; stop_training cancels it. config overrides the "
+            "defaults from get_training_options "
             "(epochs, batch_size, learning_rate, …; loss: auto or one of the task's losses "
             "there, with class_weights, focal_gamma, label_smoothing, huber_delta; select_by: "
             "what decides which epoch is kept and when patience stops, the validation loss or a "
-            "metric like iou, dice, macro_f1; split_by: auto keeps uploaded images together "
+            "metric like iou, dice, macro_f1; lr_schedule: constant, cosine, one_cycle or step; "
+            "augment: random changes of the training images, e.g. [flip_horizontal, rotate, "
+            "zoom]; split_by: auto keeps uploaded images together "
             "whose file names start with the same group, patient01__frame001.png); tuning "
             "turns the run into a "
             "hyperparameter search: {method: random|grid, trials, metric (default loss; "
@@ -2139,14 +2201,16 @@ TOOLS: dict[str, Tool] = {
                 "dataset": DATASET_SCHEMA,
                 "name": {"type": "string", "maxLength": 120},
                 "config": {"type": "object"},
-                "tuning": {"type": "object"},
+                "tuning": {"type": ["object", "null"]},
+                "like_run": LIKE_RUN_SCHEMA,
                 "project_id": {
                     "type": "integer",
-                    "description": "Shared project to train in: its members see the run",
+                    "description": "Saved network to train in (members of a shared one see the "
+                    "run); without graph its network is trained",
                 },
             },
-            ("graph", "dataset"),
             writes=True,
+            prepare=training_arguments,
         ),
         Tool(
             "get_usage",
@@ -2247,7 +2311,14 @@ TOOLS: dict[str, Tool] = {
             "(feature order, normalisation, image size, class names) and a Python snippet that "
             "loads the weights and predicts.",
             get_weights_download,
-            {"id": {"type": "string", "description": "Run id from list_training_runs"}},
+            {
+                "id": {"type": "string", "description": "Run id from list_training_runs"},
+                "include_code": {
+                    "type": "boolean",
+                    "description": "Default: true; false leaves out the model code and the "
+                    "snippet (shorter, if you have them)",
+                },
+            },
             ("id",),
         ),
         Tool(
@@ -2569,9 +2640,14 @@ def _call_tool(request: Request, params: dict[str, Any]) -> dict[str, Any]:
         if key in args:
             args[key] = wrap_token(args[key])
 
-    # Calls that need the user's approval wait instead (approvals.py).
+    held = None
     try:
+        if tool.prepare is not None:
+            args = tool.prepare(request, args)
+        # Calls that need the user's approval wait instead (approvals.py).
         held = approvals.hold(request, tool, args, lambda given: _run_tool(tool, request, given))
+    except ToolError as exc:
+        held = approvals.Held(None, error_text(str(exc), exc.data))
     except Exception:
         logger.exception("Could not check whether MCP tool %s needs approval", tool.name)
         held = approvals.Held(None, "Internal error in the Brick DNN server.")

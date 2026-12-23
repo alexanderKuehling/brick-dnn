@@ -78,6 +78,7 @@ import { isEnsemble } from './ensemble';
 import { EnsembleRunView } from './EnsembleRunView';
 import { EvaluationResults, type ThresholdProps } from './EvaluationResults';
 import {
+  augmentText,
   describeParams,
   formatCompact,
   formatDate,
@@ -87,6 +88,7 @@ import {
   formatParam,
   formatPercent,
   formatR2,
+  formatSetting,
   isActive,
   isClassification,
   isSegmentation,
@@ -96,6 +98,7 @@ import {
   preprocessingJson,
   reportsR2,
   runDatasetName,
+  scheduleText,
   searchedParams,
   searchLabel,
   weightsNote,
@@ -343,6 +346,8 @@ export function useRunModel(
   const trainAccuracy = metrics?.train_accuracy ?? history.at(-1)?.train_accuracy ?? null;
   const keptNote = run.has_weights ? weightsNote(run) : null;
   const loss = lossText(run);
+  const schedule = scheduleText(run);
+  const augment = augmentText(run);
   const preprocessing = run.has_weights ? preprocessingJson(run) : null;
   const logLines = state?.log ?? [];
 
@@ -432,6 +437,8 @@ export function useRunModel(
     trainAccuracy,
     keptNote,
     loss,
+    schedule,
+    augment,
     preprocessing,
     logLines,
     downloading,
@@ -681,6 +688,10 @@ export function CurvesHint({ model }: { model: RunModel }) {
   return (
     <InfoHint topic={i18n.t('ui.training.RunView.trainingCurves')}>
       {i18n.t('ui.training.RunView.lossTheCurvesEarlyStopping', { loss: model.loss })}
+      {model.schedule &&
+        ` ${i18n.t('ui.training.RunView.learningRateSchedule', { schedule: model.schedule })}`}
+      {model.augment &&
+        ` ${i18n.t('ui.training.RunView.trainingImagesChanged', { changes: model.augment })}`}
     </InfoHint>
   );
 }
@@ -1973,6 +1984,11 @@ function HistoryTable({
 }) {
   useTranslation();
   const valuesLabel = i18n.t('ui.training.RunView.valuesPerEpoch');
+  // Only when it changes: a constant one is a setting, not a value of an epoch.
+  const rates = history.some((entry) => typeof entry.learning_rate === 'number');
+  const rateHead = rates && <Table.Th>{i18n.t('ui.training.RunView.learningRate')}</Table.Th>;
+  const rateCell = (entry: HistoryEntry) =>
+    rates && <Table.Td>{formatSetting('learning_rate', entry.learning_rate)}</Table.Td>;
   if (!validation) {
     return (
       <ScrollArea.Autosize mah={260} type="auto" viewportProps={scrollRegion(valuesLabel)}>
@@ -1982,6 +1998,7 @@ function HistoryTable({
               <Table.Th>{i18n.t('ui.training.RunView.epoch')}</Table.Th>
               <Table.Th>{i18n.t('ui.training.RunView.trainLoss')}</Table.Th>
               {classification && <Table.Th>{i18n.t('ui.training.RunView.trainAcc')}</Table.Th>}
+              {rateHead}
               <Table.Th>{i18n.t('ui.training.RunView.time')}</Table.Th>
             </Table.Tr>
           </Table.Thead>
@@ -1991,6 +2008,7 @@ function HistoryTable({
                 <Table.Td>{entry.epoch}</Table.Td>
                 <Table.Td>{formatMetric(entry.train_loss)}</Table.Td>
                 {classification && <Table.Td>{formatPercent(entry.train_accuracy)}</Table.Td>}
+                {rateCell(entry)}
                 <Table.Td>{formatDuration(entry.seconds)}</Table.Td>
               </Table.Tr>
             ))}
@@ -2022,6 +2040,7 @@ function HistoryTable({
               <Table.Th>{i18n.t('ui.training.RunView.valRmse')}</Table.Th>
             )}
             {r2 && <Table.Th>{i18n.t('ui.training.RunView.valR')}</Table.Th>}
+            {rateHead}
             <Table.Th>{i18n.t('ui.training.RunView.time')}</Table.Th>
           </Table.Tr>
         </Table.Thead>
@@ -2050,6 +2069,7 @@ function HistoryTable({
                 <Table.Td>{formatMetric(entry.val_rmse)}</Table.Td>
               )}
               {r2 && <Table.Td>{formatR2(entry.val_r2)}</Table.Td>}
+              {rateCell(entry)}
               <Table.Td>{formatDuration(entry.seconds)}</Table.Td>
             </Table.Tr>
           ))}

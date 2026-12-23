@@ -31,8 +31,8 @@ stays fast with many runs; it looks at the newest 5,000.
 - the run: status, when it started, how long it took, dataset, model (a neural network,
   the classical model, *SVC on learned features* for a hybrid network, *Ensemble*), the
   network, who started it, tags;
-- its settings: optimizer, learning rate, batch size, epochs, weight decay, loss, validation
-  and test split, patience, seed, the loss settings (label smoothing, focal gamma, Huber
+- its settings: optimizer, learning rate and its schedule, batch size, epochs, weight decay, loss,
+  the changes of the training images, validation and test split, patience, seed, the loss settings (label smoothing, focal gamma, Huber
   delta), an ensemble's method, a search's method and trials;
 - its results, per split (*val.*, *test*, *train.*): the loss, accuracy, balanced accuracy,
   F1 (macro and weighted), ROC AUC and PR AUC (two classes), log loss, RMSE, MAE, R², MAPE …,

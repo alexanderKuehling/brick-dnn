@@ -113,6 +113,8 @@ export const experiments: Messages<typeof en> = {
     val_split: 'Validierungsanteil',
     test_split: 'Testanteil',
     patience: 'Geduld',
+    lr_schedule: 'Lernratenverlauf',
+    augment: 'Bildänderungen',
     select_by: 'Beste Epoche nach',
     split_by: 'Aufteilung nach Gruppen',
     seed: 'Seed',

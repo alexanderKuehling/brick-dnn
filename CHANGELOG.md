@@ -98,6 +98,19 @@
   "The prediction failed: PredictionError:".
 
 ### Added
+- **Training images can change at random** (*Change the training images*, `augment`): flips, small
+  rotations, shifts, zoom and brightness, different for every image in every epoch. The masks of a
+  segmentation move with their images; validation and test images stay as they are. It helps
+  with few images and is off by default.
+- **The learning rate can change during a training** (*Learning rate schedule*, `lr_schedule`):
+  cosine, one cycle or step decay. *Values per epoch* shows it, and a search can try them.
+- **Two more losses for segmentations:** the focal loss, and the Dice loss alone. The check warns that
+  the latter gets stuck easily and suggests cross-entropy + Dice.
+- **AI agents start a training without sending the network again:** `like_run` repeats a run
+  with other settings, `project_id` trains a saved network, and `get_weights_download` leaves out
+  the code with `include_code: false`. An approval shows and keeps what will run.
+- **More German in the training:** wrong settings, class weights, losses that do not fit, and the
+  split by groups in the log.
 - **Images of one patient or video stay together.** File names like `patient01__frame001.png` name
   a group, and the split into training, validation and test data keeps every group in one part
   (*Keep groups together*, on by default; `split_by`). Without such names, the check warns when

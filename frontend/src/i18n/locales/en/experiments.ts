@@ -110,6 +110,8 @@ export const experiments = {
     val_split: 'Validation split',
     test_split: 'Test split',
     patience: 'Patience',
+    lr_schedule: 'Learning rate schedule',
+    augment: 'Image changes',
     select_by: 'Best epoch by',
     split_by: 'Split by groups',
     seed: 'Seed',

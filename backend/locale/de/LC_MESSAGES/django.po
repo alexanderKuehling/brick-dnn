@@ -36,109 +36,109 @@ msgid ""
 msgstr ""
 "Diese Erklärung des Beispiels ist nicht vorab berechnet. Melden Sie sich an, um Ihre eigenen Trainings zu erklären."
 
-#: brick_dnn_core/experiments.py:850
+#: brick_dnn_core/experiments.py:854
 msgid "Shared comparison"
 msgstr "Geteilter Vergleich"
 
-#: brick_dnn_core/experiments.py:513
+#: brick_dnn_core/experiments.py:517
 msgid "'order' must be asc or desc."
 msgstr "„order“ muss asc oder desc sein."
 
-#: brick_dnn_core/experiments.py:541
+#: brick_dnn_core/experiments.py:545
 msgid "Give the runs as a list of run ids."
 msgstr "Geben Sie die Trainings als Liste von Trainings-IDs an."
 
-#: brick_dnn_core/experiments.py:651
+#: brick_dnn_core/experiments.py:655
 msgid "'tags' must be a list of words."
 msgstr "„tags“ muss eine Liste von Wörtern sein."
 
-#: brick_dnn_core/experiments.py:674
+#: brick_dnn_core/experiments.py:678
 msgid "Send tags, note or starred."
 msgstr "Senden Sie tags, note oder starred."
 
-#: brick_dnn_core/experiments.py:726
+#: brick_dnn_core/experiments.py:730
 msgid "Send the columns as a list."
 msgstr "Senden Sie die Spalten als Liste."
 
-#: brick_dnn_core/experiments.py:792
+#: brick_dnn_core/experiments.py:796
 msgid "'options' must be an object."
 msgstr "„options“ muss ein Objekt sein."
 
-#: brick_dnn_core/experiments.py:830
+#: brick_dnn_core/experiments.py:834
 msgid "Send the runs to share."
 msgstr "Senden Sie die Trainings, die Sie teilen möchten."
 
-#: brick_dnn_core/experiments.py:833
+#: brick_dnn_core/experiments.py:837
 msgid "Choose at least one run to share."
 msgstr "Wählen Sie mindestens ein Training zum Teilen."
 
-#: brick_dnn_core/experiments.py:849
+#: brick_dnn_core/experiments.py:853
 msgid "'name' must be text."
 msgstr "„name“ muss Text sein."
 
-#: brick_dnn_core/experiments.py:853
+#: brick_dnn_core/experiments.py:857
 msgid "'include_notes' must be true or false."
 msgstr "„include_notes“ muss true oder false sein."
 
-#: brick_dnn_core/experiments.py:463
+#: brick_dnn_core/experiments.py:467
 msgid "'project' must be the id of a network."
 msgstr "„project“ muss die ID eines Netzes sein."
 
-#: brick_dnn_core/experiments.py:509
+#: brick_dnn_core/experiments.py:513
 msgid "Unknown sort column '%(sort)s'."
 msgstr "Unbekannte Sortierspalte „%(sort)s“."
 
-#: brick_dnn_core/experiments.py:557
+#: brick_dnn_core/experiments.py:561
 msgid "Compare at most %(count)d runs at a time."
 msgstr "Vergleichen Sie höchstens %(count)d Trainings auf einmal."
 
-#: brick_dnn_core/experiments.py:665
+#: brick_dnn_core/experiments.py:669
 msgid "A run has at most %(count)d tags."
 msgstr "Ein Training hat höchstens %(count)d Tags."
 
-#: brick_dnn_core/experiments.py:684
+#: brick_dnn_core/experiments.py:688
 msgid "'note' must be text."
 msgstr "„note“ muss Text sein."
 
-#: brick_dnn_core/experiments.py:694
+#: brick_dnn_core/experiments.py:698
 msgid "'starred' must be true or false."
 msgstr "„starred“ muss true oder false sein."
 
-#: brick_dnn_core/experiments.py:774
+#: brick_dnn_core/experiments.py:778
 msgid "The columns must be a list of at most %(count)d column names."
 msgstr ""
 "Die Spalten müssen eine Liste von höchstens %(count)d Spaltennamen sein."
 
-#: brick_dnn_core/experiments.py:806
+#: brick_dnn_core/experiments.py:810
 msgid "'smoothing' must be a number from 0 to 0.99."
 msgstr "„smoothing“ muss eine Zahl von 0 bis 0,99 sein."
 
-#: brick_dnn_core/experiments.py:856
+#: brick_dnn_core/experiments.py:860
 msgid "You can have at most %(count)d shared comparisons. Delete one first."
 msgstr ""
 "Sie können höchstens %(count)d geteilte Vergleiche haben. Löschen Sie zuerst einen."
 
-#: brick_dnn_core/experiments.py:387
+#: brick_dnn_core/experiments.py:391
 msgid "'%(name)s' must be a whole number."
 msgstr "„%(name)s“ muss eine ganze Zahl sein."
 
-#: brick_dnn_core/experiments.py:659
+#: brick_dnn_core/experiments.py:663
 msgid "A tag has at most %(count)d characters."
 msgstr "Ein Tag hat höchstens %(count)d Zeichen."
 
-#: brick_dnn_core/experiments.py:688
+#: brick_dnn_core/experiments.py:692
 msgid "A note has at most %(count)d characters."
 msgstr "Eine Notiz hat höchstens %(count)d Zeichen."
 
-#: brick_dnn_core/experiments.py:800
+#: brick_dnn_core/experiments.py:804
 msgid "The option '%(name)s' is not valid."
 msgstr "Die Option „%(name)s“ ist ungültig."
 
-#: brick_dnn_core/experiments.py:838
+#: brick_dnn_core/experiments.py:842
 msgid "No such training run: '%(id)s'."
 msgstr "Dieses Training gibt es nicht: „%(id)s“."
 
-#: brick_dnn_core/experiments.py:841
+#: brick_dnn_core/experiments.py:845
 msgid ""
 "'%(name)s' was started by someone else in a network you do not own: share only your own runs and runs of your networks."
 msgstr ""
@@ -1550,36 +1550,36 @@ msgid "A request may hold at most %(kb)d KB: send fewer points at a time."
 msgstr ""
 "Eine Anfrage darf höchstens %(kb)d KB enthalten: Senden Sie weniger Punkte auf einmal."
 
-#: brick_dnn_core/training_service.py:1974
+#: brick_dnn_core/training_service.py:1980
 msgid ""
 "This run has no trained weights (it was stopped before the training started)."
 msgstr ""
 "Dieses Training hat keine trainierten Gewichte (es wurde gestoppt, bevor es begann)."
 
-#: brick_dnn_core/training_service.py:1955
+#: brick_dnn_core/training_service.py:1961
 msgid ""
 "This run was trained elsewhere and logged its curves here: its weights stayed where it ran."
 msgstr ""
 "Dieses Training lief anderswo und hat nur seine Kurven hier protokolliert: Seine Gewichte sind dort geblieben, wo es lief."
 
-#: brick_dnn_core/training_service.py:1960
+#: brick_dnn_core/training_service.py:1966
 msgid ""
 "An ensemble has no weights of its own: it predicts with its members. Their runs have the weights, explanations and code."
 msgstr ""
 "Ein Ensemble hat keine eigenen Gewichte: Es sagt mit seinen Mitgliedern vorher. Deren Trainings haben die Gewichte, Erklärungen und den Code."
 
-#: brick_dnn_core/training_service.py:1965
+#: brick_dnn_core/training_service.py:1971
 msgid "This run still waits in the queue: it has not trained anything yet."
 msgstr ""
 "Dieses Training wartet noch in der Warteschlange: Es hat noch nichts gelernt."
 
-#: brick_dnn_core/training_service.py:1967
+#: brick_dnn_core/training_service.py:1973
 msgid ""
 "This run is still %(status)s: its weights are saved when it finishes or is stopped."
 msgstr ""
 "Dieses Training ist noch nicht fertig (%(status)s): Seine Gewichte werden gespeichert, wenn es endet oder gestoppt wird."
 
-#: brick_dnn_core/training_service.py:1971
+#: brick_dnn_core/training_service.py:1977
 msgid "This run failed before it saved weights: %(message)s"
 msgstr ""
 "Dieses Training ist fehlgeschlagen, bevor es Gewichte gespeichert hat: %(message)s"
@@ -5246,6 +5246,33 @@ msgstr ""
 #: brickdnn
 msgctxt "brickdnn"
 msgid ""
+"Augmentation only changes images: this network does not learn from images, so the setting is ignored."
+msgstr ""
+"Die Augmentierung verändert nur Bilder: Dieses Netz lernt nicht aus Bildern, die Einstellung wird ignoriert."
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "Augmentation: {0} must be true or false."
+msgstr "Augmentierung: {0} muss true oder false sein."
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "Augmentation: {0} must be a number from 0 to {1}."
+msgstr "Augmentierung: {0} muss eine Zahl von 0 bis {1} sein."
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "Augmentation must be a list or an object of: {0}."
+msgstr "Die Augmentierung muss eine Liste oder ein Objekt sein aus: {0}."
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "Augmentation: '{0}' is unknown. Possible: {1}."
+msgstr "Augmentierung: „{0}“ ist unbekannt. Möglich: {1}."
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid ""
 "A network with one output per pixel is trained on a segmentation dataset (images with masks), e.g. the built-in Shapes or Cells."
 msgstr ""
 "Ein Netz mit einer Ausgabe pro Pixel wird auf einem Segmentierungsdatensatz (Bilder mit Masken) trainiert, z. B. den eingebauten Shapes oder Cells."
@@ -6044,6 +6071,65 @@ msgstr ""
 
 #: brickdnn
 msgctxt "brickdnn"
+msgid ""
+"Early stopping needs validation data: it stops when the validation loss no longer improves. Set a validation split above 0 (for a dataset from the Data tab: a validation share above 0 there), or turn early stopping off."
+msgstr ""
+"Early Stopping braucht Validierungsdaten: Es beendet das Training, wenn der Validierungsverlust nicht mehr sinkt. Setzen Sie einen Validierungsanteil über 0 (bei einem Datensatz aus dem Bereich Daten: dort einen Validierungsanteil über 0) oder schalten Sie Early Stopping aus."
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid ""
+"A hyperparameter search needs validation data: it compares its trials by their validation loss. Set a validation split above 0 (for a dataset from the Data tab: a validation share above 0 there), or train without a search."
+msgstr ""
+"Eine Hyperparametersuche braucht Validierungsdaten: Sie vergleicht ihre Versuche nach dem Validierungsverlust. Setzen Sie einen Validierungsanteil über 0 (bei einem Datensatz aus dem Bereich Daten: dort einen Validierungsanteil über 0) oder trainieren Sie ohne Suche."
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "{0} must be a whole number."
+msgstr "{0}: Der Wert muss eine ganze Zahl sein."
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "{0} must be between {1} and {2}."
+msgstr "{0}: Der Wert muss zwischen {1} und {2} liegen."
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "{0} must be at least {1} and at most {2}."
+msgstr "{0}: Der Wert muss mindestens {1} und höchstens {2} sein."
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "{0} must be greater than {1} and at most {2}."
+msgstr "{0}: Der Wert muss größer als {1} und höchstens {2} sein."
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "The training settings must be an object."
+msgstr "Die Trainingseinstellungen müssen ein Objekt sein."
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "Validation and test split together can be at most {0}."
+msgstr "Validierungs- und Testanteil dürfen zusammen höchstens {0} betragen."
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "Restore best weights"
+msgstr "Gewichte der besten Epoche behalten"
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "Best epoch by"
+msgstr "Beste Epoche nach"
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "Learning rate schedule"
+msgstr "Lernratenverlauf"
+
+#: brickdnn
+msgctxt "brickdnn"
 msgid "Stopped after {0} of {1} epochs."
 msgstr "Nach {0} von {1} Epochen gestoppt."
 
@@ -6138,6 +6224,18 @@ msgid ""
 "No validation data: after every epoch only the training loss is known, and the weights of the last epoch are kept{0}."
 msgstr ""
 "Keine Validierungsdaten: Nach jeder Epoche ist nur der Trainingsverlust bekannt, und die Gewichte der letzten Epoche werden behalten{0}."
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "Learning rate: {0}, at most {1}, {2} at the end."
+msgstr "Lernrate: {0}, höchstens {1}, am Ende {2}."
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid ""
+"Augmentation: {0}. The training images change in every epoch, so the training loss can be higher than the validation loss."
+msgstr ""
+"Augmentierung: {0}. Die Trainingsbilder ändern sich in jeder Epoche, der Trainingsverlust kann daher höher sein als der Validierungsverlust."
 
 #: brickdnn
 msgctxt "brickdnn"
@@ -6360,6 +6458,11 @@ msgstr "Zeile {0}: Der Zielwert {1} ist kein Klassenindex zwischen 0 und {2}."
 
 #: brickdnn
 msgctxt "brickdnn"
+msgid "Split by the groups in the file names: {0}."
+msgstr "Aufgeteilt nach den Gruppen in den Dateinamen: {0}."
+
+#: brickdnn
+msgctxt "brickdnn"
 msgid ""
 "Stopped before the neural layers had learned the features: nothing was saved (the classical model was not fitted yet)."
 msgstr ""
@@ -6461,6 +6564,112 @@ msgctxt "brickdnn"
 msgid "{0} The features could not be computed ({1}): nothing was saved."
 msgstr ""
 "{0} Die Merkmale konnten nicht berechnet werden ({1}): Nichts wurde gespeichert."
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid ""
+"The Dice loss alone can get stuck, above all in deep networks: they then call everything background, and the IoU stays at 0. The cross-entropy + Dice (cross_entropy_dice) also makes up for a large background and learns more reliably."
+msgstr ""
+"Der Dice-Verlust allein kann hängen bleiben, vor allem bei tiefen Netzen: Sie halten dann alles für Hintergrund, und die IoU bleibt bei 0. Kreuzentropie + Dice (cross_entropy_dice) gleicht einen großen Hintergrund ebenfalls aus und lernt zuverlässiger."
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid ""
+"A search over the loss cannot rank its trials by the loss: losses of different kinds are not comparable (a focal loss is smaller than the cross-entropy of the same model, a mean absolute error is not a squared one). Choose another objective metric, e.g. {0}."
+msgstr ""
+"Eine Suche über Verlustfunktionen kann ihre Versuche nicht nach dem Verlust ordnen: Verluste verschiedener Art sind nicht vergleichbar (ein Focal-Verlust ist kleiner als die Kreuzentropie desselben Modells, ein mittlerer absoluter Fehler ist kein quadratischer). Wählen Sie eine andere Zielmetrik, z. B. {0}."
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "The loss '{0}' is unknown, and this is a {1}. Possible: {2}."
+msgstr ""
+"Die Verlustfunktion „{0}“ ist unbekannt. Hier geht es um: {1}. Möglich: {2}."
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "The loss '{0}' is for {1}, and this is a {2}. Possible: {3}."
+msgstr ""
+"Die Verlustfunktion „{0}“ passt zu: {1}. Hier geht es um: {2}. Möglich: {3}."
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid ""
+"Class weights must be \"balanced\", a list with one weight per class or {{class: weight}}."
+msgstr ""
+"Klassengewichte müssen „balanced“, eine Liste mit einem Gewicht pro Klasse oder {{Klasse: Gewicht}} sein."
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "Class weights must be numbers."
+msgstr "Klassengewichte müssen Zahlen sein."
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "Class weights must be greater than 0 and at most {0}."
+msgstr "Klassengewichte müssen größer als 0 und höchstens {0} sein."
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "Class weights: give one weight per class ({0}: {1}), not {2}."
+msgstr ""
+"Klassengewichte: Geben Sie ein Gewicht pro Klasse an ({0}: {1}), nicht {2}."
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "Class weights must be numbers, not '{0}'."
+msgstr "Klassengewichte müssen Zahlen sein, nicht „{0}“."
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "Class weights: at most {0} classes."
+msgstr "Klassengewichte: höchstens {0} Klassen."
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "Class weights: give 1 to {0} classes."
+msgstr "Klassengewichte: Geben Sie 1 bis {0} Klassen an."
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid ""
+"Class weights: '{0}' is not a class. The classes are {1} (or their indices 0 to {2})."
+msgstr ""
+"Klassengewichte: „{0}“ ist keine Klasse. Die Klassen sind {1} (oder ihre Nummern 0 bis {2})."
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid ""
+"Hyperparameter search: {0} only changes the loss {1}, which no trial uses. Set the loss, or search it."
+msgstr ""
+"Hyperparametersuche: {0} ändert nur die Verlustfunktion {1}, die kein Versuch verwendet. Stellen Sie sie ein oder suchen Sie auch über sie."
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid ""
+"The search varies {0}, which changes the loss itself: the trials are ranked by losses that are not quite comparable. An objective metric such as {1} compares them better."
+msgstr ""
+"Die Suche variiert {0} und damit den Verlust selbst: Die Versuche werden nach Verlusten geordnet, die nicht ganz vergleichbar sind. Eine Zielmetrik wie {1} vergleicht sie besser."
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid ""
+"Class weights only work with weighted_cross_entropy and focal: the {0} ignores them."
+msgstr ""
+"Klassengewichte wirken nur mit weighted_cross_entropy und focal, nicht mit dieser Verlustfunktion: {0}."
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid ""
+"Label smoothing only works with cross_entropy and weighted_cross_entropy of a classification: the {0} ignores it."
+msgstr ""
+"Label Smoothing wirkt nur mit cross_entropy und weighted_cross_entropy einer Klassifikation, nicht mit dieser Verlustfunktion: {0}."
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid ""
+"Early stopping can end the one-cycle schedule before the learning rate falls, and the network improves most at the end of it. Turn early stopping off, or use the cosine schedule."
+msgstr ""
+"Early Stopping kann den Verlauf „One-Cycle“ beenden, bevor die Lernrate sinkt, und gerade am Ende wird das Netz am besten. Schalten Sie Early Stopping aus oder nehmen Sie den Verlauf „Kosinus“."
 
 #: brickdnn
 msgctxt "brickdnn"
@@ -9803,6 +10012,196 @@ msgstr "Wochenende"
 msgctxt "brickdnn"
 msgid "timestamp"
 msgstr "Zeitstempel"
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "Validation split"
+msgstr "Validierungsanteil"
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "Test split"
+msgstr "Testanteil"
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "Epochs"
+msgstr "Epochen"
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "Batch size"
+msgstr "Batchgröße"
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "Learning rate"
+msgstr "Lernrate"
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "Optimizer"
+msgstr "Optimierer"
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "Weight decay"
+msgstr "Weight Decay"
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "Device"
+msgstr "Gerät"
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "Max. samples"
+msgstr "Max. Stichproben"
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "Seed"
+msgstr "Seed"
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "Patience"
+msgstr "Geduld"
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "Loss"
+msgstr "Verlustfunktion"
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "Focal gamma"
+msgstr "Focal Gamma"
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "Label smoothing"
+msgstr "Label Smoothing"
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "Split by"
+msgstr "Aufteilung nach"
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "classification"
+msgstr "Klassifikation"
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "regression"
+msgstr "Regression"
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "segmentation"
+msgstr "Segmentierung"
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "cross-entropy"
+msgstr "Kreuzentropie"
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "weighted cross-entropy"
+msgstr "gewichtete Kreuzentropie"
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "focal loss"
+msgstr "Focal Loss"
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "cross-entropy + Dice"
+msgstr "Kreuzentropie + Dice"
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "Dice loss"
+msgstr "Dice-Verlust"
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "mean squared error"
+msgstr "mittlerer quadratischer Fehler"
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "mean absolute error"
+msgstr "mittlerer absoluter Fehler"
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "Huber loss"
+msgstr "Huber-Verlust"
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "cosine"
+msgstr "Kosinus"
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "one cycle"
+msgstr "One-Cycle"
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "step decay"
+msgstr "stufenweise"
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "flip left-right"
+msgstr "links-rechts spiegeln"
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "flip upside down"
+msgstr "oben-unten spiegeln"
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "rotate"
+msgstr "drehen"
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "shift"
+msgstr "verschieben"
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "zoom"
+msgstr "zoomen"
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "brightness"
+msgstr "Helligkeit"
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "{0} (up to {1})"
+msgstr "{0} (bis {1})"
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "{0} {1} images from 1 group"
+msgstr "{0} {1}bilder aus 1 Gruppe"
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "{0} {1} images from {2} groups"
+msgstr "{0} {1}bilder aus {2} Gruppen"
 
 #: brickdnn
 msgctxt "brickdnn"

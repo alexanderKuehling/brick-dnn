@@ -54,6 +54,8 @@ from .config import OPTIMIZERS, ConfigError, TrainingConfig
 from .losses import FOCAL_GAMMA, HUBER_DELTA, LABEL_SMOOTHING, LOSSES
 from .losses import LABELS as LOSS_LABELS
 from .objectives import DEFAULT_METRIC, parse_metric
+from .schedule import LABELS as SCHEDULE_LABELS
+from .schedule import SCHEDULES
 
 METHODS = ("random", "grid")
 # Settings that can be tuned, in the order they are shown. The loss and its settings (see
@@ -64,6 +66,7 @@ TUNABLE = (
     "batch_size",
     "optimizer",
     "weight_decay",
+    "lr_schedule",
     "loss",
     "focal_gamma",
     "label_smoothing",
@@ -74,6 +77,7 @@ LABELS = {
     "batch_size": "batch size",
     "optimizer": "optimizer",
     "weight_decay": "weight decay",
+    "lr_schedule": "learning rate schedule",
     "loss": "loss",
     "focal_gamma": "focal gamma",
     "label_smoothing": "label smoothing",
@@ -175,6 +179,16 @@ def _values(name: str, raw: list[Any]) -> Values:
             if value not in OPTIMIZERS:
                 raise ConfigError(
                     f"Hyperparameter search: the optimizer must be one of: {', '.join(OPTIMIZERS)}."
+                )
+            values.append(value)
+    elif name == "lr_schedule":
+        values = []
+        for item in raw:
+            value = str(item).strip().lower()
+            if value not in SCHEDULES:
+                raise ConfigError(
+                    "Hyperparameter search: the learning rate schedule must be one of: "
+                    f"{', '.join(SCHEDULES)}."
                 )
             values.append(value)
     elif name == "loss":
@@ -513,6 +527,8 @@ def format_value(name: str, value: Any) -> str:
         return OPTIMIZER_NAMES.get(value, str(value))
     if name == "loss":
         return LOSS_LABELS.get(value, str(value))
+    if name == "lr_schedule":
+        return SCHEDULE_LABELS.get(value, str(value))
     if value is None:
         return "no limit"
     if name == "batch_size" or isinstance(value, (bool, str, int)):

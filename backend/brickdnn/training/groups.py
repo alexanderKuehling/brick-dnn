@@ -94,7 +94,7 @@ def split_text(split: dict[str, Any]) -> str:
         for name, count, groups in zip(names, split["counts"], split["groups"], strict=True)
         if count
     ]
-    return "Split by the groups in the file names: " + ", ".join(parts) + "."
+    return f"Split by the groups in the file names: {', '.join(parts)}."
 
 
 def group_parts(groups: Sequence[str], wanted: Sequence[int], order: Sequence[int]) -> list[int]:

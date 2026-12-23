@@ -149,6 +149,7 @@ follows the data.
 | Epochs | 10 | Passes over the training data |
 | Batch size | 64 | Lower it if you run out of memory |
 | Learning rate | 0.001 | If the loss becomes NaN, lower it |
+| Learning rate schedule | Constant | How the learning rate changes during the training, see [Learning rate schedule](#learning-rate-schedule) |
 | Optimizer | Adam | Adam, AdamW or SGD (momentum 0.9) |
 | Weight decay | 0 | L2 regularisation |
 | Validation split | 0.2 | Share of the data used for validation (built-in datasets: of the training images); 0 to 0.5, 0 = no validation data (see [Training without validation data](#training-without-validation-data)) |
@@ -156,6 +157,7 @@ follows the data.
 | Device | Automatic | CUDA → Apple GPU (Apple Silicon) → CPU |
 | Max. samples | all | Train on a subset for quick experiments; validation shrinks in proportion |
 | Seed | random | Fix it for reproducible runs |
+| Change the training images | none | Images only: random flips, rotations, shifts, zoom and brightness, see [Changing the training images](#changing-the-training-images) |
 | Keep groups together | on | Uploaded images whose file names name a group: see [Images that belong together](#images-that-belong-together) |
 | Early stopping (patience) | off | Stop when no better epoch has come for this many epochs (needs validation data) |
 | Best epoch by | Loss | The value on the validation data that decides which epoch is the best, see [Early stopping and the kept weights](#early-stopping-and-the-kept-weights) |
@@ -184,6 +186,8 @@ check finds it) instead:
 | Segmentation | Cross-entropy | `cross_entropy` (default) | | The usual choice |
 | Segmentation | Cross-entropy + Dice | `cross_entropy_dice` | | Classes that cover only a few pixels (the nuclei of the built-in Cells) |
 | Segmentation | Weighted cross-entropy | `weighted_cross_entropy` | `class_weights` (default `"balanced"`, from the pixel counts) | Pixels of rare classes count more |
+| Segmentation | Focal loss | `focal` | `focal_gamma` (default 2), optional `class_weights` | Few hard pixels, e.g. at the edges: pixels the network is sure about count less |
+| Segmentation | Dice loss | `dice` | | Only the overlap of the masks counts. It gets stuck easily, see below |
 
 - **Class weights** (`class_weights`): `"balanced"` weighs every class by
   `n / (k · count)`, from the class counts of the training rows (`n` rows, `k` classes that
@@ -200,6 +204,10 @@ check finds it) instead:
 - **Focal gamma** (`focal_gamma`, 0 to 10): the focal loss is
   `−alpha · (1 − p)^gamma · log(p)` (`p`: the predicted probability of the true class),
   averaged over the samples.
+- **The Dice loss alone** (`dice`) can get stuck: a deep network may call every pixel background
+  within the first steps, and from then on the loss gives no gradient any more (the U-Net example
+  on Shapes stays at an IoU of 0, whatever its learning rate). *Cross-entropy + Dice* also makes
+  up for a large background and does not get stuck. The check warns.
 - **Huber delta** (`huber_delta`, above 0 up to 10): in **standard deviations of the
   target**, because the target of a regression is standardised (see
   [Regression metrics](#regression-metrics)): 1 means one standard deviation.
@@ -229,6 +237,55 @@ metric](#the-objective-metric) `loss` use the chosen loss. The [final
 evaluation](#metrics-of-the-finished-model) keeps its metrics: the log loss there is always
 the cross-entropy of the predicted probabilities, and a regression's RMSE comes from the
 squared errors, whatever the loss.
+
+### Learning rate schedule
+
+*Learning rate schedule* (`lr_schedule`, `--lr-schedule`) changes the learning rate during the
+training, after every batch. The *Learning rate* is its highest value:
+
+| Schedule | `lr_schedule` | What happens |
+| -------- | ------------- | ------------ |
+| Constant | `constant` (default) | It stays the same |
+| Cosine | `cosine` | It falls in a smooth curve to 1 % |
+| One cycle | `one_cycle` | It rises from 4 % in the first 30 % of the steps and then falls to 0.01 %; the learning rate may be a little larger than usual |
+| Step decay | `step` | A tenth after half of the epochs, a hundredth after three quarters (at whole epochs) |
+
+The planned number of epochs sets the pace, so a training that early stopping ends has not
+seen the small learning rates at the end. With *one cycle* that costs the best part, and the
+check warns. The log says which schedule a run uses, and *Values per epoch* has the learning rate
+at the end of every epoch (`learning_rate` in `history`). A search can try schedules
+(`"lr_schedule": ["constant", "cosine"]`).
+
+### Changing the training images
+
+With few images, a network memorises them. *Change the training images* (`augment`, `--augment`)
+shows it every image a little differently in every epoch. It is offered when the network learns
+from images (classification and segmentation) and is off by default:
+
+| Change | Name | Usual strength | Largest |
+| ------ | ---- | -------------- | ------- |
+| Flip left-right | `flip_horizontal` | half of the images | |
+| Flip upside down | `flip_vertical` | half of the images | |
+| Rotate | `rotate` | up to 15° in both directions | 180 |
+| Shift | `shift` | up to 10 % of the width and height | 0.5 |
+| Zoom | `zoom` | up to 15 % larger or smaller | 0.5 |
+| Brightness | `brightness` | up to 20 % darker or lighter | 0.9 |
+
+- `augment` is a list of names for the usual strengths (`["flip_horizontal", "rotate"]`) or an
+  object with strengths (`{"rotate": 30, "shift": 0.2}`). The form has the usual strengths.
+- **Only the training images change**, the validation and test images stay as they are. The
+  training loss can therefore be higher than the validation loss.
+- **Masks move with their images.** Their pixels keep whole class numbers (nearest pixel), and what
+  comes in at the edges is the mirrored image.
+- **Choose only what happens in real images.** A mirrored digit or letter is another sign, and
+  a heart scan has a left and a right side.
+- It costs CPU time, which the estimate includes, and often needs more epochs: a network that
+  has not learned the images yet does not get better by seeing harder ones.
+- `seed` also fixes the changes. For data without images the setting is ignored (the check says
+  so).
+
+The code of a network and its exported script do not contain the schedule and the changes of the
+images; they are settings of a training on the server and of `brickdnn train`.
 
 ### Validation and test data
 
@@ -975,10 +1032,13 @@ file, both with the reason; classical models do not segment.
   batch size that fits, e.g. 52 for the U-Net example at 64×64 and 13 at 128×128.
 - **Loss.** *Cross-entropy* of every pixel, *Cross-entropy + Dice* (`loss`:
   `cross_entropy_dice`), which adds one minus the Dice score of the predicted probabilities,
-  or the *weighted cross-entropy* (`weighted_cross_entropy`) with balanced class weights from
-  the pixel counts of the training images (or `class_weights`), see [Losses](#losses). The
+  the *weighted cross-entropy* (`weighted_cross_entropy`) with balanced class weights from
+  the pixel counts of the training images (or `class_weights`), the *focal loss* (`focal`) or the
+  *Dice loss* alone (`dice`), see [Losses](#losses). The
   Dice term or the weights help when a class covers only a few pixels; the check suggests
   them when one class has more than 97 % of the pixels.
+- **Few images.** [Change the training images](#changing-the-training-images): the masks turn, flip
+  and shift with them.
 - **Time.** CPU time grows with the number of pixels. On an otherwise idle CPU, the U-Net
   example needs about 0.05 CPU seconds per training image and epoch at 64×64 (about four times
   that at 128×128): ten epochs on Shapes take about 3 CPU minutes, on Cells at its 96×96 about
@@ -1400,7 +1460,9 @@ Options: `--epochs`, `--batch-size`, `--lr`, `--optimizer`, `--weight-decay`, `-
 ([images that belong together](#images-that-belong-together)), `--no-restore-best` (keep the
 weights of the last epoch), `--loss NAME` (see
 [Losses](#losses)) with `--class-weights balanced|1,25|fraud=25`, `--focal-gamma`,
-`--label-smoothing` and `--huber-delta`, `--frozen-features` (a hybrid
+`--label-smoothing` and `--huber-delta`, `--lr-schedule NAME`
+([schedule](#learning-rate-schedule)), `--augment NAMES` ([changes of the training
+images](#changing-the-training-images), e.g. `flip_horizontal,rotate=10`), `--frozen-features` (a hybrid
 network: fit the classical model on random features), `--save weights.pt` (a hybrid network:
 `<name>.joblib` and its neural layers in `<name>.features.pt`), `--data-root`
 (download folder for built-in datasets, default `~/.cache/brickdnn/datasets`), and for a
@@ -1426,6 +1488,7 @@ brickdnn train net.json --data houses.csv --search grid --tune-lr 0.01,0.001 --t
 | `--tune-batch-size VALUES` | Batch sizes to try (list) |
 | `--tune-optimizer VALUES` | Optimizers to try, e.g. `adam,adamw,sgd` |
 | `--tune-weight-decay VALUES` | Weight decays to try |
+| `--tune-lr-schedule VALUES` | Schedules to try, e.g. `constant,cosine` |
 | `--tune-loss VALUES` | Losses to try, e.g. `cross_entropy,focal` (with a `--metric` other than `loss`) |
 | `--tune-focal-gamma`, `--tune-label-smoothing`, `--tune-huber-delta VALUES` | Settings of the losses to try |
 | `--metric NAME` | What ranks the trials (default `loss`; see [the objective metric](#the-objective-metric)) |

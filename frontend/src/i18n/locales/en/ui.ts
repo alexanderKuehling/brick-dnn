@@ -2857,6 +2857,8 @@ export const ui = {
       itsModelIsKept: '. Its model is kept.',
       itsWeightsAreKept: '. Its weights are kept.',
       keptEpoch: 'Kept epoch',
+      learningRate: 'Learning rate',
+      learningRateSchedule: 'Learning rate schedule: {{schedule}}.',
       line: 'line',
       lines: 'lines',
       loadIntoEditor: 'Load into editor',
@@ -2951,6 +2953,7 @@ export const ui = {
       time: 'Time',
       timePerEpoch: 'Time per epoch',
       trainAcc: 'Train acc.',
+      trainingImagesChanged: 'Training images changed at random in every epoch: {{changes}}.',
       trainLoss: 'Train loss',
       training: 'Training',
       training2: 'training',
@@ -3318,6 +3321,7 @@ export const ui = {
       crossEntropy: 'Cross-entropy',
       crossEntropyDice: 'Cross-entropy + Dice',
       deltaStandardDeviations: 'delta {{delta}} standard deviations',
+      diceLoss: 'Dice loss',
       epoch: 'Epoch {{value}}/{{epochs}}',
       epoch2: 'Epoch {{min}}/{{epochs}}',
       epochsTrained_one: '{{count}} epoch trained',
@@ -3345,6 +3349,7 @@ export const ui = {
       labelSmoothingValue: 'label smoothing {{smoothing}}',
       learningRate: 'Learning rate',
       loss: 'Loss',
+      lrSchedule: 'Learning rate schedule',
       masksResized_one: '{{n}} mask resized to its image',
       masksResized_other: '{{n}} masks resized to their images',
       masksWithoutAnImage_one: '{{n}} mask without an image',
@@ -3368,6 +3373,10 @@ export const ui = {
       rows_one: '{{n}} row',
       rows_other: '{{n}} rows',
       running: 'Running',
+      scheduleConstant: 'Constant',
+      scheduleCosine: 'Cosine',
+      scheduleOneCycle: 'One cycle',
+      scheduleStep: 'Step decay',
       search: 'search',
       starting: 'Starting',
       startsAfterYourRunningTraining: '{{place}}, starts after your running training',
@@ -3518,6 +3527,7 @@ export const ui = {
       crossEntropy: 'Cross-entropy',
       crossEntropyDice: 'Cross-entropy + Dice',
       custom: 'Custom',
+      diceLoss: 'Dice loss',
       enterANumber: 'Enter a number',
       enterAWeightPerClass: 'Enter a weight per class, e.g. "1, 10", or "fraud: 10"',
       enterAWholeNumber: 'Enter a whole number',
@@ -3543,6 +3553,8 @@ export const ui = {
       noValidationSearch:
         'A hyperparameter search needs validation data to compare its trials: set a validation split above 0.',
       oneWeightPerClass: 'One weight per class: {{length}} ({{slice}})',
+      onlyTheOverlapCounts:
+        'Only the overlap of the masks counts. Alone it easily gets stuck in deep networks, which then call everything background: cross-entropy + Dice learns more reliably.',
       pixelsOfRareClassesCount:
         'Pixels of rare classes count more (balanced: by the pixel counts of the training images).',
       preparedPatience:
@@ -3564,6 +3576,8 @@ export const ui = {
       validationAndTestTogether: 'Validation and test together: at most 80%',
       weightedCrossEntropy: 'Weighted cross-entropy',
       weightsGreaterThan0: 'Weights greater than 0 and at most {{max}}',
+      wellClassifiedPixelsCountLess:
+        'Pixels the network is already sure about count less, so the training focuses on the hard and rare ones.',
       wellClassifiedSamplesCountLess:
         'Well-classified samples count less, so the training concentrates on the hard and rare ones.',
     },

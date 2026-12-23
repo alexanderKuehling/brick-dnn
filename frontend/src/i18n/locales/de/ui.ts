@@ -2937,6 +2937,8 @@ export const ui: Messages<typeof en> = {
       itsModelIsKept: '. Sein Modell wird behalten.',
       itsWeightsAreKept: '. Seine Gewichte werden behalten.',
       keptEpoch: 'Behaltene Epoche',
+      learningRate: 'Lernrate',
+      learningRateSchedule: 'Lernratenverlauf: {{schedule}}.',
       line: 'Zeile',
       lines: 'Zeilen',
       loadIntoEditor: 'In den Editor laden',
@@ -3032,6 +3034,7 @@ export const ui: Messages<typeof en> = {
       time: 'Zeit',
       timePerEpoch: 'Zeit pro Epoche',
       trainAcc: 'Train. Gen.',
+      trainingImagesChanged: 'Trainingsbilder in jeder Epoche zufällig verändert: {{changes}}.',
       trainLoss: 'Train. Verlust',
       training: 'Training',
       training2: 'Training',
@@ -3405,6 +3408,7 @@ export const ui: Messages<typeof en> = {
       crossEntropy: 'Kreuzentropie',
       crossEntropyDice: 'Kreuzentropie + Dice',
       deltaStandardDeviations: 'Delta {{delta}} Standardabweichungen',
+      diceLoss: 'Dice-Verlust',
       epoch: 'Epoche {{value}}/{{epochs}}',
       epoch2: 'Epoche {{min}}/{{epochs}}',
       epochsTrained_one: '{{count}} Epoche trainiert',
@@ -3432,6 +3436,7 @@ export const ui: Messages<typeof en> = {
       labelSmoothingValue: 'Label Smoothing {{smoothing}}',
       learningRate: 'Lernrate',
       loss: 'Verlust',
+      lrSchedule: 'Lernratenverlauf',
       masksResized_one: '{{n}} Maske auf ihr Bild skaliert',
       masksResized_other: '{{n}} Masken auf ihre Bilder skaliert',
       masksWithoutAnImage_one: '{{n}} Maske ohne Bild',
@@ -3455,6 +3460,10 @@ export const ui: Messages<typeof en> = {
       rows_one: '{{n}} Zeile',
       rows_other: '{{n}} Zeilen',
       running: 'Läuft',
+      scheduleConstant: 'Konstant',
+      scheduleCosine: 'Kosinus',
+      scheduleOneCycle: 'One-Cycle',
+      scheduleStep: 'Stufenweise',
       search: 'Suche',
       starting: 'Startet',
       startsAfterYourRunningTraining: '{{place}}, startet nach Ihrem laufenden Training',
@@ -3609,6 +3618,7 @@ export const ui: Messages<typeof en> = {
       crossEntropy: 'Kreuzentropie',
       crossEntropyDice: 'Kreuzentropie + Dice',
       custom: 'Eigene',
+      diceLoss: 'Dice-Verlust',
       enterANumber: 'Geben Sie eine Zahl ein',
       enterAWeightPerClass: 'Geben Sie ein Gewicht pro Klasse ein, z. B. "1, 10" oder "fraud: 10"',
       enterAWholeNumber: 'Geben Sie eine ganze Zahl ein',
@@ -3635,6 +3645,8 @@ export const ui: Messages<typeof en> = {
       noValidationSearch:
         'Eine Hyperparametersuche braucht Validierungsdaten, um ihre Versuche zu vergleichen: Setzen Sie einen Validierungsanteil über 0.',
       oneWeightPerClass: 'Ein Gewicht pro Klasse: {{length}} ({{slice}})',
+      onlyTheOverlapCounts:
+        'Nur die Überdeckung der Masken zählt. Allein bleibt er bei tiefen Netzen leicht hängen, dann ist alles Hintergrund: Kreuzentropie + Dice lernt zuverlässiger.',
       pixelsOfRareClassesCount:
         'Pixel seltener Klassen zählen mehr (ausgeglichen: nach den Pixelanzahlen der Trainingsbilder).',
       preparedPatience:
@@ -3657,6 +3669,8 @@ export const ui: Messages<typeof en> = {
       validationAndTestTogether: 'Validierung und Test zusammen: höchstens 80 %',
       weightedCrossEntropy: 'Gewichtete Kreuzentropie',
       weightsGreaterThan0: 'Gewichte größer als 0 und höchstens {{max}}',
+      wellClassifiedPixelsCountLess:
+        'Pixel, bei denen das Netz schon sicher ist, zählen weniger, sodass sich das Training auf die schweren und seltenen konzentriert.',
       wellClassifiedSamplesCountLess:
         'Gut klassifizierte Stichproben zählen weniger, sodass sich das Training auf die schweren und seltenen konzentriert.',
     },

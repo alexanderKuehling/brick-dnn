@@ -9,8 +9,9 @@ The loss is chosen per task (``loss`` of the training settings, "auto" by defaul
                     cross-entropies
     regression      mse (default), mae, huber (``huber_delta``); all of the standardised
                     target, so ``huber_delta`` is in standard deviations of the target
-    segmentation    cross_entropy (default), cross_entropy_dice, weighted_cross_entropy
-                    (``class_weights``, "balanced" from the pixel counts)
+    segmentation    cross_entropy (default), cross_entropy_dice, dice (the Dice term alone),
+                    weighted_cross_entropy (``class_weights``, "balanced" from the pixel
+                    counts), focal (as above, of every pixel)
 
 "auto" (or no loss) is the default of the task, so runs and settings of older versions
 behave as before. Settings of older versions say ``cross_entropy`` for every task: for a
@@ -37,6 +38,7 @@ LABELS = {
     "weighted_cross_entropy": "weighted cross-entropy",
     "focal": "focal loss",
     "cross_entropy_dice": "cross-entropy + Dice",
+    "dice": "Dice loss",
     "mse": "mean squared error",
     "mae": "mean absolute error",
     "huber": "Huber loss",
@@ -45,8 +47,21 @@ LABELS = {
 TASK_LOSSES = {
     "classification": ("cross_entropy", "weighted_cross_entropy", "focal"),
     "regression": ("mse", "mae", "huber"),
-    "segmentation": ("cross_entropy", "cross_entropy_dice", "weighted_cross_entropy"),
+    "segmentation": (
+        "cross_entropy",
+        "cross_entropy_dice",
+        "dice",
+        "weighted_cross_entropy",
+        "focal",
+    ),
 }
+# Once every pixel surely counts as background, the softmax is flat and the Dice loss gives no
+# gradient any more, whatever the learning rate; the cross-entropy still does.
+DICE_ALONE = (
+    "The Dice loss alone can get stuck, above all in deep networks: they then call everything "
+    "background, and the IoU stays at 0. The cross-entropy + Dice (cross_entropy_dice) also "
+    "makes up for a large background and learns more reliably."
+)
 LOSSES = (AUTO, *dict.fromkeys(name for names in TASK_LOSSES.values() for name in names))
 # The task of a target of the plan (see compat.TrainingPlan).
 KIND_TASKS = {"class": "classification", "value": "regression", "mask": "segmentation"}
@@ -117,11 +132,13 @@ def loss_error(name: str, plan: Any) -> str | None:
     if name == "cross_entropy" and "regression" in tasks:
         return None  # the old default of every task
     owners = [task for task, losses in TASK_LOSSES.items() if name in losses]
-    what = f"is for {task_text(owners)}" if owners else "is unknown"
-    return (
-        f"The loss '{name}' {what}, and this is a {task_text(tasks)}. "
-        f"Possible: {', '.join(options(tasks))}."
-    )
+    possible = ", ".join(options(tasks))
+    if owners:
+        return (
+            f"The loss '{name}' is for {task_text(owners)}, and this is a {task_text(tasks)}. "
+            f"Possible: {possible}."
+        )
+    return f"The loss '{name}' is unknown, and this is a {task_text(tasks)}. Possible: {possible}."
 
 
 def resolved(name: str, plan: Any) -> str:
@@ -339,14 +356,15 @@ def config_problems(
     for param, set_ in given.items():
         if set_ and not any(uses(param, loss, task) for task, loss in used.items()):
             losses = ", ".join(sorted({LABELS[loss] for loss in used.values()}))
-            what = "Class weights" if param == "class_weights" else "Label smoothing"
-            works = (
-                "weighted_cross_entropy and focal"
+            warnings.append(
+                f"Class weights only work with weighted_cross_entropy and focal: the {losses} "
+                "ignores them."
                 if param == "class_weights"
-                else "cross_entropy and weighted_cross_entropy of a classification"
+                else "Label smoothing only works with cross_entropy and weighted_cross_entropy "
+                f"of a classification: the {losses} ignores it."
             )
-            verb, them = ("work", "them") if param == "class_weights" else ("works", "it")
-            warnings.append(f"{what} only {verb} with {works}: the {losses} ignores {them}.")
+    if used.get("segmentation") == "dice":
+        warnings.append(DICE_ALONE)
     return errors, warnings
 
 

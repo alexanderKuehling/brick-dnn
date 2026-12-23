@@ -64,7 +64,9 @@ Every run lives in its own directory::
                                      # main metrics), "val_iou" and "val_dice" (with it) and
                                      # "val_pixel_accuracy"; classifications whose best
                                      # epoch is chosen by it (config "select_by") add
-                                     # "val_balanced_accuracy" or "val_macro_f1";
+                                     # "val_balanced_accuracy" or "val_macro_f1"; with a
+                                     # learning rate schedule (config "lr_schedule")
+                                     # "learning_rate" is the rate at the end of the epoch;
                                      # without validation data (val_size 0) every val_*
                                      # value is null
       "progress": {"epoch": 2, "step": 120, "steps": 938, "loss": 0.21,

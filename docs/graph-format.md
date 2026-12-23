@@ -310,7 +310,7 @@ Recurrent layers and `TransformerEncoder` expect `(sequence, features)` and use
   the background, keeps the weights of the epoch with the best IoU and saves them with
   `--save model.pt`; `--predict image.png` writes the mask of a new image to
   `image_mask.png`. It needs Pillow and NumPy. The loss can be `cross_entropy`,
-  `cross_entropy_dice` or `weighted_cross_entropy`,
+  `cross_entropy_dice`, `dice`, `weighted_cross_entropy` or `focal`,
 - for models with one flat `float` input and one flat output, a CSV training loop
   (`include_training`, default `true`): classification with `CrossEntropyLoss` if the output
   has more than one unit, regression with `MSELoss` otherwise. `--csv data.csv` trains on a

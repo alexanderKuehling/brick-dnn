@@ -45,10 +45,15 @@ PACKAGE = Path(__file__).resolve().parent.parent / "brickdnn"
 MODULES = (
     "graph.py",
     "layers.py",
+    "training/augment.py",
     "training/compat.py",
+    "training/config.py",
     "training/engine.py",
     "training/classical_engine.py",
+    "training/groups.py",
     "training/hybrid_engine.py",
+    "training/losses.py",
+    "training/schedule.py",
     "training/state.py",
     "data/checks.py",
     "data/pipeline.py",
@@ -179,6 +184,7 @@ EXTRA_TEMPLATES = (
 # English). The others have values that are English words of the package ("is", "too
 # typical"): half a sentence in each language is worse than an English one.
 SKIPPED_TEMPLATES = (
+    "[weight per class]",  # an example of a value
     "Best: trial {0} ({1}), validation {2} {3}",
     "Already {0}: {1}.",
     "Removed {0} ({1}) that {2} {3} on {4} ({5}).",
@@ -289,6 +295,65 @@ AND_TEMPLATE = "{0} and {1}"
 # "images" ("no {0} rows"): translated to the first part of a German compound ("Validierungs",
 # for "{0}zeilen"). Elsewhere a value "test" may be the name of a column.
 SPLIT_WORDS = ("validation …", "test …", "training …", "validation and test …")
+# Words that stand as values in the messages about the training settings: the names of the
+# settings (config.py), of the losses and tasks (losses.py), of the schedules (schedule.py) and
+# of the changes of training images (augment.py). Only the values of the templates that start
+# with one of SETTING_MESSAGES are such words: elsewhere "Loss" may be the name of a column.
+SETTING_WORDS = (
+    "Validation split",
+    "Test split",
+    "Epochs",
+    "Batch size",
+    "Learning rate",
+    "Optimizer",
+    "Weight decay",
+    "Device",
+    "Max. samples",
+    "Seed",
+    "Patience",
+    "Restore best weights",
+    "Loss",
+    "Focal gamma",
+    "Label smoothing",
+    "Huber delta",
+    "Split by",
+    "Best epoch by",
+    "Learning rate schedule",
+    "classification",
+    "regression",
+    "segmentation",
+    "cross-entropy",
+    "weighted cross-entropy",
+    "focal loss",
+    "cross-entropy + Dice",
+    "Dice loss",
+    "mean squared error",
+    "mean absolute error",
+    "Huber loss",
+    "cosine",
+    "one cycle",
+    "step decay",
+    "flip left-right",
+    "flip upside down",
+    "rotate",
+    "shift",
+    "zoom",
+    "brightness",
+    "{0} and {1}",
+    "{0} (up to {1})",
+    "{0} {1} images from 1 group",
+    "{0} {1} images from {2} groups",
+)
+SETTING_MESSAGES = (
+    "{0} must be ",
+    "The loss '{0}' is for ",
+    "The loss '{0}' is unknown, ",
+    "Class weights only work with ",
+    "Label smoothing only works with ",
+    "Learning rate: {0}, at most ",
+    "Augmentation: {0}. ",
+    "Split by the groups in the file names: ",
+)
 # The parts a date column is split into (data/steps/dates.py), named in its summary as a list:
 # "Added 2 columns (year, day of year) from …". A value that lists only these is translated
 # part by part.
@@ -454,6 +519,7 @@ def phrases() -> tuple[str, ...]:
         AND_TEMPLATE,
         *SPLIT_WORDS,
         *DATE_PARTS,
+        *SETTING_WORDS,
         *DETAIL_TEMPLATES,
         *DETAIL_WORDS,
     )
@@ -693,6 +759,44 @@ def _label_matchers() -> list[_Matcher]:
     return _compile(LABEL_TEMPLATES)
 
 
+_UP_TO = re.compile(r"^(.+) \(up to (.+)\)$")
+_FROM_GROUPS = re.compile(r"^([\d,]+) (training|validation|test) images from ([\d,]+) groups?$")
+
+
+def _setting_words(value: str) -> str | None:
+    """A value of a message about the training settings that consists of SETTING_WORDS:
+    ``"rotate (up to 15°), zoom (up to 15%)"``, ``"classification and regression"``, or the
+    images of a split by groups (groups.py): ``"80 training images from 5 groups"``."""
+    parts = []
+    for part in value.split(", "):
+        images = _FROM_GROUPS.match(part)
+        if images:
+            number, split, groups = images.groups()
+            one = "{0} {1} images from 1 group"
+            found = pgettext(CONTEXT, one if groups == "1" else "{0} {1} images from {2} groups")
+            found = found.replace("{0}", _number(number)).replace("{2}", _number(groups))
+            parts.append(found.replace("{1}", pgettext(CONTEXT, f"{split} …")))
+            continue
+        both = part.split(" and ")
+        strength = _UP_TO.match(part)
+        if strength and strength.group(1) in SETTING_WORDS:
+            found = pgettext(CONTEXT, "{0} (up to {1})")
+            found = found.replace("{0}", pgettext(CONTEXT, strength.group(1)))
+            amount = re.sub(r"(?<=\d)%$", "\u00a0%", _translate_value(strength.group(2), 2))
+            parts.append(found.replace("{1}", amount))
+        elif all(word in SETTING_WORDS for word in both):
+            words = [pgettext(CONTEXT, word) for word in both]
+            template = pgettext(CONTEXT, "{0} and {1}")
+            parts.append(
+                words[0]
+                if len(words) == 1
+                else template.replace("{0}", words[0]).replace("{1}", " and ".join(words[1:]))
+            )
+        else:
+            return None
+    return ", ".join(parts)
+
+
 def _translate_one(text: str, depth: int = 0, matchers: list[_Matcher] | None = None) -> str | None:
     for pattern, template, inside in _matchers() if matchers is None else matchers:
         match = pattern.match(text)
@@ -712,6 +816,11 @@ def _translate_one(text: str, depth: int = 0, matchers: list[_Matcher] | None = 
             int(name[1:]): _translate_value(value, depth)
             for name, value in match.groupdict().items()
         }
+        if template.startswith(SETTING_MESSAGES):
+            values = {
+                int(name[1:]): _setting_words(value) or values[int(name[1:])]
+                for name, value in match.groupdict().items()
+            }
         for index in _SPLIT_VALUE.findall(template):
             if f"{match.group(f'p{index}')} …" in SPLIT_WORDS:
                 values[int(index)] = pgettext(CONTEXT, f"{match.group(f'p{index}')} …")

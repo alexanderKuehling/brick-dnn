@@ -75,7 +75,7 @@ describe('translations', () => {
     // A run is „das Training“ (plural „Trainings“), random data „zufällige Testdaten“.
     const forbidden =
       /\b(\w*-?Lauf|\w*-?Läufe|\w*-?Läufen|\w*-?Laufs|\w*lauf|\w*läufe|Demodaten)\b/;
-    const allowed = /^(Verlauf|Ablauf|Durchlauf|Vorlauf)/i;
+    const allowed = /^(Verlauf|Ablauf|Durchlauf|Vorlauf|Lernratenverlauf)/i;
     const found = [...german]
       .flatMap(([key, text]) =>
         [...text.matchAll(new RegExp(forbidden, 'g'))].map((match) => `${key}: ${match[0]}`)

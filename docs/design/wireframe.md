@@ -644,8 +644,9 @@ Telefon: Vollbild, Stepper als „Schritt 1 von 3“, Fuß fest über der Home-L
   darüber. „Weiter“ erst, wenn Netz und Daten passen.
 - ② **Einstellungen** „Wie lange und wie schnell?“: Epochen, Lernrate, Batchgröße in einer
   Reihe (klassisches Modell: Zeilen und Seed, „Wie soll das Modell angepasst werden?“), darunter
-  die Zeilen „Erweiterte Einstellungen“ (Optimierer, Weight Decay, Loss, Early Stopping,
-  Aufteilung, Gerät, Zeilen, Seed) und „Suche“, rechts die aktuelle Wahl („Adam ·
+  die Zeilen „Erweiterte Einstellungen“ (Optimierer, Weight Decay, Loss, Lernratenverlauf, Early
+  Stopping, Aufteilung, Gerät, Zeilen, Seed; bei Bildern „Trainingsbilder verändern“ als Chips
+  zum An- und Abwählen, anfangs keiner gewählt) und „Suche“, rechts die aktuelle Wahl („Adam ·
   Kreuzentropie · Early Stopping nach 3“, „aus“, „an · 10 Versuche“); mit einem Fehler darin
   öffnen sie sich und nennen die Zahl („1 Problem“). Aufklappen ohne Höhen-Animation, der
   Inhalt blendet ein. Ausgeblendet statt deaktiviert: die Felder der Aufteilung, wenn sie aus

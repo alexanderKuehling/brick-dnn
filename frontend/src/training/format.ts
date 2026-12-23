@@ -1,6 +1,7 @@
 import type {
   Dataset,
   HistoryEntry,
+  LrSchedule,
   Optimizer,
   RunDetail,
   RunLoss,
@@ -264,6 +265,7 @@ export const TUNABLE_SETTINGS: TunableSetting[] = [
   'batch_size',
   'optimizer',
   'weight_decay',
+  'lr_schedule',
   'loss',
   'focal_gamma',
   'label_smoothing',
@@ -282,6 +284,9 @@ export const SETTING_LABELS: Record<TunableSetting, string> = {
   },
   get weight_decay() {
     return i18n.t('ui.training.format.weightDecay');
+  },
+  get lr_schedule() {
+    return i18n.t('ui.training.format.lrSchedule');
   },
   get loss() {
     return i18n.t('ui.training.format.loss');
@@ -314,6 +319,9 @@ export const LOSS_NAMES: Record<string, string> = {
   get cross_entropy_dice() {
     return i18n.t('ui.training.format.crossEntropyDice');
   },
+  get dice() {
+    return i18n.t('ui.training.format.diceLoss');
+  },
   get mse() {
     return i18n.t('ui.training.format.meanSquaredError');
   },
@@ -322,6 +330,22 @@ export const LOSS_NAMES: Record<string, string> = {
   },
   get huber() {
     return i18n.t('ui.training.format.huberLoss');
+  },
+};
+
+/** How the learning rate changes (backend/brickdnn/training/schedule.py). */
+const SCHEDULE_LABELS: Record<LrSchedule, string> = {
+  get constant() {
+    return i18n.t('ui.training.format.scheduleConstant');
+  },
+  get cosine() {
+    return i18n.t('ui.training.format.scheduleCosine');
+  },
+  get one_cycle() {
+    return i18n.t('ui.training.format.scheduleOneCycle');
+  },
+  get step() {
+    return i18n.t('ui.training.format.scheduleStep');
   },
 };
 
@@ -342,6 +366,9 @@ export function formatSetting(name: TunableSetting, value: number | string | und
   }
   if (name === 'optimizer') {
     return OPTIMIZER_LABELS[value as Optimizer] ?? String(value);
+  }
+  if (name === 'lr_schedule') {
+    return SCHEDULE_LABELS[value as LrSchedule] ?? String(value);
   }
   if (name === 'loss') {
     return LOSS_NAMES[String(value)] ?? String(value);
@@ -531,6 +558,29 @@ export function lossText(run: RunDetail): string | null {
   }
   const label = LOSS_NAMES[name] ?? found?.label ?? name;
   return parts.length > 0 ? `${label} (${parts.join(', ')})` : label;
+}
+
+/** The schedule of the learning rate of a run, e.g. "Cosine" (null: it is constant). */
+export function scheduleText(run: RunDetail): string | null {
+  const schedule = run.config.lr_schedule ?? 'constant';
+  return schedule === 'constant' || isClassicalRun(run)
+    ? null
+    : formatSetting('lr_schedule', schedule);
+}
+
+/** The changes of the training images of a run, e.g. "Flip left-right, rotate" (null: none). */
+export function augmentText(run: RunDetail): string | null {
+  const augment = run.config.augment;
+  const names = Array.isArray(augment) ? augment : Object.keys(augment ?? {});
+  return names.length > 0 ? names.map((name) => imageChange(name)).join(', ') : null;
+}
+
+/** A change of the training images by its name, without its strength. */
+export function imageChange(name: string): string {
+  const key = `training.settings.augment.${name}`;
+  return i18n.exists(key)
+    ? i18n.t(key as 'training.settings.augment.rotate').replace(/ \([^)]*\)$/, '')
+    : name;
 }
 
 /** "search · 10 trials" or "grid search · 6 trials". */

@@ -309,6 +309,20 @@ def loss_options(found: dict[str, Any]) -> dict[str, str]:
     return lines
 
 
+def augment_options(found: dict[str, Any]) -> str:
+    """The changes of training images in one line (``found``: augment.capabilities())."""
+    parts = [
+        name
+        if info.get("kind") == "flip"
+        else f"{name} (max. {info['max']:g}, {info['default']:g})"
+        for name, info in found.items()
+    ]
+    return (
+        f"image data: [names] for the strengths in brackets or {{name: strength}}: "
+        f"{', '.join(parts)}; no flips when the direction matters (digits)"
+    )
+
+
 def _example(value: Any) -> str:
     if isinstance(value, dict):
         return f"{value.get('min'):g}:{value.get('max'):g}"

@@ -396,9 +396,10 @@ def test_batches_that_do_not_fit_into_memory(monkeypatch):
 def test_loss_setting():
     assert TrainingConfig().loss == "auto"  # cross_entropy for a segmentation
     assert TrainingConfig.from_dict({"loss": "Cross_Entropy_Dice"}).loss == "cross_entropy_dice"
+    assert TrainingConfig.from_dict({"loss": "dice"}).loss == "dice"
     assert TrainingConfig.from_dict({"loss": ""}).loss == "auto"
     with pytest.raises(ConfigError, match="Loss must be one of: auto, cross_entropy, "):
-        TrainingConfig.from_dict({"loss": "dice"})
+        TrainingConfig.from_dict({"loss": "iou"})
 
 
 def test_estimate_counts_the_images_of_a_segmentation():

@@ -31,6 +31,7 @@ from brickdnn.training import (  # noqa: E402
 from brickdnn.training import predict as predict_module  # noqa: E402
 from brickdnn.training import state as st  # noqa: E402
 from brickdnn.training.engine import Reporter, TrainingJob, train  # noqa: E402
+from brickdnn.training.loss_functions import build_loss  # noqa: E402
 from brickdnn.training.previews import PREVIEW_SAMPLES, PREVIEW_SIDE, save_previews  # noqa: E402
 from brickdnn.training.segmentation import (  # noqa: E402
     IGNORE_INDEX,
@@ -1396,13 +1397,18 @@ def test_exported_script_trains_on_images_and_masks(tmp_path, classes, log):
 
 
 @pytest.mark.parametrize("classes", [1, 2, 4])
-@pytest.mark.parametrize("loss", ["cross_entropy", "cross_entropy_dice", "weighted_cross_entropy"])
+@pytest.mark.parametrize(
+    "loss",
+    ["cross_entropy", "cross_entropy_dice", "dice", "weighted_cross_entropy", "focal", "alpha"],
+)
 def test_exported_loss_and_scores_are_those_of_brick_dnn(tmp_path, monkeypatch, classes, loss):
     from brickdnn import generate_code
 
-    options = {"loss": loss, "log_to_brickdnn": False}
+    weighted = loss in ("weighted_cross_entropy", "alpha")
+    loss = "focal" if loss == "alpha" else loss  # the focal loss with class weights
+    options = {"loss": loss, "log_to_brickdnn": False, "focal_gamma": 1.5}
     count = max(classes, 2)
-    if loss == "weighted_cross_entropy":
+    if weighted:
         options["class_weights"] = [1.0, 3.0, 0.5, 2.0][:count]
     module: dict = {"__name__": "export"}
     exec(generate_code(flat_net(classes=classes), options), module)
@@ -1410,8 +1416,9 @@ def test_exported_loss_and_scores_are_those_of_brick_dnn(tmp_path, monkeypatch, 
     outputs = torch.randn((3, classes, 8, 8), generator=generator)
     targets = torch.randint(0, count, (3, 8, 8), generator=generator)
     targets[0, :2] = IGNORE_INDEX
-    weight = torch.tensor(options["class_weights"]) if "class_weights" in options else None
-    ours = SegmentationLoss(count, classes == 1, loss == "cross_entropy_dice", weight)
+    target = {"kind": "mask", "num_classes": count, "binary": classes == 1}
+    config = TrainingConfig.from_dict({k: v for k, v in options.items() if k != "log_to_brickdnn"})
+    ours = build_loss(config, target, options.get("class_weights"))
     theirs = module["make_loss"]([], "cpu")
     assert theirs(outputs, targets).item() == pytest.approx(ours(outputs, targets).item(), rel=1e-5)
     matrix = confusion(targets, predicted_classes(outputs, classes == 1), count)

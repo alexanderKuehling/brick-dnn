@@ -1090,8 +1090,9 @@ export interface SegmentationLimits {
   losses: SegmentationLoss[];
 }
 
-/** The loss of a segmentation: the cross-entropy per pixel, optionally plus a Dice term. */
-export type SegmentationLoss = 'cross_entropy' | 'cross_entropy_dice' | 'weighted_cross_entropy';
+/** The losses of a segmentation, per pixel or of the overlap of the masks (Dice). */
+export type SegmentationLoss =
+  'cross_entropy' | 'cross_entropy_dice' | 'dice' | 'weighted_cross_entropy' | 'focal';
 
 /**
  * The loss of a neural network (backend/brickdnn/training/losses.py): 'auto' is the default of
@@ -1103,6 +1104,7 @@ export type LossName =
   | 'weighted_cross_entropy'
   | 'focal'
   | 'cross_entropy_dice'
+  | 'dice'
   | 'mse'
   | 'mae'
   | 'huber';
@@ -1394,6 +1396,13 @@ export interface Compatibility {
 
 export type Optimizer = 'adam' | 'adamw' | 'sgd';
 
+/** How the learning rate changes during a training (backend/brickdnn/training/schedule.py). */
+export type LrSchedule = 'constant' | 'cosine' | 'one_cycle' | 'step';
+
+/** The random changes of training images (backend/brickdnn/training/augment.py). */
+export type ImageChange =
+  'flip_horizontal' | 'flip_vertical' | 'rotate' | 'shift' | 'zoom' | 'brightness';
+
 export interface TrainingConfig {
   epochs: number;
   batch_size: number;
@@ -1431,6 +1440,13 @@ export interface TrainingConfig {
    * keep every group in one part of the split, "random" does not.
    */
   split_by?: 'auto' | 'groups' | 'random';
+  /** Missing in older runs: constant. */
+  lr_schedule?: LrSchedule;
+  /**
+   * The changes of the training images that are on: true for a flip, else the strength. A list
+   * of names stands for their usual strengths. Null (or missing): none.
+   */
+  augment?: ImageChange[] | Partial<Record<ImageChange, number | boolean>> | null;
   /**
    * The loss (missing in older runs; before, every run said 'cross_entropy', which for a
    * regression means the mean squared error). A run stores the loss it trains with.
@@ -1460,6 +1476,7 @@ export type TunableSetting =
   | 'batch_size'
   | 'optimizer'
   | 'weight_decay'
+  | 'lr_schedule'
   | 'loss'
   | 'focal_gamma'
   | 'label_smoothing'
@@ -1499,6 +1516,7 @@ export interface TuningSpace {
   batch_size?: number[];
   optimizer?: Optimizer[];
   weight_decay?: TuningRange | number[];
+  lr_schedule?: LrSchedule[];
   loss?: LossName[];
   focal_gamma?: TuningRange | number[];
   label_smoothing?: TuningRange | number[];
@@ -1578,6 +1596,7 @@ export interface TrialParams {
   batch_size?: number;
   optimizer?: Optimizer;
   weight_decay?: number;
+  lr_schedule?: LrSchedule;
   loss?: LossName;
   [param: string]: ClassicalValue | undefined;
 }
@@ -1888,6 +1907,8 @@ export interface HistoryEntry {
   epoch: number;
   train_loss: number | null;
   val_loss: number | null;
+  /** At the end of the epoch, when it changes (`lr_schedule`). */
+  learning_rate?: number;
   train_accuracy?: number | null;
   val_accuracy?: number | null;
   val_rmse?: number | null;

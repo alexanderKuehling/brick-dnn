@@ -152,6 +152,7 @@ One word per thing, the same in the app, the server's messages and the website:
 | ----- | ------ | --- |
 | A training with its results (*run*) | **das Training**, plural **die Trainings** | Lauf, Läufe, Trainingslauf |
 | Random inputs to check that a network learns | **zufällige Testdaten** | Demodaten |
+| How the learning rate changes (*schedule*) | **Lernratenverlauf** | Scheduler |
 | The saved states of a network (*History*) | **Versionen** | Verlauf (that is the course of a training) |
 | A node of the network (*layer*) | **Schicht** | Baustein (only as a picture: „aus Bausteinen bauen“) |
 | The steps that prepare a table (*preparation*) | **Aufbereitung** | Pipeline (except scikit-learn's) |
