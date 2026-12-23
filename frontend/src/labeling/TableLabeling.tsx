@@ -28,6 +28,7 @@ import {
   Tooltip,
   VisuallyHidden,
 } from '@mantine/core';
+import { notifications } from '@mantine/notifications';
 import {
   api,
   type ColumnInfo,
@@ -287,8 +288,10 @@ function RowLabeling({
   const [insights, setInsights] = useState<LabelInsights | null>(null);
   const [group, setGroup] = useState<number | null>(null);
   const [flagged, setFlagged] = useState(false);
-  // Labeling together (phase E): only the rows given to me.
+  // Labeling together (phase E): only the rows given to me; second opinions on others' labels.
   const [mine, setMine] = useState(false);
+  const [reviewing, setReviewing] = useState(false);
+  const canEdit = (labelSet.role ?? 'owner') !== 'viewer';
   const [teamOpen, setTeamOpen] = useState(false);
   const refreshInsights = useCallback(() => {
     api.labeling.sets
@@ -303,8 +306,9 @@ function RowLabeling({
       ...(group !== null ? { group } : {}),
       ...(flagged ? { flagged: 1 as const } : {}),
       ...(mine ? { assigned: 'me' as const } : {}),
+      ...(reviewing ? { review: 'pending' as const, state: 'all' as const } : {}),
     }),
-    [filter, group, flagged, mine]
+    [filter, group, flagged, mine, reviewing]
   );
   const session = useLabelSession(labelSet, query, describe);
   const [classList, setClassList] = useState(labelSet.classes);
@@ -359,7 +363,31 @@ function RowLabeling({
       ?.scrollIntoView?.({ block: 'nearest' });
   }, [current, session.index]);
 
+  /** A second opinion: the value this person sees, without having seen the label. */
+  const review = (value: string) => {
+    if (!current) {
+      return;
+    }
+    api.labeling.sets
+      .review(labelSet.id, current.item, value)
+      .then(() => {
+        notifications.show({ color: 'green', message: i18n.t('labeling.team.reviewed') });
+        session.reload();
+      })
+      .catch((reason: Error) =>
+        notifications.show({
+          color: 'red',
+          title: i18n.t('labeling.errors.save'),
+          message: reason.message,
+        })
+      );
+  };
+
   const choose = (value: string) => {
+    if (reviewing) {
+      review(value);
+      return;
+    }
     if (!classList.some((entry) => entry.name === value)) {
       setClassList((list) => [
         ...list,
@@ -387,7 +415,7 @@ function RowLabeling({
               }
             },
         onAccept: () => {
-          if (current?.label?.state === 'suggested') {
+          if (!reviewing && current?.label?.state === 'suggested') {
             session.confirm();
           }
         },
@@ -522,6 +550,15 @@ function RowLabeling({
                     checked={mine}
                     onChange={(event) => setMine(event.currentTarget.checked)}
                     label={i18n.t('labeling.team.mine')}
+                  />
+                )}
+                {(labelSet.shared_in?.length ?? 0) > 0 && canEdit && (
+                  <Switch
+                    size="sm"
+                    checked={reviewing}
+                    onChange={(event) => setReviewing(event.currentTarget.checked)}
+                    label={i18n.t('labeling.team.secondOpinion')}
+                    description={i18n.t('labeling.team.secondOpinionRowsHelp')}
                   />
                 )}
                 <GroupsPanel
@@ -680,7 +717,11 @@ function RowLabeling({
                         <td key={name}>{cellText(entry.values?.[name])}</td>
                       ))}
                     <td>
-                      <TargetCell entry={entry} target={labelSet.target} />
+                      {reviewing ? (
+                        <span aria-hidden>–</span>
+                      ) : (
+                        <TargetCell entry={entry} target={labelSet.target} />
+                      )}
                     </td>
                   </tr>
                 ))}
@@ -713,7 +754,7 @@ function RowLabeling({
                     </div>
                   ))}
               </dl>
-              {current.label && (
+              {current.label && !reviewing && (
                 <SuggestionNote label={current.label} onAccept={() => session.confirm()} />
               )}
               {regression ? (
@@ -726,7 +767,12 @@ function RowLabeling({
                   onKeyDown={(event) => {
                     if (event.key === 'Enter' && String(number).trim() !== '') {
                       event.preventDefault();
-                      session.setValue(String(number).replace(',', '.'));
+                      const text = String(number).replace(',', '.');
+                      if (reviewing) {
+                        review(text);
+                      } else {
+                        session.setValue(text);
+                      }
                     }
                   }}
                 />
@@ -734,24 +780,34 @@ function RowLabeling({
                 <>
                   <ClassChips
                     classes={classList}
-                    value={current.label?.state === 'confirmed' ? current.label.value : null}
-                    suggested={current.label?.state === 'suggested' ? current.label.value : null}
+                    value={
+                      !reviewing && current.label?.state === 'confirmed'
+                        ? current.label.value
+                        : null
+                    }
+                    suggested={
+                      !reviewing && current.label?.state === 'suggested'
+                        ? current.label.value
+                        : null
+                    }
                     onChoose={choose}
                     label={labelSet.target}
                   />
-                  <TextInput
-                    size="xs"
-                    label={i18n.t('labeling.table.newValue')}
-                    description={i18n.t('labeling.table.newValueHelp')}
-                    value={newValue}
-                    onChange={(event) => setNewValue(event.currentTarget.value)}
-                    onKeyDown={(event) => {
-                      if (event.key === 'Enter' && newValue.trim()) {
-                        event.preventDefault();
-                        choose(newValue.trim());
-                      }
-                    }}
-                  />
+                  {!reviewing && (
+                    <TextInput
+                      size="xs"
+                      label={i18n.t('labeling.table.newValue')}
+                      description={i18n.t('labeling.table.newValueHelp')}
+                      value={newValue}
+                      onChange={(event) => setNewValue(event.currentTarget.value)}
+                      onKeyDown={(event) => {
+                        if (event.key === 'Enter' && newValue.trim()) {
+                          event.preventDefault();
+                          choose(newValue.trim());
+                        }
+                      }}
+                    />
+                  )}
                 </>
               )}
               <Group gap="xs" justify="space-between">

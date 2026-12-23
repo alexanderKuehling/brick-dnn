@@ -1,6 +1,7 @@
 /** Labeling table rows: start, the form, the keyboard (concept 5.4, 5.6) and undo. */
 import { render, screen, userEvent, waitFor, within } from '@test-utils';
 import { beforeEach, vi } from 'vitest';
+import { notifications } from '@mantine/notifications';
 import { api, type DataPrep, type LabelItem, type LabelSet } from '@/api';
 import { TableLabeling } from './TableLabeling';
 
@@ -17,6 +18,7 @@ vi.mock('@/api', async (importOriginal) => {
           createForTable: vi.fn(),
           items: vi.fn(),
           labels: vi.fn(),
+          review: vi.fn(),
         },
       },
     },
@@ -194,4 +196,44 @@ it('starts labeling: target, key column, then the step is added', async () => {
     key_column: undefined,
     task: 'regression',
   });
+});
+
+it('gives second opinions on rows of others without showing their value', async () => {
+  const notify = vi.spyOn(notifications, 'show').mockImplementation(() => 'id');
+  const shared = { ...LABEL_SET, role: 'editor' as const, shared_in: [{ id: 4, name: 'Team' }] };
+  vi.mocked(api.labeling.sets.list).mockResolvedValue([shared]);
+  const confirmed: LabelItem = {
+    ...ITEMS[1],
+    state: 'confirmed',
+    label: { ...ITEMS[1].label!, state: 'confirmed', source: 'human', confidence: null },
+  };
+  vi.mocked(api.labeling.sets.review).mockResolvedValue({ agrees: true });
+  show();
+  await screen.findByRole('region', { name: 'Row c1' });
+  vi.mocked(api.labeling.sets.items).mockResolvedValue({
+    items: [confirmed],
+    total: 1,
+    next_cursor: null,
+    counts: COUNTS,
+    version: 3,
+  });
+  await userEvent.click(screen.getByRole('button', { name: 'Label faster' }));
+  const toggle = await screen.findByRole('switch', { name: /^Second opinion/ });
+  await userEvent.click(toggle);
+  await waitFor(() =>
+    expect(api.labeling.sets.items).toHaveBeenLastCalledWith(
+      11,
+      expect.objectContaining({ review: 'pending', state: 'all' }),
+      expect.anything()
+    )
+  );
+  const form = await screen.findByRole('region', { name: 'Row c4' });
+  const group = within(form).getByRole('radiogroup', { name: 'churn' });
+  expect(within(group).getByRole('radio', { name: /leave/ })).not.toBeChecked();
+  expect(screen.queryByRole('textbox', { name: /new value/i })).not.toBeInTheDocument();
+  await userEvent.click(within(group).getByRole('radio', { name: /stay/ }));
+  expect(api.labeling.sets.review).toHaveBeenCalledWith(11, 'c4', 'stay');
+  expect(notify).toHaveBeenCalledWith(
+    expect.objectContaining({ message: 'Second opinion saved.' })
+  );
 });

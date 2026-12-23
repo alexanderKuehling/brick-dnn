@@ -424,6 +424,8 @@ export const labeling: Messages<typeof en> = {
     secondOpinion: 'Zweite Meinung',
     secondOpinionHelp:
       'Kennzeichnungen anderer, ohne sie zu zeigen: Wählen Sie die Klasse, die Sie sehen.',
+    secondOpinionRowsHelp:
+      'Zeilen, die andere gekennzeichnet haben, ohne deren Wert: Geben Sie den Wert an, den Sie sehen.',
     reviewed: 'Zweite Meinung gespeichert.',
     viewerNote: 'Sie können diese Kennzeichnungen ansehen; die Bearbeiter des Projekts ändern sie.',
   },

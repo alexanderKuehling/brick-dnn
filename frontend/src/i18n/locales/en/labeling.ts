@@ -410,6 +410,8 @@ export const labeling = {
     mine: 'Given to me',
     secondOpinion: 'Second opinion',
     secondOpinionHelp: 'Labels of others, without showing them: choose the class you see.',
+    secondOpinionRowsHelp:
+      'Rows that others labeled, without showing their value: give the value you see.',
     reviewed: 'Second opinion saved.',
     viewerNote: 'You can look at these labels; the editors of the project change them.',
   },

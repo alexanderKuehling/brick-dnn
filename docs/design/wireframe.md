@@ -478,8 +478,8 @@ Segment „Einzeln | Raster“. Mitte: Werkzeugleiste in einer Zeile (Zähler �
 1 Vorschlag · 2 offen“, Speicher-Status, Rückgängig/Wiederholen, Tastenkürzel, rechts ⋯ und
 die Hauptaktion), darunter das Bild so groß wie möglich (Alternativtext: Dateiname), Dateiname
 und Position, die Klassen als Chips mit Ziffer, ‹ Zurück · Überspringen · Weiter › und die drei
-wichtigsten Kürzel. Rechts (330 px): Klassen mit Anzahl (anlegen, ⋯ umbenennen, zusammenlegen,
-entfernen, solange ungenutzt), der Vorschlag mit Quelle und „Übernehmen“, eingeklappt „Hinweise
+wichtigsten Kürzel. Rechts (330 px): Klassen mit Anzahl (bei Masken: wie viele Masken die Klasse
+enthalten; anlegen, ⋯ umbenennen, zusammenlegen, entfernen, solange ungenutzt), der Vorschlag mit Quelle und „Übernehmen“, eingeklappt „Hinweise
 zu den Klassen“. Raster: Vorschaubilder als Liste mit Mehrfachauswahl (Klick, Umschalt+Klick,
 Pfeiltasten und Leertaste), darunter die Chips für die Auswahl. Unter `lg` wird das rechte Panel
 zum Drawer (der Vorschlag steht dann unter dem Bild), unter `sm` sind die Filter ein Auswahlfeld,
@@ -525,7 +525,16 @@ die Chips 48 px hoch und die Hauptaktion in der schwebenden `ActionBar`.
   „Schneller kennzeichnen ▾“) öffnet ein Modal mit drei Abschnitten: Geteilt in (Projekt wählen,
   „Teilen“), Wer kennzeichnet (Tabelle Person · Zugeteilt · Erledigt; „Zuteilen“), Übereinstimmung
   (Anteil, Cohens κ, je Paar, Uneinigkeiten). Im linken Panel der Bildansicht, sobald geteilt:
-  Schalter „Mir zugeteilt“ und „Zweite Meinung“ (zeigt die Kennzeichnung nicht).
+  Schalter „Mir zugeteilt“ und „Zweite Meinung“ (zeigt die Kennzeichnung nicht). In der Tabelle
+  stehen beide Schalter im Popover „Schneller kennzeichnen ▾“; bei „Zweite Meinung“ zeigen weder
+  die Zeilenliste noch das Formular den Wert, und „Neuer Wert“ fehlt. „Vorschläge holen“ sehen nur
+  Besitzer. Auf dem Telefon gibt es das Modal und die Schalter nicht (dort nur Ansehen und
+  Kennzeichnen). Im Dialog „Geteilte Daten“ eines Netzes stehen geteilte Bestände als eigene
+  Gruppe „Bestände zum Kennzeichnen“; ihr Besitzer und der Besitzer des Netzes nehmen sie dort
+  heraus (geteilt werden sie beim Kennzeichnen).
+- **Große Uploads** (Startfreigabe): Ein Upload von Bildern arbeitet höchstens zwei Minuten; was
+  danach übrig ist, sagt eine gelbe Notiz („1.600 Bilder sind noch nicht hinzugefügt …“), die
+  stehen bleibt, bis man sie schließt: dieselbe Datei noch einmal hochladen fügt den Rest hinzu.
 - **Ergebnisseite** (2.2): „Offene Daten vorschlagen“ ist eine weitere Sekundär-Aktion neben
   „Gewichte“, nur wenn das Training aus einem Bestand mit offenen Einträgen gelernt hat; sie
   öffnet den Bestand mit dem Dialog und diesem Training. Die Hauptaktion bleibt „Vorhersagen“.
