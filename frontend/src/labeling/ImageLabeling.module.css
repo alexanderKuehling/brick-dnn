@@ -261,6 +261,49 @@
   border-radius: var(--mantine-radius-md);
 }
 
+/* A rule's name and value, and its conditions: in one line each; on phones the value and the
+   comparison go below, so that names and columns stay readable. */
+.ruleHead {
+  display: grid;
+  grid-template-columns: auto 1fr 120px auto;
+  align-items: end;
+  gap: var(--mantine-spacing-xs);
+
+  @media (max-width: 47.99em) {
+    grid-template-columns: auto 1fr auto;
+  }
+}
+
+.ruleThen {
+  @media (max-width: 47.99em) {
+    grid-column: 2;
+    grid-row: 2;
+  }
+}
+
+.ruleCondition {
+  display: grid;
+  grid-template-columns: 40px 1fr 130px 110px;
+  align-items: center;
+  gap: var(--mantine-spacing-xs);
+
+  @media (max-width: 47.99em) {
+    grid-template-columns: 40px 1fr 1fr;
+  }
+}
+
+.ruleColumn {
+  @media (max-width: 47.99em) {
+    grid-column: 2 / -1;
+  }
+}
+
+.ruleOperator {
+  @media (max-width: 47.99em) {
+    grid-column: 2;
+  }
+}
+
 /* The mask editor (L12): the image with its mask over it, scaled together. */
 .maskEditor {
   display: flex;

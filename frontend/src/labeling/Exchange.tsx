@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { IconChevronDown, IconDownload, IconFileTypeCsv } from '@tabler/icons-react';
+import { IconChevronDown, IconDownload, IconFileTypeCsv, IconUpload } from '@tabler/icons-react';
 import {
   Alert,
   Button,
@@ -39,8 +39,20 @@ export async function downloadLabels(labelSet: LabelSet, format: LabelDownloadFo
 }
 
 /** “Export ▾”: the formats of a label set (concept 3.3). */
-export function ExportMenu({ labelSet, size = 'sm' }: { labelSet: LabelSet; size?: 'sm' | 'md' }) {
+export function ExportMenu({
+  labelSet,
+  size = 'sm',
+  onImport,
+}: {
+  labelSet: LabelSet;
+  size?: 'sm' | 'md';
+  /** With it the menu also imports labels (the bar over a table, which has little room). */
+  onImport?: () => void;
+}) {
   useTranslation();
+  const label = onImport
+    ? i18n.t('labeling.exchange.exportImport')
+    : i18n.t('labeling.exchange.export');
   return (
     <Menu position="bottom-end" withinPortal>
       <Menu.Target>
@@ -50,7 +62,7 @@ export function ExportMenu({ labelSet, size = 'sm' }: { labelSet: LabelSet; size
           leftSection={<IconDownload size={16} />}
           rightSection={<IconChevronDown size={14} />}
         >
-          {i18n.t('labeling.exchange.export')}
+          {label}
         </Button>
       </Menu.Target>
       <Menu.Dropdown>
@@ -73,6 +85,14 @@ export function ExportMenu({ labelSet, size = 'sm' }: { labelSet: LabelSet; size
         <Menu.Item onClick={() => void downloadLabels(labelSet, 'label-studio')}>
           {i18n.t('labeling.exchange.labelStudio')}
         </Menu.Item>
+        {onImport && (
+          <>
+            <Menu.Divider />
+            <Menu.Item leftSection={<IconUpload size={14} />} onClick={onImport}>
+              {i18n.t('labeling.exchange.importMenu')}
+            </Menu.Item>
+          </>
+        )}
       </Menu.Dropdown>
     </Menu>
   );

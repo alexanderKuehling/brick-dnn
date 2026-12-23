@@ -507,7 +507,10 @@ die Chips 48 px hoch und die Hauptaktion in der schwebenden `ActionBar`.
   Vorschläge, Reihenfolge „Unsichere zuerst“). Die Reihenfolge hat zusätzlich „Sichere zuerst“.
   Im rechten Panel unter den Klassen: „Vorschläge übernehmen“ (Klasse, ab … %, ein Sekundär-
   Button mit der Zahl) und der Schalter „Vorschläge ins Training“ (aus; mit Schwelle und der
-  Zahl, die dazukäme). In der Tabelle stehen beide in „Vorschläge ▾“ (Popover) der Leiste.
+  Zahl, die dazukäme). In der Tabelle, wo weniger Platz ist, stehen beide mit „Vorschläge holen“
+  in „Vorschläge ▾“ (Popover) der Leiste, und „Export & Import ▾“ ist ein Menü; die Leiste zeigt
+  erst den Stand, dann Filter, Speicherstand und Rückgängig, dann die Aktionen. Im Regel-Dialog
+  stehen auf dem Telefon Wert und Vergleich unter Name und Spalte.
 - **Mehr aus wenig** (Phase C): In der Bildansicht steht unter Reihenfolge und Ansicht im linken
   Panel „Gruppen“ (Zahl, „Gruppen bilden“ als Sekundär-Button) mit der Liste der Gruppen als
   Filter wie die Zustände; eine Gruppe öffnet das Raster. Darunter „Falsche Kennzeichnungen?“

@@ -308,7 +308,7 @@ export function RulesEditor({
         const stats = byId.get(rule.id ?? '');
         return (
           <Stack key={rule.id ?? index} gap={6} className={classes.rule}>
-            <Group gap="xs" wrap="nowrap" align="flex-end">
+            <div className={classes.ruleHead}>
               <Switch
                 size="sm"
                 checked={rule.enabled !== false}
@@ -320,14 +320,13 @@ export function RulesEditor({
                 label={i18n.t('labeling.rules.name')}
                 value={rule.name ?? ''}
                 onChange={(event) => update(index, { name: event.currentTarget.value })}
-                style={{ flex: 1 }}
               />
               <TextInput
                 size="xs"
                 label={i18n.t('labeling.rules.then', { target: labelSet.target })}
                 value={rule.value}
                 onChange={(event) => update(index, { value: event.currentTarget.value })}
-                w={120}
+                className={classes.ruleThen}
               />
               <Tooltip label={i18n.t('labeling.rules.remove')}>
                 <ActionIcon
@@ -339,10 +338,10 @@ export function RulesEditor({
                   <IconTrash size={16} />
                 </ActionIcon>
               </Tooltip>
-            </Group>
+            </div>
             {rule.conditions.map((condition, at) => (
-              <Group key={at} gap="xs" wrap="nowrap">
-                <Text size="xs" c="dimmed" w={40}>
+              <div key={at} className={classes.ruleCondition}>
+                <Text size="xs" c="dimmed">
                   {at === 0 ? i18n.t('labeling.rules.if') : i18n.t('labeling.rules.and')}
                 </Text>
                 <Select
@@ -358,11 +357,12 @@ export function RulesEditor({
                       ),
                     })
                   }
-                  style={{ flex: 1 }}
+                  className={classes.ruleColumn}
                 />
                 <Select
                   size="xs"
                   aria-label={i18n.t('labeling.rules.operator')}
+                  className={classes.ruleOperator}
                   data={OPS.map((op) => ({ value: op, label: i18n.t(`labeling.rules.ops.${op}`) }))}
                   value={condition.op}
                   onChange={(value) =>
@@ -374,7 +374,6 @@ export function RulesEditor({
                       ),
                     })
                   }
-                  w={130}
                 />
                 {condition.op !== 'empty' && condition.op !== 'not_empty' && (
                   <TextInput
@@ -388,10 +387,9 @@ export function RulesEditor({
                         ),
                       })
                     }
-                    w={110}
                   />
                 )}
-              </Group>
+              </div>
             ))}
             <Group gap="xs" justify="space-between">
               <Button

@@ -440,6 +440,7 @@ function RowLabeling({
   }, [session.items, labelSet.target]);
 
   const filters: LabelFilter[] = ['open', 'suggested', 'confirmed', 'skipped', 'all'];
+  const hasSuggestions = Object.keys(labelSet.suggested_class_counts).length > 0;
 
   return (
     <div
@@ -465,34 +466,71 @@ function RowLabeling({
           allowDeselect={false}
           data={filters.map((value) => ({ value, label: i18n.t(`labeling.states.${value}`) }))}
         />
-        <Group gap={4} ml="auto" wrap="wrap" justify="flex-end">
-          {isOwner && (
-            <Button
-              size="sm"
-              variant="default"
-              onClick={() => setSuggestOpen(true)}
-              loading={labelJob.active}
+        <Group gap={4} ml="auto" wrap="nowrap">
+          <SaveStatus state={session.save} error={session.saveError} />
+          <Tooltip label={i18n.t('labeling.nav.undo')}>
+            <ActionIcon
+              variant="subtle"
+              color="gray"
+              aria-label={i18n.t('labeling.nav.undo')}
+              disabled={!session.canUndo}
+              onClick={session.undo}
             >
-              {i18n.t('labeling.suggest.action')}
-            </Button>
-          )}
-          {(Object.keys(labelSet.suggested_class_counts).length > 0 || trainingUse?.include) && (
-            <Popover position="bottom-end" width={300} withinPortal shadow="md">
+              <IconArrowBackUp size={18} />
+            </ActionIcon>
+          </Tooltip>
+          <Tooltip label={i18n.t('labeling.nav.redo')}>
+            <ActionIcon
+              variant="subtle"
+              color="gray"
+              aria-label={i18n.t('labeling.nav.redo')}
+              disabled={!session.canRedo}
+              onClick={session.redo}
+            >
+              <IconArrowForwardUp size={18} />
+            </ActionIcon>
+          </Tooltip>
+          <Tooltip label={i18n.t('labeling.keys.show')}>
+            <ActionIcon
+              variant="subtle"
+              color="gray"
+              aria-label={i18n.t('labeling.keys.show')}
+              onClick={() => setHelpOpen(true)}
+            >
+              <IconKeyboard size={18} />
+            </ActionIcon>
+          </Tooltip>
+        </Group>
+        <Group gap={4} wrap="wrap">
+          {(isOwner || hasSuggestions || trainingUse?.include) && (
+            <Popover position="bottom-start" width={300} withinPortal shadow="md">
               <Popover.Target>
-                <Button size="sm" variant="subtle" rightSection={<IconChevronDown size={14} />}>
+                <Button size="sm" variant="default" rightSection={<IconChevronDown size={14} />}>
                   {i18n.t('labeling.bulk.menu')}
                 </Button>
               </Popover.Target>
               <Popover.Dropdown>
                 <Stack gap="md">
-                  <AcceptSuggestions
-                    labelSet={labelSet}
-                    onDone={() => {
-                      refreshSet();
-                      session.reload();
-                      onChanged?.();
-                    }}
-                  />
+                  {isOwner && (
+                    <Button
+                      size="sm"
+                      variant="default"
+                      onClick={() => setSuggestOpen(true)}
+                      loading={labelJob.active}
+                    >
+                      {i18n.t('labeling.suggest.action')}
+                    </Button>
+                  )}
+                  {hasSuggestions && (
+                    <AcceptSuggestions
+                      labelSet={labelSet}
+                      onDone={() => {
+                        refreshSet();
+                        session.reload();
+                        onChanged?.();
+                      }}
+                    />
+                  )}
                   {trainingUse && onTrainingUseChange && (
                     <SuggestionsIntoTraining
                       labelSet={labelSet}
@@ -594,43 +632,7 @@ function RowLabeling({
               </Stack>
             </Popover.Dropdown>
           </Popover>
-          <ExportMenu labelSet={labelSet} />
-          <Button size="sm" variant="subtle" onClick={() => setImportOpen(true)}>
-            {i18n.t('labeling.exchange.import')}
-          </Button>
-          <SaveStatus state={session.save} error={session.saveError} />
-          <Tooltip label={i18n.t('labeling.nav.undo')}>
-            <ActionIcon
-              variant="subtle"
-              color="gray"
-              aria-label={i18n.t('labeling.nav.undo')}
-              disabled={!session.canUndo}
-              onClick={session.undo}
-            >
-              <IconArrowBackUp size={18} />
-            </ActionIcon>
-          </Tooltip>
-          <Tooltip label={i18n.t('labeling.nav.redo')}>
-            <ActionIcon
-              variant="subtle"
-              color="gray"
-              aria-label={i18n.t('labeling.nav.redo')}
-              disabled={!session.canRedo}
-              onClick={session.redo}
-            >
-              <IconArrowForwardUp size={18} />
-            </ActionIcon>
-          </Tooltip>
-          <Tooltip label={i18n.t('labeling.keys.show')}>
-            <ActionIcon
-              variant="subtle"
-              color="gray"
-              aria-label={i18n.t('labeling.keys.show')}
-              onClick={() => setHelpOpen(true)}
-            >
-              <IconKeyboard size={18} />
-            </ActionIcon>
-          </Tooltip>
+          <ExportMenu labelSet={labelSet} onImport={() => setImportOpen(true)} />
         </Group>
       </div>
       {session.saveError && (

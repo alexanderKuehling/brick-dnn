@@ -197,6 +197,7 @@ export const labeling: Messages<typeof en> = {
   },
   exchange: {
     export: 'Exportieren',
+    exportImport: 'Export & Import',
     csv: 'Kennzeichnungen als CSV',
     folders: 'Bilder in Klassenordnern (ZIP)',
     labelStudio: 'Label Studio (JSON)',

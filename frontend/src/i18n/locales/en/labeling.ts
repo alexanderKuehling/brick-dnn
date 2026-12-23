@@ -193,6 +193,7 @@ export const labeling = {
   },
   exchange: {
     export: 'Export',
+    exportImport: 'Export & import',
     csv: 'Labels as CSV',
     folders: 'Images in class folders (ZIP)',
     labelStudio: 'Label Studio (JSON)',

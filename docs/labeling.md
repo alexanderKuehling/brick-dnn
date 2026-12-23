@@ -132,7 +132,8 @@ stored without compressing them again; one download holds at most
 | **CSV** `item, value, source, state, confidence` | every label of a table or of image classes, readable in any spreadsheet (UTF-8 with BOM; a value a spreadsheet would run as a formula is written as text) | in and out |
 | **ZIP of class folders** | the confirmed images in one folder per class plus `classes.txt`: the format Brick DNN and most training scripts read | out |
 
-**Importing a CSV file** (*⋯ → Import labels …*, or *Import* in the bar of the table rows)
+**Importing a CSV file** (*⋯ → Import labels …*, or *Export & import → Import labels …* over the
+table rows)
 needs the columns `item` and `value` (`path`, `file` or `key` and `label` or `class` are
 understood too; `confidence` if there is one; comma, semicolon or tab). Labels come in with
 the source *import*: **as suggestions** by default, which never replace a confirmed label, or
@@ -168,7 +169,7 @@ CNN, getting suggestions (phase B) and confirming them shows the whole loop in t
 
 ## Suggestions from a training (phase B)
 
-**Get suggestions** (in the bar of the image view and of the table rows) lets a finished
+**Get suggestions** (in the bar of the image view, under *Suggestions* over the table rows) lets a finished
 training of the user predict every item without a confirmed label. The most likely class
 becomes a suggestion with its probability (*confidence*) and the gap to the second class
 (*margin*); regression suggests the number. The dialog lists the trainings that fit, says how
