@@ -1047,6 +1047,10 @@ Werte aus dem Konzept (3.8, 7). Eine Quelle: `src/motion.ts` (Zahlen für Mantin
 | Erfolg (`StatusGlyph`) | „läuft“ → „fertig“: der Bogen schließt sich vom letzten Stand zum Ring (0,6 × 520 ms), dann zeichnet sich der Haken (0,4 × 520 ms) |
 | Kennzahl (`CountUp`) | die Hauptkennzahl der Ergebnisseite zählt beim ersten Erscheinen von 0 auf den Wert (520 ms, im Format der Sprache) |
 | Inhalt nach Skeletten (`.bd-stagger`) | Karten und Zeilen steigen 8 px und blenden ein, 200 ms, 40 ms Abstand (`--bd-stagger`), höchstens sechs Stufen; was ein Klick aufklappt (`data-detail`), kommt ohne Wartezeit |
+| Schicht greifen (Fläche) | die gezogene Schicht hängt in der Hand: `scale(1.03) rotate(-1.2deg)`, Schatten 4, 120 ms; losgelassen setzt sie sich in 200 ms; eine neu hinzugefügte setzt sich ebenso; das Vorschaubild aus der Palette hängt wie sie |
+| Port beim Verbinden | die Linie gestrichelt in Akzent; passende Ports bekommen einen Hof und wachsen auf 135 %, unpassende 40 % Deckkraft, der Grund im Tooltip, 120 ms |
+| Neue Verbindung | zeichnet sich von der Quelle zum Ziel (`stroke-dashoffset`, 320 ms); die Form im Ziel blendet ein (200 ms) |
+| Datenfluss (Tour, laufendes Training) | ein Punkt (5 px, Akzent) wandert auf den Verbindungen in den Schritt der Tour bzw. auf bis zu zwölf Verbindungen, solange ein Training läuft; 900 ms je Runde, per `transform` (läuft ohne den Haupt-Thread); steht, solange die Fläche gezogen, gezoomt oder eine Schicht gezogen wird |
 
 Regeln: Nur `transform` und `opacity` bewegen sich; Ausnahmen sind Farbe und Schatten beim
 Zustandswechsel von Buttons und Zeilen (120 ms), der dünne Fortschrittsbogen
@@ -1056,7 +1060,15 @@ Nichts federt; endlos läuft nur der Lade-Ring. Ein Dialog oder Drawer, der erst
 geladen oder eingehängt wird, öffnet mit `useOpenedAfterMount`, damit er auch beim ersten Mal
 hereinkommt. Mit `prefers-reduced-motion: reduce` erscheinen Panels, Dialoge, Menüs und Toasts
 sofort (Mantine: `respectReducedMotion`, sonst die globale Regel), Buttons und Karten wechseln nur
-Farbe und Schatten, Strich und Bogen springen, der Lade-Ring steht.
+Farbe und Schatten, Strich und Bogen springen, der Lade-Ring steht. Auf der Fläche folgt die
+gezogene Schicht der Hand ohne Drehung, neue Verbindungen und Schichten stehen sofort da, und
+statt wandernder Punkte sind die Verbindungen, auf denen Daten fließen, in Akzent gezeichnet
+(dieselbe Information ohne Bewegung).
+
+Ausnahmen der Fläche (Konzept 7.3): die Linie, die sich zeichnet (`stroke-dashoffset`), und der
+Schatten 4 der gezogenen Schicht (springt). „Ziel beim Ziehen“ aus der Palette (Einfügemarke,
+Hof am Zielknoten) gibt es nicht: Ablegen setzt die Schicht frei auf die Fläche, ohne sie zu
+verbinden; „Verbindung löschen blendet aus“ auch nicht (React Flow nimmt sie sofort weg).
 
 Ausnahmen von „nur transform und opacity“ seit Schritt 14 zusätzlich: der Ring und der Haken
 des Erfolgs (`stroke-dashoffset`, dünne Pfade von 16 px). Die Schritt-Links starten die View
@@ -1066,7 +1078,7 @@ Wizard, Erfolg (Ring und Haken ohne Wartezeit), Kennzahl und Staffel sofort; die
 der View Transitions haben dafür eine eigene Regel, damit ein Browser ohne sie die globale Regel
 nicht mit verwirft.
 
-Später: die Fläche (Umsetzungsplan, Schritt 15).
+✅ Die Fläche (Umsetzungsplan, Schritt 15).
 
 ---
 

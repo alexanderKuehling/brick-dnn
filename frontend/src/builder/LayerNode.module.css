@@ -196,7 +196,9 @@
   height: 11px;
   border: 2.5px solid var(--node-color);
   background: var(--bd-raised);
-  transition: scale var(--bd-t1) var(--bd-ease);
+  transition:
+    scale var(--bd-t1) var(--bd-ease),
+    opacity var(--bd-t1) var(--bd-ease);
 
   /* Hovered, and while a connection is drawn from or to them, they grow (only `scale`, which
      keeps React Flow's own transform that centres them on the edge). */
@@ -335,9 +337,13 @@
   }
 
   &[data-selected] .handle,
-  &[data-connecting] .handle,
+  &[data-connecting] .handle:not([data-fit='unfit']),
   &:hover .handle {
     opacity: 1;
+  }
+
+  &[data-connecting] .handle[data-fit='unfit'] {
+    opacity: 0.4;
   }
 
   /* Several inputs: their labels above their handles. */
@@ -346,5 +352,73 @@
     bottom: 9px;
     left: 50%;
     transform: translateX(-50%);
+  }
+}
+
+/*
+ * Picking up and setting down (design concept 7.3): a dragged layer hangs a little in the
+ * hand, 3 % bigger, turned 1.2° and with the fourth level of depth (120 ms); let go, it
+ * settles back in 200 ms. A layer just added from the palette settles the same way. With less
+ * motion it follows the hand as it is.
+ */
+.node {
+  transition: transform var(--bd-t2) var(--bd-ease);
+}
+
+:global(.react-flow__node.dragging) > .node {
+  box-shadow: var(--bd-e4);
+  transform: scale(1.03) rotate(-1.2deg);
+  transition-duration: var(--bd-t1);
+
+  &[data-selected] {
+    box-shadow:
+      0 0 0 1px var(--node-ring),
+      0 0 0 5px var(--node-halo),
+      var(--bd-e4);
+  }
+}
+
+.node[data-settling] {
+  animation: node-settle var(--bd-t2) var(--bd-ease);
+}
+
+@keyframes node-settle {
+  from {
+    transform: scale(1.03) rotate(-1.2deg);
+  }
+}
+
+/* A new shape (a connection was made, a setting changed) fades in. */
+.shape[data-changed] {
+  animation: shape-in var(--bd-t2) var(--bd-ease);
+}
+
+@keyframes shape-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/*
+ * While a connection is drawn (design concept 7.3): the ports it fits get a halo in the
+ * accent and grow, the others step back to 40 % (their tooltip says why).
+ */
+.handle[data-fit='fit'] {
+  box-shadow: 0 0 0 4px var(--node-halo);
+  scale: 1.35;
+}
+
+.handle[data-fit='unfit'] {
+  opacity: 0.4;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :global(.react-flow__node.dragging) > .node {
+    transform: none;
+  }
+
+  .node[data-settling],
+  .shape[data-changed] {
+    animation: none;
   }
 }
