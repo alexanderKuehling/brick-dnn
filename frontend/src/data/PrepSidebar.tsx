@@ -22,11 +22,12 @@ import {
   Text,
   Tooltip,
 } from '@mantine/core';
-import type { DataPrep, DataSource } from '@/api';
+import type { DataPrep, Dataset, DataSource } from '@/api';
 import { StatusGlyph } from '@/components/status';
 import { i18n, lowerCase, useTranslation } from '@/i18n';
 import { ImageSetsPanel } from '@/labeling/ImageSetsPanel';
 import { ROLE_LABELS } from '@/sharing/roles';
+import { DatasetsPanel } from './DatasetsPanel';
 import { tableSize } from './ImportDialog';
 import { prepRole } from './prepAccess';
 import { SourcesPanel } from './SourcesPanel';
@@ -53,6 +54,11 @@ interface PrepSidebarProps {
   onSharePrep?: (prep: DataPrep) => void;
   onSourceRenamed: (source: DataSource) => void;
   onSourceDeleted: (id: number) => void;
+  /** The training datasets; null while loading. */
+  datasets: Dataset[] | null;
+  datasetsError: string | null;
+  onTrainDataset: (dataset: Dataset) => void;
+  onDatasetDeleted: (id: number) => void;
   /**
    * A visitor without an account: the examples of the guest demo, without importing, new
    * preparations or any action on them.
@@ -64,7 +70,10 @@ function stepCount(count: number): string {
   return count === 0 ? i18n.t('data.steps.none') : i18n.t('data.steps.count', { count });
 }
 
-/** Preparations and imported tables of the user, and preparations shared with them. */
+/**
+ * The preparations, imported tables and training datasets of the user, and what others shared
+ * with them.
+ */
 export function PrepSidebar(props: PrepSidebarProps) {
   useTranslation();
   const { preps, sources, error, guest = false } = props;
@@ -140,6 +149,19 @@ export function PrepSidebar(props: PrepSidebarProps) {
             onNewPrep={props.onNewPrep}
             onRenamed={props.onSourceRenamed}
             onDeleted={props.onSourceDeleted}
+          />
+        </section>
+
+        <section aria-label={i18n.t('ui.data.DatasetsPanel.yourDatasets')}>
+          <Text size="xs" fw={700} c="dimmed" tt="uppercase" className={classes.sectionTitle}>
+            {i18n.t('ui.data.DatasetsPanel.yourDatasets')}
+          </Text>
+          <DatasetsPanel
+            datasets={props.datasets}
+            error={props.datasetsError}
+            onRetry={props.onRetry}
+            onTrain={props.onTrainDataset}
+            onDeleted={props.onDatasetDeleted}
           />
         </section>
       </ScrollArea>

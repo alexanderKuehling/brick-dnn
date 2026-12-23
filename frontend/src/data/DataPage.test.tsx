@@ -31,6 +31,7 @@ vi.mock('@/api', async (importOriginal) => {
     api: {
       // The group “Images” of the sidebar (labeling): none here.
       labeling: { sets: { list: vi.fn(() => Promise.resolve([])) } },
+      training: { datasets: { list: vi.fn(() => Promise.resolve([])), remove: vi.fn() } },
       data: {
         status: vi.fn(),
         steps: vi.fn(),
@@ -304,6 +305,87 @@ describe('DataPage', () => {
     expect(location()).toHaveTextContent(
       '/login {"from":"/app","returnState":{"openTraining":true}}'
     );
+  });
+
+  describe('the training datasets', () => {
+    const PHOTOS: Dataset = {
+      ...DATASET,
+      id: 50,
+      name: 'Leaf photos',
+      kind: 'images',
+      info: { ...DATASET.info, num_samples: 300, num_classes: 3, predefined_split: null },
+      prepared_from: null,
+    };
+    const SHARED: Dataset = { ...PHOTOS, id: 51, name: 'Bark', owner: 'grace', mine: false };
+    const section = () => screen.findByRole('region', { name: 'Your datasets' });
+    const open = async (name: string) => {
+      const button = `Actions for the dataset ${name}`;
+      await userEvent.click(within(await section()).getByRole('button', { name: button }));
+    };
+
+    it('lists uploads, exports and shared ones, and trains with one', async () => {
+      vi.mocked(api.training.datasets.list).mockResolvedValueOnce([PHOTOS, DATASET, SHARED]);
+      renderPage();
+      await opened();
+      const rows = within(await section()).getAllByRole('listitem');
+      expect(rows.map((row) => row.textContent)).toEqual([
+        expect.stringMatching(/^Leaf photos300 images · 3 classes.*Uploaded, /),
+        expect.stringMatching(/^Churn model data.*“Churn model data”/),
+        expect.stringMatching(/^Barkby grace · 300 images/),
+      ]);
+      // Only their owner deletes them.
+      await open('Bark');
+      expect(await screen.findByRole('menuitem', { name: 'Train with it' })).toBeInTheDocument();
+      expect(screen.queryByRole('menuitem', { name: 'Delete' })).not.toBeInTheDocument();
+      await userEvent.click(screen.getByRole('menuitem', { name: 'Train with it' }));
+      expect(location()).toHaveTextContent('/ {"openTraining":true,"dataset":51}');
+      expect(notifications.show).toHaveBeenCalledWith(
+        expect.objectContaining({ title: 'Training data selected' })
+      );
+    });
+
+    it('deletes one, also from the datasets of its preparation', async () => {
+      const made = { id: DATASET.id, name: DATASET.name, created_at: DATASET.created_at };
+      vi.mocked(api.data.preps.list).mockResolvedValue([{ ...PREP, datasets: [made] }]);
+      vi.mocked(api.data.preps.get).mockResolvedValue({ ...PREP, datasets: [made] });
+      vi.mocked(api.training.datasets.list).mockResolvedValueOnce([DATASET]);
+      vi.mocked(api.training.datasets.remove).mockResolvedValue(undefined);
+      renderPage();
+      await opened();
+      const preparations = screen.getByRole('navigation', { name: 'Preparations' });
+      expect(preparations).toHaveTextContent('exported');
+      await open(DATASET.name);
+      await userEvent.click(await screen.findByRole('menuitem', { name: 'Delete' }));
+      const dialog = await screen.findByRole('dialog');
+      await userEvent.click(within(dialog).getByRole('button', { name: 'Delete' }));
+      expect(await screen.findByText(/^No datasets yet\./)).toBeInTheDocument();
+      expect(api.training.datasets.remove).toHaveBeenCalledWith(DATASET.id);
+      expect(preparations).not.toHaveTextContent('exported');
+    });
+
+    it('adds the one that is made on this page', async () => {
+      vi.mocked(api.data.preps.preview).mockResolvedValue(READY);
+      vi.mocked(api.data.preps.export).mockResolvedValue(EXPORTED);
+      renderPage();
+      await opened();
+      expect(await screen.findByText(/^No datasets yet\./)).toBeInTheDocument();
+      await createDataset();
+      await waitFor(async () =>
+        expect(within(await section()).getByText('Churn model data')).toBeInTheDocument()
+      );
+    });
+
+    it('says when they cannot be loaded; the preparations work all the same', async () => {
+      vi.mocked(api.training.datasets.list)
+        .mockRejectedValueOnce(new Error('Out of reach'))
+        .mockResolvedValueOnce([PHOTOS]);
+      renderPage();
+      await opened();
+      expect(await within(await section()).findByText('Out of reach')).toBeInTheDocument();
+      await userEvent.click(within(await section()).getByRole('button', { name: 'Try again' }));
+      expect(await within(await section()).findByText('Leaf photos')).toBeInTheDocument();
+      expect(api.data.preps.list).toHaveBeenCalledTimes(1);
+    });
   });
 
   it('tells visitors when the server has no example table', async () => {
@@ -891,7 +973,7 @@ describe('DataPage', () => {
     const created = formatDate(DATASET.created_at);
     expect(message.getByText(/^Using the dataset from/)).toHaveTextContent(
       `Using the dataset from ${created} — nothing changed since. “Churn model data” is listed ` +
-        'under “Your data” in the training panel.'
+        'under “Your datasets”, here and in the training panel.'
     );
     expect(message.getByRole('button', { name: 'Train with it' })).toBeInTheDocument();
     // Not made now: the list of datasets made from the preparation stays as it is.

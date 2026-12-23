@@ -34,7 +34,8 @@ of `requirements.txt`); PyTorch is not needed to prepare data, only to train on 
 5. **Train with this data** (in the toolbar, and in the *Readiness* view once the data is
    ready) creates the training dataset and opens the training panel in the builder with it
    selected; **Export → Create training dataset** only creates it. The dataset appears under
-   *Your data* in the training panel, marked *Prepared*. The *Readiness* view also lists the
+   *Your datasets*, in the left column of the Data tab and in the training panel (marked
+   *Prepared* there). The *Readiness* view also lists the
    datasets made from the preparation before: **Train with this dataset** selects one without
    making it again. If nothing changed since the last training dataset was made, both buttons
    use that one instead of storing the same data again (see

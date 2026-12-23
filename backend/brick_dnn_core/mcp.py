@@ -140,8 +140,9 @@ script.
 Typical workflow: look up layer types with list_layer_types (or start from list_examples),
 build the graph, call analyze_network until it is valid (it infers shapes and parameter
 counts and explains errors), then generate_pytorch_code, save_project, or train it on a
-dataset (get_training_options, upload_dataset for a small CSV file, check_training,
-start_training, get_training_run). A finished run can predict new samples (predict) and
+dataset (get_training_options, upload_dataset for a small CSV file ready to train or
+import_data for a table the user wants to see and prepare, check_training, start_training,
+get_training_run). A finished run can predict new samples (predict) and
 its weights can be downloaded with a short-lived link (get_weights_download).
 Saved networks also appear in the user's Brick DNN web app.
 
@@ -622,7 +623,8 @@ def upload_dataset(request: Request, args: dict[str, Any]) -> Any:
     return {
         "dataset": compact.dataset_detail(dataset, request.user),
         "reference": {"kind": "upload", "id": dataset.pk},
-        "next": "Pass the reference as dataset to check_training and start_training.",
+        "next": "Pass the reference as dataset to check_training and start_training. In the web "
+        "app it is listed under Your datasets, in the Data step and the training panel.",
     }
 
 
@@ -1688,8 +1690,10 @@ TOOLS: dict[str, Tool] = {
             "tab-separated, optionally with a header row; every column except the last is a "
             "numeric feature, the last column is the target: numbers for regression, class "
             "labels or class indices for classification. At least 4 rows. It is checked like "
-            'an upload in the web app; train on it with {"kind": "upload", "id": <id>}. Data '
-            "with missing values, text categories or dates needs preparing first: import_data.",
+            'an upload in the web app; train on it with {"kind": "upload", "id": <id>}. The '
+            "web app lists it under Your datasets, ready to train, but its rows cannot be "
+            "viewed, analysed or changed there. Use import_data instead if the user wants to "
+            "see or prepare the data, or if it has missing values, text categories or dates.",
             upload_dataset,
             {
                 "name": {"type": "string", "maxLength": 120, "description": "Dataset name"},
@@ -1709,7 +1713,8 @@ TOOLS: dict[str, Tool] = {
             "A one-time link (valid 15 minutes, no login needed) to upload a local file "
             "with a shell command such as curl, for files too large to pass as text. "
             "purpose data_source imports it into the Data tab like import_data (any format "
-            "import_data reads, with its options); training_dataset stores a CSV or ZIP file "
+            "import_data reads, with its options): the user can view, analyse and prepare the "
+            "rows there; training_dataset stores a CSV or ZIP file ready to train "
             "like upload_dataset: a ZIP with one folder of images per class, or for "
             "segmentation with the folders images/ and masks/ (same file names; masks as PNG "
             "with the class index of every pixel, or black and white; optional classes.txt). "

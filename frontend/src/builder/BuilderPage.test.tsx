@@ -1,9 +1,9 @@
 /** Opening the training panel from the Data tab ("Train with this data"). */
-import { act, render, screen, userEvent, waitFor } from '@test-utils';
+import { act, cleanup, render, screen, userEvent, waitFor } from '@test-utils';
 import { MemoryRouter, useLocation, useNavigate, type NavigateFunction } from 'react-router-dom';
 import { beforeEach, vi } from 'vitest';
 import type { TrainingStatus } from '@/api';
-import type { Analysis, GraphDocument, LayerCatalog, LayerSpec } from '@/api/types';
+import type { Analysis, Example, GraphDocument, LayerCatalog, LayerSpec } from '@/api/types';
 import { useAuth } from '@/auth/AuthContext';
 import { PHONE_QUERY } from '@/components/layout/usePhone';
 import { ANALYSIS, DOC, STATUS } from '@/training/fixtures';
@@ -21,8 +21,14 @@ vi.mock('@/auth/AuthContext', () => ({ useAuth: vi.fn() }));
 vi.mock('@/training/useTraining', () => ({ useTraining: vi.fn() }));
 // Null: the page waits for the layer types (enough for the navigation tests).
 const catalog = vi.hoisted(() => ({ current: null as LayerCatalog | null }));
+const examples = vi.hoisted(() => ({ current: [] as Example[] }));
 vi.mock('./useCatalog', () => ({
-  useCatalog: () => ({ catalog: catalog.current, examples: [], error: null, reload: vi.fn() }),
+  useCatalog: () => ({
+    catalog: catalog.current,
+    examples: examples.current,
+    error: null,
+    reload: vi.fn(),
+  }),
 }));
 const analysis = vi.hoisted(() => ({ current: null as Analysis | null }));
 vi.mock('./useAnalysis', () => ({
@@ -44,7 +50,8 @@ function Probe() {
 
 function setup(
   initial: SourceChoice = { tab: 'builtin', builtin: 'iris', upload: 7 },
-  status: TrainingStatus | null = null
+  status: TrainingStatus | null = null,
+  state: unknown = null
 ) {
   let source = initial;
   let selection = 0;
@@ -74,7 +81,7 @@ function setup(
   } as unknown as TrainingController;
   vi.mocked(useTraining).mockReturnValue(training);
   render(
-    <MemoryRouter initialEntries={['/']}>
+    <MemoryRouter initialEntries={[{ pathname: '/', state }]}>
       <BuilderPage />
       <Probe />
     </MemoryRouter>
@@ -108,6 +115,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   localStorage.clear();
   catalog.current = null;
+  examples.current = [];
   analysis.current = null;
   vi.mocked(useAuth).mockReturnValue({
     user: null,
@@ -130,6 +138,22 @@ describe('BuilderPage', () => {
     expect(data.reloadDatasets).toHaveBeenCalled();
     // The state is cleared, so reloading the page does not open the panel again.
     expect(screen.getByTestId('location')).toHaveTextContent(/^\/$/);
+  });
+
+  it('leaves out the first example on a first visit with a dataset: the data comes first', async () => {
+    examples.current = [
+      { id: 'cnn_mnist', name: 'Small CNN (MNIST)', description: '', order: 1, graph: MNIST_DOC },
+    ];
+    const first = setup(DEFAULT_SOURCE, STATUS);
+    await waitFor(() => expect(loadDraft()?.name).toBe('Small CNN (MNIST)'));
+    expect(first.source()).toEqual({ tab: 'builtin', builtin: 'mnist', upload: null });
+    cleanup();
+
+    localStorage.clear();
+    const { source } = setup(DEFAULT_SOURCE, STATUS, { openTraining: true, dataset: 42 });
+    // The canvas stays empty for the network made for the data (useDatasetFit).
+    await waitFor(() => expect(loadDraft()?.doc.nodes).toEqual([]));
+    expect(source()).toEqual({ tab: 'upload', builtin: null, upload: 42 });
   });
 
   it('has Train under the canvas on phones, which says that the data comes next', async () => {

@@ -847,7 +847,7 @@ export const ui: Messages<typeof en> = {
         'Importieren Sie eine CSV-, Excel-, JSON- oder Parquet-Datei (bis {{maxUploadMb}} MB), legen Sie sie hier ab oder importieren Sie sie über einen Link.',
       importData: 'Daten importieren',
       imported: '„{{name}}“ importiert',
-      isListedUnderYourData: '„{{name}}“ steht im Trainingspanel unter „Ihre Daten“',
+      isListedUnderYourData: '„{{name}}“ steht unter „Ihre Datensätze“, hier und im Trainingspanel',
       isSelectedInTheTraining: '„{{name}}“ ist im Trainingspanel ausgewählt{{value}}.',
       itNeedsPandasInThe:
         'Dafür braucht die Backend-Umgebung pandas. Im Ordner <0>backend</0> bei aktivierter virtueller Umgebung:',
@@ -991,6 +991,13 @@ export const ui: Messages<typeof en> = {
       wholeNumbers: ' (ganze Zahlen)',
       zeros: 'Nullen',
       zoomTo1st99thPercentile: 'Auf 1.–99. Perzentil zoomen',
+    },
+    DatasetsPanel: {
+      actionsFor: 'Aktionen für den Datensatz {{name}}',
+      none: 'Noch keine Datensätze. Eine fertige Aufbereitung wird hier zum Datensatz; auch Hochgeladenes aus dem Trainingspanel und von KI-Agenten steht hier.',
+      train: 'Damit trainieren',
+      uploaded: 'Hochgeladen',
+      yourDatasets: 'Ihre Datensätze',
     },
     ImportDialog: {
       aPublicLinkToA:
@@ -1229,7 +1236,7 @@ export const ui: Messages<typeof en> = {
       download: 'Herunterladen',
       export: 'Exportieren',
       in: 'in {{projectNames}}',
-      listedUnderYourDataIn: 'Steht im Trainingspanel unter „Ihre Daten“',
+      listedUnderYourDataIn: 'Steht unter „Ihre Datensätze“, hier und im Trainingspanel',
       mainTable: 'Haupttabelle',
       mainTableRowsColumns: 'Haupttabelle: {{filename}}, {{n_rows}} Zeilen × {{n_columns}} Spalten',
       notSaved: 'Nicht gespeichert',
@@ -1281,8 +1288,8 @@ export const ui: Messages<typeof en> = {
       trainWithThisDataset: 'Trainieren mit diesem Datensatz',
       trainWithThisDatasetNamed: 'Trainieren mit diesem Datensatz: „{{name}}“, {{created}}',
       madeBefore: 'Daraus erstellte Trainingsdatensätze',
-      moreDatasets_one: '+{{count}} weiterer im Trainingspanel unter „Ihre Daten“.',
-      moreDatasets_other: '+{{count}} weitere im Trainingspanel unter „Ihre Daten“.',
+      moreDatasets_one: '+{{count}} weiterer unter „Ihre Datensätze“.',
+      moreDatasets_other: '+{{count}} weitere unter „Ihre Datensätze“.',
       availableOnceItAndThe:
         '{{exportBlocked}} Verfügbar, sobald dies und die Probleme oben behoben sind.',
       availableOnceItIsFixed: '{{exportBlocked}} Verfügbar, sobald es behoben ist.',
@@ -1328,7 +1335,7 @@ export const ui: Messages<typeof en> = {
       regression: 'Regression',
       rows: 'Zeilen',
       savesThePreparedDataWith:
-        'Erscheint mit seiner Aufteilung im Trainingspanel unter „Ihre Daten“.',
+        'Erscheint mit seiner Aufteilung unter „Ihre Datensätze“, hier und im Trainingspanel.',
       scales: 'Skalen',
       showFewer: 'Weniger anzeigen',
       showMore: '{{hidden}} weitere anzeigen',

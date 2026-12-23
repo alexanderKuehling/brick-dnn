@@ -825,7 +825,8 @@ export const ui = {
         'Import a CSV, Excel, JSON or Parquet file (up to {{maxUploadMb}} MB), drop it here, or import it from a link.',
       importData: 'Import data',
       imported: 'Imported “{{name}}”',
-      isListedUnderYourData: '“{{name}}” is listed under “Your data” in the training panel',
+      isListedUnderYourData:
+        '“{{name}}” is listed under “Your datasets”, here and in the training panel',
       isSelectedInTheTraining: '“{{name}}” is selected in the training panel{{value}}.',
       itNeedsPandasInThe:
         'It needs pandas in the backend environment. In the <0>backend</0> folder, with the virtual environment active:',
@@ -967,6 +968,13 @@ export const ui = {
       wholeNumbers: ' (whole numbers)',
       zeros: 'Zeros',
       zoomTo1st99thPercentile: 'Zoom to 1st–99th percentile',
+    },
+    DatasetsPanel: {
+      actionsFor: 'Actions for the dataset {{name}}',
+      none: 'No datasets yet. A finished preparation becomes a dataset here; files uploaded in the training panel or by AI agents are listed here, too.',
+      train: 'Train with it',
+      uploaded: 'Uploaded',
+      yourDatasets: 'Your datasets',
     },
     ImportDialog: {
       aPublicLinkToA:
@@ -1198,7 +1206,7 @@ export const ui = {
       download: 'Download',
       export: 'Export',
       in: 'in {{projectNames}}',
-      listedUnderYourDataIn: 'Listed under “Your data” in the training panel',
+      listedUnderYourDataIn: 'Listed under “Your datasets”, here and in the training panel',
       mainTable: 'Main table',
       mainTableRowsColumns: 'Main table: {{filename}}, {{n_rows}} rows × {{n_columns}} columns',
       notSaved: 'Not saved',
@@ -1250,8 +1258,8 @@ export const ui = {
       trainWithThisDataset: 'Train with this dataset',
       trainWithThisDatasetNamed: 'Train with this dataset: “{{name}}”, {{created}}',
       madeBefore: 'Training datasets made from it',
-      moreDatasets_one: '+{{count}} more in the training panel under “Your data”.',
-      moreDatasets_other: '+{{count}} more in the training panel under “Your data”.',
+      moreDatasets_one: '+{{count}} more under “Your datasets”.',
+      moreDatasets_other: '+{{count}} more under “Your datasets”.',
       availableOnceItAndThe:
         '{{exportBlocked}} Available once it and the problems above are fixed.',
       availableOnceItIsFixed: '{{exportBlocked}} Available once it is fixed.',
@@ -1296,7 +1304,8 @@ export const ui = {
       redundant: 'Redundant',
       regression: 'Regression',
       rows: 'Rows',
-      savesThePreparedDataWith: 'Appears in the training panel under “Your data”, with its split.',
+      savesThePreparedDataWith:
+        'Appears with its split under “Your datasets”, here and in the training panel.',
       scales: 'Scales',
       showFewer: 'Show fewer',
       showMore: 'Show {{hidden}} more',

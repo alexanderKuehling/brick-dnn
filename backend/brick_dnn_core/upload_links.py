@@ -331,7 +331,9 @@ class UploadLinkView(APIView):
             {
                 "dataset": mcp_compact.dataset_detail(dataset, user),
                 "reference": {"kind": "upload", "id": dataset.pk},
-                "next": "Pass the reference as dataset to check_training and start_training.",
+                "next": "Pass the reference as dataset to check_training and start_training. In "
+                "the web app it is listed under Your datasets, in the Data step and the training "
+                "panel.",
             },
             status=status.HTTP_201_CREATED,
         )

@@ -185,9 +185,7 @@ describe('ReadinessPanel', () => {
     }).parentElement!;
     // The newest three; the training panel lists the others.
     expect(within(list).getAllByRole('listitem')).toHaveLength(3);
-    expect(
-      within(list).getByText('+1 more in the training panel under “Your data”.')
-    ).toBeVisible();
+    expect(within(list).getByText('+1 more under “Your datasets”.')).toBeVisible();
     await userEvent.click(
       within(list).getByRole('button', { name: /^Train with this dataset: “Churn v3”/ })
     );

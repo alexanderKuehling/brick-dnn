@@ -15,6 +15,7 @@ vi.mock('@/api', async (importOriginal) => {
         sources: { list: vi.fn() },
         preps: { list: vi.fn() },
       },
+      training: { datasets: { list: vi.fn() } },
     },
   };
 });
@@ -25,6 +26,7 @@ beforeEach(() => {
   vi.mocked(api.data.steps).mockResolvedValue(CATALOG);
   vi.mocked(api.data.sources.list).mockResolvedValue([SOURCE]);
   vi.mocked(api.data.preps.list).mockResolvedValue([PREP]);
+  vi.mocked(api.training.datasets.list).mockResolvedValue([]);
 });
 
 describe('useDataResources', () => {
@@ -41,6 +43,8 @@ describe('useDataResources', () => {
     await waitFor(() => expect(visitor.result.current.catalog).toBe(CATALOG));
     expect(api.data.sources.list).not.toHaveBeenCalled();
     expect(visitor.result.current.preps).toBeNull();
+    expect(api.training.datasets.list).not.toHaveBeenCalled();
+    expect(visitor.result.current.datasets).toBeNull();
 
     vi.mocked(api.data.status).mockResolvedValue({
       ...DATA_STATUS,

@@ -454,7 +454,10 @@ Desktop:
 - Speichern: Status statt Button („Gespeichert“ / „Ungespeichert · Speichern“, ✅ seit
   Atelier-Schritt 9; Strg+S speichert wie bisher). Bei Live-Bearbeitung der Live-Status an
   derselben Stelle.
-- Die Daten-Aufbereitung (`/data/:id`) nutzt dieselbe Vorlage: links Aufbereitungen und Tabellen,
+- Die Daten-Aufbereitung (`/data/:id`) nutzt dieselbe Vorlage: links Aufbereitungen, Bilder,
+  Tabellen und „Ihre Datensätze“ (fertige Datensätze aus Aufbereitungen, hochgeladen oder von
+  Agenten, auch mit Ihnen geteilte: ansehen, „Damit trainieren“ und Löschen im Menü der Zeile,
+  nicht bearbeiten; nicht für Gäste),
   Mitte Schritte, rechts Tabelle/Analyse/Bereitschaft. Hauptaktion: `[▷ Mit diesen Daten
   trainieren]`.
 - **Zeilen kennzeichnen** (Labeling-Schritt L2, Konzept 5.4): Die Ansicht „Daten“ hat über der
