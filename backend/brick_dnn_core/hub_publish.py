@@ -710,7 +710,7 @@ def model_card(run: TrainingRun, bundle: Bundle, options: Options, repo_id: str)
         lines.append("No results were measured for this run.")
 
     script = next((f for f in bundle.files if f.path_in_repo == f"{bundle.module}.py"), None)
-    # Networks for tables come with a training loop for a CSV file and a command line.
+    # Networks for tables and segmentations come with a training loop and a command line.
     trains = script is not None and b"argparse" in script.read()
     kind = (bundle.preprocessing or {}).get("kind")
     lines += ["", "## Files", "", "| File | What |", "| --- | --- |"]
@@ -759,9 +759,10 @@ def model_card(run: TrainingRun, bundle: Bundle, options: Options, repo_id: str)
             f"`{bundle.weights}` with it."
         )
     if trains:
+        data = "folder of images and masks" if task == "segmentation" else "CSV file"
         lines += [
             "",
-            f"`{bundle.module}.py` also trains the model again on your own CSV file and "
+            f"`{bundle.module}.py` also trains the model again on your own {data} and "
             f"predicts from the command line: `python {bundle.module}.py --help` shows how.",
         ]
     lines += [

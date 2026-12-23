@@ -1321,22 +1321,102 @@ def test_cli_search_shows_the_iou_of_every_trial(tmp_path, capsys):
 # --------------------------------------------------------------------------- #
 
 
-def test_exported_script_of_the_unet_example_runs(tmp_path):
-    """The export is the model and a check with a random batch; its training loop is only
-    offered for tabular models, and the docstring does not promise one."""
+def run_export(tmp_path, code: str, *args: str):
     import subprocess
     import sys
 
-    from brickdnn import EXAMPLES, generate_code
-
-    code = generate_code(EXAMPLES["unet"]["graph"], {"include_training": True})
-    assert "Input: (batch, 3, 64, 64)" in code and "Output: (batch, 4, 64, 64)" in code
-    assert "--data" not in code and "def train" not in code
-    assert "python this_file.py" in code
-    script = tmp_path / "unet.py"
+    script = tmp_path / "net.py"
     script.write_text(code)
     done = subprocess.run(
-        [sys.executable, str(script)], capture_output=True, text=True, timeout=300
+        [sys.executable, str(script), *args],
+        capture_output=True,
+        text=True,
+        timeout=300,
+        cwd=tmp_path,
     )
-    assert done.returncode == 0, done.stderr
-    assert "Output shape: (2, 4, 64, 64)" in done.stdout
+    return done.returncode, done.stdout + done.stderr
+
+
+def test_exported_script_of_the_unet_example_runs(tmp_path):
+    from brickdnn import EXAMPLES, generate_code
+
+    code = generate_code(EXAMPLES["unet"]["graph"])
+    assert "Input: (batch, 3, 64, 64)" in code and "Output: (batch, 4, 64, 64)" in code
+    assert "python this_file.py --data folder --epochs 20" in code and "--csv" not in code
+    status, out = run_export(tmp_path, code)
+    assert status == 0, out
+    assert "Output shape: (2, 4, 64, 64)" in out
+
+
+@pytest.mark.parametrize("classes, log", [(1, True), (3, False)])
+def test_exported_script_trains_on_images_and_masks(tmp_path, classes, log):
+    """The training loop of the export: groups stay together, the best epoch is kept, and a
+    new image gets a mask that is mostly right."""
+    from brickdnn import generate_code
+
+    files = video_files(videos=8, frames=4) if classes == 1 else dataset_files(32, classes=3)
+    write_files(tmp_path / "data", files)
+    code = generate_code(
+        flat_net(classes=classes),
+        {"loss": "cross_entropy_dice", "log_to_brickdnn": log, "class_name": "Net"},
+    )
+    assert ("BrickDNNRun" in code) == log
+    status, out = run_export(
+        tmp_path,
+        code,
+        *("--data", "data", "--epochs", "8", "--batch-size", "4", "--lr", "0.03", "--seed", "1"),
+    )
+    assert status == 0, out
+    if classes == 1:
+        assert "8 groups of images, 2 of them for validation" in out
+        assert "24 images, 8 for validation" in out
+    else:
+        assert "32 groups of images, 6 of them for validation" in out  # every image alone
+    ious = [
+        float(line.split("val IoU")[1].split("%")[0])
+        for line in out.splitlines()
+        if "val IoU" in line
+    ]
+    assert len(ious) == 8 and max(ious) > 60, out
+    assert f"Best epoch: {ious.index(max(ious)) + 1} (validation IoU {max(ious):.1f}%)" in out
+
+    picture, mask = sample(500, classes=max(classes, 2))
+    (tmp_path / "new.png").write_bytes(png(picture))
+    status, out = run_export(tmp_path, code, "--predict", "new.png")
+    assert status == 0, out
+    predicted = np.asarray(Image.open(tmp_path / "new_mask.png"))
+    assert predicted.shape == mask.shape
+    truth = mask * 255 if classes == 1 else mask
+    assert (predicted == truth).mean() > 0.85
+
+    # Weights that Brick DNN trained expect images prepared in another way.
+    torch.save(torch.load(tmp_path / "model.pt")["state_dict"], tmp_path / "model.pt")
+    status, out = run_export(tmp_path, code, "--predict", "new.png")
+    assert status != 0 and "model.pt was not saved by this script" in out
+
+
+@pytest.mark.parametrize("classes", [1, 2, 4])
+@pytest.mark.parametrize("loss", ["cross_entropy", "cross_entropy_dice", "weighted_cross_entropy"])
+def test_exported_loss_and_scores_are_those_of_brick_dnn(tmp_path, monkeypatch, classes, loss):
+    from brickdnn import generate_code
+
+    options = {"loss": loss, "log_to_brickdnn": False}
+    count = max(classes, 2)
+    if loss == "weighted_cross_entropy":
+        options["class_weights"] = [1.0, 3.0, 0.5, 2.0][:count]
+    module: dict = {"__name__": "export"}
+    exec(generate_code(flat_net(classes=classes), options), module)
+    generator = torch.Generator().manual_seed(classes)
+    outputs = torch.randn((3, classes, 8, 8), generator=generator)
+    targets = torch.randint(0, count, (3, 8, 8), generator=generator)
+    targets[0, :2] = IGNORE_INDEX
+    weight = torch.tensor(options["class_weights"]) if "class_weights" in options else None
+    ours = SegmentationLoss(count, classes == 1, loss == "cross_entropy_dice", weight)
+    theirs = module["make_loss"]([], "cpu")
+    assert theirs(outputs, targets).item() == pytest.approx(ours(outputs, targets).item(), rel=1e-5)
+    matrix = confusion(targets, predicted_classes(outputs, classes == 1), count)
+    expected = confusion_metrics(matrix, background=0)
+    assert module["mask_scores"](matrix) == pytest.approx((expected["fg_iou"], expected["fg_dice"]))
+    assert torch.equal(
+        module["predicted_classes"](outputs), predicted_classes(outputs, classes == 1)
+    )

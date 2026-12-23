@@ -13,6 +13,7 @@ from .classical import generate_classical
 from .graph import Analysis, GraphValidationError, NodeInfo, analyze
 from .layers import fmt_shape
 from .links import BANNER, PROJECT_URL, SITE_URL  # noqa: F401 (re-exported)
+from .segmentation_code import HEADER, LOSS_CODE, SEGMENTATION_NAMES, TEMPLATE
 
 # Names that must not be used for layers, inputs or the class in the generated module:
 # Python keywords and builtins, public attributes of nn.Module (a layer called "compile"
@@ -140,6 +141,7 @@ SCRIPT_NAMES = {
     "evaluate",
     "predict_text",
 }
+SCRIPT_NAMES |= SEGMENTATION_NAMES
 RESERVED = set(keyword.kwlist) | set(dir(builtins)) | NN_MODULE_ATTRIBUTES | SCRIPT_NAMES
 
 
@@ -307,14 +309,17 @@ class _Generator:
     def render(self) -> str:
         wanted = self.opt.include_main and self.opt.include_training
         self.text = self._text_dataset() if wanted else None
-        training = wanted and (self.text is not None or self._can_train())
-        # The CSV loop and the training on a text dataset log to Brick DNN.
+        self.masks = wanted and self.text is None and self._is_segmentation()
+        training = wanted and (self.text is not None or self.masks or self._can_train())
+        # The CSV loop and the trainings on a text dataset and on masks log to Brick DNN.
         self.logging = training and self.opt.log_to_brickdnn
         parts = [self._model_class()]
         if self.opt.include_main:
             parts.append(_COUNT_PARAMETERS)
             if self.text is not None:
                 parts += [_text_generator(), self._text_training_code()]
+            elif self.masks:
+                parts.append(self._segmentation_code())
             elif training:
                 parts.append(self._training_code())
             if self.logging:
@@ -360,6 +365,25 @@ class _Generator:
                 "    python this_file.py --train --epochs 10",
                 '    python this_file.py --predict "your text"',
             ]
+        elif self.masks:
+            lines += [
+                "",
+                "Train it on a folder with your images in images/ and their masks in masks/ (PNG",
+                "files of the same name with the class index of every pixel, or black and white for",
+                "two classes), then predict the mask of a new image with the saved model:",
+                "",
+                "    python this_file.py --data folder --epochs 20",
+                "    python this_file.py --predict image.png",
+                "",
+                "Name images that belong together (a patient, a video) patient01__frame001.png:",
+                "they stay in one part of the split. Needs Pillow and NumPy besides PyTorch.",
+            ]
+        elif self.opt.include_main and self.opt.include_training and not training:
+            lines += [
+                "",
+                "Train it in Brick DNN or in a loop of your own: this file has no training loop",
+                "(Brick DNN writes one for tables, its text datasets and segmentation).",
+            ]
         elif training:
             lines += [
                 "",
@@ -379,6 +403,13 @@ class _Generator:
                 "It sends the loss and the accuracy of every epoch, the settings, the name of the "
                 "dataset and the test accuracy",
             )
+        elif self.logging and self.masks:
+            lines += tracking_docstring(
+                self.opt,
+                "python this_file.py --data folder --epochs 20",
+                "It sends the loss, IoU and Dice of every epoch, the settings and the name of the "
+                "folder",
+            )
         elif self.logging:
             lines += tracking_docstring(
                 self.opt,
@@ -393,10 +424,15 @@ class _Generator:
         lines = []
         if training and self.text is not None:
             lines += stdlib_imports(["argparse", "random", "re"], self.logging)
+        elif self.masks:
+            standard = stdlib_imports(["argparse"], self.logging)
+            lines += [*standard[:-1], "from pathlib import Path", "", "import numpy as np"]
         elif training:
             lines += stdlib_imports(["argparse", "csv"], self.logging)
         lines += ["import torch", "import torch.nn as nn"]
-        if training:
+        if self.masks:
+            lines += ["from PIL import Image", "from torch.utils.data import DataLoader, Dataset"]
+        elif training:
             lines.append("from torch.utils.data import DataLoader, TensorDataset")
         return "\n".join(lines)
 
@@ -470,6 +506,8 @@ class _Generator:
     def _main(self, training: bool) -> str:
         if training and self.text is not None:
             return self._text_main()
+        if self.masks:
+            return self._segmentation_main()
         name = self.opt.class_name
         lines = ["def main() -> None:"]
         if training:
@@ -589,6 +627,67 @@ class _Generator:
             '    print(f"Trainable parameters: {count_parameters(model):,}")',
             "",
             *self._text_train_call(),
+            *self._sanity_check("    "),
+            "",
+            "",
+            'if __name__ == "__main__":',
+            "    main()",
+        ]
+        return "\n".join(lines)
+
+    def _segmentation_main(self) -> str:
+        name = self.opt.class_name
+        call = "train(model, args.data, args.epochs, args.batch_size, args.lr, args.seed"
+        if self.logging:
+            config = [
+                '"epochs": args.epochs',
+                '"batch_size": args.batch_size',
+                '"learning_rate": args.lr',
+                '"optimizer": "adam"',
+                '"seed": args.seed',
+                f'"loss": "{self._loss_name("segmentation")}"',
+                '"select_by": "iou"',
+            ]
+            dataset = "args.data.resolve().name"
+            started = [
+                *tracking_start(name, config, "segmentation", dataset, "args.epochs", "        "),
+                f"            {call}, run)",
+            ]
+        else:
+            started = [f"        {call})"]
+        lines = [
+            "def main() -> None:",
+            f'    parser = argparse.ArgumentParser(description="{name} generated with Brick DNN")',
+            "    parser.add_argument(",
+            '        "--data", type=Path, metavar="FOLDER", help="train on its images/ and masks/"',
+            "    )",
+            "    parser.add_argument(",
+            '        "--predict", type=Path, metavar="IMAGE", help="save the mask of this image"',
+            "    )",
+            '    parser.add_argument("--epochs", type=int, default=20)',
+            '    parser.add_argument("--batch-size", type=int, default=8)',
+            '    parser.add_argument("--lr", type=float, default=1e-3, help="learning rate")',
+            '    parser.add_argument("--seed", type=int, default=0, help="for a repeatable run")',
+            "    parser.add_argument(",
+            '        "--save",',
+            '        default="model.pt",',
+            '        help="the trained model (--data writes it, --predict reads it)",',
+            "    )",
+            "    args = parser.parse_args()",
+            "    torch.manual_seed(args.seed)  # the same initial weights for the same seed",
+            "",
+            f"    model = {name}()",
+            "    if args.predict:",
+            "        predict_mask(model, args.save, args.predict)",
+            "        return",
+            "    print(model)",
+            '    print(f"Trainable parameters: {count_parameters(model):,}")',
+            "",
+            "    if args.data:",
+            *started,
+            "        save_model(model, args.save)",
+            "        return",
+            "",
             *self._sanity_check("    "),
             "",
             "",
@@ -732,6 +831,55 @@ class _Generator:
             .replace("[[LOG_END]]", log_end)
         )
 
+    # -- training (images and masks) ---------------------------------------- #
+
+    def _is_segmentation(self) -> bool:
+        """One image (1 or 3 channels) in, and scores of the same height and width out."""
+        if len(self.a.inputs) != 1 or len(self.a.outputs) != 1:
+            return False
+        source, target = self._node(self.a.inputs[0]), self._node(self.a.outputs[0])
+        return (
+            source.dtype == "float"
+            and source.shape is not None
+            and target.shape is not None
+            and len(source.shape) == len(target.shape) == 3
+            and source.shape[0] in (1, 3)
+            and source.shape[1:] == target.shape[1:]
+        )
+
+    def _segmentation_code(self) -> str:
+        channels, height, width = self._node(self.a.inputs[0]).shape  # type: ignore[misc]
+        outputs = self._node(self.a.outputs[0]).shape[0]  # type: ignore[index]
+        classes = max(2, outputs)
+        name = self._loss_name("segmentation")
+        weights = self._weight_vector(name, classes)
+        loss = [
+            '# The class weights of the cross-entropy: "balanced" (from the training masks), a',
+            "# weight per class, or None.",
+            f"CLASS_WEIGHTS = {_literal(weights)}",
+            f"DICE = {name == 'cross_entropy_dice'}  # add the Dice loss to the cross-entropy",
+        ]
+        header = (
+            HEADER.replace("[[CHANNELS]]", str(channels))
+            .replace("[[HEIGHT]]", str(height))
+            .replace("[[WIDTH]]", str(width))
+            .replace("[[CLASSES]]", str(classes))
+            .replace("[[BINARY]]", str(outputs == 1))
+            .replace("[[LOSS]]", "\n".join(loss))
+        )
+        run_param = log_epoch = log_end = ""
+        if self.logging:
+            run_param = "\n    run: BrickDNNRun | None = None,"
+            log_epoch = "        if run is not None:\n            run.log(epoch=epoch, **scores)\n"
+            log_end = "    if run is not None:\n        run.finish(summary=best)\n"
+        return (
+            TEMPLATE.replace("[[HEADER]]", header)
+            .replace("[[LOSS_CODE]]", LOSS_CODE)
+            .replace("[[RUN_PARAM]]", run_param)
+            .replace("[[LOG_EPOCH]]", log_epoch)
+            .replace("[[LOG_END]]", log_end)
+        )
+
     # -- training (CSV) ----------------------------------------------------- #
 
     def _can_train(self) -> bool:
@@ -836,22 +984,19 @@ class _Generator:
                 return "mse"  # the old default of every task
             losses = ", ".join(["auto", *TASK_LOSSES[task]])
             output = "one output" if task == "regression" else "one output per class"
+            if task == "segmentation":
+                output = "a class for every pixel"
             raise ValueError(
                 f"The loss '{name}' does not fit the training code of this network "
                 f"({task}: {output}). Possible: {losses}."
             )
         return loss_for(name, task)
 
-    def _classification_loss(self, classes: int) -> str | None:
-        """The loss settings and functions of a classification script, or None for the
-        plain cross-entropy."""
-        name = self._loss_name("classification")
-        smoothing = self.opt.label_smoothing if name != "focal" else 0.0
-        if name == "cross_entropy" and smoothing == 0.0:
-            return None
-        weights: Any = self.opt.class_weights if name != "cross_entropy" else None
-        if weights is None and name == "weighted_cross_entropy":
-            weights = "balanced"
+    def _weight_vector(self, name: str, classes: int) -> Any:
+        """The class weights of the script: "balanced", a weight per class or None."""
+        from .training.losses import class_weights_of
+
+        weights: Any = class_weights_of(self.opt, name)
         if isinstance(weights, dict):
             vector = [1.0] * classes
             for key, value in weights.items():
@@ -866,6 +1011,16 @@ class _Generator:
             raise ValueError(
                 f"Class weights: give one weight per class ({classes}), not {len(weights)}."
             )
+        return weights
+
+    def _classification_loss(self, classes: int) -> str | None:
+        """The loss settings and functions of a classification script, or None for the
+        plain cross-entropy."""
+        name = self._loss_name("classification")
+        smoothing = self.opt.label_smoothing if name != "focal" else 0.0
+        if name == "cross_entropy" and smoothing == 0.0:
+            return None
+        weights = self._weight_vector(name, classes)
         lines = [
             "# The loss: cross_entropy, weighted_cross_entropy or focal (as in Brick DNN).",
             f'LOSS = "{name}"',

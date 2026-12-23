@@ -115,9 +115,16 @@ def test_without_main():
     assert "argparse" not in code
 
 
-def test_training_code_only_for_tabular_models():
+def test_training_code_for_tables_and_segmentation():
     assert "def train(" in generate_code(EXAMPLES["mlp_mnist"]["graph"])
-    assert "def train(" not in generate_code(EXAMPLES["cnn_mnist"]["graph"])
+    unet = generate_code(EXAMPLES["unet"]["graph"])
+    assert "def train(" in unet and "def predict_mask(" in unet
+    # The others say that they have none.
+    cnn = generate_code(EXAMPLES["cnn_mnist"]["graph"])
+    assert "def train(" not in cnn and "this file has no training loop" in cnn
+    assert "no training loop" not in generate_code(
+        EXAMPLES["cnn_mnist"]["graph"], {"include_training": False}
+    )
     assert "def train(" not in generate_code(
         EXAMPLES["mlp_mnist"]["graph"], {"include_training": False}
     )
