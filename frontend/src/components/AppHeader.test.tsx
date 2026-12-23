@@ -191,6 +191,9 @@ test('visitors see "Sign up" on phones too, with "Log in" in the help menu there
   const signUp = await screen.findByRole('link', { name: 'Sign up' });
   expect(signUp).toHaveAttribute('href', '/register');
   expect(signUp).not.toHaveClass('mantine-visible-from-sm');
+  // Secondary (outlined), not filled: the page's main action is the one filled button
+  // (wireframe 4.1).
+  expect(signUp).toHaveAttribute('data-variant', 'default');
   // Wider screens show both; phones only "Sign up" (design concept, decision 15.6; Mantine
   // hides it with this class).
   expect(screen.getByRole('link', { name: 'Log in' })).toHaveClass('mantine-visible-from-sm');

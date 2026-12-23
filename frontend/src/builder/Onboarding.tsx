@@ -70,7 +70,12 @@ function makeStep(
 }
 
 export const GUIDE_STEPS: GuideStep[] = [
-  makeStep('palette', [tour('palette', 'right'), tour('palette-button')]),
+  // Phones: "Add a layer" in the bar under the canvas.
+  makeStep('palette', [
+    tour('palette', 'right'),
+    tour('palette-button'),
+    tour('palette-phone', 'top'),
+  ]),
   // The first layer and its dots; an empty canvas: the middle of the screen.
   makeStep('connect', [{ selector: '.react-flow__node', position: 'bottom' }]),
   makeStep('checks', [tour('status')]),

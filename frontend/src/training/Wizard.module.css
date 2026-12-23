@@ -19,6 +19,33 @@
   padding-bottom: var(--mantine-spacing-lg);
 }
 
+/*
+ * Forward and back (concept 7.2): the new step slides 16 px in from the direction of the way
+ * and fades in, 200 ms; the first step of an opened panel stands still. Only transform and
+ * opacity move; with less motion it appears at once (global.css).
+ */
+.content[data-direction='forward'] {
+  animation: wizard-from-right var(--bd-t2) var(--bd-ease);
+}
+
+.content[data-direction='back'] {
+  animation: wizard-from-left var(--bd-t2) var(--bd-ease);
+}
+
+@keyframes wizard-from-right {
+  from {
+    opacity: 0;
+    transform: translateX(16px);
+  }
+}
+
+@keyframes wizard-from-left {
+  from {
+    opacity: 0;
+    transform: translateX(-16px);
+  }
+}
+
 /* The question of a step: "h2" of the concept, below the panel's title. */
 .question {
   margin: 0;
@@ -92,7 +119,10 @@
   }
 }
 
-/* The hairline between two steps; it fills in the colour of success once the one before is done. */
+/*
+ * The hairline between two steps; it fills in the colour of success once the one before is done,
+ * from left to right as the way goes on (200 ms).
+ */
 .line {
   position: relative;
   flex: 1;
@@ -107,6 +137,7 @@
     background: var(--mantine-color-green-text);
     transform: scaleX(0);
     transform-origin: left center;
+    transition: transform var(--bd-t2) var(--bd-ease-inout);
     content: '';
   }
 

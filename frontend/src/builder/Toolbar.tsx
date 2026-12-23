@@ -215,6 +215,7 @@ export function Toolbar(props: ToolbarProps) {
           <Tooltip label={t('builder.toolbar.layers')}>
             <ActionIcon
               hiddenFrom="md"
+              className={classes.notOnPhone}
               variant="subtle"
               color="gray"
               size="lg"
@@ -411,7 +412,8 @@ export function Toolbar(props: ToolbarProps) {
             <IconDownload size={18} />
           </ActionIcon>
         </Tooltip>
-        {/* The main action, apart from the others (phones: TrainBar under the canvas). */}
+        {/* The main action, apart from the others (phones: PhoneActionBar under the canvas,
+            with the layers and the properties). */}
         {!readOnly && (
           <>
             <Divider orientation="vertical" my={4} visibleFrom="sm" />
@@ -423,6 +425,7 @@ export function Toolbar(props: ToolbarProps) {
         <Tooltip label={i18n.t('ui.builder.Toolbar.properties')}>
           <ActionIcon
             hiddenFrom="lg"
+            className={classes.notOnPhone}
             variant="subtle"
             color="gray"
             size="lg"
