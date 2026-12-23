@@ -7,6 +7,9 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
+from django.utils.translation import gettext
+
+from .labeling import grouped
 from .models import LabelSet
 
 MASKS = "masks"
@@ -129,15 +132,23 @@ def check_pixels(label_set: LabelSet, item: str, pixels) -> None:
     width, height = image_size(label_set, item)
     if pixels.shape != (height, width):
         raise MaskError(
-            f"The mask of “{item}” is {pixels.shape[1]} × {pixels.shape[0]} pixels; the image "
-            f"is {width} × {height}."
+            gettext(
+                "The mask of “%(item)s” is %(mask_width)s × %(mask_height)s pixels; the image is %(width)s × %(height)s."
+            )
+            % {
+                "item": item,
+                "mask_width": pixels.shape[1],
+                "mask_height": pixels.shape[0],
+                "width": width,
+                "height": height,
+            }
         )
     allowed = set(class_ids(label_set).values()) | {IGNORE}
     found = {int(v) for v in np.unique(pixels)}
     if found - allowed:
         raise MaskError(
-            f"The mask of “{item}” holds values that are no class of this set: "
-            f"{', '.join(str(v) for v in sorted(found - allowed)[:5])}."
+            gettext("The mask of “%(item)s” holds values that are no class of this set: %(join)s.")
+            % {"item": item, "join": ", ".join(str(v) for v in sorted(found - allowed)[:5])}
         )
 
 
@@ -227,8 +238,10 @@ def _new_class_ids(label_set: LabelSet, names: list[str], user=None) -> dict[str
     missing = [n for n in dict.fromkeys(names) if n not in known]
     if missing and not adds_classes(label_set, user):
         raise MaskError(
-            f"“{missing[0]}” is no class of this label set. Only the owner of the label set "
-            "adds classes."
+            gettext(
+                "“%(missing)s” is no class of this label set. Only the owner of the label set adds classes."
+            )
+            % {"missing": missing[0]}
         )
     if missing:
         label_set.classes = clean_classes(
@@ -238,7 +251,10 @@ def _new_class_ids(label_set: LabelSet, names: list[str], user=None) -> dict[str
         known = class_ids(label_set)
     too_high = [n for n, cid in known.items() if cid >= MAX_MASK_CLASSES]
     if too_high:
-        raise MaskError(f"Masks can have at most {MAX_MASK_CLASSES} classes.")
+        raise MaskError(
+            gettext("Masks can have at most %(max_mask_classes)s classes.")
+            % {"max_mask_classes": MAX_MASK_CLASSES}
+        )
     return known
 
 
@@ -294,7 +310,10 @@ def import_coco(label_set: LabelSet, data: dict, as_state: str, user, origin: st
 def _points(values: list) -> list[float]:
     """The coordinates of a polygon (x0, y0, x1, y1 …), at most MAX_POLYGON_POINTS points."""
     if len(values) > 2 * MAX_POLYGON_POINTS:
-        raise MaskError(f"A polygon of the file has more than {MAX_POLYGON_POINTS:,} points.")
+        raise MaskError(
+            gettext("A polygon of the file has more than %(max_polygon_points)s points.")
+            % {"max_polygon_points": grouped(MAX_POLYGON_POINTS)}
+        )
     return [float(v) for v in values]
 
 
@@ -309,8 +328,10 @@ def _check_import_size(
     points = sum(len(p) // 2 for found in shapes.values() for _, p in found)
     if points > MAX_IMPORT_POINTS:
         raise MaskError(
-            f"The polygons of the file have more than {MAX_IMPORT_POINTS:,} points. Import "
-            "them in several files."
+            gettext(
+                "The polygons of the file have more than %(max_import_points)s points. Import them in several files."
+            )
+            % {"max_import_points": grouped(MAX_IMPORT_POINTS)}
         )
     sizes = {entry["path"]: entry for entry in read_index(label_set)}
     pixels = sum(
@@ -318,7 +339,9 @@ def _check_import_size(
         for item in {*shapes, *brushes}
     )
     if pixels > MAX_IMPORT_PIXELS:
-        raise MaskError("The file holds the masks of too many images at once. Split it up.")
+        raise MaskError(
+            gettext("The file holds the masks of too many images at once. Split it up.")
+        )
 
 
 def _write_shapes(
@@ -384,7 +407,10 @@ MAX_EXPORT_RLE_BYTES = 32 * 1024 * 1024
 
 def check_side(width: int, height: int) -> None:
     if width < 1 or height < 1 or max(width, height) > MAX_MASK_SIDE:
-        raise MaskError(f"Masks can be at most {MAX_MASK_SIDE} pixels wide and high.")
+        raise MaskError(
+            gettext("Masks can be at most %(max_mask_side)s pixels wide and high.")
+            % {"max_mask_side": MAX_MASK_SIDE}
+        )
 
 
 def rle_decode(rle: Any, width: int, height: int):
@@ -394,7 +420,7 @@ def rle_decode(rle: Any, width: int, height: int):
 
     check_side(width, height)
     total = width * height * 4
-    broken = MaskError("A brush mask of the Label Studio file is broken.")
+    broken = MaskError(gettext("A brush mask of the Label Studio file is broken."))
     # Even a brush that lists every value one by one needs no more bytes than this.
     if not isinstance(rle, list) or len(rle) > total + 3 * MAX_RLE_RUNS + 16:
         raise broken
@@ -415,7 +441,7 @@ def rle_decode(rle: Any, width: int, height: int):
         return value
 
     if read(32) != total:
-        raise MaskError("A brush mask of the Label Studio file does not fit its image.")
+        raise MaskError(gettext("A brush mask of the Label Studio file does not fit its image."))
     word = read(5) + 1
     sizes = [read(4) + 1 for _ in range(4)]
     # The alpha value of pixel p is value 4p + 3; a run of values [i, j) covers the pixels
@@ -426,7 +452,10 @@ def rle_decode(rle: Any, width: int, height: int):
         runs += 1
         if runs > MAX_RLE_RUNS:
             raise MaskError(
-                f"A brush mask of the Label Studio file has more than {MAX_RLE_RUNS:,} runs."
+                gettext(
+                    "A brush mask of the Label Studio file has more than %(max_rle_runs)s runs."
+                )
+                % {"max_rle_runs": grouped(MAX_RLE_RUNS)}
             )
         repeat = read(1)
         j = i + 1 + read(sizes[read(2)])
@@ -465,8 +494,10 @@ def rle_encode(area) -> list[int]:
     pieces = (lengths + longest - 1) // longest
     if int(pieces.sum()) > MAX_RLE_RUNS:
         raise MaskError(
-            f"A mask has more than {MAX_RLE_RUNS:,} runs, too many for Label Studio's format. "
-            "Download the masks as a ZIP file instead."
+            gettext(
+                "A mask has more than %(max_rle_runs)s runs, too many for Label Studio's format. Download the masks as a ZIP file instead."
+            )
+            % {"max_rle_runs": grouped(MAX_RLE_RUNS)}
         )
     # Runs longer than the code allows are split: full pieces, then the rest.
     last = np.repeat(np.cumsum(pieces) - 1, pieces)
@@ -533,13 +564,18 @@ def import_label_studio(label_set: LabelSet, tasks: list, as_state: str, user, o
                 corners = value.get("points") or []
                 if not isinstance(corners, list) or len(corners) > MAX_POLYGON_POINTS:
                     raise MaskError(
-                        f"A polygon of the file has more than {MAX_POLYGON_POINTS:,} points."
+                        gettext(
+                            "A polygon of the file has more than %(max_polygon_points)s points."
+                        )
+                        % {"max_polygon_points": grouped(MAX_POLYGON_POINTS)}
                     )
                 for point in corners:
                     try:
                         points += [float(point[0]) * width / 100, float(point[1]) * height / 100]
                     except (TypeError, ValueError, IndexError, KeyError):
-                        raise MaskError("A polygon of the file has a broken point.") from None
+                        raise MaskError(
+                            gettext("A polygon of the file has a broken point.")
+                        ) from None
                 shapes.setdefault(item, []).append((str(value["polygonlabels"][0]), points))
             elif result.get("type") == "brushlabels" and value.get("brushlabels"):
                 area = rle_decode(value.get("rle") or [], width, height)
@@ -576,8 +612,9 @@ def label_studio_tasks(label_set: LabelSet) -> list[dict]:
                 written += len(rle)
                 if written > MAX_EXPORT_RLE_BYTES:
                     raise MaskError(
-                        "The masks are too large for one Label Studio file. Download them as "
-                        "a ZIP file instead."
+                        gettext(
+                            "The masks are too large for one Label Studio file. Download them as a ZIP file instead."
+                        )
                     )
                 result.append(
                     {
@@ -617,7 +654,7 @@ def masks_zip(label_set: LabelSet) -> Path:
         .values_list("item", flat=True)
     )
     if not items:
-        raise MaskError("No image has a confirmed mask yet.")
+        raise MaskError(gettext("No image has a confirmed mask yet."))
     folder = set_dir(label_set)
     names = {int(c["id"]): str(c["name"]) for c in label_set.classes}
 
@@ -680,7 +717,7 @@ def suggest_masks(label_set: LabelSet, run, items: list[str], job) -> dict[str, 
     if not (lookup != IGNORE).any():
         from .labeling_jobs import SuggestError
 
-        raise SuggestError("The training knows none of the classes of these masks.")
+        raise SuggestError(gettext("The training knows none of the classes of these masks."))
     target = (run.plan.get("targets") or [{}])[0]
     predictor = load(run_dir(run.pk))
     image = inference.image_request(_preprocessing(run))
@@ -741,9 +778,12 @@ def export_dataset(label_set: LabelSet, user) -> tuple[Any, bool]:
         .values_list("item", flat=True)
     )
     if len(items) < 2:
-        raise MaskError("Paint and confirm the masks of at least two images first.")
+        raise MaskError(gettext("Paint and confirm the masks of at least two images first."))
     if any(int(c["id"]) >= MAX_MASK_CLASSES for c in label_set.classes):
-        raise MaskError(f"Masks can have at most {MAX_MASK_CLASSES} classes.")
+        raise MaskError(
+            gettext("Masks can have at most %(max_mask_classes)s classes.")
+            % {"max_mask_classes": MAX_MASK_CLASSES}
+        )
     fingerprint = export_fingerprint(label_set, {"masks": True})
     touch(label_set)
     found = (
@@ -827,7 +867,7 @@ def click_region(label_set: LabelSet, item: str, points: Any):
     from .labeling_images import IMAGES, set_dir
 
     if not isinstance(points, list) or not points or len(points) > MAX_CLICKS:
-        raise MaskError(f"Send 1 to {MAX_CLICKS} clicks.")
+        raise MaskError(gettext("Send 1 to %(max_clicks)s clicks.") % {"max_clicks": MAX_CLICKS})
     width, height = image_size(label_set, item)
     scale = min(1.0, CLICK_SIDE / max(width, height))
     with Image.open(set_dir(label_set) / IMAGES / item) as image:
@@ -852,18 +892,18 @@ def click_region(label_set: LabelSet, item: str, points: Any):
     inside = False
     for point in points:
         if not isinstance(point, dict):
-            raise MaskError("A click is {x, y, positive}.")
+            raise MaskError(gettext("A click is {x, y, positive}."))
         try:
             x = float(point.get("x")) * scale
             y = float(point.get("y")) * scale
         except (TypeError, ValueError):
-            raise MaskError("A click needs x and y in pixels.") from None
+            raise MaskError(gettext("A click needs x and y in pixels.")) from None
         if not (0 <= x < columns and 0 <= y < rows):
-            raise MaskError("A click lies outside the image.")
+            raise MaskError(gettext("A click lies outside the image."))
         positive = point.get("positive", True) is not False
         inside = inside or positive
         r, c = int(y), int(x)
         markers[max(0, r - 2) : r + 3, max(0, c - 2) : c + 3] = 1 if positive else 2
     if not inside:
-        raise MaskError("Click inside the object at least once.")
+        raise MaskError(gettext("Click inside the object at least once."))
     return ndimage.binary_fill_holes(ndimage.watershed_ift(gradient, markers) == 1)

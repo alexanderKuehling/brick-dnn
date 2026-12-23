@@ -56,11 +56,13 @@ from django.core import signing
 from django.db import transaction
 from django.http import FileResponse, Http404
 from django.urls import reverse
+from django.utils.translation import gettext
 from rest_framework import status
 from rest_framework.request import Request
 from rest_framework.response import Response
 
 from . import budgets
+from .labeling import grouped
 from .models import Dataset, Label, LabelSet
 
 INDEX_FILE = "index.json"
@@ -192,14 +194,19 @@ def safe_member_path(name: str) -> PurePosixPath | None:
     name = name.replace("\\", "/")
     parts = PurePosixPath(name).parts
     if name.startswith("/") or ".." in parts or (parts and ":" in parts[0]) or "\x00" in name:
-        raise ImageError(f"The ZIP file contains an unsafe path: “{name[:80]}”.")
+        raise ImageError(
+            gettext("The ZIP file contains an unsafe path: “%(name)s”.") % {"name": name[:80]}
+        )
     if not parts or any(_hidden(part) for part in parts):
         return None
     path = PurePosixPath(*parts)
     if path.suffix.lower() not in IMAGE_EXTENSIONS:
         return None
     if len(str(path)) > MAX_PATH:
-        raise ImageError(f"The path “{str(path)[:80]}…” is too long (at most {MAX_PATH}).")
+        raise ImageError(
+            gettext("The path “%(path)s…” is too long (at most %(max_path)s).")
+            % {"path": str(path)[:80], "max_path": MAX_PATH}
+        )
     return path
 
 
@@ -209,7 +216,7 @@ def _zip_images(archive: Path, budget: int) -> list[tuple[PurePosixPath, zipfile
         with zipfile.ZipFile(archive) as zf:
             members = zf.infolist()
     except (zipfile.BadZipFile, zlib.error, EOFError, OSError):
-        raise ImageError("This is not a valid ZIP file.") from None
+        raise ImageError(gettext("This is not a valid ZIP file.")) from None
     found: list[tuple[PurePosixPath, zipfile.ZipInfo]] = []
     declared = 0
     for member in members:
@@ -219,29 +226,45 @@ def _zip_images(archive: Path, budget: int) -> list[tuple[PurePosixPath, zipfile
         if path is None:
             continue
         if stat.S_ISLNK(member.external_attr >> 16):
-            raise ImageError("The ZIP file contains symbolic links.")
+            raise ImageError(gettext("The ZIP file contains symbolic links."))
         if member.file_size > MAX_RATIO * max(member.compress_size, 1) and member.file_size > (
             1024 * 1024
         ):
             raise ImageError(
-                f"“{str(path)[:80]}” unpacks to {member.file_size // 1024**2:,} MB from "
-                f"{max(member.compress_size, 1) // 1024:,} KB: this is not an image."
+                gettext(
+                    "“%(path)s” unpacks to %(file_size)s MB from %(compress_size)s KB: this is not an image."
+                )
+                % {
+                    "path": str(path)[:80],
+                    "file_size": grouped(member.file_size // 1024**2),
+                    "compress_size": grouped(max(member.compress_size, 1) // 1024),
+                }
             )
         declared += member.file_size
         if declared > budget:
             raise ImageError(
-                f"The images in the ZIP file are larger than {budget / 1024**3:.1f} GB unpacked."
+                gettext("The images in the ZIP file are larger than %(budget)s GB unpacked.")
+                % {"budget": format(budget / 1024**3, ".1f")}
             )
         found.append((path, member))
         if len(found) > MAX_IMAGES:
-            raise ImageError(f"A label set can hold at most {MAX_IMAGES:,} images.")
+            raise ImageError(
+                gettext("A label set can hold at most %(max_images)s images.")
+                % {"max_images": grouped(MAX_IMAGES)}
+            )
     return found
 
 
 def _too_many_pixels(name: str) -> ImageError:
     return ImageError(
-        f"“{name[:80]}” has too many pixels (at most {MAX_PIXELS / 1e6:g} million, JPEG photos "
-        f"{MAX_JPEG_PIXELS / 1e6:g} million)."
+        gettext(
+            "“%(name)s” has too many pixels (at most %(max_pixels)s million, JPEG photos %(max_jpeg_pixels)s million)."
+        )
+        % {
+            "name": name[:80],
+            "max_pixels": format(MAX_PIXELS / 1000000.0, "g"),
+            "max_jpeg_pixels": format(MAX_JPEG_PIXELS / 1000000.0, "g"),
+        }
     )
 
 
@@ -270,7 +293,9 @@ def _clean_image(data: bytes, name: str, max_side: int | None = None):
     except ImageError:
         raise
     except Exception:
-        raise ImageError(f"“{name[:80]}” is not an image that can be read.") from None
+        raise ImageError(
+            gettext("“%(name)s” is not an image that can be read.") % {"name": name[:80]}
+        ) from None
     if upright.mode not in ("RGB", "L", "RGBA", "LA"):
         upright = upright.convert("RGBA" if "transparency" in upright.info else "RGB")
     width, height = upright.size
@@ -361,7 +386,10 @@ def add_images(
                 )
                 break
             if len(index) >= MAX_IMAGES:
-                raise ImageError(f"A label set can hold at most {MAX_IMAGES:,} images.")
+                raise ImageError(
+                    gettext("A label set can hold at most %(max_images)s images.")
+                    % {"max_images": grouped(MAX_IMAGES)}
+                )
             clean = _clean_image(reader(), str(path), max_side)
             written += _write_image(clean, images / stored, thumbs, stored)
             index[str(stored)] = {
@@ -442,7 +470,7 @@ def _upload_sources(
         try:
             zf = stack.enter_context(zipfile.ZipFile(archive))
         except (zipfile.BadZipFile, zlib.error, EOFError, OSError):
-            raise ImageError("This is not a valid ZIP file.") from None
+            raise ImageError(gettext("This is not a valid ZIP file.")) from None
 
         def reader(member: zipfile.ZipInfo):
             def read() -> bytes:
@@ -450,9 +478,12 @@ def _upload_sources(
                     with zf.open(member) as handle:
                         data = handle.read(member.file_size + 1)
                 except (zipfile.BadZipFile, zlib.error, EOFError, OSError):
-                    raise ImageError(f"“{member.filename[:80]}” cannot be read.") from None
+                    raise ImageError(
+                        gettext("“%(filename)s” cannot be read.")
+                        % {"filename": member.filename[:80]}
+                    ) from None
                 if len(data) > member.file_size:
-                    raise ImageError("The ZIP file lies about the size of an image.")
+                    raise ImageError(gettext("The ZIP file lies about the size of an image."))
                 return data
 
             return read
@@ -473,19 +504,21 @@ def create_from_upload(request: Request) -> Response:
 
     upload = request.FILES.get("file")
     if upload is None:
-        return Response({"detail": "Choose a ZIP file of images."}, status=400)
+        return Response({"detail": gettext("Choose a ZIP file of images.")}, status=400)
     if int(upload.size or 0) > max_upload_bytes():
         return Response(
             {
-                "detail": "The file is too large. Uploads are limited to "
-                f"{settings.TRAINING_MAX_UPLOAD_MB:g} MB.",
+                "detail": gettext(
+                    "The file is too large. Uploads are limited to %(training_max_upload_mb)s MB."
+                )
+                % {"training_max_upload_mb": format(settings.TRAINING_MAX_UPLOAD_MB, "g")},
                 "code": "upload_too_large",
             },
             status=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
         )
     kind = request.data.get("kind") or "images"
     if kind not in KINDS:
-        return Response({"detail": "kind must be images or segmentation."}, status=400)
+        return Response({"detail": gettext("kind must be images or segmentation.")}, status=400)
     budgets.check_storage(request.user, int(upload.size or 0))
     try:
         name = clean_name(
@@ -522,13 +555,13 @@ def add_files(request: Request, label_set: LabelSet) -> Response:
     from .labeling import set_data
 
     if label_set.kind == "table":
-        return Response({"detail": "A table has no images."}, status=400)
+        return Response({"detail": gettext("A table has no images.")}, status=400)
     uploads = request.FILES.getlist("file")
     if not uploads:
-        return Response({"detail": "Choose a ZIP file or images."}, status=400)
+        return Response({"detail": gettext("Choose a ZIP file or images.")}, status=400)
     total = sum(int(u.size or 0) for u in uploads)
     if total > max_upload_bytes():
-        return Response({"detail": "The files are too large."}, status=413)
+        return Response({"detail": gettext("The files are too large.")}, status=413)
     budgets.check_storage(request.user, total)
     deadline = time.monotonic() + upload_seconds()
     work = _work_dir()
@@ -556,15 +589,17 @@ def create_from_dataset(request: Request, body: dict[str, Any]) -> Response:
         pk=body.get("dataset_id"), owner=request.user, kind="images"
     ).first()
     if dataset is None or not isinstance(body.get("dataset_id"), int):
-        raise Http404("This dataset does not exist (any more).")
+        raise Http404(gettext("This dataset does not exist (any more)."))
     from .training_service import dataset_dir
 
     info = dataset.info or {}
     root = dataset_dir(dataset.pk) / "images" / (info.get("subdir") or "")
     if (dataset_dir(dataset.pk) / "images" / LABELS_FILE).is_file():
-        return Response({"detail": "This dataset was made from a label set: open that."}, 400)
+        return Response(
+            {"detail": gettext("This dataset was made from a label set: open that.")}, 400
+        )
     if not root.is_dir():
-        return Response({"detail": "The images of this dataset are missing."}, status=400)
+        return Response({"detail": gettext("The images of this dataset are missing.")}, status=400)
     try:
         name = clean_name(body.get("name"), default=dataset.name)
     except LabelingError as exc:
@@ -688,7 +723,7 @@ def serve_file(set_id: int, item: str, size: str, sig: str) -> FileResponse:
     try:
         data = _signer().unsign_object(sig, max_age=LINK_SECONDS)
     except signing.BadSignature:  # includes SignatureExpired
-        raise Http404("This link has expired. Reload the page.") from None
+        raise Http404(gettext("This link has expired. Reload the page.")) from None
     if not isinstance(data, dict) or data.get("s") != set_id or data.get("i") != item:
         raise Http404
     user = get_user_model().objects.filter(pk=data.get("u"), is_active=True).first()
@@ -790,14 +825,16 @@ def export_dataset(label_set: LabelSet, options: dict[str, Any], user) -> tuple[
     include = bool(options.get("include_suggestions"))
     threshold = float(options.get("min_confidence") or 0.95)
     if not 0.5 <= threshold <= 1:
-        raise ImageError("min_confidence must be between 0.5 and 1.")
+        raise ImageError(gettext("min_confidence must be between 0.5 and 1."))
     state = readiness(label_set)
     if not state["ready"]:
         if state["reason"] == "classes":
-            raise ImageError("Add at least two classes first.")
+            raise ImageError(gettext("Add at least two classes first."))
         raise ImageError(
-            f"Label at least {MIN_PER_CLASS} images of each of two classes first "
-            f"({state['missing_per_class']} more per class)."
+            gettext(
+                "Label at least %(min_per_class)s images of each of two classes first (%(missing)s more per class)."
+            )
+            % {"min_per_class": MIN_PER_CLASS, "missing": state["missing_per_class"]}
         )
     settings_used = {
         "include_suggestions": include,

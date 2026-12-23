@@ -31,6 +31,7 @@ from django.db.models import Count, F, Q, QuerySet
 from django.db.models.signals import post_delete
 from django.dispatch import receiver
 from django.utils import timezone
+from django.utils.translation import gettext, gettext_lazy
 
 from .models import DataPrep, Label, LabelSet, TrainingRun
 from .retention import TOUCH_INTERVAL
@@ -70,7 +71,14 @@ PALETTE = (
     "#868e96",
 )
 
-NOT_FOUND = "This label set does not exist (any more)."
+NOT_FOUND = gettext_lazy("This label set does not exist (any more).")
+
+
+def grouped(value: int | float) -> str:
+    """A whole number for a message, grouped as the language writes it (20,000 / 20.000)."""
+    from django.utils.formats import number_format
+
+    return number_format(value, force_grouping=True)
 
 
 class LabelingError(ValueError):
@@ -124,12 +132,15 @@ def clean_name(value: Any, default: str = "") -> str:
     if value is None:
         value = default
     if not isinstance(value, str):
-        raise LabelingError("The name must be text.")
+        raise LabelingError(gettext("The name must be text."))
     name = value.strip() or default
     if not name:
-        raise LabelingError("Enter a name.")
+        raise LabelingError(gettext("Enter a name."))
     if len(name) > MAX_NAME:
-        raise LabelingError(f"The name can be at most {MAX_NAME} characters long.")
+        raise LabelingError(
+            gettext("The name can be at most %(max_name)s characters long.")
+            % {"max_name": MAX_NAME}
+        )
     return name
 
 
@@ -137,27 +148,34 @@ def clean_guidelines(value: Any) -> str:
     if value is None:
         return ""
     if not isinstance(value, str):
-        raise LabelingError("The notes on the classes must be text.")
+        raise LabelingError(gettext("The notes on the classes must be text."))
     if len(value) > MAX_GUIDELINES:
-        raise LabelingError(f"The notes can be at most {MAX_GUIDELINES:,} characters long.")
+        raise LabelingError(
+            gettext("The notes can be at most %(max_guidelines)s characters long.")
+            % {"max_guidelines": grouped(MAX_GUIDELINES)}
+        )
     return value.strip()
 
 
-def class_text(value: Any, what: str = "A class") -> str:
+def class_text(value: Any, what: str | None = None) -> str:
     """A class name or a value as stored: trimmed text without line breaks."""
+    what = what or gettext("A class")
     if isinstance(value, bool):
         value = "true" if value else "false"
     elif isinstance(value, (int, float)) and not isinstance(value, bool):
         if not math.isfinite(float(value)):
-            raise LabelingError(f"{what} must be a finite number.")
+            raise LabelingError(gettext("%(what)s must be a finite number.") % {"what": what})
         value = _number_text(float(value))
     if not isinstance(value, str):
-        raise LabelingError(f"{what} must be text or a number.")
+        raise LabelingError(gettext("%(what)s must be text or a number.") % {"what": what})
     text = " ".join(value.split())
     if not text:
-        raise LabelingError(f"{what} cannot be empty.")
+        raise LabelingError(gettext("%(what)s cannot be empty.") % {"what": what})
     if len(text) > MAX_CLASS_NAME:
-        raise LabelingError(f"{what} can be at most {MAX_CLASS_NAME} characters long.")
+        raise LabelingError(
+            gettext("%(what)s can be at most %(max_class_name)s characters long.")
+            % {"what": what, "max_class_name": MAX_CLASS_NAME}
+        )
     return text
 
 
@@ -172,10 +190,12 @@ def clean_classes(value: Any, kind: str, old: list[dict[str, Any]] | None = None
     """Validate ``[{"name", "color"?, "id"?}]``: unique names, at most MAX_CLASSES. New
     classes get the next free id and a color; for masks the id is the pixel value (0–254)."""
     if not isinstance(value, list):
-        raise LabelingError("The classes must be a list.")
+        raise LabelingError(gettext("The classes must be a list."))
     limit = IGNORE_VALUE if kind == "segmentation" else MAX_CLASSES
     if len(value) > limit:
-        raise LabelingError(f"A label set can have at most {limit:,} classes.")
+        raise LabelingError(
+            gettext("A label set can have at most %(limit)s classes.") % {"limit": grouped(limit)}
+        )
     old_ids = {c.get("name"): c.get("id") for c in old or []}
     result: list[dict[str, Any]] = []
     seen: set[str] = set()
@@ -184,19 +204,24 @@ def clean_classes(value: Any, kind: str, old: list[dict[str, Any]] | None = None
         if isinstance(entry, str):
             entry = {"name": entry}
         if not isinstance(entry, dict):
-            raise LabelingError("Every class needs a name.")
-        name = class_text(entry.get("name"), "A class name")
+            raise LabelingError(gettext("Every class needs a name."))
+        name = class_text(entry.get("name"), gettext("A class name"))
         if name.casefold() in seen:
-            raise LabelingError(f"The class “{name}” is there twice.")
+            raise LabelingError(gettext("The class “%(name)s” is there twice.") % {"name": name})
         seen.add(name.casefold())
         color = entry.get("color")
         if color is not None and (not isinstance(color, str) or not COLOR.match(color)):
-            raise LabelingError(f"The color of “{name}” must look like #1c7ed6.")
+            raise LabelingError(
+                gettext("The color of “%(name)s” must look like #1c7ed6.") % {"name": name}
+            )
         cid = entry.get("id", old_ids.get(name))
         if cid is not None and (
             not isinstance(cid, int) or isinstance(cid, bool) or not 0 <= cid < limit
         ):
-            raise LabelingError(f"The id of “{name}” must be a whole number below {limit}.")
+            raise LabelingError(
+                gettext("The id of “%(name)s” must be a whole number below %(limit)s.")
+                % {"name": name, "limit": limit}
+            )
         if cid in used_ids:
             cid = None
         result.append({"name": name, "color": color, "id": cid})
@@ -227,7 +252,7 @@ def table_of(label_set_or_prep: LabelSet | DataPrep):
 
     prep = label_set_or_prep.prep if isinstance(label_set_or_prep, LabelSet) else label_set_or_prep
     if prep is None:
-        raise LabelingError("This label set has no table.")
+        raise LabelingError(gettext("This label set has no table."))
     try:
         return data_service.source_table(prep.source)
     except data_service.DataInputError as exc:
@@ -240,21 +265,31 @@ def _row_keys(table, key_column: str) -> list[str]:
     if not key_column:
         return [str(i) for i in range(table.n_rows)]
     if key_column not in table.kinds:
-        raise LabelingError(f"There is no column “{key_column}” in the table.")
+        raise LabelingError(
+            gettext("There is no column “%(key_column)s” in the table.")
+            % {"key_column": key_column}
+        )
     series = table.df[key_column]
     if series.isna().any():
         raise LabelingError(
-            f"The column “{key_column}” has empty cells, so it cannot name the rows. "
-            "Choose another column or none (then the row numbers name them)."
+            gettext(
+                "The column “%(key_column)s” has empty cells, so it cannot name the rows. Choose another column or none (then the row numbers name them)."
+            )
+            % {"key_column": key_column}
         )
     keys = [_cell_key(v) for v in series.tolist()]
     if len(set(keys)) != len(keys):
         raise LabelingError(
-            f"The column “{key_column}” has values that repeat, so it cannot name the rows. "
-            "Choose a column with a different value in every row, or none."
+            gettext(
+                "The column “%(key_column)s” has values that repeat, so it cannot name the rows. Choose a column with a different value in every row, or none."
+            )
+            % {"key_column": key_column}
         )
     if any(len(key) > 255 for key in keys):
-        raise LabelingError(f"The values of “{key_column}” are too long to name the rows.")
+        raise LabelingError(
+            gettext("The values of “%(key_column)s” are too long to name the rows.")
+            % {"key_column": key_column}
+        )
     return keys
 
 
@@ -285,23 +320,23 @@ def create_table_set(user, prep: DataPrep, body: dict[str, Any]) -> LabelSet:
     "task"?}``. The target is the preparation's unless another (possibly new) column is
     named; with a new one the preparation's target becomes it."""
     if prep.owner_id != user.pk:
-        raise LabelingError("Only the owner of a data preparation can label its rows.")
+        raise LabelingError(gettext("Only the owner of a data preparation can label its rows."))
     table = table_of(prep)
     target = body.get("target") or (prep.settings or {}).get("target") or ""
     if not isinstance(target, str) or not target.strip():
-        raise LabelingError("Choose the target column to label, or name a new one.")
+        raise LabelingError(gettext("Choose the target column to label, or name a new one."))
     target = target.strip()
     if len(target) > 200:
-        raise LabelingError("The name of the target column is too long.")
+        raise LabelingError(gettext("The name of the target column is too long."))
     key_column = body.get("key_column") or ""
     if not isinstance(key_column, str):
-        raise LabelingError("The key column must be the name of a column.")
+        raise LabelingError(gettext("The key column must be the name of a column."))
     if key_column and key_column == target:
-        raise LabelingError("The key column cannot be the target column.")
+        raise LabelingError(gettext("The key column cannot be the target column."))
     _row_keys(table, key_column)
     task = body.get("task") or _table_task(prep, table, target)
     if task not in ("classification", "regression"):
-        raise LabelingError('The task must be "classification" or "regression".')
+        raise LabelingError(gettext('The task must be "classification" or "regression".'))
     classes: list[dict[str, Any]] = []
     if task == "classification" and target in table.kinds:
         from brickdnn.data.pipeline import class_labels
@@ -310,8 +345,10 @@ def create_table_set(user, prep: DataPrep, body: dict[str, Any]) -> LabelSet:
         names, _ = class_labels(present[present.notna()], table.kinds[target])
         if len(names) > MAX_CLASSES:
             raise LabelingError(
-                f"“{target}” has more than {MAX_CLASSES:,} different values; label it as numbers "
-                "(regression) instead."
+                gettext(
+                    "“%(target)s” has more than %(max_classes)s different values; label it as numbers (regression) instead."
+                )
+                % {"target": target, "max_classes": grouped(MAX_CLASSES)}
             )
         classes = clean_classes([n for n in names if len(n) <= MAX_CLASS_NAME], "table")
     name = clean_name(body.get("name"), default=f"{prep.name}: {target}"[:MAX_NAME])
@@ -446,15 +483,17 @@ def _cell(value: Any) -> Any:
 def _page_args(query: dict[str, Any]) -> tuple[str, str, int, int, str | None]:
     state = query.get("state") or "all"
     if state not in FILTERS:
-        raise LabelingError(f"state must be one of {', '.join(FILTERS)}.")
+        raise LabelingError(
+            gettext("state must be one of %(join)s.") % {"join": ", ".join(FILTERS)}
+        )
     order = query.get("order") or "name"
     if order not in ("name", "uncertain", "confidence", "diversity"):
-        raise LabelingError("order must be name, uncertain, confidence or diversity.")
+        raise LabelingError(gettext("order must be name, uncertain, confidence or diversity."))
     try:
         cursor = int(query.get("cursor") or 0)
         limit = int(query.get("limit") or DEFAULT_PAGE)
     except (TypeError, ValueError):
-        raise LabelingError("cursor and limit must be whole numbers.") from None
+        raise LabelingError(gettext("cursor and limit must be whole numbers.")) from None
     cursor = max(0, cursor)
     limit = max(1, min(MAX_PAGE, limit))
     value = query.get("class") or None
@@ -537,7 +576,7 @@ def _flagged(label_set: LabelSet, items: list[str]) -> list[str]:
 
     found = latest_result(label_set, "errors")
     if found is None:
-        raise LabelingError("Search for wrong labels first.")
+        raise LabelingError(gettext("Search for wrong labels first."))
     wanted = set(items)
     return [item for item in flagged_items(found[1]) if item in wanted]
 
@@ -551,14 +590,14 @@ def _by_group(label_set: LabelSet, items: list[str], group: Any, order: str) -> 
 
     found = latest_result(label_set, "groups")
     if found is None:
-        raise LabelingError("Make groups first.")
+        raise LabelingError(gettext("Make groups first."))
     members = [(str(item), int(number)) for item, number in found[1].get("members") or []]
     wanted = set(items)
     if group not in (None, ""):
         try:
             number = int(group)
         except (TypeError, ValueError):
-            raise LabelingError("group must be a whole number.") from None
+            raise LabelingError(gettext("group must be a whole number.")) from None
         return [item for item, g in members if g == number and item in wanted]
     queues: dict[int, list[str]] = {}
     for item, g in members:
@@ -650,16 +689,16 @@ def _check_value(
 ) -> str:
     """The value of a label as stored: a class of the set (tables: a new value becomes a new
     class, if ``may_add``) or, for regression, a number."""
-    text = class_text(value, "A value")
+    text = class_text(value, gettext("A value"))
     if label_set.kind == "segmentation":
-        raise LabelingError("Masks are written with their own endpoint, not as values.")
+        raise LabelingError(gettext("Masks are written with their own endpoint, not as values."))
     if label_set.kind == "table" and label_set.task == "regression":
         try:
             number = float(text.replace(",", "."))
         except ValueError:
-            raise LabelingError(f"“{text}” is not a number.") from None
+            raise LabelingError(gettext("“%(text)s” is not a number.") % {"text": text}) from None
         if not math.isfinite(number):
-            raise LabelingError(f"“{text}” is not a finite number.")
+            raise LabelingError(gettext("“%(text)s” is not a finite number.") % {"text": text})
         return _number_text(number)
     names = class_names(label_set)
     if text in names or text in new_classes:
@@ -669,9 +708,10 @@ def _check_value(
         return text
     if label_set.kind == "table":
         raise LabelingError(
-            f"There is no class “{text}”. Only the owner of the label set adds classes."
+            gettext("There is no class “%(text)s”. Only the owner of the label set adds classes.")
+            % {"text": text}
         )
-    raise LabelingError(f"There is no class “{text}”. Add it first.")
+    raise LabelingError(gettext("There is no class “%(text)s”. Add it first.") % {"text": text})
 
 
 def _known_items(label_set: LabelSet, wanted: set[str]) -> set[str]:
@@ -692,22 +732,30 @@ def write_labels(label_set: LabelSet, entries: Any, who: Who) -> dict[str, Any]:
 
     Returns the new counts. All or nothing: one invalid entry refuses the request."""
     if who.agent is not None:
-        raise LabelingError("Assistants can only propose labels (propose_labels).")
+        raise LabelingError(gettext("Assistants can only propose labels (propose_labels)."))
     if not isinstance(entries, list) or not entries:
-        raise LabelingError("Send the labels as a list.")
+        raise LabelingError(gettext("Send the labels as a list."))
     if len(entries) > MAX_LABELS_PER_REQUEST:
-        raise LabelingError(f"At most {MAX_LABELS_PER_REQUEST} labels per request.")
+        raise LabelingError(
+            gettext("At most %(max_labels_per_request)s labels per request.")
+            % {"max_labels_per_request": MAX_LABELS_PER_REQUEST}
+        )
     wanted: set[str] = set()
     for entry in entries:
         if not isinstance(entry, dict) or not isinstance(entry.get("item"), str):
-            raise LabelingError("Every label needs an item.")
+            raise LabelingError(gettext("Every label needs an item."))
         if entry.get("action", "set") not in ACTIONS:
-            raise LabelingError(f"action must be one of {', '.join(ACTIONS)}.")
+            raise LabelingError(
+                gettext("action must be one of %(join)s.") % {"join": ", ".join(ACTIONS)}
+            )
         wanted.add(entry["item"])
     known = _known_items(label_set, wanted)
     unknown = sorted(wanted - known)
     if unknown:
-        raise LabelingError(f"There is no item “{unknown[0][:80]}” in this label set.")
+        raise LabelingError(
+            gettext("There is no item “%(unknown)s” in this label set.")
+            % {"unknown": unknown[0][:80]}
+        )
     new_classes: list[str] = []
     with transaction.atomic():
         existing = {
@@ -754,7 +802,9 @@ def _apply(
         if label is None or label.state == "confirmed":
             return
         if label.value is None and not label.has_mask:
-            raise LabelingError(f"“{item[:80]}” has no suggestion to accept.")
+            raise LabelingError(
+                gettext("“%(item)s” has no suggestion to accept.") % {"item": item[:80]}
+            )
         label.state = "confirmed"
         label.updated_by = who.user
         label.save()
@@ -805,11 +855,11 @@ def _restore(
             existing.pop(item)
         return
     if not isinstance(data, dict):
-        raise LabelingError("label must be an object or null.")
+        raise LabelingError(gettext("label must be an object or null."))
     state = data.get("state")
     source = data.get("source", "human")
     if state not in STATES or source not in dict(Label.SOURCES):
-        raise LabelingError("The label to restore has an unknown state or source.")
+        raise LabelingError(gettext("The label to restore has an unknown state or source."))
     value = data.get("value")
     if value is not None:
         value = _check_value(label_set, value, new_classes, adds_classes(label_set, who.user))
@@ -817,7 +867,7 @@ def _restore(
     if confidence is not None and (
         not isinstance(confidence, (int, float)) or not 0 <= float(confidence) <= 1
     ):
-        raise LabelingError("confidence must be between 0 and 1.")
+        raise LabelingError(gettext("confidence must be between 0 and 1."))
     run = None
     run_id = (data.get("run") or {}).get("id") if isinstance(data.get("run"), dict) else None
     if run_id:
@@ -871,15 +921,15 @@ def update_set(label_set: LabelSet, body: dict[str, Any]) -> LabelSet:
 
 def _set_classes(label_set: LabelSet, value: Any) -> None:
     if label_set.kind == "table" and label_set.task == "regression":
-        raise LabelingError("A label set of numbers (regression) has no classes.")
+        raise LabelingError(gettext("A label set of numbers (regression) has no classes."))
     if not isinstance(value, list):
-        raise LabelingError("The classes must be a list.")
+        raise LabelingError(gettext("The classes must be a list."))
     renames: dict[str, str] = {}
     entries = []
     for entry in value:
         if isinstance(entry, dict) and entry.get("renamed_from"):
-            old = class_text(entry["renamed_from"], "A class name")
-            renames[old] = class_text(entry.get("name"), "A class name")
+            old = class_text(entry["renamed_from"], gettext("A class name"))
+            renames[old] = class_text(entry.get("name"), gettext("A class name"))
             entry = {k: v for k, v in entry.items() if k != "renamed_from"}
             entry.setdefault("id", _class_id(label_set, old))
         entries.append(entry)
@@ -896,15 +946,19 @@ def _set_classes(label_set: LabelSet, value: Any) -> None:
     gone = sorted(in_use - names)
     if gone:
         raise LabelingError(
-            f"The class “{gone[0]}” still has labels. Merge it into another class or remove "
-            "its labels first."
+            gettext(
+                "The class “%(gone)s” still has labels. Merge it into another class or remove its labels first."
+            )
+            % {"gone": gone[0]}
         )
     if label_set.kind == "segmentation":
         old_ids = {c["id"] for c in label_set.classes or []}
         new_ids = {c["id"] for c in classes}
         if old_ids - new_ids and Label.objects.filter(label_set=label_set, has_mask=True).exists():
             raise LabelingError(
-                "A class of the masks cannot be removed while masks use it; merge it instead."
+                gettext(
+                    "A class of the masks cannot be removed while masks use it; merge it instead."
+                )
             )
     label_set.classes = classes
 
@@ -918,12 +972,12 @@ def _class_id(label_set: LabelSet, name: str) -> int | None:
 
 def _merge(label_set: LabelSet, value: Any) -> None:
     if not isinstance(value, dict):
-        raise LabelingError('merge must be {"from": class, "into": class}.')
-    source = class_text(value.get("from"), "The class to merge")
-    into = class_text(value.get("into"), "The class to merge into")
+        raise LabelingError(gettext('merge must be {"from": class, "into": class}.'))
+    source = class_text(value.get("from"), gettext("The class to merge"))
+    into = class_text(value.get("into"), gettext("The class to merge into"))
     names = class_names(label_set)
     if source not in names or into not in names or source == into:
-        raise LabelingError("Choose two different classes of this label set to merge.")
+        raise LabelingError(gettext("Choose two different classes of this label set to merge."))
     Label.objects.filter(label_set=label_set, value=source).update(value=into)
     Label.objects.filter(label_set=label_set, suggested_value=source).update(suggested_value=into)
     if label_set.kind == "segmentation":
@@ -935,8 +989,10 @@ def _merge(label_set: LabelSet, value: Any) -> None:
         if left:
             # The masks done so far keep the merge; the class stays until all are done.
             raise LabelingError(
-                f"“{source}” was merged into “{into}” in part of the masks (up to {left} are "
-                "left). Merge again to finish."
+                gettext(
+                    "“%(source)s” was merged into “%(into)s” in part of the masks (up to %(left)s are left). Merge again to finish."
+                )
+                % {"source": source, "into": into, "left": left}
             )
     label_set.classes = clean_classes(
         [c for c in label_set.classes if c["name"] != source], label_set.kind, label_set.classes
@@ -949,10 +1005,10 @@ def in_use_message(label_set: LabelSet) -> str | None:
     if not names:
         return None
     listed = ", ".join(f"“{n}”" for n in names)
-    return (
-        f"The training dataset {listed} uses these images. Delete it first (Training → Your "
+    return gettext(
+        "The training dataset %(names)s uses these images. Delete it first (Training → Your "
         "datasets), then the label set."
-    )
+    ) % {"names": listed}
 
 
 @receiver(post_delete, sender=LabelSet)
@@ -1056,9 +1112,9 @@ def accept_suggestions(
     """Confirm every suggestion at or above ``threshold`` (of the class ``value``, or all).
     The labels keep their source; with ``dry_run`` they are only counted."""
     if isinstance(threshold, bool) or not isinstance(threshold, (int, float)):
-        raise LabelingError("min_confidence must be a number between 0.5 and 1.")
+        raise LabelingError(gettext("min_confidence must be a number between 0.5 and 1."))
     if not 0.5 <= float(threshold) <= 1:
-        raise LabelingError("min_confidence must be between 0.5 and 1.")
+        raise LabelingError(gettext("min_confidence must be between 0.5 and 1."))
     chosen = Label.objects.filter(
         label_set=label_set,
         state="suggested",
@@ -1066,7 +1122,7 @@ def accept_suggestions(
         confidence__gte=float(threshold),
     )
     if value not in (None, ""):
-        chosen = chosen.filter(value=class_text(value, "The class"))
+        chosen = chosen.filter(value=class_text(value, gettext("The class")))
     if dry_run:
         return {"confirmed": chosen.count(), "counts": counts(label_set)}
     with transaction.atomic():

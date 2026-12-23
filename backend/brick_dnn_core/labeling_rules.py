@@ -17,6 +17,7 @@ from typing import Any
 
 import numpy as np
 import pandas as pd
+from django.utils.translation import gettext
 
 from .models import Label, LabelSet
 
@@ -36,46 +37,70 @@ def clean_rules(label_set: LabelSet, value: Any) -> list[dict[str, Any]]:
     from .labeling import class_text, table_of
 
     if label_set.kind != "table":
-        raise RuleError("Rules are for the rows of a table.")
+        raise RuleError(gettext("Rules are for the rows of a table."))
     if not isinstance(value, list):
-        raise RuleError("The rules must be a list.")
+        raise RuleError(gettext("The rules must be a list."))
     if len(value) > MAX_RULES:
-        raise RuleError(f"At most {MAX_RULES} rules.")
+        raise RuleError(gettext("At most %(max_rules)s rules.") % {"max_rules": MAX_RULES})
     columns = table_of(label_set).kinds
     rules = []
     for number, rule in enumerate(value, start=1):
         if not isinstance(rule, dict):
-            raise RuleError(f"Rule {number}: expected an object.")
-        target = class_text(rule.get("value"), f"Rule {number}: the value")
+            raise RuleError(gettext("Rule %(number)s: expected an object.") % {"number": number})
+        target = class_text(
+            rule.get("value"), gettext("Rule %(number)s: the value") % {"number": number}
+        )
         conditions = rule.get("conditions")
         if not isinstance(conditions, list) or not conditions:
-            raise RuleError(f"Rule {number}: add at least one condition.")
+            raise RuleError(
+                gettext("Rule %(number)s: add at least one condition.") % {"number": number}
+            )
         if len(conditions) > MAX_CONDITIONS:
-            raise RuleError(f"Rule {number}: at most {MAX_CONDITIONS} conditions.")
+            raise RuleError(
+                gettext("Rule %(number)s: at most %(max_conditions)s conditions.")
+                % {"number": number, "max_conditions": MAX_CONDITIONS}
+            )
         cleaned = []
         for condition in conditions:
             if not isinstance(condition, dict) or condition.get("column") not in columns:
-                raise RuleError(f"Rule {number}: choose a column of the table.")
+                raise RuleError(
+                    gettext("Rule %(number)s: choose a column of the table.") % {"number": number}
+                )
             op = condition.get("op")
             if op not in OPS:
-                raise RuleError(f"Rule {number}: the operator must be one of {', '.join(OPS)}.")
+                raise RuleError(
+                    gettext("Rule %(number)s: the operator must be one of %(join)s.")
+                    % {"number": number, "join": ", ".join(OPS)}
+                )
             operand = condition.get("value")
             if op in ("empty", "not_empty"):
                 operand = None
             elif op == "in":
                 if not isinstance(operand, list) or not operand:
-                    raise RuleError(f"Rule {number}: 'in' needs a list of values.")
+                    raise RuleError(
+                        gettext("Rule %(number)s: 'in' needs a list of values.")
+                        % {"number": number}
+                    )
                 operand = [str(v)[:MAX_TEXT] for v in operand][:100]
             elif op in (">", ">=", "<", "<="):
                 try:
                     operand = float(str(operand).replace(",", "."))
                 except ValueError:
-                    raise RuleError(f"Rule {number}: {op} needs a number.") from None
+                    raise RuleError(
+                        gettext("Rule %(number)s: %(op)s needs a number.")
+                        % {"number": number, "op": op}
+                    ) from None
                 if not math.isfinite(operand):
-                    raise RuleError(f"Rule {number}: {op} needs a finite number.")
+                    raise RuleError(
+                        gettext("Rule %(number)s: %(op)s needs a finite number.")
+                        % {"number": number, "op": op}
+                    )
             else:
                 if operand is None or isinstance(operand, (dict, list)):
-                    raise RuleError(f"Rule {number}: give a value to compare with.")
+                    raise RuleError(
+                        gettext("Rule %(number)s: give a value to compare with.")
+                        % {"number": number}
+                    )
                 operand = str(operand)[:MAX_TEXT]
             cleaned.append({"column": condition["column"], "op": op, "value": operand})
         name = rule.get("name") if isinstance(rule.get("name"), str) else ""
@@ -240,8 +265,10 @@ def apply(label_set: LabelSet, rules: list[dict[str, Any]], user) -> dict[str, A
             new = sorted({v for v, _ in suggestions.values()} - set(names))
             if new and not adds_classes(label_set, user):
                 raise RuleError(
-                    f"“{new[0]}” is no class of this label set. Only the owner of the label "
-                    "set adds classes."
+                    gettext(
+                        "“%(new)s” is no class of this label set. Only the owner of the label set adds classes."
+                    )
+                    % {"new": new[0]}
                 )
             if new:
                 label_set.classes = clean_classes([*names, *new], "table", label_set.classes)

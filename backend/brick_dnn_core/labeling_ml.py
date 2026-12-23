@@ -31,7 +31,9 @@ import math
 from typing import Any
 
 import numpy as np
+from django.utils.translation import gettext
 
+from .labeling import grouped
 from .models import Label, LabelSet
 
 PIXEL_SIDE = 16
@@ -142,7 +144,9 @@ def feature_matrix(frame, kinds: dict[str, str], skip: set[str]) -> np.ndarray:
                     break
                 columns.append((series == value).to_numpy(dtype=np.float32))
     if not columns:
-        raise MlError("The table has no number or category columns to compare the rows by.")
+        raise MlError(
+            gettext("The table has no number or category columns to compare the rows by.")
+        )
     return np.column_stack(columns).astype(np.float32, copy=False)
 
 
@@ -156,7 +160,10 @@ def embeddings(
     from . import embedding_model
 
     if len(items) > MAX_ITEMS:
-        raise MlError(f"At most {MAX_ITEMS:,} items can be compared at once.")
+        raise MlError(
+            gettext("At most %(max_items)s items can be compared at once.")
+            % {"max_items": grouped(MAX_ITEMS)}
+        )
     if label_set.kind == "table":
         return _reduce(table_features(label_set, items)), "columns"
     if run is not None:
@@ -164,7 +171,7 @@ def embeddings(
     if source in ("auto", "pretrained") and embedding_model.available():
         return embedding_model.embed(label_set, items), "pretrained"
     if source == "pretrained":
-        raise MlError("The pretrained model for photos is not set up on this server.")
+        raise MlError(gettext("The pretrained model for photos is not set up on this server."))
     return _reduce(image_pixels(label_set, items)), "pixels"
 
 
@@ -180,7 +187,7 @@ def groups(
     from sklearn.cluster import KMeans
 
     if len(items) < 2:
-        raise MlError("At least two items are needed to make groups.")
+        raise MlError(gettext("At least two items are needed to make groups."))
     matrix, what = embeddings(label_set, items, run, source)
     k = count or max(2, min(MAX_GROUPS, round(math.sqrt(len(items) / 2))))
     k = max(2, min(int(k), MAX_GROUPS, len(items)))
@@ -238,12 +245,12 @@ def disagreements(label_set: LabelSet, run=None, source: str = "auto") -> dict[s
         .values_list("item", "value")
     )
     if label_set.kind == "table" and label_set.task == "regression":
-        raise MlError("The search for wrong labels works with classes, not numbers.")
+        raise MlError(gettext("The search for wrong labels works with classes, not numbers."))
     values = [value for _, value in labels]
     classes = sorted(set(values))
     per_class = {c: values.count(c) for c in classes}
     if len(classes) < 2 or min(per_class.values()) < 2:
-        raise MlError("Confirm at least two labels of each of two classes first.")
+        raise MlError(gettext("Confirm at least two labels of each of two classes first."))
     items = [item for item, _ in labels]
     matrix, what = embeddings(label_set, items, run, source)
     target = np.asarray([classes.index(v) for v in values])
@@ -317,12 +324,15 @@ def semi_supervised(
     from .labeling_jobs import _top_two
 
     if label_set.kind == "table" and label_set.task == "regression":
-        raise MlError("Semi-supervised suggestions work with classes, not numbers.")
+        raise MlError(gettext("Semi-supervised suggestions work with classes, not numbers."))
     if method not in ("spreading", "self_training"):
-        raise MlError('method must be "spreading" or "self_training".')
+        raise MlError(gettext('method must be "spreading" or "self_training".'))
     items = all_items(label_set)
     if method == "spreading" and len(items) > MAX_SPREAD_ROWS:
-        raise MlError(f"Label spreading works with at most {MAX_SPREAD_ROWS:,} items.")
+        raise MlError(
+            gettext("Label spreading works with at most %(max_spread_rows)s items.")
+            % {"max_spread_rows": grouped(MAX_SPREAD_ROWS)}
+        )
     confirmed = dict(
         Label.objects.filter(
             label_set=label_set, state="confirmed", value__isnull=False
@@ -330,7 +340,7 @@ def semi_supervised(
     )
     classes = sorted(set(confirmed.values()))
     if len(classes) < 2:
-        raise MlError("Confirm labels of at least two classes first.")
+        raise MlError(gettext("Confirm labels of at least two classes first."))
     matrix, _ = embeddings(label_set, items, run, source)
     target = np.asarray([classes.index(confirmed[i]) if i in confirmed else -1 for i in items])
     if method == "spreading":

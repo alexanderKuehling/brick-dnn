@@ -23,6 +23,7 @@ from typing import Any
 from django.contrib.auth import get_user_model
 from django.db import transaction
 from django.db.models import Q, QuerySet
+from django.utils.translation import gettext
 
 from .models import Label, LabelAssignment, LabelReview, LabelSet, Project, ProjectMember
 
@@ -104,12 +105,12 @@ def share(user, label_set: LabelSet, project_id: Any, shared: bool) -> list[dict
     if shared:
         project = editable_projects(user).filter(pk=number).first() if number else None
         if project is None:
-            raise TeamError("Choose a project you own or edit.")
+            raise TeamError(gettext("Choose a project you own or edit."))
         label_set.projects.add(project)
     else:
         project = label_set.projects.filter(pk=number).first() if number else None
         if project is None:
-            raise TeamError("The label set is not shared in this project.")
+            raise TeamError(gettext("The label set is not shared in this project."))
         unshare(label_set, project)
     return shared_in(user, label_set)
 
@@ -148,22 +149,29 @@ def assign(label_set: LabelSet, by, username: Any, count: Any, items: Any) -> di
 
     if items is not None:
         if not isinstance(items, list) or not all(isinstance(i, str) for i in items):
-            raise TeamError("items must be a list of items.")
+            raise TeamError(gettext("items must be a list of items."))
         if len(items) > MAX_ASSIGN:
-            raise TeamError(f"At most {MAX_ASSIGN} items at a time.")
+            raise TeamError(
+                gettext("At most %(max_assign)s items at a time.") % {"max_assign": MAX_ASSIGN}
+            )
     if username in (None, ""):
         if items is None:
-            raise TeamError("Name the items to take back.")
+            raise TeamError(gettext("Name the items to take back."))
         LabelAssignment.objects.filter(label_set=label_set, item__in=items).delete()
         return summary(label_set)
     allowed = {entry["username"]: entry["id"] for entry in people(label_set)}
     if username not in allowed:
-        raise TeamError("Only the owner and editors of the set's projects can be given items.")
+        raise TeamError(
+            gettext("Only the owner and editors of the set's projects can be given items.")
+        )
     user = get_user_model().objects.get(pk=allowed[username])
     known = all_items(label_set)
     if items is None:
         if isinstance(count, bool) or not isinstance(count, int) or not 1 <= count <= MAX_ASSIGN:
-            raise TeamError(f"count must be a whole number from 1 to {MAX_ASSIGN}.")
+            raise TeamError(
+                gettext("count must be a whole number from 1 to %(max_assign)s.")
+                % {"max_assign": MAX_ASSIGN}
+            )
         decided = set(
             Label.objects.filter(
                 label_set=label_set, state__in=("confirmed", "skipped")
@@ -247,15 +255,17 @@ def review(label_set: LabelSet, user, item: Any, value: Any) -> dict[str, Any]:
     from .labeling import class_text
 
     if label_set.kind == "segmentation":
-        raise TeamError("Second opinions are for classes, not masks.")
+        raise TeamError(gettext("Second opinions are for classes, not masks."))
     label = Label.objects.filter(label_set=label_set, item=item, state="confirmed").first()
     if label is None or label.value is None:
-        raise TeamError("Only items with a confirmed label get a second opinion.")
+        raise TeamError(gettext("Only items with a confirmed label get a second opinion."))
     if label.updated_by_id == user.pk:
-        raise TeamError("A second opinion comes from someone else than who confirmed the label.")
-    text = class_text(value, "The class")
+        raise TeamError(
+            gettext("A second opinion comes from someone else than who confirmed the label.")
+        )
+    text = class_text(value, gettext("The class"))
     if label_set.task != "regression" and text not in {c["name"] for c in label_set.classes}:
-        raise TeamError(f"“{text}” is no class of this set.")
+        raise TeamError(gettext("“%(text)s” is no class of this set.") % {"text": text})
     LabelReview.objects.update_or_create(
         label_set=label_set, item=item, user=user, defaults={"value": text}
     )

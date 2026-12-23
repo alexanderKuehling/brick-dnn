@@ -223,7 +223,7 @@ export const labeling: Messages<typeof en> = {
     unknown_one: '{{count}} Zeile nannte keinen Eintrag dieses Bestands.',
     unknown_other: '{{count}} Zeilen nannten keinen Eintrag dieses Bestands.',
     practice: 'Übungsbestand anlegen',
-    practiceHelp: '300 Formen zum Kennzeichnen, vom Server erzeugt; sie belegen keinen Speicher.',
+    practiceHelp: '300 Formen zum Kennzeichnen, vom Server erzeugt; höchstens zwei pro Konto.',
     practiceCreated: 'Der Übungsbestand ist bereit.',
     practiceFailed: 'Der Übungsbestand konnte nicht angelegt werden.',
   },

@@ -409,9 +409,7 @@ class Worker:
             del self.label_jobs[job_id]
             # A job that ended itself is billed already; one that was killed (its CPU or
             # memory limit) is billed here with what the kernel measured.
-            labeling_jobs.finish_lost(
-                job_id, "The job stopped unexpectedly. Start it again.", cpu_seconds
-            )
+            labeling_jobs.finish_lost(job_id, labeling_jobs.LOST_MESSAGE, cpu_seconds)
             self._last_activity = time.monotonic()
 
     def _abandon_label_jobs(self) -> None:

@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from django.db.models import RestrictedError
 from django.http import FileResponse, Http404, HttpResponse
+from django.utils.translation import gettext, gettext_lazy
 from rest_framework import permissions, status, viewsets
 from rest_framework.decorators import (
     action,
@@ -30,7 +31,7 @@ from .models import DataPrep, LabelSet
 from .parsers import SafeJSONParser
 from .views import Conflict
 
-AGENT_WRITE = (
+AGENT_WRITE = gettext_lazy(
     "API tokens can only propose labels (POST …/propose/ or the MCP tool propose_labels); "
     "people confirm them in the app."
 )
@@ -95,10 +96,10 @@ class LabelSetViewSet(viewsets.GenericViewSet):
         if need != "view":
             role = labeling_team.role(self.request.user, label_set)
             if need == "owner" and role != "owner":
-                raise PermissionDenied("Only the owner of the label set can do this.")
+                raise PermissionDenied(gettext("Only the owner of the label set can do this."))
             if need == "edit" and role not in ("owner", "editor"):
                 raise PermissionDenied(
-                    "Viewers of a project can look at its labels, not change them."
+                    gettext("Viewers of a project can look at its labels, not change them.")
                 )
         labeling.touch(label_set)
         return label_set
@@ -167,7 +168,7 @@ class LabelSetViewSet(viewsets.GenericViewSet):
             else None
         )
         if prep is None:
-            raise Http404("This data preparation does not exist (any more).")
+            raise Http404(gettext("This data preparation does not exist (any more)."))
         try:
             label_set = labeling.create_table_set(request.user, prep, body)
         except labeling.LabelingError as exc:
@@ -256,7 +257,9 @@ class LabelSetViewSet(viewsets.GenericViewSet):
         label_set = self.get_object()
         if label_set.kind == "table":
             return _bad(
-                labeling.LabelingError("Rows of a table reach training through their preparation.")
+                labeling.LabelingError(
+                    gettext("Rows of a table reach training through their preparation.")
+                )
             )
         body = request.data if isinstance(request.data, dict) else {}
         try:
@@ -289,11 +292,11 @@ class LabelSetViewSet(viewsets.GenericViewSet):
 
         label_set = self.get_object()
         if label_set.kind != "segmentation":
-            return _bad(labeling.LabelingError("Only label sets of masks have masks."))
+            return _bad(labeling.LabelingError(gettext("Only label sets of masks have masks.")))
         body = request.data if isinstance(request.data, dict) else {}
         item = request.query_params.get("item") if request.method == "GET" else body.get("item")
         if not isinstance(item, str) or item not in set(labeling.all_items(label_set)):
-            raise Http404("This image is not in the label set.")
+            raise Http404(gettext("This image is not in the label set."))
         width, height = labeling_masks.image_size(label_set, item)
         if request.method == "GET":
             pixels = labeling_masks.read_mask(label_set, item)
@@ -301,13 +304,18 @@ class LabelSetViewSet(viewsets.GenericViewSet):
             return Response({"width": width, "height": height, "data": data})
         self._people_only(request)
         if body.get("width") != width or body.get("height") != height:
-            return _bad(labeling.LabelingError(f"The image is {width} × {height} pixels."))
+            return _bad(
+                labeling.LabelingError(
+                    gettext("The image is %(width)s × %(height)s pixels.")
+                    % {"width": width, "height": height}
+                )
+            )
         try:
             raw = base64.b64decode(str(body.get("data") or ""), validate=True)
         except (binascii.Error, ValueError):
-            return _bad(labeling.LabelingError("data must be the pixels in base64."))
+            return _bad(labeling.LabelingError(gettext("data must be the pixels in base64.")))
         if len(raw) != width * height:
-            return _bad(labeling.LabelingError("data must hold one byte per pixel."))
+            return _bad(labeling.LabelingError(gettext("data must hold one byte per pixel.")))
         pixels = np.frombuffer(raw, dtype=np.uint8).reshape(height, width)
         try:
             labeling_masks.write_mask(
@@ -329,11 +337,11 @@ class LabelSetViewSet(viewsets.GenericViewSet):
 
         label_set = self.get_object()
         if label_set.kind != "segmentation":
-            return _bad(labeling.LabelingError("Only label sets of masks have masks."))
+            return _bad(labeling.LabelingError(gettext("Only label sets of masks have masks.")))
         body = request.data if isinstance(request.data, dict) else {}
         item = body.get("item")
         if not isinstance(item, str) or item not in set(labeling.all_items(label_set)):
-            raise Http404("This image is not in the label set.")
+            raise Http404(gettext("This image is not in the label set."))
         try:
             region = labeling_masks.click_region(label_set, item, body.get("points"))
         except labeling_masks.MaskError as exc:
@@ -366,7 +374,7 @@ class LabelSetViewSet(viewsets.GenericViewSet):
         except Exception:
             run = None
         if run is None:
-            raise Http404("This training does not exist (any more).")
+            raise Http404(gettext("This training does not exist (any more)."))
         limit = body.get("limit") if isinstance(body.get("limit"), int) else None
         _refuse_rest_compute(
             request,
@@ -561,7 +569,9 @@ class LabelSetViewSet(viewsets.GenericViewSet):
             return _bad(exc)
         except ValueError as exc:  # labeling_masks.MaskError
             return _bad(exc)
-        return _bad(labeling.LabelingError("format must be csv, folders, label-studio or masks."))
+        return _bad(
+            labeling.LabelingError(gettext("format must be csv, folders, label-studio or masks."))
+        )
 
     @action(detail=True, methods=["post"], url_path="import", parser_classes=[MultiPartParser])
     def import_labels(self, request: Request, pk=None) -> Response:
@@ -571,12 +581,12 @@ class LabelSetViewSet(viewsets.GenericViewSet):
         label_set = self.get_object()
         upload = request.FILES.get("file")
         if upload is None:
-            return _bad(labeling.LabelingError("Choose a CSV file."))
+            return _bad(labeling.LabelingError(gettext("Choose a CSV file.")))
         state = request.data.get("state") or "suggested"
         if state == "confirmed":
             self._people_only(request)
         if int(upload.size or 0) > labeling_exchange.MAX_IMPORT_BYTES:
-            return _bad(labeling.LabelingError("The file is too large."))
+            return _bad(labeling.LabelingError(gettext("The file is too large.")))
         try:
             result = labeling_exchange.import_labels(
                 label_set,
@@ -628,5 +638,5 @@ def label_job(request: Request, pk: int) -> Response:
         .first()
     )
     if job is None:
-        raise Http404("This job does not exist.")
+        raise Http404(gettext("This job does not exist."))
     return Response(labeling_jobs.job_data(job))

@@ -50,6 +50,7 @@ from django.conf import settings
 from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
+from django.utils.translation import gettext, gettext_noop
 
 from . import budgets
 from .budgets import Actor
@@ -76,9 +77,6 @@ def cpu_limit_seconds() -> float:
 
 class CpuLimitReached(BaseException):  # noqa: N818 (not an error of the job's code)
     """Raised in the job's process when it used its CPU time (SIGXCPU)."""
-
-
-CPU_LIMIT_MESSAGE = "Stopped: the job used the CPU time it may use ({minutes} CPU minutes)."
 
 
 # --------------------------------------------------------------------------- #
@@ -108,49 +106,53 @@ def check_run(label_set: LabelSet, run: TrainingRun) -> str | None:
     from .training_service import weights_path
 
     if run.owner_id != label_set.owner_id:
-        return "Only your own trainings can suggest labels."
+        return gettext("Only your own trainings can suggest labels.")
     if run.status != "completed" or run.kind == "external" or weights_path(run) is None:
-        return "Choose a finished training with trained weights."
+        return gettext("Choose a finished training with trained weights.")
     plan = run.plan if isinstance(run.plan, dict) else {}
     if label_set.kind == "segmentation":
         if not inference.is_segmentation(plan):
-            return "Masks are suggested by a segmentation network (one class per pixel)."
+            return gettext("Masks are suggested by a segmentation network (one class per pixel).")
         from . import labeling_masks
 
         if not hasattr(labeling_masks, "suggest_masks"):
-            return "Masks cannot be suggested on this server yet."
+            return gettext("Masks cannot be suggested on this server yet.")
         return None
     if inference.is_segmentation(plan):
-        return "A segmentation network suggests masks, not classes."
+        return gettext("A segmentation network suggests masks, not classes.")
     try:
         kind = inference.kind_of(plan, _preprocessing(run))
     except inference.UnknownPreprocessing as exc:
         return str(exc)
     if label_set.kind == "images":
         if kind != "image":
-            return "This training did not learn from images."
+            return gettext("This training did not learn from images.")
         names = set(_class_names(run) or [])
         shared = names & {c["name"] for c in label_set.classes}
         if len(shared) < 2:
-            return "This training knows fewer than two of the classes of these images."
+            return gettext("This training knows fewer than two of the classes of these images.")
         return None
     # A table: raw rows of the preparation's table.
     if kind != "tabular":
-        return "This training did not learn from a table."
+        return gettext("This training did not learn from a table.")
     upload = run.upload
     if upload is None or upload.prepared_from_id != label_set.prep_id:
-        return (
+        return gettext(
             "Choose a training on a dataset made from this preparation: it prepares the rows "
             "of the table like its training data."
         )
     from . import raw_predictions
 
     if raw_predictions.frozen_dir(run) is None:
-        return "This training cannot prepare raw rows (its dataset was made before that existed)."
+        return gettext(
+            "This training cannot prepare raw rows (its dataset was made before that existed)."
+        )
     task = plan.get("task")
     wanted = "regression" if label_set.task == "regression" else "classification"
+    if task != wanted and wanted == "regression":
+        return gettext("This training predicts classes; the labels are numbers (regression).")
     if task != wanted:
-        return f"This training does {task}; the labels are {wanted}."
+        return gettext("This training predicts numbers (regression); the labels are classes.")
     return None
 
 
@@ -238,7 +240,7 @@ def job_data(job: LabelJob) -> dict[str, Any]:
         "kind": job.kind,
         "run": {"id": str(job.run_id), "name": job.run.name} if job.run_id else None,
         "status": job.status,
-        "message": job.message,
+        "message": gettext(job.message) if job.message else job.message,
         "items": job.items,
         "result": job.result,
         "cpu_seconds": round(job.cpu_seconds, 2),
@@ -257,10 +259,12 @@ def start(
     if reason is not None:
         raise SuggestError(reason)
     if limit is not None and (not isinstance(limit, int) or isinstance(limit, bool) or limit < 1):
-        raise SuggestError("limit must be a whole number of at least 1.")
+        raise SuggestError(gettext("limit must be a whole number of at least 1."))
     planned = estimate(label_set, limit, actor.user)
     if planned["items"] == 0:
-        raise SuggestError("Every item has a confirmed label: there is nothing to suggest.")
+        raise SuggestError(
+            gettext("Every item has a confirmed label: there is nothing to suggest.")
+        )
     budgets.check_plan_limit(
         actor.user,
         "label_suggest_items",
@@ -305,17 +309,21 @@ def _admit(label_set: LabelSet, actor: Actor) -> float:
 
     get_user_model().objects.select_for_update().filter(pk=label_set.owner_id).first()
     if LabelJob.objects.filter(label_set=label_set, status__in=ACTIVE).exists():
-        raise SuggestError("Something is being worked out for these data already.")
+        raise SuggestError(gettext("Something is being worked out for these data already."))
     if LabelJob.objects.filter(owner_id=label_set.owner_id, status__in=ACTIVE).count() >= (
         jobs_per_account()
     ):
         raise SuggestError(
-            "A job of yours (suggestions, groups …) is already running. Wait until it has finished."
+            gettext(
+                "A job of yours (suggestions, groups …) is already running. Wait until it has finished."
+            )
         )
     if not settings.TRAINING_WORKER:
         expire_stale()
         if LabelJob.objects.filter(status="running").count() >= processes_without_worker():
-            raise SuggestError("The server is busy with other jobs. Try again in a few minutes.")
+            raise SuggestError(
+                gettext("The server is busy with other jobs. Try again in a few minutes.")
+            )
     # Like a training: the plan's limit per run and what is left of the budgets (after what
     # active trainings and jobs reserve); BudgetExceeded when too little is left.
     limit = budgets.run_limit(actor)
@@ -338,13 +346,13 @@ def _ml_run(label_set: LabelSet, run_id: Any, user) -> TrainingRun | None:
     if run_id in (None, ""):
         return None
     if label_set.kind == "table":
-        raise SuggestError("Table rows are compared by their columns; choose no training.")
+        raise SuggestError(gettext("Table rows are compared by their columns; choose no training."))
     try:
         run = TrainingRun.objects.filter(pk=run_id, owner=user).first()
     except Exception:  # not a valid id
         run = None
     if run is None:
-        raise SuggestError("This training does not exist (any more).")
+        raise SuggestError(gettext("This training does not exist (any more)."))
     reason = check_run(label_set, run)
     if reason is not None:
         raise SuggestError(reason)
@@ -356,9 +364,9 @@ def start_ml(label_set: LabelSet, kind: Any, actor: Actor, params: dict[str, Any
     from . import labeling_ml
 
     if kind not in ML_KINDS:
-        raise SuggestError(f"kind must be one of {', '.join(ML_KINDS)}.")
+        raise SuggestError(gettext("kind must be one of %(join)s.") % {"join": ", ".join(ML_KINDS)})
     if label_set.kind == "segmentation":
-        raise SuggestError("This works with classes and target values, not with masks.")
+        raise SuggestError(gettext("This works with classes and target values, not with masks."))
     run = _ml_run(label_set, params.get("run_id"), actor.user)
     clean: dict[str, Any] = {}
     if kind == "groups":
@@ -370,22 +378,25 @@ def start_ml(label_set: LabelSet, kind: Any, actor: Actor, params: dict[str, Any
                 or not 2 <= count <= labeling_ml.MAX_GROUPS
             ):
                 raise SuggestError(
-                    f"count must be a whole number from 2 to {labeling_ml.MAX_GROUPS}."
+                    gettext("count must be a whole number from 2 to %(max_groups)s.")
+                    % {"max_groups": labeling_ml.MAX_GROUPS}
                 )
             clean["count"] = count
     source = params.get("embedding") or "auto"
     if source not in ("auto", "pixels", "pretrained"):
-        raise SuggestError('embedding must be "auto", "pixels" or "pretrained".')
+        raise SuggestError(gettext('embedding must be "auto", "pixels" or "pretrained".'))
     if source == "pretrained":
         from . import embedding_model
 
         if not embedding_model.available():
-            raise SuggestError("The pretrained model for photos is not set up on this server.")
+            raise SuggestError(
+                gettext("The pretrained model for photos is not set up on this server.")
+            )
     clean["embedding"] = source
     if kind == "semi":
         method = params.get("method") or "spreading"
         if method not in SEMI_METHODS:
-            raise SuggestError('method must be "spreading" or "self_training".')
+            raise SuggestError(gettext('method must be "spreading" or "self_training".'))
         clean["method"] = method
         # Suggestions like those of a training: the plan's items per run.
         waiting = len(items_to_suggest(label_set))
@@ -501,7 +512,7 @@ def _run_ml(job: LabelJob) -> dict[str, Any]:
             }
     except labeling_ml.MlError as exc:
         raise SuggestError(str(exc)) from None
-    raise SuggestError(f"Unknown job: {job.kind}.")
+    raise SuggestError(gettext("Unknown job: %(kind)s.") % {"kind": job.kind})
 
 
 def launch(job: LabelJob) -> None:
@@ -554,7 +565,7 @@ def expire_stale(label_set: LabelSet | None = None) -> None:
         stale = stale.filter(label_set=label_set)
     stale.update(
         status="failed",
-        message="The job did not finish (the server restarted). Start it again.",
+        message=STALE_MESSAGE,
         finished_at=timezone.now(),
     )
 
@@ -604,8 +615,18 @@ def reap(process) -> tuple[bool, float]:
 
 def run_job(job_id: int) -> LabelJob:
     """Do the job ``job_id`` (``manage.py run_label_job``): predict, write suggestions, count
-    the compute. Never raises for a problem of the job: it ends ``failed`` with a message."""
+    the compute. Never raises for a problem of the job: it ends ``failed`` with a message
+    (in the language of the set's owner)."""
+    from django.utils import translation
+
+    from .languages import user_language
+
     job = LabelJob.objects.select_related("label_set", "run", "owner").get(pk=job_id)
+    with translation.override(user_language(job.owner)):
+        return _run_job(job)
+
+
+def _run_job(job: LabelJob) -> LabelJob:
     if job.status not in ACTIVE:
         return job
     LabelJob.objects.filter(pk=job.pk).update(
@@ -615,8 +636,11 @@ def run_job(job_id: int) -> LabelJob:
     try:
         result = suggest(job)
     except CpuLimitReached:
-        minutes = round(job_cpu_limit(job) / 60, 1)
-        _end(job, "failed", CPU_LIMIT_MESSAGE.format(minutes=f"{minutes:g}"), started)
+        minutes = format(round(job_cpu_limit(job) / 60, 1), "g")
+        message = gettext(
+            "Stopped: the job used the CPU time it may use (%(minutes)s CPU minutes)."
+        ) % {"minutes": minutes}
+        _end(job, "failed", message, started)
     except SuggestError as exc:
         _end(job, "failed", str(exc), started)
     except Exception:  # a bug must not leave the job running
@@ -628,7 +652,13 @@ def run_job(job_id: int) -> LabelJob:
     return job
 
 
-FAILED_MESSAGE = "The job failed because of an error on the server. Try it again later."
+# Messages without values are stored in English and translated when they are shown
+# (job_data); messages with values are written in the language of the set's owner.
+FAILED_MESSAGE = gettext_noop(
+    "The job failed because of an error on the server. Try it again later."
+)
+LOST_MESSAGE = gettext_noop("The job stopped unexpectedly. Start it again.")
+STALE_MESSAGE = gettext_noop("The job did not finish (the server restarted). Start it again.")
 # Paths of files on the server (absolute, of two parts or more): never shown to the user.
 SERVER_PATH = re.compile(r"(?:[A-Za-z]:)?(?:[/\\][\w.@~+-]+){2,}[/\\]?")
 
@@ -710,7 +740,7 @@ def suggest(job: LabelJob) -> dict[str, Any]:
         return _run_ml(job)
     label_set, run = job.label_set, job.run
     if run is None:
-        raise SuggestError("The training was deleted.")
+        raise SuggestError(gettext("The training was deleted."))
     reason = check_run(label_set, run)
     if reason is not None:
         raise SuggestError(reason)
@@ -843,7 +873,8 @@ def _predict_rows(
         except Exception as exc:
             logger.warning("Label job: the rows could not be predicted", exc_info=True)
             raise SuggestError(
-                f"The training could not predict the rows: {public_text(str(exc))[:300]}"
+                gettext("The training could not predict the rows: %(reason)s")
+                % {"reason": public_text(str(exc))[:300]}
             ) from None
         names = job.get("class_names") or []
         result: dict[str, tuple[str, float | None, float | None]] = {}

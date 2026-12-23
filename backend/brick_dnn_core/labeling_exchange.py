@@ -28,7 +28,9 @@ from typing import Any
 
 from django.conf import settings
 from django.db import transaction
+from django.utils.translation import gettext
 
+from .labeling import grouped
 from .models import Label, LabelSet
 
 CSV_COLUMNS = ("item", "value", "source", "state", "confidence")
@@ -97,9 +99,10 @@ def check_download_size(files: Iterable[Path]) -> None:
             total += path.stat().st_size
     if total > max_download_bytes():
         raise ExchangeError(
-            f"These files are larger than {max_download_bytes() // 1024**2:,} MB together: too "
-            "large for one download. Make a training dataset of them instead, or download the "
-            "labels as CSV."
+            gettext(
+                "These files are larger than %(max_download_bytes)s MB together: too large for one download. Make a training dataset of them instead, or download the labels as CSV."
+            )
+            % {"max_download_bytes": grouped(max_download_bytes() // 1024**2)}
         )
 
 
@@ -147,7 +150,7 @@ def folders_zip(label_set: LabelSet) -> Path:
     from .labeling_images import IMAGES, index_paths, set_dir
 
     if label_set.kind != "images":
-        raise ExchangeError("Only images with classes can be downloaded in class folders.")
+        raise ExchangeError(gettext("Only images with classes can be downloaded in class folders."))
     known = index_paths(label_set)
     labels = [
         (item, value)
@@ -198,7 +201,7 @@ def _rows(content: bytes) -> list[dict[str, str]]:
         try:
             text = content.decode("cp1252")
         except UnicodeDecodeError:
-            raise ExchangeError("The file is not text (UTF-8).") from None
+            raise ExchangeError(gettext("The file is not text (UTF-8).")) from None
     sample = text[:65536]
     try:
         dialect = csv.Sniffer().sniff(sample, delimiters=",;\t")
@@ -206,19 +209,24 @@ def _rows(content: bytes) -> list[dict[str, str]]:
         dialect = csv.excel
     reader = csv.DictReader(io.StringIO(text), dialect=dialect)
     if not reader.fieldnames:
-        raise ExchangeError("The file is empty.")
+        raise ExchangeError(gettext("The file is empty."))
     names = {name.strip().lower(): name for name in reader.fieldnames if name}
     item = names.get("item") or names.get("path") or names.get("file") or names.get("key")
     value = names.get("value") or names.get("label") or names.get("class")
     if not item or not value:
         raise ExchangeError(
-            "The file needs the columns item and value (like the CSV download of a label set)."
+            gettext(
+                "The file needs the columns item and value (like the CSV download of a label set)."
+            )
         )
     confidence = names.get("confidence")
     rows = []
     for number, record in enumerate(reader, start=2):
         if number > MAX_IMPORT_ROWS + 1:
-            raise ExchangeError(f"The file has more than {MAX_IMPORT_ROWS:,} rows.")
+            raise ExchangeError(
+                gettext("The file has more than %(max_import_rows)s rows.")
+                % {"max_import_rows": grouped(MAX_IMPORT_ROWS)}
+            )
         key = (record.get(item) or "").strip()
         if key.startswith("'"):
             key = key[1:]
@@ -243,11 +251,11 @@ def _import_masks(
     from . import labeling_masks
 
     if stripped[:1] not in (b"[", b"{"):
-        raise ExchangeError("Masks are imported from COCO or Label Studio files (JSON).")
+        raise ExchangeError(gettext("Masks are imported from COCO or Label Studio files (JSON)."))
     try:
         data = json.loads(content.decode("utf-8-sig"))
     except (UnicodeDecodeError, ValueError):
-        raise ExchangeError("The file is not valid JSON.") from None
+        raise ExchangeError(gettext("The file is not valid JSON.")) from None
     try:
         with transaction.atomic():
             if isinstance(data, dict) and "annotations" in data and "images" in data:
@@ -273,9 +281,12 @@ def import_labels(label_set: LabelSet, content: bytes, as_state: str, user, orig
     )
 
     if as_state not in ("suggested", "confirmed"):
-        raise ExchangeError('state must be "suggested" or "confirmed".')
+        raise ExchangeError(gettext('state must be "suggested" or "confirmed".'))
     if len(content) > MAX_IMPORT_BYTES:
-        raise ExchangeError(f"The file is larger than {MAX_IMPORT_BYTES // 1024**2} MB.")
+        raise ExchangeError(
+            gettext("The file is larger than %(max_import_bytes)s MB.")
+            % {"max_import_bytes": MAX_IMPORT_BYTES // 1024**2}
+        )
     stripped = content.lstrip(b"\xef\xbb\xbf \t\r\n")
     if label_set.kind == "segmentation":
         return _import_masks(label_set, content, stripped, as_state, user, origin)
@@ -293,7 +304,7 @@ def import_labels(label_set: LabelSet, content: bytes, as_state: str, user, orig
             empty += 1
             continue
         try:
-            value = class_text(row["value"], "A value")
+            value = class_text(row["value"], gettext("A value"))
         except Exception:
             empty += 1
             continue
@@ -309,8 +320,10 @@ def import_labels(label_set: LabelSet, content: bytes, as_state: str, user, orig
         wanted[row["item"]] = (value, confidence)
     if new_classes and not adds_classes(label_set, user):
         raise ExchangeError(
-            f"“{new_classes[0]}” is no class of this label set. Only the owner of the label set "
-            "adds classes."
+            gettext(
+                "“%(new_classes)s” is no class of this label set. Only the owner of the label set adds classes."
+            )
+            % {"new_classes": new_classes[0]}
         )
     with transaction.atomic():
         if new_classes:
@@ -411,7 +424,10 @@ def create_practice_set(user, name: str) -> LabelSet:
 
     if LabelSet.objects.filter(owner=user, builtin="shapes").count() >= MAX_PRACTICE_SETS:
         raise ExchangeError(
-            f"You have {MAX_PRACTICE_SETS} practice sets already. Delete one to make a new one."
+            gettext(
+                "You have %(max_practice_sets)s practice sets already. Delete one to make a new one."
+            )
+            % {"max_practice_sets": MAX_PRACTICE_SETS}
         )
     budgets.check_storage(user, 4 * 1024 * 1024)  # about what the images take
     label_set = LabelSet.objects.create(
@@ -530,11 +546,11 @@ def label_studio_rows(content: bytes, label_set: LabelSet) -> list[dict[str, str
     try:
         tasks = json.loads(content.decode("utf-8-sig"))
     except (UnicodeDecodeError, ValueError):
-        raise ExchangeError("The file is not valid JSON.") from None
+        raise ExchangeError(gettext("The file is not valid JSON.")) from None
     if isinstance(tasks, dict):
         tasks = [tasks]
     if not isinstance(tasks, list):
-        raise ExchangeError("A Label Studio export is a list of tasks.")
+        raise ExchangeError(gettext("A Label Studio export is a list of tasks."))
     known = set(all_items(label_set))
     by_name = {item.rsplit("/", 1)[-1]: item for item in known}
     rows = []

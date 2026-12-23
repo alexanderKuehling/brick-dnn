@@ -951,3 +951,33 @@ def test_l9_job_errors_say_nothing_about_the_server(
         job.status == "failed" and "/srv" not in job.message and "RuntimeError" not in job.message
     )
     assert labeling_jobs.public_text("No file /srv/a/b.csv here") == "No file … here"
+
+
+# --------------------------------------------------------------------------- #
+# German messages of the server
+# --------------------------------------------------------------------------- #
+
+
+def test_labeling_messages_come_in_the_language_of_the_app(ada, ada_client, images):
+    from brick_dnn_core import labeling_jobs
+    from brick_dnn_core.models import LabelJob
+
+    german = {"HTTP_ACCEPT_LANGUAGE": "de"}
+    response = ada_client.get("/api/labeling/sets/999999/", **german)
+    assert response.data["detail"] == "Diesen Bestand gibt es nicht (mehr)."
+    labels = [{"item": f"img_{i}", "action": "set", "value": "good"} for i in range(501)]
+    response = ada_client.put(
+        f"/api/labeling/sets/{images.pk}/labels/", {"labels": labels}, format="json", **german
+    )
+    assert response.data["detail"] == "Höchstens 500 Kennzeichnungen pro Anfrage."
+    # Stored in English, shown in the language of whoever looks.
+    job = LabelJob.objects.create(
+        owner=ada, label_set=images, status="failed", message=labeling_jobs.LOST_MESSAGE
+    )
+    response = ada_client.get(f"/api/labeling/jobs/{job.pk}/", **german)
+    assert response.data["message"].startswith("Die Berechnung hat unerwartet aufgehört.")
+    assert (
+        ada_client.get(f"/api/labeling/jobs/{job.pk}/")
+        .data["message"]
+        .startswith("The job stopped")
+    )
