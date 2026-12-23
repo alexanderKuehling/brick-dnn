@@ -19,19 +19,16 @@ import { LocalizedMantineProvider, LocalizedModalsProvider } from './i18n/mantin
 import { lazyPage } from './lazyPage';
 import { MonitoredRoutes } from './monitoring';
 import { DURATION } from './motion';
+import { BuilderPage, DataPage, RunPage, RunsPage } from './stepPages';
 import toastClasses from './components/theme/Notification.module.css';
 
 // Every page is a chunk of its own, loaded when it is opened: the editor's first paint does not
 // wait for the data page, the results, the settings and their charts, and theirs not for the
 // editor. app.html starts loading the chunks of the page it opens with (landing/preload.ts).
-const BuilderPage = lazyPage(() => import('./builder/BuilderPage'), 'BuilderPage');
-const DataPage = lazyPage(() => import('./data/DataPage'), 'DataPage');
 const ImageLabelingPage = lazyPage(
   () => import('./labeling/ImageLabelingPage'),
   'ImageLabelingPage'
 );
-const RunsPage = lazyPage(() => import('./experiments/RunsPage'), 'RunsPage');
-const RunPage = lazyPage(() => import('./experiments/RunPage'), 'RunPage');
 const SharedComparisonPage = lazyPage(
   () => import('./experiments/SharedComparisonPage'),
   'SharedComparisonPage'

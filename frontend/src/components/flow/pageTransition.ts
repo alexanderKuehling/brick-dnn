@@ -14,6 +14,7 @@ import { useLayoutEffect, type MouseEvent } from 'react';
 import { flushSync } from 'react-dom';
 import { resolvePath, useLocation, useNavigate, type To } from 'react-router-dom';
 import { DURATION, EASE } from '@/motion';
+import { loadStepPage } from '@/stepPages';
 
 /** Where the way goes: to a later step ("forward") or back. Read by global.css. */
 const DIRECTION = 'data-flow-direction';
@@ -22,6 +23,9 @@ type Direction = 'forward' | 'back';
 
 /** A step change without view transitions: the next page fades in (see usePageEntrance). */
 let pendingEntrance: Direction | null = null;
+
+/** Counts the step changes, so that one that waited for its page knows whether it is the last. */
+let latestChange = 0;
 
 function reducedMotion(): boolean {
   return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
@@ -57,12 +61,25 @@ export function useStepNavigation() {
         return;
       }
       event.preventDefault();
-      const root = document.documentElement;
-      root.setAttribute(DIRECTION, direction);
-      const transition = document.startViewTransition(() => {
-        flushSync(() => navigate(to, { state }));
-      });
-      void transition.finished.finally(() => root.removeAttribute(DIRECTION));
+      const change = () => {
+        const root = document.documentElement;
+        root.setAttribute(DIRECTION, direction);
+        const transition = document.startViewTransition(() => {
+          flushSync(() => navigate(to, { state }));
+        });
+        void transition.finished.finally(() => root.removeAttribute(DIRECTION));
+      };
+      // The first visit of a page loads its chunk: the change starts once it is there.
+      const loading = loadStepPage(target.pathname);
+      if (loading) {
+        latestChange += 1;
+        const mine = latestChange;
+        // Another step clicked meanwhile wins.
+        void loading.then(() => mine === latestChange && change());
+      } else {
+        latestChange += 1;
+        change();
+      }
     };
 }
 

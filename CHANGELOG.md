@@ -3,6 +3,10 @@
 ## Unreleased
 
 ### Fixed
+- **The first change to a step no longer slides in an empty page.** The change waits up to 0.4 s
+  for the page it leads to, and a loaded page shows at once.
+- **More German in the data preparation:** removed rows with missing values, lists of columns
+  („'a' und 'b'“) and the note that a table is gone or not shared.
 - **An app page that was open during an update no longer shows an error when it opens another
   step.** It reloads instead, as intended, rather than failing for a moment with „Cannot read
   properties of undefined“.
