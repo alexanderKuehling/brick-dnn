@@ -981,3 +981,40 @@ def test_labeling_messages_come_in_the_language_of_the_app(ada, ada_client, imag
         .data["message"]
         .startswith("The job stopped")
     )
+
+
+# --------------------------------------------------------------------------- #
+# Smaller gaps: MCP tools and shared label sets
+# --------------------------------------------------------------------------- #
+
+
+def test_assistants_see_shared_sets_with_what_the_role_allows(ada, images, bobs_project):
+    from django.contrib.auth import get_user_model
+
+    from brick_dnn_core.models import ProjectMember
+
+    bob = get_user_model().objects.get(username="bob")
+    bobs_agent = agent_of(bob)
+    listed = mcp(bobs_agent, "list_label_sets", {})["structuredContent"]["label_sets"]
+    assert [(s["id"], s["role"], s["owner"]) for s in listed] == [(images.pk, "editor", "ada")]
+    assert mcp(bobs_agent, "get_label_set", {"id": images.pk}).get("isError") is None
+    proposal = {"id": images.pk, "labels": [{"item": "img_09.png", "value": "good"}]}
+    assert mcp(bobs_agent, "propose_labels", proposal)["structuredContent"]["proposed"] == 1
+    # Confirming waits for Bob's approval; renaming a class is for the owner only.
+    held = mcp(bobs_agent, "confirm_labels", {"id": images.pk, "items": ["img_09.png"]})
+    assert held["structuredContent"]["approval_required"] is True
+    renamed = mcp(
+        bobs_agent, "confirm_labels", {"id": images.pk, "rename": {"from": "good", "to": "ok"}}
+    )
+    assert renamed["isError"] is True and "owner" in renamed["content"][0]["text"]
+    assert mcp(bobs_agent, "delete_label_set", {"id": images.pk})["isError"] is True
+    assert LabelSet.objects.filter(pk=images.pk).exists()
+    # A viewer reads, never proposes.
+    ProjectMember.objects.create(
+        project=bobs_project["project"],
+        user=get_user_model().objects.create_user("vera", "vera@example.com", "x-very-secret-1"),
+        role="viewer",
+    )
+    veras_agent = agent_of(get_user_model().objects.get(username="vera"))
+    assert mcp(veras_agent, "get_label_items", {"id": images.pk}).get("isError") is None
+    assert mcp(veras_agent, "propose_labels", proposal)["isError"] is True

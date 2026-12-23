@@ -1,10 +1,12 @@
 """MCP tools for labeling (labeling concept 6.6, docs/mcp.md "Labeling").
 
 An assistant proposes, a person confirms: ``propose_labels`` writes suggestions (source
-"agent") and never touches a confirmed label; ``confirm_labels`` always waits for the owner's
-approval (category "labeling", approvals.py), whatever the token's rule says. Only the
-user's own label sets are found. Every call is in the agent activity, with counts instead of
-contents.
+"agent") and never touches a confirmed label; ``confirm_labels`` always waits for the user's
+approval (category "labeling", approvals.py), whatever the token's rule says. The tools find
+the user's own label sets and those shared with the user in a project, with what the user's
+role there allows: viewers read, editors propose and confirm, the owner also renames and
+merges classes, gets suggestions, makes datasets and deletes. Every call is in the agent
+activity, with counts instead of contents.
 
 Data path: ``get_label_items`` sends table rows, and with ``images`` thumbnails, to the
 assistant's provider. That is said in the tool's description and on the page API & agents.
@@ -46,19 +48,47 @@ def set_id(value: Any) -> int | None:
 
 
 def find_set(request: Request, args: dict[str, Any]) -> LabelSet | None:
-    """The label set ``args["id"]`` names, as the user may reach it, or None."""
+    """The label set ``args["id"]`` names among those the user sees (own ones and those
+    shared in a project of theirs, labeling_team.py), or None."""
+    from .labeling_team import visible
+
     number = set_id(args.get("id"))
     if number is None:
         return None
-    return labeling.owned(request.user).filter(pk=number).first()
+    return visible(request.user).filter(pk=number).first()
 
 
-def _label_set(request: Request, args: dict[str, Any]) -> LabelSet:
+# What a tool needs: "view" (any member), "edit" (owner or editor), "owner".
+NEEDS = {"view": ("owner", "editor", "viewer"), "edit": ("owner", "editor"), "owner": ("owner",)}
+ROLE_MESSAGES = {
+    "edit": "The user only views this label set (a viewer of its project): it cannot be changed.",
+    "owner": "Only the owner of the label set can do this; the user labels it in a shared project.",
+}
+
+
+def role_problem(request: Request, label_set: LabelSet, need: str) -> str | None:
+    """Why the user's role on ``label_set`` does not allow ``need``, or None."""
+    from .labeling_team import role
+
+    if role(request.user, label_set) in NEEDS[need]:
+        return None
+    return ROLE_MESSAGES[need]
+
+
+def _label_set(request: Request, args: dict[str, Any], need: str = "view") -> LabelSet:
     found = find_set(request, args)
     if found is None:
         raise _tool_error(NO_SUCH_SET)
+    problem = role_problem(request, found, need)
+    if problem:
+        raise _tool_error(problem)
     labeling.touch(found)
     return found
+
+
+def _confirm_need(args: dict[str, Any]) -> str:
+    """Confirming is for editors; renaming and merging classes for the owner."""
+    return "owner" if args.get("rename") is not None or args.get("merge") is not None else "edit"
 
 
 def _brief(label_set: LabelSet) -> dict[str, Any]:
@@ -83,7 +113,9 @@ def _brief(label_set: LabelSet) -> dict[str, Any]:
 
 
 def list_label_sets(request: Request, args: dict[str, Any]) -> Any:
-    sets = labeling.owned(request.user).order_by("-updated_at", "-id")[:50]
+    from .labeling_team import role, visible
+
+    sets = visible(request.user).select_related("owner").order_by("-updated_at", "-id")[:50]
     return {
         "label_sets": [
             {
@@ -92,6 +124,8 @@ def list_label_sets(request: Request, args: dict[str, Any]) -> Any:
                 "kind": s.kind,
                 "n_items": s.n_items,
                 "counts": labeling.counts(s),
+                "role": role(request.user, s),
+                "owner": s.owner.get_username(),
             }
             for s in sets
         ]
@@ -156,7 +190,7 @@ def propose_labels(request: Request, args: dict[str, Any]) -> Any:
     """Suggestions of the assistant (never over confirmed labels)."""
     from django.db import transaction
 
-    label_set = _label_set(request, args)
+    label_set = _label_set(request, args, "edit")
     proposals = args.get("labels")
     if not isinstance(proposals, list) or not proposals:
         raise _tool_error("'labels' must be a list of {item, value, confidence?, note?}.")
@@ -316,7 +350,7 @@ def confirm_labels(request: Request, args: dict[str, Any]) -> Any:
     suggestions the approval listed (``pinned``) that are still unchanged."""
     from django.db import transaction
 
-    label_set = _label_set(request, args)
+    label_set = _label_set(request, args, _confirm_need(args))
     result: dict[str, Any] = {}
     pinned = args.get("pinned")
     if pinned is not None:
@@ -373,7 +407,7 @@ def suggest_labels(request: Request, args: dict[str, Any]) -> Any:
     from .budgets import Actor
     from .models import TrainingRun
 
-    label_set = _label_set(request, args)
+    label_set = _label_set(request, args, "owner")
     try:
         run = TrainingRun.objects.filter(pk=args.get("run_id"), owner=request.user).first()
     except Exception:
@@ -395,7 +429,7 @@ def export_labeled_dataset(request: Request, args: dict[str, Any]) -> Any:
     from . import labeling_images
     from .serializers import DatasetSerializer
 
-    label_set = _label_set(request, args)
+    label_set = _label_set(request, args, "owner")
     if label_set.kind == "table":
         raise _tool_error(
             "Labeled table rows reach training through their preparation: "
@@ -413,7 +447,7 @@ def export_labeled_dataset(request: Request, args: dict[str, Any]) -> Any:
 
 
 def delete_label_set(request: Request, args: dict[str, Any]) -> Any:
-    label_set = _label_set(request, args)
+    label_set = _label_set(request, args, "owner")
     reason = labeling.in_use_message(label_set)
     if reason:
         raise _tool_error(reason)
@@ -428,12 +462,15 @@ def delete_label_set(request: Request, args: dict[str, Any]) -> Any:
 # --------------------------------------------------------------------------- #
 
 
-def _gated_set(request: Request, args: dict[str, Any]) -> LabelSet:
+def _gated_set(request: Request, args: dict[str, Any], need: str) -> LabelSet:
     from .approvals import GateRefused
 
     found = find_set(request, args)
     if found is None:
         raise GateRefused(NO_SUCH_SET)
+    problem = role_problem(request, found, need)
+    if problem:
+        raise GateRefused(problem)
     return found
 
 
@@ -443,7 +480,7 @@ def gate_confirm_labels(request: Request, args: dict[str, Any], rule):
     confirms those that are still unchanged, nothing else."""
     from .approvals import Gate, GateRefused
 
-    label_set = _gated_set(request, args)
+    label_set = _gated_set(request, args, _confirm_need(args))
     try:
         _check_confirm(label_set, args)
         pinned = _pinned(label_set, args)
@@ -491,7 +528,7 @@ def gate_suggest_labels(request: Request, args: dict[str, Any], rule):
 
     if rule.training_cpu_minutes is None:
         return None
-    label_set = _gated_set(request, args)
+    label_set = _gated_set(request, args, "owner")
     limit = args.get("limit") if isinstance(args.get("limit"), int) else None
     minutes = labeling_jobs.estimate(label_set, limit, request.user)["cpu_minutes"]
     if minutes <= rule.training_cpu_minutes:
@@ -513,7 +550,7 @@ def gate_delete_label_set(request: Request, args: dict[str, Any], rule):
 
     if not rule.deleting:
         return None
-    label_set = _gated_set(request, args)
+    label_set = _gated_set(request, args, "owner")
     ref = {"kind": "label_set", "id": label_set.pk, "name": label_set.name}
     return _deleting(
         "delete_label_set", f"delete the label set “{label_set.name}”", [ref], {"id": label_set.pk}
@@ -530,9 +567,10 @@ def tools() -> list:
         Tool(
             "list_label_sets",
             "List label sets",
-            "The user's label sets (labeling): rows of a table without a target value, images "
-            "without classes, images for masks, with how many items are open, suggested, "
-            "confirmed and skipped.",
+            "The user's label sets (labeling) and those shared with the user in a project, with "
+            "the user's role (owner, editor, viewer): rows of a table without a target value, "
+            "images without classes, images for masks, with how many items are open, "
+            "suggested, confirmed and skipped.",
             list_label_sets,
             {},
         ),
