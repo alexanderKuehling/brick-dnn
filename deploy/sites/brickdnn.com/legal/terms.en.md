@@ -1,6 +1,6 @@
 # Terms of use
 
-Last updated: 13 December 2026
+Last updated: 23 December 2026
 
 > This is a translation; the German version is legally binding.
 

@@ -1,6 +1,6 @@
 # Nutzungsbedingungen
 
-Stand: 13. Dezember 2026
+Stand: 23. Dezember 2026
 
 ## 1. Anbieter und Geltungsbereich
 
