@@ -64,7 +64,20 @@ def merge_class(
             merged.putpalette(palette)
         merged.save(path)
         done += 1
+        _replace_class(label_set, path, source, into)
     return 0
+
+
+def _replace_class(label_set: LabelSet, path: Path, source: int, into: int) -> None:
+    """The kept classes of the mask at ``path`` after ``source`` was painted ``into``."""
+    from .labeling import set_dir
+    from .models import Label
+
+    item = path.relative_to(set_dir(label_set.pk) / MASKS).as_posix()[: -len(".png")]
+    label = Label.objects.filter(label_set=label_set, item=item).first()
+    if label is not None and label.mask_classes is not None:
+        held = sorted({into if v == source else v for v in label.mask_classes})
+        Label.objects.filter(pk=label.pk).update(mask_classes=held)
 
 
 # --------------------------------------------------------------------------- #
@@ -123,6 +136,48 @@ def read_mask(label_set: LabelSet, item: str):
         return None
     with Image.open(path) as image:
         return np.array(image.convert("P") if image.mode != "P" else image, dtype=np.uint8)
+
+
+def held_classes(pixels) -> list[int]:
+    """The class ids a mask holds (without 255, open)."""
+    import numpy as np
+
+    present = np.flatnonzero(
+        np.bincount(np.asarray(pixels, dtype=np.uint8).reshape(-1), minlength=256)
+    )
+    return [int(v) for v in present if v != IGNORE]
+
+
+def mask_class_counts(label_set: LabelSet, states) -> dict[str, int]:
+    """Masks per class name (a mask counts once for every class it holds). Masks saved
+    before their classes were kept are read once."""
+    from .models import Label
+
+    names = {int(c["id"]): str(c["name"]) for c in label_set.classes}
+    found: dict[str, int] = {}
+    labels = Label.objects.filter(label_set=label_set, has_mask=True, state__in=list(states))
+    for label in labels.only("pk", "item", "mask_classes"):
+        held = label.mask_classes
+        if held is None:
+            pixels = read_mask(label_set, label.item)
+            held = held_classes(pixels) if pixels is not None else []
+            Label.objects.filter(pk=label.pk).update(mask_classes=held)
+        for class_id in held:
+            if class_id in names:
+                found[names[class_id]] = found.get(names[class_id], 0) + 1
+    return found
+
+
+def class_ids_in_use(label_set: LabelSet) -> set[int]:
+    """The class ids that some mask of the set holds."""
+    from .models import Label
+
+    mask_class_counts(label_set, ("suggested", "confirmed", "skipped"))  # reads old masks once
+    used: set[int] = set()
+    labels = Label.objects.filter(label_set=label_set, has_mask=True)
+    for held in labels.values_list("mask_classes", flat=True):
+        used.update(held or [])
+    return used
 
 
 def check_pixels(label_set: LabelSet, item: str, pixels) -> None:
@@ -203,6 +258,7 @@ def write_mask(
         label = label or Label(label_set=label_set, item=item)
         label.value, label.state, label.source = None, state, source
         label.has_mask, label.confidence, label.margin = True, confidence, None
+        label.mask_classes = held_classes(pixels)
         label.run, label.origin, label.note = run, origin[:120], ""
         label.updated_by = user
         label.save()

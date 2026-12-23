@@ -1018,3 +1018,19 @@ def test_assistants_see_shared_sets_with_what_the_role_allows(ada, images, bobs_
     veras_agent = agent_of(get_user_model().objects.get(username="vera"))
     assert mcp(veras_agent, "get_label_items", {"id": images.pk}).get("isError") is None
     assert mcp(veras_agent, "propose_labels", proposal)["isError"] is True
+
+
+def test_masks_are_counted_per_class(ada_client, cells):
+    assert import_file(ada_client, cells, _coco_square()).status_code == 200
+    data = ada_client.get(f"/api/labeling/sets/{cells.pk}/").data
+    assert data["class_counts"] == {"cell": 1}
+    # Masks saved before their classes were kept are read once.
+    Label.objects.filter(label_set=cells).update(mask_classes=None)
+    assert ada_client.get(f"/api/labeling/sets/{cells.pk}/").data["class_counts"] == {"cell": 1}
+    # A class no mask holds can be removed; one that a mask holds cannot.
+    classes = LabelSet.objects.get(pk=cells.pk).classes
+    url = f"/api/labeling/sets/{cells.pk}/"
+    without_background = [c for c in classes if c["name"] != "background"]
+    assert ada_client.patch(url, {"classes": without_background}, format="json").status_code == 200
+    without_cell = [c for c in without_background if c["name"] != "cell"]
+    assert ada_client.patch(url, {"classes": without_cell}, format="json").status_code == 400

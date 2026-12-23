@@ -400,7 +400,12 @@ def counts(label_set: LabelSet) -> dict[str, int]:
 
 
 def class_counts(label_set: LabelSet, states: Iterable[str] = ("confirmed",)) -> dict[str, int]:
-    """Labels per class value (confirmed only by default)."""
+    """Labels per class value (confirmed only by default); for masks, the masks that hold
+    each class."""
+    if label_set.kind == "segmentation":
+        from .labeling_masks import mask_class_counts
+
+        return mask_class_counts(label_set, states)
     rows = (
         Label.objects.filter(label_set=label_set, state__in=list(states), value__isnull=False)
         .values_list("value")
@@ -954,7 +959,9 @@ def _set_classes(label_set: LabelSet, value: Any) -> None:
     if label_set.kind == "segmentation":
         old_ids = {c["id"] for c in label_set.classes or []}
         new_ids = {c["id"] for c in classes}
-        if old_ids - new_ids and Label.objects.filter(label_set=label_set, has_mask=True).exists():
+        from .labeling_masks import class_ids_in_use
+
+        if (old_ids - new_ids) & class_ids_in_use(label_set):
             raise LabelingError(
                 gettext(
                     "A class of the masks cannot be removed while masks use it; merge it instead."

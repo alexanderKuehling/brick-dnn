@@ -1270,6 +1270,9 @@ class Label(models.Model):
     suggested_value = models.CharField(max_length=255, null=True, blank=True)
     # Whether a mask is stored for the item (kind "segmentation").
     has_mask = models.BooleanField(default=False)
+    # The class ids a mask holds (masks only; labeling_masks.py): counted per class without
+    # reading the masks.
+    mask_classes = models.JSONField(null=True, blank=True)
     updated_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.SET_NULL,
