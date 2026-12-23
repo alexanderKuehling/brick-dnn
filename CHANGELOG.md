@@ -26,6 +26,15 @@
   could import the data preparation steps from two threads and end in a `_DeadlockError` (500)
   in `manage.py runserver` and Daphne; the web server's entry points now import them before the
   first request.
+- **The agent activity and approval requests in German.** What an assistant did („Netz „X“
+  (#3) gespeichert, jetzt Version 4“), why a request needs approval, what it exposes and what
+  came of it are shown in the language of the app. The server stores them in English and
+  translates them when the page asks, so older entries are German too; assistants keep
+  getting English.
+- **The lines under the steps of a preparation in German** („Grenzen 1,2 … 3,4 · 16
+  Ausreißer“, „vorher …“, „3 von 8 Kategorien behalten“), with German numbers; feature selection
+  says whole sentences („12 Merkmale geprüft, 2 davon mit einer Varianz von höchstens 0,01
+  entfernt“) and balancing „5 Kopien von Zeilen aus 2 Klassen hinzugefügt“.
 - **German without English bits.** The inspector says „8×8 Pixel“ and „Eingabepixel“ instead
   of „8×8 pixels“ and „Eingabe-pixels“; the importance of the features „Validierungsgenauigkeit
   74,8 %“ instead of „Validierung accuracy 74.8 %“ (with the numbers in German); the result of

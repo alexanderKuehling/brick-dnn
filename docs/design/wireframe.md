@@ -1234,8 +1234,9 @@ aufnehmen, wo Bilder betroffen sind). Reihenfolge nach Wirkung pro Aufwand.
     Anteil, Zahlen), die Aufgabe in der Prüfung des Trainings („Klassifikation: 18 Merkmale → 2
     Klassen“, ohne Dativ-Falle), der Inspektor („8×8 Pixel“), die Permutation Importance, die
     Verbindung „Merkmale“ eines Hybrid-Netzes und die Werte einer Suche („keine“, „0,0604“) auf
-    Deutsch. Weiter offen: die Zeilen unter den Schritten („bounds … · 16 outliers“), die
-    Aktivität der Agenten und die Texte der Freigaben (Server-Sätze, nur Englisch).
+    Deutsch. ✅ Nach der Durchsicht auch die Zeilen unter den Schritten („Grenzen 1,2 … 3,4 ·
+    16 Ausreißer“), die Sätze der Merkmalsauswahl, die Aktivität der Agenten und die Texte der
+    Freigaben (Vorlagen in `messages.py` und `activity_texts.py`).
 12. **PR „Telefon-Editor“**: senkrechtes Auto-Layout unter `sm`, Mindestzoom, Bottom-Sheets.
     ✅ erledigt (Atelier-Schritt 16, siehe 2.3 Telefon): Schichten untereinander in voller
     Breite, Klammern für Skip-Verbindungen, Mindestzoom 100 %, Palette und Eigenschaften als

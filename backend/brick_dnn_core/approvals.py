@@ -1362,13 +1362,21 @@ def approval_data(approval: ApprovalRequest) -> dict[str, Any]:
     }
 
 
+def web_data(approval: ApprovalRequest) -> dict[str, Any]:
+    """``approval_data`` for the web app: its sentences in the request's language
+    (activity_texts.py). Agents and the account export get them in English."""
+    from . import activity_texts
+
+    return activity_texts.approval(approval_data(approval))
+
+
 def pending_for(user, limit: int = LIST_LIMIT) -> dict[str, Any]:
     """The waiting requests of ``user`` (for the activity page and the header)."""
     expire_due(user)
     waiting = ApprovalRequest.objects.filter(owner=user, status="pending")
     return {
         "pending_count": waiting.count(),
-        "pending": [approval_data(a) for a in waiting.order_by("-id")[:limit]],
+        "pending": [web_data(a) for a in waiting.order_by("-id")[:limit]],
     }
 
 
@@ -1399,7 +1407,7 @@ class ApprovalListView(APIView):
         page = requests.order_by("-id")[: int(limit)]
         return Response(
             {
-                "results": [approval_data(a) for a in page],
+                "results": [web_data(a) for a in page],
                 "pending_count": mine.filter(status="pending").count(),
             }
         )
@@ -1409,12 +1417,12 @@ class ApprovalDetailView(APIView):
     permission_classes = [WebsiteLogin]
 
     def get(self, request: Request, pk: int) -> Response:
-        return Response(approval_data(_current(_mine(request.user, pk))))
+        return Response(web_data(_current(_mine(request.user, pk))))
 
 
 def _conflict(exc: Conflict) -> Response:
     return Response(
-        {"detail": exc.message, "approval": approval_data(exc.approval)},
+        {"detail": exc.message, "approval": web_data(exc.approval)},
         status=status.HTTP_409_CONFLICT,
     )
 
@@ -1430,7 +1438,7 @@ class ApproveView(APIView):
             approval = approve(request.user, pk, request)
         except Conflict as exc:
             return _conflict(exc)
-        return Response(approval_data(approval))
+        return Response(web_data(approval))
 
 
 class DenyView(APIView):
@@ -1444,7 +1452,7 @@ class DenyView(APIView):
             approval = deny(request.user, pk, body.get("message"))
         except Conflict as exc:
             return _conflict(exc)
-        return Response(approval_data(approval))
+        return Response(web_data(approval))
 
 
 def _rule_from(body: Any) -> Rule:
