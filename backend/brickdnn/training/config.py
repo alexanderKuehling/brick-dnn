@@ -7,6 +7,7 @@ import os
 from dataclasses import asdict, dataclass
 from typing import Any
 
+from .groups import SPLIT_BY
 from .losses import (
     FOCAL_GAMMA,
     HUBER_DELTA,
@@ -45,6 +46,17 @@ def segmentation_memory_bytes() -> int:
         value = default
     return int((value if value >= 16 else default) * 1024 * 1024)
 
+
+# What can decide which epoch of a training was the best (``select_by``), per task; the
+# metrics of a segmentation are those without the background (see segmetrics.py).
+TASK_SELECT_METRICS = {
+    "classification": ("loss", "accuracy", "balanced_accuracy", "macro_f1"),
+    "regression": ("loss", "rmse", "r2"),
+    "segmentation": ("loss", "iou", "dice"),
+}
+SELECT_METRICS = tuple(
+    dict.fromkeys(name for names in TASK_SELECT_METRICS.values() for name in names)
+)
 
 # Validation and test data together: at most this share of all samples.
 MAX_HELD_OUT = 0.8
@@ -174,11 +186,11 @@ class TrainingConfig:
     # Train on at most this many samples (quick experiments on large datasets).
     max_samples: int | None = None
     seed: int | None = None
-    # Early stopping: end the training when the validation loss has not improved for this
-    # many epochs (None: always train all epochs).
+    # Early stopping: end the training when the validation loss (or the metric of
+    # ``select_by``) has not improved for this many epochs (None: always train all epochs).
     patience: int | None = None
-    # Keep the weights of the epoch with the lowest validation loss (they are tested and
-    # saved) instead of those of the last epoch.
+    # Keep the weights of the epoch with the best validation loss (or metric, ``select_by``):
+    # they are tested and saved instead of those of the last epoch.
     restore_best: bool = True
     # The loss of a neural network (see losses.py): "auto" is the default of the task, and
     # a run stores the loss it trains with.
@@ -194,6 +206,12 @@ class TrainingConfig:
     # huber: where the loss turns from squared to linear, in standard deviations of the
     # target (the target is standardised).
     huber_delta: float = 1.0
+    # Uploaded images whose names give groups (see groups.py): "auto" and "groups" keep every
+    # group in one part of the split, "random" splits image by image.
+    split_by: str = "auto"
+    # What decides which epoch was the best (restore_best, patience), measured on the
+    # validation data (see objectives.py): the loss, or a metric of the task.
+    select_by: str = "loss"
     # Hybrid networks only (see FEATURE_TRAINING).
     feature_training: str = "pretrain"
 
@@ -239,6 +257,8 @@ class TrainingConfig:
                 data, "label_smoothing", "Label smoothing", cls.label_smoothing, *LABEL_SMOOTHING
             ),
             huber_delta=_float(data, "huber_delta", "Huber delta", cls.huber_delta, *HUBER_DELTA),
+            split_by=_choice(data, "split_by", "Split by", cls.split_by, SPLIT_BY),
+            select_by=_choice(data, "select_by", "Best epoch by", cls.select_by, SELECT_METRICS),
             feature_training=_choice(
                 data,
                 "feature_training",

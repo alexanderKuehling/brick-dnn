@@ -321,13 +321,13 @@ export const builder = {
     className: 'Class name',
     runnable: 'Runnable script (__main__)',
     fitCsv: 'Fit to a CSV file (--csv)',
-    csvLoop: 'CSV training loop',
+    csvLoop: 'Training loop',
     noteSklearn:
       'make_model() returns a scikit-learn pipeline that standardises the features. The script fits it to a CSV file, saves it with joblib (--save) and predicts new rows (--predict), also with a model trained in Brick DNN.',
     noteHybrid:
       'The neural layers (FeatureExtractor) learn the features with a temporary linear head on the target, then make_model() is fitted on them. --csv trains both phases and saves the neural layers (--weights) and the classical model (--save); --predict uses both, also those of a model trained in Brick DNN.',
     notePytorch:
-      'The training loop is added for models with one flat input and one flat output (tabular data).',
+      'There is a training loop for tables (a CSV file) and for segmentation (a folder of images and masks). For other networks the script has none and says so.',
   },
   conflict: {
     title: 'This network was changed',

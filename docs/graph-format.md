@@ -301,6 +301,16 @@ Recurrent layers and `TransformerEncoder` expect `(sequence, features)` and use
 - the model class (`class_name`, default `NeuralNetwork`),
 - `count_parameters()` and a `main()` that prints the model and runs a random batch
   (`include_main`, default `true`),
+- for segmentation networks (one image in, scores of the same height and width out), a training
+  loop on images and masks (`include_training`, default `true`): `--data folder` reads
+  `folder/images` and `folder/masks` (PNG masks of the same name with the class index of every
+  pixel, or black and white for two classes; 255 is ignored), or `folder/train` and
+  `folder/val` with both. Otherwise it validates on about 20 % of the images and keeps groups
+  together (`patient01__frame001.png`, at least 3 groups). It prints the IoU and Dice without
+  the background, keeps the weights of the epoch with the best IoU and saves them with
+  `--save model.pt`; `--predict image.png` writes the mask of a new image to
+  `image_mask.png`. It needs Pillow and NumPy. The loss can be `cross_entropy`,
+  `cross_entropy_dice` or `weighted_cross_entropy`,
 - for models with one flat `float` input and one flat output, a CSV training loop
   (`include_training`, default `true`): classification with `CrossEntropyLoss` if the output
   has more than one unit, regression with `MSELoss` otherwise. `--csv data.csv` trains on a

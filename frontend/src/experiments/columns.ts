@@ -3,7 +3,7 @@
  * (backend/brick_dnn_core/experiments.py). A column id is `status`, `setting:<key>` or
  * `metric:<key>`; the server sorts by the same id.
  */
-import type { RunRow } from '@/api';
+import type { RunRow, TuningMetric } from '@/api';
 import { i18n } from '@/i18n';
 import {
   formatDate,
@@ -16,6 +16,7 @@ import {
   SETTING_LABELS,
   STATUS_LABELS,
 } from '@/training/format';
+import { metricInfo } from '@/training/search';
 
 export type ColumnGroup = 'run' | 'settings' | 'metrics';
 
@@ -55,6 +56,8 @@ export const SETTING_KEYS = [
   'val_split',
   'test_split',
   'patience',
+  'select_by',
+  'split_by',
   'seed',
   'max_samples',
   'label_smoothing',
@@ -83,6 +86,8 @@ export const KNOWN_METRICS = [
   'mape',
   'median_absolute_error',
   'max_error',
+  'fg_iou',
+  'fg_dice',
   'iou',
   'dice',
   'pixel_accuracy',
@@ -96,6 +101,8 @@ const PERCENT_METRICS = new Set([
   'weighted_f1',
   'roc_auc',
   'pr_auc',
+  'fg_iou',
+  'fg_dice',
   'iou',
   'dice',
   'pixel_accuracy',
@@ -175,6 +182,12 @@ export function formatSettingOf(key: string, value: number | string | undefined)
   }
   if (key === 'val_split' || key === 'test_split') {
     return typeof value === 'number' ? formatPercent(value, 0) : String(value);
+  }
+  if (key === 'select_by') {
+    return metricInfo(value as TuningMetric).label;
+  }
+  if (key === 'split_by' && (value === 'auto' || value === 'groups' || value === 'random')) {
+    return i18n.t(`experiments.splitBy.${value}`);
   }
   if (key === 'search') {
     return i18n.t(`experiments.searchMethod.${value === 'grid' ? 'grid' : 'random'}`);
@@ -280,13 +293,24 @@ export function modelText(row: RunRow): string {
   return row.model;
 }
 
+/** Settings that are words, not numbers. */
+const WORD_SETTINGS = [
+  'optimizer',
+  'loss',
+  'select_by',
+  'split_by',
+  'feature_training',
+  'method',
+  'search',
+];
+
 export function settingColumn(key: string): Column {
   return {
     id: `setting:${key}`,
     group: 'settings',
     label: settingLabel(key),
     sort: `setting:${key}`,
-    numeric: !['optimizer', 'loss', 'feature_training', 'method', 'search'].includes(key),
+    numeric: !WORD_SETTINGS.includes(key),
     value: (row) => row.settings[key as keyof RunRow['settings']] ?? null,
     text: (row) => formatSettingOf(key, row.settings[key as keyof RunRow['settings']]),
   };
@@ -380,6 +404,8 @@ export const DEFAULT_COLUMNS = [
   'metric:val_rmse',
   'metric:val_r2',
   'metric:test_rmse',
+  'metric:val_fg_iou',
+  'metric:test_fg_iou',
   'metric:val_iou',
   'metric:test_iou',
 ];
@@ -397,6 +423,16 @@ export function shownColumns(rows: RunRow[], chosen: string[] | null): Column[] 
     .filter(
       (column) =>
         column.group !== 'metrics' ||
-        rows.some((row) => column.value(row) !== null && column.value(row) !== undefined)
+        rows.some((row) => {
+          // The IoU over all classes only for runs that have none without the background.
+          const better = column.id.replace(/_iou$/, '_fg_iou');
+          const value = column.value(row);
+          return (
+            typeof value === 'number' &&
+            (better === column.id ||
+              column.id.includes('_fg_') ||
+              typeof row.metrics[better.slice(7)] !== 'number')
+          );
+        })
     );
 }

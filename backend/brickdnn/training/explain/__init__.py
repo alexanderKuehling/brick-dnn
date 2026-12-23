@@ -39,6 +39,7 @@ import numpy as np
 
 from ..job import TrainingJob
 from ..reporting import short_error
+from ..segmentation import background_index
 from ..state import read_job
 from . import attribution, render
 from .data import ExplainError, load_pool
@@ -607,13 +608,14 @@ class _Context:
         units = torch.as_tensor(pool["images"]).float().div(255.0)
         predicted = self.predict_masks(units)
         truth = torch.as_tensor(pool["masks"])
+        background = background_index(names)
         total = torch.zeros((len(names), len(names)), dtype=torch.long)
         scores = []
         for i in range(len(truth)):
             matrix = confusion(truth[i], predicted[i], len(names))
             total += matrix
-            scores.append(confusion_metrics(matrix))
-        ious = np.array([np.nan if s["iou"] is None else s["iou"] for s in scores])
+            scores.append(confusion_metrics(matrix, background))
+        ious = np.array([np.nan if s["fg_iou"] is None else s["fg_iou"] for s in scores])
         first = list(range(min(LIST_FIRST, len(ious))))
         worst = [
             int(i)
@@ -624,13 +626,14 @@ class _Context:
         for i in first + worst:
             pixels = render.shrink(render.unit_to_uint8(units[i].numpy()), LIST_THUMB)
             samples.append({"index": i, "png": render.data_url(pixels), **_mask_scores(scores[i])})
-        overall = confusion_metrics(total)
+        overall = confusion_metrics(total, background)
         return {
             "kind": "image",
             "task": "segmentation",
             "source": _pool_source(pool),
             "total": int(len(truth)),
             "pool_iou": _sig3(overall["iou"]),
+            "pool_fg_iou": _sig3(overall["fg_iou"]),
             "pool_pixel_accuracy": _sig3(overall["pixel_accuracy"]),
             "class_names": names,
             "samples": samples,
@@ -679,7 +682,7 @@ class _Context:
             if ignored:
                 view["ignore_color"] = IGNORE_COLOR
             matrix = confusion(torch.as_tensor(truth), torch.as_tensor(predicted), len(names))
-            view.update(_mask_scores(confusion_metrics(matrix)))
+            view.update(_mask_scores(confusion_metrics(matrix, background_index(names))))
         return view
 
     def _tabular_samples(self) -> dict[str, Any]:
@@ -1081,9 +1084,11 @@ def _sig3(value: float | None) -> float | None:
 
 
 def _mask_scores(metrics: dict[str, Any]) -> dict[str, Any]:
-    """IoU, pixel accuracy and the classes in either mask, of one predicted mask."""
+    """IoU (with and without the background), pixel accuracy and the classes in either mask,
+    of one predicted mask."""
     return {
         "iou": _sig3(metrics["iou"]),
+        "fg_iou": _sig3(metrics["fg_iou"]),
         "pixel_accuracy": _sig3(metrics["pixel_accuracy"]),
         "classes": [c for c, v in enumerate(metrics["class_iou"]) if v is not None],
     }

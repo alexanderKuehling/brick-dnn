@@ -75,7 +75,7 @@ def test_unet_example_trains_on_shapes_as_it_is():
     assert plan.num_classes == 4
     assert plan.segmentation["binary"] is False and plan.segmentation["ignore_index"] is None
     assert any("generated on the server" in note for note in plan.notes)
-    assert any("mean IoU and Dice" in note for note in plan.notes)
+    assert any("IoU and Dice without the background" in note for note in plan.notes)
     # A plan survives the trip through JSON (it is stored with the run).
     assert TrainingPlan.from_dict(plan.to_dict()) == plan
     # Plans of older runs have no "segmentation" key.

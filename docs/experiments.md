@@ -36,7 +36,8 @@ stays fast with many runs; it looks at the newest 5,000.
   delta), an ensemble's method, a search's method and trials;
 - its results, per split (*val.*, *test*, *train.*): the loss, accuracy, balanced accuracy,
   F1 (macro and weighted), ROC AUC and PR AUC (two classes), log loss, RMSE, MAE, R², MAPE …,
-  mean IoU, Dice and pixel accuracy (segmentation), and the kept epoch.
+  IoU and Dice with and without the background, pixel accuracy (segmentation), and the kept
+  epoch.
 
 The choice is kept on your account (`PUT /api/training/runs/preferences/`), so it is the same
 in every browser; *Back to the default columns* forgets it. The defaults are the run, its

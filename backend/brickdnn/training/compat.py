@@ -27,7 +27,9 @@ from .config import (
     segmentation_memory_bytes,
 )
 from .datasets import BUILTIN_DATASETS, MAX_CLASSES, DatasetInfo
+from .groups import MIN_GROUPS, splits_by_groups
 from .losses import config_problems, search_problems
+from .objectives import selectable
 from .reporting import TrainingError
 from .tabular import has_validation, split_sizes
 
@@ -77,8 +79,10 @@ class TrainingPlan:
                 the starting kernel of a Gaussian process; ``max_rows``: the most training
                 rows it is fitted on, see config.classical_max_rows)
     ``segmentation`` for segmentation, else None: ``{"binary": bool, "ignore_index": 255 |
-                None, "sample_bytes": int, "fixed_bytes": int}`` (the estimated memory of a
-                training step is ``fixed_bytes + batch size × sample_bytes``)
+                None, "background": 0 | None, "sample_bytes": int, "fixed_bytes": int}``
+                (``background``: the class the main metrics leave out, see
+                segmentation.background_index; the estimated memory of a training step is
+                ``fixed_bytes + batch size × sample_bytes``)
     ``tokens``  for the built-in text datasets, else None: ``{"dataset": id, "length": L,
                 "vocab_size": V}`` (every sample is L token ids below V, see textsets.py)
     ``hybrid``  for hybrid networks (neural layers that learn the features of a classical
@@ -162,6 +166,7 @@ def check_compatibility(
     analysis = graph if isinstance(graph, Analysis) else analyze(graph)
     result = _check(analysis, dataset, config)
     _check_loss(result, analysis, config, tuning)
+    _check_groups(result, analysis, dataset, config)
     _check_validation(result, analysis, dataset, config, bool(tuning))
     if not isinstance(graph, Analysis):
         result.fixes = suggest_fixes(graph, dataset, analysis, result)
@@ -171,14 +176,20 @@ def check_compatibility(
 def _check_loss(
     result: Compatibility, analysis: Analysis, config: TrainingConfig | None, tuning: Any
 ) -> None:
-    """The loss settings and the losses of a search must fit the task (neural networks and
-    the neural layers of hybrid networks; classical models have no loss to choose)."""
+    """The loss settings, the losses of a search and the metric that decides which epoch is
+    the best must fit the task (neural networks and the neural layers of hybrid networks;
+    classical models have no loss to choose and no epochs)."""
     plan = result.plan
     if config is None or plan is None or result.errors or analysis.family == "classical":
         return
     search = None if isinstance(tuning, bool) else tuning
     space = getattr(search, "neural_space" if analysis.family == "hybrid" else "space", None)
     errors, warnings = config_problems(config, plan, set(space or ()))
+    if config.select_by not in (possible := selectable(plan)):
+        errors.append(
+            f"The best epoch of this network cannot be chosen by '{config.select_by}'. "
+            f"Possible: {', '.join(possible)}."
+        )
     if search is not None and not errors:
         errors, more = search_problems(search, plan, config)
         warnings += more
@@ -186,6 +197,64 @@ def _check_loss(
     if errors:
         result.errors.extend(errors)
         result.plan = None
+
+
+def _check_groups(
+    result: Compatibility,
+    analysis: Analysis,
+    dataset: DatasetInfo,
+    config: TrainingConfig | None,
+) -> None:
+    """Uploaded images without a split of their own: whether the groups in their file names
+    stay together (see groups.py), and a warning if a random split is probably too
+    optimistic."""
+    if not analysis.valid or result.errors or result.plan is None:
+        return
+    split_by = config.split_by if config is not None else "auto"
+    uploaded = dataset.kind in ("images", "segmentation") and dataset.predefined_split is None
+    if not uploaded:
+        if split_by == "groups" and dataset.predefined_split is None:
+            result.errors.append(
+                "Only uploaded images can be split by the groups in their file names. Choose "
+                "the automatic or the random split."
+            )
+            result.plan = None
+        return
+    groups = dataset.groups or {}
+    if splits_by_groups(split_by, groups):
+        examples = ", ".join(str(name) for name in groups.get("examples") or [])
+        result.plan.notes.append(
+            f"Split by {groups['count']:,} groups from the file names (e.g. {examples}): images "
+            "of a group are never in the training and the validation data at once, so the "
+            "result tells how well the network does on new groups."
+        )
+        held_out = (config.val_split if config is not None else 0.2) > 0
+        if held_out and groups["largest"] * 2 > (dataset.num_samples or 0):
+            result.warnings.append(
+                f"The largest group has {groups['largest']:,} of the "
+                f"{dataset.num_samples or 0:,} images, so the parts of the split cannot have the "
+                "sizes you set."
+            )
+    elif groups:
+        result.warnings.append(
+            f"The file names give {groups['count']:,} groups of images that belong together, but "
+            "the split is random: images of one group are in the training and the validation "
+            "data, which makes the result look better than it is. Split by groups instead."
+        )
+    elif split_by == "groups":
+        result.errors.append(
+            "The file names give no groups to split by. Start the name of every image with its "
+            "group and two underscores, e.g. patient01__frame001.png (at least "
+            f"{MIN_GROUPS} groups), or choose the random split."
+        )
+        result.plan = None
+    elif dataset.similar_images:
+        result.warnings.append(
+            "Many images look almost like the one before them, like the frames of a video. A "
+            "random split puts such twins into the training and the validation data, which makes "
+            "the result look better than it is. Start the file names with the group and two "
+            "underscores, e.g. video01__frame001.png, and the images of a group stay together."
+        )
 
 
 def _check_validation(
@@ -851,6 +920,8 @@ def _check_segmentation(
             "the last activation."
         )
 
+    from .segmentation import background_index, describe
+
     details = info.segmentation or {}
     binary = k == 1
     size = f"{image['height']}×{image['width']}"
@@ -895,8 +966,6 @@ def _check_segmentation(
                 f"Uses the split of the folders ({parts}); the validation and test split "
                 "settings are ignored."
             )
-        from .segmentation import describe
-
         result.warnings.extend(describe(info))
     if binary:
         notes.append(
@@ -909,11 +978,18 @@ def _check_segmentation(
             f"Pixels with the mask value {ignore} are ignored: they count neither for the "
             "loss nor for the metrics."
         )
-    notes.append(
-        "After every epoch the validation images are measured: mean IoU and Dice (the mean "
-        "over the classes that occur) and pixel accuracy. The kept epoch is the one with the "
-        "lowest validation loss."
-    )
+    background = background_index(class_names)
+    if background is not None:
+        notes.append(
+            "After every epoch the validation images are measured: IoU and Dice without the "
+            "background (the mean over the other classes that occur) and pixel accuracy. The "
+            "background covers most pixels and is easy to predict, so it would hide mistakes."
+        )
+    else:
+        notes.append(
+            "After every epoch the validation images are measured: mean IoU and Dice (the mean "
+            "over the classes that occur) and pixel accuracy."
+        )
     shares = [s for s in details.get("class_pixel_share") or [] if isinstance(s, (int, float))]
     loss = config.loss if config is not None else "auto"
     if shares and loss in ("auto", "cross_entropy") and max(shares) > 0.97:
@@ -929,6 +1005,7 @@ def _check_segmentation(
     segmentation = {
         "binary": binary,
         "ignore_index": ignore,
+        "background": background,
         "fixed_bytes": fixed,
         "sample_bytes": sample,
     }

@@ -8,7 +8,9 @@ Five kinds of data can be used for training:
              shapes.py, cells.py and generators.py), or Sentiment, Key lookup and Topics
              (generated texts of token ids with one class each, see textsets.py)
 ``csv``      a CSV file: every column but the last is a feature, the last one is the target
-``images``   a folder (or ZIP file) with one sub-folder of images per class
+``images``   a folder (or ZIP file) with one sub-folder of images per class; images whose
+             names start with the same ``<group>__`` stay in one part of the split
+             (groups.py)
 ``segmentation``  a folder (or ZIP file) with images and one mask per image, see
              segmentation.py
 
@@ -31,6 +33,8 @@ from collections.abc import Iterator
 from dataclasses import asdict, dataclass, field, fields
 from pathlib import Path, PurePosixPath
 from typing import Any
+
+from .groups import describe_groups, similar_neighbours
 
 IMAGE_EXTENSIONS = (".png", ".jpg", ".jpeg", ".bmp", ".gif", ".webp")
 MAX_CLASSES = 1000
@@ -331,6 +335,13 @@ class DatasetInfo:
     #  "unmatched_images", "unmatched_masks", "unmatched_examples", "mask_size_mismatches",
     #  "mask_size_examples"}
     segmentation: dict[str, Any] | None = None
+    # images, segmentation: the groups in the file names, whose images stay in one part of
+    # the split (see groups.py): {"count", "largest", "single", "examples"}; {} if they give
+    # none, None in datasets of older versions (never looked at).
+    groups: dict[str, Any] | None = None
+    # images, segmentation without groups or a split: images with neighbouring names mostly
+    # show the same scene, e.g. the frames of a video (groups.similar_neighbours).
+    similar_images: bool = False
 
     @property
     def num_classes(self) -> int | None:
@@ -632,6 +643,11 @@ def inspect_image_folder(path: str | Path, name: str | None = None) -> DatasetIn
     if split is not None:
         parts = [split.get(f.resolve(), 0) for files in classes.values() for f in files]
         predefined = [parts.count(0), parts.count(1), parts.count(2)]
+    images = [file for files in classes.values() for file in files]
+    groups = describe_groups(
+        [file.stem for file in images],
+        [name for name, files in classes.items() for _ in files],
+    )
     return DatasetInfo(
         kind="images",
         name=name or path.name,
@@ -640,6 +656,8 @@ def inspect_image_folder(path: str | Path, name: str | None = None) -> DatasetIn
         class_counts=counts,
         subdir="" if subdir == "." else subdir,
         predefined_split=predefined,
+        groups=groups or {},
+        similar_images=groups is None and predefined is None and similar_neighbours(images),
     )
 
 

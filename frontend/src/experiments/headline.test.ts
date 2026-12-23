@@ -10,6 +10,9 @@ describe('the headline of a run', () => {
   it('is the most telling metric it has: test before validation before training', () => {
     expect(headlineKey({ val_accuracy: 0.9, test_accuracy: 0.8 })).toBe('test_accuracy');
     expect(headlineKey({ val_loss: 0.4, val_iou: 0.7 })).toBe('val_iou');
+    // The IoU without the background says more than the one with it.
+    expect(headlineKey({ val_iou: 0.7, val_fg_iou: 0.5 })).toBe('val_fg_iou');
+    expect(headlineKey({ val_iou: 0.7, val_fg_iou: null })).toBe('val_iou');
     expect(headlineKey({ train_loss: 0.1, val_accuracy: null })).toBe('train_loss');
     expect(headlineKey({ test_accuracy: Number.NaN })).toBeNull();
     expect(headline({ test_r2: 0.91234 })).toEqual({
@@ -26,6 +29,7 @@ describe('the headline of a run', () => {
     await i18n.changeLanguage('de');
     expect(headlineLabel('test_accuracy')).toBe('Testgenauigkeit');
     expect(headlineLabel('test_iou')).toBe('Mittlere IoU (Test)');
+    expect(headlineLabel('test_fg_iou')).toBe('IoU ohne Hintergrund (Test)');
     expect(headlineLabel('val_r2')).toBe('R² (Validierung)');
     expect(headlineLabel('val_loss')).toBe('Validierungsverlust');
     for (const key of HEADLINE_KEYS) {

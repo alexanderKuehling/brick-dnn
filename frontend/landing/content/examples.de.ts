@@ -151,7 +151,7 @@ const examples: ExampleCopy[] = [
       'Für zwei Klassen (Vordergrund und Hintergrund) bekommt die letzte Faltung einen Kanal, bei mehr Klassen einen Kanal je Klasse.',
     ],
     train:
-      'Klicken Sie auf <strong>Trainieren</strong>, wählen Sie <strong>Eingebaut → Shapes</strong> und starten Sie: Der erzeugte Datensatz (400 Trainings- und 100 Testbilder mit Quadraten, Kreisen und Dreiecken samt Maske) passt so, wie er ist, und zehn Epochen erreichen auf einer CPU etwa 80 % mittlere IoU. Eigene Daten laden Sie als ZIP-Datei mit den Ordnern <code>images/</code> und <code>masks/</code> hoch. Jede Epoche meldet mittlere IoU, Dice und Pixelgenauigkeit, und das Training zeigt die vorhergesagten Masken neben den echten. Die <a href="/de/anleitungen/bildsegmentierung-u-net/">Anleitung zur Segmentierung</a> führt Schritt für Schritt hindurch.',
+      'Klicken Sie auf <strong>Trainieren</strong>, wählen Sie <strong>Eingebaut → Shapes</strong> und starten Sie: Der erzeugte Datensatz (400 Trainings- und 100 Testbilder mit Quadraten, Kreisen und Dreiecken samt Maske) passt so, wie er ist, und zehn Epochen erreichen auf einer CPU eine IoU von etwa 74 % ohne Hintergrund. Eigene Daten laden Sie als ZIP-Datei mit den Ordnern <code>images/</code> und <code>masks/</code> hoch. Jede Epoche meldet IoU, Dice und Pixelgenauigkeit, und das Training zeigt die vorhergesagten Masken neben den echten. Die <a href="/de/anleitungen/bildsegmentierung-u-net/">Anleitung zur Segmentierung</a> führt Schritt für Schritt hindurch.',
     related: ['unet_classifier', 'resnet_block', 'cnn_mnist'],
   },
   {

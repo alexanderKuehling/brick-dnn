@@ -334,7 +334,7 @@ describe('the run view', () => {
     await userEvent.click(screen.getByRole('button', { name: 'More about “Training curves”' }));
     expect(
       await screen.findByText(
-        'Loss: Huber loss (delta 0.5 standard deviations). The curves, early stopping and the kept epoch use this loss; losses of different kinds are not comparable, so compare runs by their metrics.'
+        'Loss: Huber loss (delta 0.5 standard deviations). The curves show this loss, and early stopping and the best epoch use it unless another value was chosen; losses of different kinds are not comparable, so compare runs by their metrics.'
       )
     ).toBeInTheDocument();
   });

@@ -36,109 +36,109 @@ msgid ""
 msgstr ""
 "Diese Erklärung des Beispiels ist nicht vorab berechnet. Melden Sie sich an, um Ihre eigenen Trainings zu erklären."
 
-#: brick_dnn_core/experiments.py:841
+#: brick_dnn_core/experiments.py:850
 msgid "Shared comparison"
 msgstr "Geteilter Vergleich"
 
-#: brick_dnn_core/experiments.py:504
+#: brick_dnn_core/experiments.py:513
 msgid "'order' must be asc or desc."
 msgstr "„order“ muss asc oder desc sein."
 
-#: brick_dnn_core/experiments.py:532
+#: brick_dnn_core/experiments.py:541
 msgid "Give the runs as a list of run ids."
 msgstr "Geben Sie die Trainings als Liste von Trainings-IDs an."
 
-#: brick_dnn_core/experiments.py:642
+#: brick_dnn_core/experiments.py:651
 msgid "'tags' must be a list of words."
 msgstr "„tags“ muss eine Liste von Wörtern sein."
 
-#: brick_dnn_core/experiments.py:665
+#: brick_dnn_core/experiments.py:674
 msgid "Send tags, note or starred."
 msgstr "Senden Sie tags, note oder starred."
 
-#: brick_dnn_core/experiments.py:717
+#: brick_dnn_core/experiments.py:726
 msgid "Send the columns as a list."
 msgstr "Senden Sie die Spalten als Liste."
 
-#: brick_dnn_core/experiments.py:783
+#: brick_dnn_core/experiments.py:792
 msgid "'options' must be an object."
 msgstr "„options“ muss ein Objekt sein."
 
-#: brick_dnn_core/experiments.py:821
+#: brick_dnn_core/experiments.py:830
 msgid "Send the runs to share."
 msgstr "Senden Sie die Trainings, die Sie teilen möchten."
 
-#: brick_dnn_core/experiments.py:824
+#: brick_dnn_core/experiments.py:833
 msgid "Choose at least one run to share."
 msgstr "Wählen Sie mindestens ein Training zum Teilen."
 
-#: brick_dnn_core/experiments.py:840
+#: brick_dnn_core/experiments.py:849
 msgid "'name' must be text."
 msgstr "„name“ muss Text sein."
 
-#: brick_dnn_core/experiments.py:844
+#: brick_dnn_core/experiments.py:853
 msgid "'include_notes' must be true or false."
 msgstr "„include_notes“ muss true oder false sein."
 
-#: brick_dnn_core/experiments.py:454
+#: brick_dnn_core/experiments.py:463
 msgid "'project' must be the id of a network."
 msgstr "„project“ muss die ID eines Netzes sein."
 
-#: brick_dnn_core/experiments.py:500
+#: brick_dnn_core/experiments.py:509
 msgid "Unknown sort column '%(sort)s'."
 msgstr "Unbekannte Sortierspalte „%(sort)s“."
 
-#: brick_dnn_core/experiments.py:548
+#: brick_dnn_core/experiments.py:557
 msgid "Compare at most %(count)d runs at a time."
 msgstr "Vergleichen Sie höchstens %(count)d Trainings auf einmal."
 
-#: brick_dnn_core/experiments.py:656
+#: brick_dnn_core/experiments.py:665
 msgid "A run has at most %(count)d tags."
 msgstr "Ein Training hat höchstens %(count)d Tags."
 
-#: brick_dnn_core/experiments.py:675
+#: brick_dnn_core/experiments.py:684
 msgid "'note' must be text."
 msgstr "„note“ muss Text sein."
 
-#: brick_dnn_core/experiments.py:685
+#: brick_dnn_core/experiments.py:694
 msgid "'starred' must be true or false."
 msgstr "„starred“ muss true oder false sein."
 
-#: brick_dnn_core/experiments.py:765
+#: brick_dnn_core/experiments.py:774
 msgid "The columns must be a list of at most %(count)d column names."
 msgstr ""
 "Die Spalten müssen eine Liste von höchstens %(count)d Spaltennamen sein."
 
-#: brick_dnn_core/experiments.py:797
+#: brick_dnn_core/experiments.py:806
 msgid "'smoothing' must be a number from 0 to 0.99."
 msgstr "„smoothing“ muss eine Zahl von 0 bis 0,99 sein."
 
-#: brick_dnn_core/experiments.py:847
+#: brick_dnn_core/experiments.py:856
 msgid "You can have at most %(count)d shared comparisons. Delete one first."
 msgstr ""
 "Sie können höchstens %(count)d geteilte Vergleiche haben. Löschen Sie zuerst einen."
 
-#: brick_dnn_core/experiments.py:378
+#: brick_dnn_core/experiments.py:387
 msgid "'%(name)s' must be a whole number."
 msgstr "„%(name)s“ muss eine ganze Zahl sein."
 
-#: brick_dnn_core/experiments.py:650
+#: brick_dnn_core/experiments.py:659
 msgid "A tag has at most %(count)d characters."
 msgstr "Ein Tag hat höchstens %(count)d Zeichen."
 
-#: brick_dnn_core/experiments.py:679
+#: brick_dnn_core/experiments.py:688
 msgid "A note has at most %(count)d characters."
 msgstr "Eine Notiz hat höchstens %(count)d Zeichen."
 
-#: brick_dnn_core/experiments.py:791
+#: brick_dnn_core/experiments.py:800
 msgid "The option '%(name)s' is not valid."
 msgstr "Die Option „%(name)s“ ist ungültig."
 
-#: brick_dnn_core/experiments.py:829
+#: brick_dnn_core/experiments.py:838
 msgid "No such training run: '%(id)s'."
 msgstr "Dieses Training gibt es nicht: „%(id)s“."
 
-#: brick_dnn_core/experiments.py:832
+#: brick_dnn_core/experiments.py:841
 msgid ""
 "'%(name)s' was started by someone else in a network you do not own: share only your own runs and runs of your networks."
 msgstr ""
@@ -1368,218 +1368,218 @@ msgid "Please agree to the terms of use to create an account."
 msgstr ""
 "Bitte stimmen Sie den Nutzungsbedingungen zu, um ein Konto zu erstellen."
 
-#: brick_dnn_core/tracking.py:180
+#: brick_dnn_core/tracking.py:191
 msgid "The config may only hold numbers, text, lists and objects."
 msgstr ""
 "Die Konfiguration darf nur Zahlen, Text, Listen und Objekte enthalten."
 
-#: brick_dnn_core/tracking.py:407
+#: brick_dnn_core/tracking.py:418
 msgid "Run from a script"
 msgstr "Training aus einem Skript"
 
-#: brick_dnn_core/tracking.py:408
+#: brick_dnn_core/tracking.py:419
 msgid "Elsewhere"
 msgstr "Anderswo"
 
-#: brick_dnn_core/tracking.py:187
+#: brick_dnn_core/tracking.py:198
 msgid "'config' must be an object."
 msgstr "„config“ muss ein Objekt sein."
 
-#: brick_dnn_core/tracking.py:203
+#: brick_dnn_core/tracking.py:214
 msgid "'summary' must be an object of numbers."
 msgstr "„summary“ muss ein Objekt aus Zahlen sein."
 
-#: brick_dnn_core/tracking.py:210
+#: brick_dnn_core/tracking.py:221
 msgid "Summary"
 msgstr "Zusammenfassung"
 
-#: brick_dnn_core/tracking.py:227
+#: brick_dnn_core/tracking.py:238
 msgid "'points' must be a list of points."
 msgstr "„points“ muss eine Liste von Punkten sein."
 
-#: brick_dnn_core/tracking.py:236
+#: brick_dnn_core/tracking.py:247
 msgid "Point %(index)d"
 msgstr "Punkt %(index)d"
 
-#: brick_dnn_core/tracking.py:337
+#: brick_dnn_core/tracking.py:348
 msgid "Send the run as a JSON object."
 msgstr "Senden Sie das Training als JSON-Objekt."
 
-#: brick_dnn_core/tracking.py:398
+#: brick_dnn_core/tracking.py:409
 msgid "'task' must be classification, regression or segmentation."
 msgstr "„task“ muss classification, regression oder segmentation sein."
 
-#: brick_dnn_core/tracking.py:403
+#: brick_dnn_core/tracking.py:414
 msgid "'epochs' must be a whole number from 1."
 msgstr "„epochs“ muss eine ganze Zahl ab 1 sein."
 
-#: brick_dnn_core/tracking.py:437
+#: brick_dnn_core/tracking.py:448
 msgid "Logging from a script elsewhere."
 msgstr "Ein Skript anderswo protokolliert dieses Training."
 
-#: brick_dnn_core/tracking.py:462
+#: brick_dnn_core/tracking.py:473
 msgid "Send the points as {\"points\": [...]}."
 msgstr "Senden Sie die Punkte als {\"points\": [...]}."
 
-#: brick_dnn_core/tracking.py:510
+#: brick_dnn_core/tracking.py:521
 msgid "Send the changes as a JSON object."
 msgstr "Senden Sie die Änderungen als JSON-Objekt."
 
-#: brick_dnn_core/tracking.py:531
+#: brick_dnn_core/tracking.py:542
 msgid "Send the end of the run as a JSON object."
 msgstr "Senden Sie das Ende des Trainings als JSON-Objekt."
 
-#: brick_dnn_core/tracking.py:534
+#: brick_dnn_core/tracking.py:545
 msgid "'status' must be completed, failed or stopped."
 msgstr "„status“ muss completed, failed oder stopped sein."
 
-#: brick_dnn_core/tracking.py:569
+#: brick_dnn_core/tracking.py:580
 msgid "The script stopped reporting: nothing arrived for 24 hours."
 msgstr ""
 "Das Skript meldet sich nicht mehr: Seit 24 Stunden ist nichts angekommen."
 
-#: brick_dnn_core/tracking.py:142
+#: brick_dnn_core/tracking.py:153
 msgid "'%(field)s' must be text."
 msgstr "„%(field)s“ muss Text sein."
 
-#: brick_dnn_core/tracking.py:150
+#: brick_dnn_core/tracking.py:161
 msgid ""
 "%(where)s: '%(name)s' is not a metric name (letters, digits and _ . / -, starting with a letter, at most 64 characters)."
 msgstr ""
 "%(where)s: „%(name)s“ ist kein Metrikname (Buchstaben, Ziffern und _ . / -, beginnend mit einem Buchstaben, höchstens 64 Zeichen)."
 
-#: brick_dnn_core/tracking.py:165
+#: brick_dnn_core/tracking.py:176
 msgid "The config holds a number that is not finite."
 msgstr "Die Konfiguration enthält eine Zahl, die nicht endlich ist."
 
-#: brick_dnn_core/tracking.py:171
+#: brick_dnn_core/tracking.py:182
 msgid "The config is nested too deeply (at most %(depth)d levels)."
 msgstr ""
 "Die Konfiguration ist zu tief verschachtelt (höchstens %(depth)d Ebenen)."
 
-#: brick_dnn_core/tracking.py:191
+#: brick_dnn_core/tracking.py:202
 msgid "The config is too large (at most %(kb)d KB)."
 msgstr "Die Konfiguration ist zu groß (höchstens %(kb)d KB)."
 
-#: brick_dnn_core/tracking.py:206
+#: brick_dnn_core/tracking.py:217
 msgid "A summary has at most %(count)d numbers."
 msgstr "Eine Zusammenfassung hat höchstens %(count)d Zahlen."
 
-#: brick_dnn_core/tracking.py:230
+#: brick_dnn_core/tracking.py:241
 msgid "Send at most %(count)d points at a time."
 msgstr "Senden Sie höchstens %(count)d Punkte auf einmal."
 
-#: brick_dnn_core/tracking.py:317
+#: brick_dnn_core/tracking.py:328
 msgid "This run has ended (%(status)s): it takes no more reports."
 msgstr ""
 "Dieses Training ist beendet (%(status)s): Es nimmt keine Meldungen mehr an."
 
-#: brick_dnn_core/tracking.py:342
+#: brick_dnn_core/tracking.py:353
 msgid ""
 "Your account has %(count)d runs logged from elsewhere, the most it may keep. Delete some on the runs page."
 msgstr ""
 "Ihr Konto hat %(count)d anderswo protokollierte Trainings, so viele, wie es behalten darf. Löschen Sie einige auf der Seite „Trainings“."
 
-#: brick_dnn_core/tracking.py:354
+#: brick_dnn_core/tracking.py:365
 msgid ""
 "%(count)d runs of your account are logging at the moment, the most at a time. Finish one first."
 msgstr ""
 "Gerade protokollieren %(count)d Trainings Ihres Kontos, die meisten, die gleichzeitig erlaubt sind. Beenden Sie zuerst eines."
 
-#: brick_dnn_core/tracking.py:584
+#: brick_dnn_core/tracking.py:595
 msgid "Stopped in Brick DNN; the script's further reports are refused."
 msgstr ""
 "In Brick DNN gestoppt; weitere Meldungen des Skripts werden abgelehnt."
 
-#: brick_dnn_core/tracking.py:711
+#: brick_dnn_core/tracking.py:722
 msgid "No such run logged from elsewhere."
 msgstr "Dieses anderswo protokollierte Training gibt es nicht."
 
-#: brick_dnn_core/tracking.py:216
+#: brick_dnn_core/tracking.py:227
 msgid "Summary: '%(name)s' must be a finite number."
 msgstr "Zusammenfassung: „%(name)s“ muss eine endliche Zahl sein."
 
-#: brick_dnn_core/tracking.py:238
+#: brick_dnn_core/tracking.py:249
 msgid "%(where)s is not an object."
 msgstr "%(where)s ist kein Objekt."
 
-#: brick_dnn_core/tracking.py:250
+#: brick_dnn_core/tracking.py:261
 msgid "%(where)s needs an epoch or a step."
 msgstr "%(where)s braucht eine Epoche oder einen Schritt."
 
-#: brick_dnn_core/tracking.py:262
+#: brick_dnn_core/tracking.py:273
 msgid "%(where)s has more than %(count)d metrics."
 msgstr "%(where)s hat mehr als %(count)d Metriken."
 
-#: brick_dnn_core/tracking.py:392
+#: brick_dnn_core/tracking.py:403
 msgid "Network %(id)d is not one you own or edit."
 msgstr "Netz %(id)d gehört Ihnen nicht, und Sie bearbeiten es nicht."
 
-#: brick_dnn_core/tracking.py:476
+#: brick_dnn_core/tracking.py:487
 msgid ""
 "A run logged from elsewhere keeps at most %(count)d points; this one has %(has)d. Log less often (e.g. once per epoch)."
 msgstr ""
 "Ein anderswo protokolliertes Training behält höchstens %(count)d Punkte; dieser hat %(has)d. Protokollieren Sie seltener (z. B. einmal pro Epoche)."
 
-#: brick_dnn_core/tracking.py:545
+#: brick_dnn_core/tracking.py:556
 msgid "Finished elsewhere."
 msgstr "Anderswo abgeschlossen."
 
-#: brick_dnn_core/tracking.py:546
+#: brick_dnn_core/tracking.py:557
 msgid "The script reported a failure."
 msgstr "Das Skript hat einen Fehler gemeldet."
 
-#: brick_dnn_core/tracking.py:547
+#: brick_dnn_core/tracking.py:558
 msgid "Stopped elsewhere."
 msgstr "Anderswo gestoppt."
 
-#: brick_dnn_core/tracking.py:255
+#: brick_dnn_core/tracking.py:266
 msgid "%(where)s: 'time' must be the seconds since the start."
 msgstr "%(where)s: „time“ müssen die Sekunden seit dem Start sein."
 
-#: brick_dnn_core/tracking.py:273
+#: brick_dnn_core/tracking.py:284
 msgid "%(where)s: '%(name)s' must be a finite number."
 msgstr "%(where)s: „%(name)s“ muss eine endliche Zahl sein."
 
-#: brick_dnn_core/tracking.py:245
+#: brick_dnn_core/tracking.py:256
 msgid "%(where)s: '%(key)s' must be a whole number from 0."
 msgstr "%(where)s: „%(key)s“ muss eine ganze Zahl ab 0 sein."
 
-#: brick_dnn_core/tracking.py:698
+#: brick_dnn_core/tracking.py:709
 msgid "A request may hold at most %(kb)d KB: send fewer points at a time."
 msgstr ""
 "Eine Anfrage darf höchstens %(kb)d KB enthalten: Senden Sie weniger Punkte auf einmal."
 
-#: brick_dnn_core/training_service.py:1866
+#: brick_dnn_core/training_service.py:1974
 msgid ""
 "This run has no trained weights (it was stopped before the training started)."
 msgstr ""
 "Dieses Training hat keine trainierten Gewichte (es wurde gestoppt, bevor es begann)."
 
-#: brick_dnn_core/training_service.py:1847
+#: brick_dnn_core/training_service.py:1955
 msgid ""
 "This run was trained elsewhere and logged its curves here: its weights stayed where it ran."
 msgstr ""
 "Dieses Training lief anderswo und hat nur seine Kurven hier protokolliert: Seine Gewichte sind dort geblieben, wo es lief."
 
-#: brick_dnn_core/training_service.py:1852
+#: brick_dnn_core/training_service.py:1960
 msgid ""
 "An ensemble has no weights of its own: it predicts with its members. Their runs have the weights, explanations and code."
 msgstr ""
 "Ein Ensemble hat keine eigenen Gewichte: Es sagt mit seinen Mitgliedern vorher. Deren Trainings haben die Gewichte, Erklärungen und den Code."
 
-#: brick_dnn_core/training_service.py:1857
+#: brick_dnn_core/training_service.py:1965
 msgid "This run still waits in the queue: it has not trained anything yet."
 msgstr ""
 "Dieses Training wartet noch in der Warteschlange: Es hat noch nichts gelernt."
 
-#: brick_dnn_core/training_service.py:1859
+#: brick_dnn_core/training_service.py:1967
 msgid ""
 "This run is still %(status)s: its weights are saved when it finishes or is stopped."
 msgstr ""
 "Dieses Training ist noch nicht fertig (%(status)s): Seine Gewichte werden gespeichert, wenn es endet oder gestoppt wird."
 
-#: brick_dnn_core/training_service.py:1863
+#: brick_dnn_core/training_service.py:1971
 msgid "This run failed before it saved weights: %(message)s"
 msgstr ""
 "Dieses Training ist fehlgeschlagen, bevor es Gewichte gespeichert hat: %(message)s"
@@ -4519,6 +4519,14 @@ msgid "R²"
 msgstr "R²"
 
 #: catalog
+msgid "IoU"
+msgstr "IoU"
+
+#: catalog
+msgid "Dice"
+msgstr "Dice"
+
+#: catalog
 msgid "learning rate"
 msgstr "Lernrate"
 
@@ -5361,13 +5369,6 @@ msgstr "Segmentierung in {0} Klassen bei {1} Pixeln ({2}, {3} mit Masken)."
 
 #: brickdnn
 msgctxt "brickdnn"
-msgid ""
-"After every epoch the validation images are measured: mean IoU and Dice (the mean over the classes that occur) and pixel accuracy. The kept epoch is the one with the lowest validation loss."
-msgstr ""
-"Nach jeder Epoche werden die Validierungsbilder gemessen: Mean IoU und Dice (der Mittelwert über die vorkommenden Klassen) sowie die Pixelgenauigkeit. Behalten wird die Epoche mit dem niedrigsten Validierungsverlust."
-
-#: brickdnn
-msgctxt "brickdnn"
 msgid "Gaussian process classifiers"
 msgstr "Gauß-Prozess-Klassifikatoren"
 
@@ -5401,6 +5402,20 @@ msgid ""
 "A segmentation needs a neural network that outputs a class per pixel, e.g. the example U-Net."
 msgstr ""
 "Eine Segmentierung braucht ein neuronales Netz, das eine Klasse pro Pixel ausgibt, z. B. das Beispiel U-Net."
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid ""
+"The best epoch of this network cannot be chosen by '{0}'. Possible: {1}."
+msgstr ""
+"Die beste Epoche dieses Netzes lässt sich nicht nach '{0}' bestimmen. Möglich: {1}."
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid ""
+"Split by {0} groups from the file names (e.g. {1}): images of a group are never in the training and the validation data at once, so the result tells how well the network does on new groups."
+msgstr ""
+"Aufgeteilt nach {0} Gruppen aus den Dateinamen (z. B. {1}): Bilder einer Gruppe sind nie zugleich in den Trainings- und den Validierungsdaten. Das Ergebnis zeigt also, wie gut das Netz bei neuen Gruppen ist."
 
 #: brickdnn
 msgctxt "brickdnn"
@@ -5609,6 +5624,20 @@ msgstr ""
 #: brickdnn
 msgctxt "brickdnn"
 msgid ""
+"After every epoch the validation images are measured: IoU and Dice without the background (the mean over the other classes that occur) and pixel accuracy. The background covers most pixels and is easy to predict, so it would hide mistakes."
+msgstr ""
+"Nach jeder Epoche werden die Validierungsbilder gemessen: IoU und Dice ohne Hintergrund (Mittel über die anderen vorkommenden Klassen) und Pixelgenauigkeit. Der Hintergrund bedeckt die meisten Pixel und ist leicht zu erkennen, er würde Fehler verdecken."
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid ""
+"After every epoch the validation images are measured: mean IoU and Dice (the mean over the classes that occur) and pixel accuracy."
+msgstr ""
+"Nach jeder Epoche werden die Validierungsbilder gemessen: mittlere IoU und Dice (Mittel über die vorkommenden Klassen) und Pixelgenauigkeit."
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid ""
 "{0} of the pixels are '{1}'. The loss 'Cross-entropy + Dice', or a weighted cross-entropy with balanced class weights, helps the other classes to be learned."
 msgstr ""
 "{0} der Pixel sind '{1}'. Die Verlustfunktion 'Kreuzentropie + Dice' oder eine gewichtete Kreuzentropie mit ausgeglichenen Klassengewichten hilft, die anderen Klassen zu lernen."
@@ -5682,6 +5711,27 @@ msgid ""
 "{0} are fitted on at most {1} training rows on this server ({2}; the time to fit grows with {3}): the neural layers learn from all {4} training rows, {5} is fitted on the features of {6} random ones of them."
 msgstr ""
 "{0} werden auf diesem Server an höchstens {1} Trainingszeilen angepasst ({2}; die Zeit zum Anpassen wächst mit {3}): Die neuronalen Schichten lernen aus allen {4} Trainingszeilen, {5} wird an die Merkmale von {6} zufälligen davon angepasst."
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid ""
+"Only uploaded images can be split by the groups in their file names. Choose the automatic or the random split."
+msgstr ""
+"Nur hochgeladene Bilder lassen sich nach den Gruppen in ihren Dateinamen aufteilen. Wähle die automatische oder die zufällige Aufteilung."
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid ""
+"The largest group has {0} of the {1} images, so the parts of the split cannot have the sizes you set."
+msgstr ""
+"Die größte Gruppe hat {0} der {1} Bilder. Die Teile der Aufteilung können deshalb nicht so groß werden, wie du es eingestellt hast."
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid ""
+"The file names give {0} groups of images that belong together, but the split is random: images of one group are in the training and the validation data, which makes the result look better than it is. Split by groups instead."
+msgstr ""
+"Die Dateinamen ergeben {0} Gruppen zusammengehöriger Bilder, die Aufteilung ist aber zufällig: Bilder einer Gruppe sind in den Trainings- und den Validierungsdaten, und das Ergebnis sieht besser aus, als es ist. Teile stattdessen nach Gruppen auf."
 
 #: brickdnn
 msgctxt "brickdnn"
@@ -5879,6 +5929,13 @@ msgstr ""
 #: brickdnn
 msgctxt "brickdnn"
 msgid ""
+"The file names give no groups to split by. Start the name of every image with its group and two underscores, e.g. patient01__frame001.png (at least {0} groups), or choose the random split."
+msgstr ""
+"Die Dateinamen ergeben keine Gruppen zum Aufteilen. Beginne den Namen jedes Bildes mit seiner Gruppe und zwei Unterstrichen, z. B. patient01__frame001.png (mindestens {0} Gruppen), oder wähle die zufällige Aufteilung."
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid ""
 "The target column '{0}' only contains the whole numbers {1}. With 1 output the network is trained as a regression. For classification, give the last layer {2} outputs instead."
 msgstr ""
 "Die Zielspalte '{0}' enthält nur die ganzen Zahlen {1}. Mit 1 Ausgabe wird das Netz als Regression trainiert. Für eine Klassifikation geben Sie der letzten Schicht stattdessen {2} Ausgaben."
@@ -5925,6 +5982,13 @@ msgid ""
 "{0} predicts a number, but {1} has classes: use {2} on the learned features."
 msgstr ""
 "{0} sagt eine Zahl vorher, aber {1} hat Klassen: Verwenden Sie {2} auf den gelernten Merkmalen."
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid ""
+"Many images look almost like the one before them, like the frames of a video. A random split puts such twins into the training and the validation data, which makes the result look better than it is. Start the file names with the group and two underscores, e.g. video01__frame001.png, and the images of a group stay together."
+msgstr ""
+"Viele Bilder sehen fast so aus wie das Bild davor, wie bei den Einzelbildern eines Videos. Eine zufällige Aufteilung bringt solche Zwillinge in die Trainings- und die Validierungsdaten, und das Ergebnis sieht besser aus, als es ist. Beginne die Dateinamen mit der Gruppe und zwei Unterstrichen, z. B. video01__frame001.png, dann bleiben die Bilder einer Gruppe zusammen."
 
 #: brickdnn
 msgctxt "brickdnn"
@@ -6018,6 +6082,11 @@ msgstr ""
 
 #: brickdnn
 msgctxt "brickdnn"
+msgid "IoU without the background"
+msgstr "IoU ohne Hintergrund"
+
+#: brickdnn
+msgctxt "brickdnn"
 msgid ""
 "Finished {0} epochs: {1}. No validation data, so the weights of the last epoch were kept."
 msgstr ""
@@ -6059,15 +6128,16 @@ msgstr "Während Versuch {0} von {1} gestoppt."
 #: brickdnn
 msgctxt "brickdnn"
 msgid ""
-"No validation data: after every epoch only the training loss is known, and the weights of the last epoch are kept{0}."
+"Finished {0} epochs; kept the weights of epoch {1} (chosen by the {2}). {3}."
 msgstr ""
-"Keine Validierungsdaten: Nach jeder Epoche ist nur der Trainingsverlust bekannt, und die Gewichte der letzten Epoche werden behalten{0}."
+"{0} Epochen abgeschlossen; die Gewichte von Epoche {1} wurden behalten (ausgewählt nach: {2}). {3}."
 
 #: brickdnn
 msgctxt "brickdnn"
-msgid "Loss: {0}. The curves, early stopping and the kept epoch use it."
+msgid ""
+"No validation data: after every epoch only the training loss is known, and the weights of the last epoch are kept{0}."
 msgstr ""
-"Verlust: {0}. Die Kurven, Early Stopping und die behaltene Epoche verwenden ihn."
+"Keine Validierungsdaten: Nach jeder Epoche ist nur der Trainingsverlust bekannt, und die Gewichte der letzten Epoche werden behalten{0}."
 
 #: brickdnn
 msgctxt "brickdnn"
@@ -6103,17 +6173,23 @@ msgstr "Das Netz kann nicht trainiert werden."
 
 #: brickdnn
 msgctxt "brickdnn"
-msgid ""
-"The Apple GPU computed wrong gradients for this network (a known problem of PyTorch on some Macs); training on the CPU instead."
+msgid "Loss: {0}. The curves, early stopping and the kept epoch use it."
 msgstr ""
-"Die Apple-GPU hat für dieses Netz falsche Gradienten berechnet (ein bekanntes Problem von PyTorch auf manchen Macs); stattdessen wird auf der CPU trainiert."
+"Verlust: {0}. Die Kurven, Early Stopping und die behaltene Epoche verwenden ihn."
 
 #: brickdnn
 msgctxt "brickdnn"
 msgid ""
-"Stopping early after epoch {0}: the validation loss has not improved for {1} epochs (best: epoch {2})."
+"Loss: {0}. The curves use it; the {1} decides about early stopping and the kept epoch."
 msgstr ""
-"Früher Stopp nach Epoche {0}: Der Validierungsverlust hat sich seit {1} Epochen nicht verbessert (beste: Epoche {2})."
+"Verlust: {0}. Die Kurven verwenden ihn; Early Stopping und die behaltene Epoche richten sich nach: {1}."
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid ""
+"The Apple GPU computed wrong gradients for this network (a known problem of PyTorch on some Macs); training on the CPU instead."
+msgstr ""
+"Die Apple-GPU hat für dieses Netz falsche Gradienten berechnet (ein bekanntes Problem von PyTorch auf manchen Macs); stattdessen wird auf der CPU trainiert."
 
 #: brickdnn
 msgctxt "brickdnn"
@@ -6129,6 +6205,20 @@ msgstr "Die Vorschaubilder konnten nicht geschrieben werden: {0}"
 msgctxt "brickdnn"
 msgid "Counting the classes …"
 msgstr "Die Klassen werden gezählt …"
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid ""
+"Stopping early after epoch {0}: the validation loss has not improved for {1} epochs (best: epoch {2})."
+msgstr ""
+"Früher Stopp nach Epoche {0}: Der Validierungsverlust hat sich seit {1} Epochen nicht verbessert (beste: Epoche {2})."
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid ""
+"Stopping early after epoch {0}: the {1} has not improved for {2} epochs (best: epoch {3})."
+msgstr ""
+"Früher Stopp nach Epoche {0}: seit {2} Epochen keine Verbesserung ({1}, beste: Epoche {3})."
 
 #: brickdnn
 msgctxt "brickdnn"
@@ -8884,6 +8974,11 @@ msgstr ""
 
 #: brickdnn
 msgctxt "brickdnn"
+msgid "Kept the weights of epoch {0} (chosen by the {1})."
+msgstr "Die Gewichte von Epoche {0} wurden behalten (ausgewählt nach: {1})."
+
+#: brickdnn
+msgctxt "brickdnn"
 msgid "less than 0.1 s"
 msgstr "weniger als 0,1 s"
 
@@ -9320,8 +9415,23 @@ msgstr "Validierungs-R²"
 
 #: brickdnn
 msgctxt "brickdnn"
+msgid "validation IoU without the background"
+msgstr "Validierungs-IoU ohne Hintergrund"
+
+#: brickdnn
+msgctxt "brickdnn"
 msgid "validation mean IoU"
 msgstr "mittlere Validierungs-IoU"
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "validation IoU"
+msgstr "Validierungs-IoU"
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "validation Dice"
+msgstr "Validierungs-Dice"
 
 #: brickdnn
 msgctxt "brickdnn"
@@ -9375,8 +9485,23 @@ msgstr "Test-R²"
 
 #: brickdnn
 msgctxt "brickdnn"
+msgid "test IoU without the background"
+msgstr "Test-IoU ohne Hintergrund"
+
+#: brickdnn
+msgctxt "brickdnn"
 msgid "test mean IoU"
 msgstr "mittlere Test-IoU"
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "test IoU"
+msgstr "Test-IoU"
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "test Dice"
+msgstr "Test-Dice"
 
 #: brickdnn
 msgctxt "brickdnn"
@@ -9430,8 +9555,23 @@ msgstr "Trainings-R²"
 
 #: brickdnn
 msgctxt "brickdnn"
+msgid "training IoU without the background"
+msgstr "Trainings-IoU ohne Hintergrund"
+
+#: brickdnn
+msgctxt "brickdnn"
 msgid "training mean IoU"
 msgstr "mittlere Trainings-IoU"
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "training IoU"
+msgstr "Trainings-IoU"
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "training Dice"
+msgstr "Trainings-Dice"
 
 #: brickdnn
 msgctxt "brickdnn"
@@ -9487,6 +9627,16 @@ msgstr "R²"
 msgctxt "brickdnn"
 msgid "mean IoU"
 msgstr "mittlere IoU"
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "IoU"
+msgstr "IoU"
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "Dice"
+msgstr "Dice"
 
 #: brickdnn
 msgctxt "brickdnn"
@@ -11536,8 +11686,23 @@ msgstr "R²"
 
 #: agent activity
 msgctxt "agent activity"
+msgid "IoU"
+msgstr "IoU"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "Dice"
+msgstr "Dice"
+
+#: agent activity
+msgctxt "agent activity"
 msgid "test accuracy"
 msgstr "Testgenauigkeit"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "test IoU without the background"
+msgstr "Test-IoU ohne Hintergrund"
 
 #: agent activity
 msgctxt "agent activity"
@@ -11563,6 +11728,11 @@ msgstr "Testverlust"
 msgctxt "agent activity"
 msgid "validation accuracy"
 msgstr "Validierungsgenauigkeit"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "validation IoU without the background"
+msgstr "Validierungs-IoU ohne Hintergrund"
 
 #: agent activity
 msgctxt "agent activity"

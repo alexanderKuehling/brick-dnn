@@ -6,7 +6,14 @@
 import { useState } from 'react';
 import { render, screen, userEvent, waitFor, within } from '@test-utils';
 import { beforeEach, vi } from 'vitest';
-import { api, ApiError, type CompatibilityFix, type RunDetail, type TrainingStatus } from '@/api';
+import {
+  api,
+  ApiError,
+  type CompatibilityFix,
+  type HistoryEntry,
+  type RunDetail,
+  type TrainingStatus,
+} from '@/api';
 import { i18n } from '@/i18n';
 import { NO_SCOPE } from './access';
 import { DataSourcePicker } from './DataSourcePicker';
@@ -40,6 +47,7 @@ import {
   isSegmentation,
   resultText,
   segmentationNotes,
+  weightsNote,
   weightsSnippet,
 } from './format';
 import { HistoryView } from './HistoryView';
@@ -242,23 +250,43 @@ describe('The data picker', () => {
 describe('Segmentation runs', () => {
   it('show IoU, Dice and pixel accuracy in the tiles and the test card', async () => {
     show(segmentationDetail());
-    expect(card('Validation IoU')).toHaveTextContent(/^Validation IoU78.2%mean over the classes$/);
-    expect(card('Validation Dice')).toHaveTextContent(/^Validation Dice87.0%mean/);
+    expect(card('Validation IoU')).toHaveTextContent(/^Validation IoU71.5%without the background$/);
+    expect(card('Validation Dice')).toHaveTextContent(/^Validation Dice82.9%without/);
     expect(card('Pixel accuracy')).toHaveTextContent(/^Pixel accuracy97.2%validation$/);
-    expect(card('Best epoch')).toHaveTextContent(/^Best epoch3IoU 78.2%$/);
+    expect(card('Best epoch')).toHaveTextContent(/^Best epoch3IoU 71.5%$/);
     expect(card('Test IoU')).toHaveTextContent(
-      /^Test IoU77.8%Dice86.7%Pixel acc.96.9%loss 0.09 · 100 test samples/
+      /^Test IoU71.0%Dice82.6%Pixel acc.96.9%loss 0.09 · 100 test samples/
     );
     expect(screen.queryByText('Validation accuracy')).not.toBeInTheDocument();
     expect(screen.queryByText('Validation RMSE')).not.toBeInTheDocument();
     await screen.findByRole('region', { name: 'Predictions' });
   });
 
+  it('of older versions show the mean over all classes', async () => {
+    const run = segmentationDetail();
+    const known = (values: object) =>
+      Object.fromEntries(Object.entries(values).filter(([key]) => !key.includes('fg_')));
+    show({
+      ...run,
+      metrics: known(run.metrics!) as unknown as RunDetail['metrics'],
+      state: {
+        ...run.state!,
+        history: run.state!.history.map(known) as unknown as HistoryEntry[],
+        segmentation: { ...run.state!.segmentation!, background: undefined },
+      },
+    });
+    expect(card('Validation IoU')).toHaveTextContent(/^Validation IoU78.2%mean over the classes$/);
+    expect(card('Test IoU')).toHaveTextContent(/^Test IoU77.8%Dice86.7%/);
+    expect(screen.getByText('Mean IoU')).toBeInTheDocument();
+    const table = screen.getByRole('table', { name: 'Results per class' });
+    expect(within(table).getAllByRole('row').at(-1)).toHaveTextContent('Mean78.2%77.8%');
+    await screen.findByRole('region', { name: 'Predictions' });
+  });
+
   it('draw the validation IoU per epoch and list it', async () => {
     show(segmentationDetail());
-    const curve = screen.getByRole('slider', { name: /^Validation IoU/ });
+    const curve = screen.getByRole('slider', { name: /^Validation IoU without background/ });
     expect(curve).toHaveAttribute('aria-valuenow', '3');
-    expect(screen.getByText('Mean IoU')).toBeInTheDocument();
     expect(screen.getAllByText('Dice').length).toBeGreaterThan(0);
     expect(screen.queryByRole('slider', { name: /^Accuracy/ })).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Values per epoch' }));
@@ -267,9 +295,9 @@ describe('Segmentation runs', () => {
     const rows = within(header.closest('table')!).getAllByRole('row');
     expect(rows.map((row) => row.textContent)).toEqual([
       'EpochTrain lossVal. lossVal. IoUVal. DicePixel acc.Time',
-      '10.520.4621.6%23.2%86.5%8 s',
-      '20.250.1954.0%63.7%93.3%8 s',
-      '30.140.0878.2%87.0%97.2%8 s',
+      '10.520.460.0%0.0%86.5%8 s',
+      '20.250.1939.2%51.8%93.3%8 s',
+      '30.140.0871.5%82.9%97.2%8 s',
     ]);
   });
 
@@ -283,7 +311,8 @@ describe('Segmentation runs', () => {
       'square80.2%74.9%',
       'circle78.0%80.9%',
       'triangle56.3%57.3%',
-      'Mean78.2%77.8%',
+      'Mean without background71.5%71.0%',
+      'Mean of all classes78.2%77.8%',
     ]);
     expect(screen.getByText('Weights of epoch 3')).toBeInTheDocument();
     await screen.findByRole('region', { name: 'Predictions' });
@@ -310,10 +339,10 @@ describe('Segmentation runs', () => {
     ]);
     expect(pictures[0]).toHaveAttribute('src', expect.stringMatching(/^data:image\/png;base64,/));
     expect(first).toHaveTextContent(
-      'IoU 92.1% · pixel accuracy 97.4% · background, square, triangle'
+      'IoU 89.1% · pixel accuracy 97.4% · background, square, triangle'
     );
     const second = within(gallery).getByRole('figure', { name: 'Validation image 2' });
-    expect(second).toHaveTextContent('IoU 45.1% · pixel accuracy 90.1% · background, circle');
+    expect(second).toHaveTextContent('IoU 18.7% · pixel accuracy 90.1% · background, circle');
   });
 
   it('name the images of a run without validation data', async () => {
@@ -340,7 +369,7 @@ describe('Segmentation runs', () => {
       state: { ...base.state!, status: 'running', segmentation: null, test: null },
     };
     show(running);
-    expect(card('Validation IoU')).toHaveTextContent('78.2%');
+    expect(card('Validation IoU')).toHaveTextContent('71.5%');
     expect(screen.queryByRole('region', { name: 'Predictions' })).not.toBeInTheDocument();
     expect(screen.queryByRole('table', { name: 'Results per class' })).not.toBeInTheDocument();
     await waitFor(() => expect(loadPreviews).not.toHaveBeenCalled());
@@ -353,6 +382,7 @@ describe('Segmentation runs', () => {
         val_loss: 0.2,
         val_accuracy: null,
         val_iou: 0.5123,
+        val_fg_iou: 0.3511,
         val_dice: 0.6,
         val_pixel_accuracy: 0.93,
       }),
@@ -362,6 +392,7 @@ describe('Segmentation runs', () => {
         val_loss: 0.08,
         val_accuracy: null,
         val_iou: 0.7821,
+        val_fg_iou: 0.715,
         val_dice: 0.87,
         val_pixel_accuracy: 0.97,
       }),
@@ -376,9 +407,9 @@ describe('Segmentation runs', () => {
     });
     const rows = within(screen.getByRole('table', { name: 'Trials' })).getAllByRole('row');
     expect(rows[0]).toHaveTextContent('Val. lossVal. IoUStatus');
-    expect(rows[1]).toHaveTextContent('0.251.2%Done');
-    expect(rows[2]).toHaveTextContent('0.0878.2%Best');
-    expect(card('Best trial')).toHaveTextContent(/^Best trial2IoU 78.2%$/);
+    expect(rows[1]).toHaveTextContent('0.235.1%Done');
+    expect(rows[2]).toHaveTextContent('0.0871.5%Best');
+    expect(card('Best trial')).toHaveTextContent(/^Best trial2IoU 71.5%$/);
     await screen.findByRole('region', { name: 'Predictions' });
   });
 
@@ -388,7 +419,12 @@ describe('Segmentation runs', () => {
       ...segmentationDetail(),
       id: 'unet-2',
       name: 'U-Net on cells',
-      metrics: { ...segmentationDetail().metrics!, test_iou: null, test_loss: null },
+      metrics: {
+        ...segmentationDetail().metrics!,
+        test_fg_iou: null,
+        test_iou: null,
+        test_loss: null,
+      },
     });
     render(
       <HistoryView
@@ -403,20 +439,27 @@ describe('Segmentation runs', () => {
         onFilterChange={vi.fn()}
       />
     );
-    expect(screen.getByText('77.8%')).toBeInTheDocument();
-    expect(screen.getByText('Mean IoU (test)')).toBeInTheDocument();
-    expect(screen.getByText('78.2%')).toBeInTheDocument();
-    expect(screen.getByText('Mean IoU (validation)')).toBeInTheDocument();
+    expect(screen.getByText('71.0%')).toBeInTheDocument();
+    expect(screen.getByText('IoU without background (test)')).toBeInTheDocument();
+    expect(screen.getByText('71.5%')).toBeInTheDocument();
+    expect(screen.getByText('IoU without background (validation)')).toBeInTheDocument();
   });
 });
 
 describe('Segmentation in the texts', () => {
-  it('names the mean IoU as the result of a run', () => {
+  it('names the IoU without the background as the result of a run', () => {
     const run = segmentationDetail();
-    expect(headlineMetric(run.metrics)).toEqual(['77.8%', 'test mean IoU']);
-    expect(resultText(run)).toBe('test mean IoU 77.8%');
-    const validation = { ...run.metrics!, test_iou: null, test_loss: null };
-    expect(headlineMetric(validation)).toEqual(['78.2%', 'validation mean IoU']);
+    expect(headlineMetric(run.metrics)).toEqual(['71.0%', 'test IoU without background']);
+    expect(resultText(run)).toBe('test IoU without background 71.0%');
+    const validation = { ...run.metrics!, test_fg_iou: null, test_iou: null, test_loss: null };
+    expect(headlineMetric(validation)).toEqual(['71.5%', 'validation IoU without background']);
+    // Older runs and masks without a background: the mean over all classes.
+    const older = { ...run.metrics!, test_fg_iou: undefined, val_fg_iou: undefined };
+    expect(headlineMetric(older)).toEqual(['77.8%', 'test mean IoU']);
+    expect(headlineMetric({ ...older, test_iou: null, test_loss: null })).toEqual([
+      '78.2%',
+      'validation mean IoU',
+    ]);
     expect(hasTestResult(run.metrics)).toBe(true);
     expect(hasTestResult(validation)).toBe(false);
   });
@@ -565,6 +608,64 @@ describe('Settings of a segmentation', () => {
     expect(toConfig(values)).not.toHaveProperty('loss');
     const config = toConfig(values, { segmentation: true, builtin: true });
     expect(config).toMatchObject({ batch_size: 8, loss: 'cross_entropy_dice', test_split: 0 });
+  });
+
+  it('choose what makes an epoch the best one, among the values of the task', () => {
+    const values: SettingsValues = { ...DEFAULT_SETTINGS, select_by: 'iou' };
+    expect(toConfig(values, { segmentation: true })).toMatchObject({ select_by: 'iou' });
+    // Of another task (the data changed): the loss.
+    expect(toConfig(values, { loss: { task: 'regression' } })).toMatchObject({
+      select_by: 'loss',
+    });
+    expect(toConfig(values)).not.toHaveProperty('select_by');
+    const run = segmentationDetail();
+    const early = (select_by?: 'loss' | 'iou'): RunDetail => ({
+      ...run,
+      config: { ...run.config, select_by },
+      state: { ...run.state!, weights_epoch: 2 },
+    });
+    expect(weightsNote(early())).toMatch(/^Weights from epoch 2 \(lowest validation loss\)/);
+    expect(weightsNote(early('iou'))).toMatch(/^Weights from epoch 2 \(best validation IoU\)/);
+  });
+
+  it('keep the groups of the file names together unless that is turned off', async () => {
+    const groups = { count: 12, largest: 9, single: 0, examples: ['p01', 'p02', 'p03'] };
+    function Grouped() {
+      const [values, setValues] = useState<SettingsValues>(DEFAULT_SETTINGS);
+      return (
+        <>
+          <SettingsForm
+            values={values}
+            onChange={setValues}
+            errors={{}}
+            devices={[]}
+            defaultDevice={null}
+            builtin={false}
+            segmentation={scope}
+            groups={groups}
+          />
+          <output>{JSON.stringify(toConfig(values, { segmentation: true, groups: true }))}</output>
+        </>
+      );
+    }
+    render(<Grouped />);
+    const config = () => JSON.parse(screen.getByRole('status').textContent!);
+    expect(config()).not.toHaveProperty('split_by');
+    await userEvent.click(screen.getByRole('button', { name: 'Advanced settings' }));
+    const keep = screen.getByRole('switch', {
+      name: /^Keep groups together 12 groups in the file names \(p01, p02, p03 …\)/,
+    });
+    expect(keep).toBeChecked();
+    await userEvent.click(keep);
+    expect(config()).toMatchObject({ split_by: 'random', select_by: 'loss' });
+    await userEvent.click(screen.getByRole('combobox', { name: 'Best epoch by' }));
+    expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual([
+      'Loss',
+      'IoU',
+      'Dice',
+    ]);
+    await userEvent.click(screen.getByRole('option', { name: 'IoU' }));
+    expect(config()).toMatchObject({ select_by: 'iou' });
   });
 
   it('refuse batches that do not fit into memory', () => {

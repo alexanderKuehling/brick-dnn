@@ -26,6 +26,7 @@ import {
 } from '@mantine/core';
 import { StatusGlyph } from '@/components/status';
 import { i18n, useTranslation } from '@/i18n';
+import { mainIou } from '@/training/format';
 import { formatValue } from './format';
 import { canvasPixels, loadImage, type ImageFormat } from './pixels';
 import type { ListedSample, PickedSample, SamplesAnswer } from './types';
@@ -74,7 +75,7 @@ function ImageThumb({
   useTranslation();
   const tooltip = segmentation
     ? i18n.t('ui.explain.SamplePicker.iouPixelAccuracy', {
-        iou: iouText(sample.iou),
+        iou: iouText(mainIou(sample)),
         pixel_accuracy: iouText(sample.pixel_accuracy),
       })
     : i18n.t('ui.explain.SamplePicker.trueModel', {
@@ -85,7 +86,7 @@ function ImageThumb({
   const name = segmentation
     ? i18n.t('ui.explain.SamplePicker.sampleIou', {
         index: sample.index,
-        iou: iouText(sample.iou),
+        iou: iouText(mainIou(sample)),
       })
     : i18n.t('ui.explain.SamplePicker.samplePredicted', {
         index: sample.index,
@@ -106,7 +107,7 @@ function ImageThumb({
           <Correctness sample={sample} />
           <Text size="10px" lh={1.2} truncate>
             {segmentation
-              ? i18n.t('ui.explain.SamplePicker.iou', { iou: iouText(sample.iou) })
+              ? i18n.t('ui.explain.SamplePicker.iou', { iou: iouText(mainIou(sample)) })
               : sample.predicted}
           </Text>
         </Group>

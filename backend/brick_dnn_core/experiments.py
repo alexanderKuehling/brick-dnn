@@ -64,6 +64,8 @@ SETTING_KEYS = (
     "val_split",
     "test_split",
     "patience",
+    "select_by",
+    "split_by",
     "seed",
     "max_samples",
     "label_smoothing",
@@ -95,6 +97,10 @@ CURVE_KEYS = (
     "val_accuracy",
     "val_rmse",
     "val_r2",
+    "val_balanced_accuracy",
+    "val_macro_f1",
+    "val_fg_iou",
+    "val_fg_dice",
     "val_iou",
     "val_dice",
     "val_pixel_accuracy",
@@ -156,7 +162,10 @@ def summary_of(run: TrainingRun, state: dict[str, Any] | None) -> dict[str, Any]
         for split, prefix in (("validation", "val"), ("test", "test")):
             part = segmentation.get(split)
             if isinstance(part, dict):
-                for key in ("iou", "dice", "pixel_accuracy"):
+                keys = ("iou", "dice", "pixel_accuracy")
+                if segmentation.get("background") is not None:
+                    keys = ("fg_iou", "fg_dice", *keys)
+                for key in keys:
                     number = _number(part.get(key))
                     if number is not None:
                         found.setdefault(f"{prefix}_{key}", number)

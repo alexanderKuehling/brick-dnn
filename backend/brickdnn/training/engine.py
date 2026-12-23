@@ -42,6 +42,7 @@ from .losses import text as loss_text
 from .objectives import (
     DEFAULT_METRIC,
     HISTORY_KEYS,
+    SELECT_KEYS,
     better,
     history_value,
     label,
@@ -57,8 +58,13 @@ from .reporting import (
     TrainingError,
     short_error,
 )
-from .segmentation import class_colors
-from .segmetrics import SegmentationMetrics, predicted_classes
+from .segmentation import (
+    SEGMENTATION_HISTORY_KEYS,
+    SEGMENTATION_KEYS,
+    background_index,
+    class_colors,
+)
+from .segmetrics import SegmentationMetrics, class_metric, confusion, predicted_classes
 from .state import finite, preprocessing_path, write_json_atomic
 from .tuning import TuningConfig, describe_params, trial_config
 
@@ -66,11 +72,12 @@ from .tuning import TuningConfig, describe_params, trial_config
 PROGRESS_INTERVAL = 0.5
 # How often the stop flag is checked (seconds).
 STOP_CHECK_INTERVAL = 0.2
-# Segmentation: what an evaluation adds to loss, accuracy, rmse and r2 (the means over the
-# classes and the values per class), and the keys of a trial's validation results.
-SEGMENTATION_KEYS = ("iou", "dice", "pixel_accuracy")
+# Segmentation: the values per class that an evaluation adds to the means over the classes
+# (SEGMENTATION_KEYS).
 CLASS_KEYS = ("class_iou", "class_dice")
-TRIAL_SEGMENTATION_KEYS = ("val_iou", "val_dice", "val_pixel_accuracy")
+# Metrics that need the confusion matrix of a classification: only measured after every
+# epoch when they decide which one is the best (``select_by``).
+CLASS_SELECT_METRICS = ("balanced_accuracy", "macro_f1")
 
 __all__ = [
     "DEFAULT_DATA_ROOT",
@@ -109,8 +116,8 @@ def train(
     """Run one training job to the end. Never raises (except ``KeyboardInterrupt``).
 
     Weights are saved to ``weights_path`` when the run completes or is stopped after at
-    least one optimizer step: those of the epoch with the lowest validation loss (or of the
-    last epoch without ``restore_best`` or without validation data); a search saves those
+    least one optimizer step: those of the epoch with the lowest validation loss (or the best
+    value of the metric ``config.select_by``; of the last epoch without ``restore_best`` or without validation data); a search saves those
     of the best trial. The test set, if any, is measured with the same weights. The outcome
     is reported with ``reporter.finish`` and returned.
 
@@ -173,13 +180,14 @@ def _metrics_text(
     accuracy: float | None,
     rmse: float | None,
     r2: float | None,
-    iou: float | None = None,
-    pixel_accuracy: float | None = None,
+    segmentation: tuple[str, float | None, float | None] | None = None,
 ) -> str:
     """``"validation accuracy 97.1%"``, ``"test loss 0.123, RMSE 4.5, R² 0.912"`` or, for a
-    segmentation, ``"validation mean IoU 81.2%, pixel accuracy 96.4%"``."""
-    if iou is not None:
-        text = f"{name} mean IoU {iou * 100:.1f}%"
+    segmentation (``(what the IoU is, IoU, pixel accuracy)``), ``"validation IoU without the
+    background 71.2%, pixel accuracy 96.4%"``."""
+    if segmentation is not None and segmentation[1] is not None:
+        what, iou, pixel_accuracy = segmentation
+        text = f"{name} {what} {iou * 100:.1f}%"
         if pixel_accuracy is not None:
             text += f", pixel accuracy {pixel_accuracy * 100:.1f}%"
         return text
@@ -255,6 +263,7 @@ class _Run:
         self.weights_path = Path(weights_path) if weights_path is not None else None
         self.previews_dir = Path(previews_dir) if previews_dir is not None else None
         self.segmentation = False
+        self.background: int | None = None  # its class of the background (class 0), if any
         # Segmentation: per-class results on the validation data, by epoch (of this trial)
         self.class_results: dict[int, dict[str, Any]] = {}
         self.device = torch.device("cpu")
@@ -263,6 +272,8 @@ class _Run:
         self.steps = 0  # optimizer steps so far
         self.history: list[dict[str, Any]] = []
         self.best: dict[str, Any] | None = None
+        self.select_by = job.config.select_by  # what decides which epoch is the best
+        self.best_value: float | None = None  # its value in the best epoch
         self.test_result: dict[str, Any] | None = None
         self.trials: list[dict[str, Any]] = []
         self.best_trial: dict[str, Any] | None = None
@@ -317,8 +328,15 @@ class _Run:
         if self.weights_epoch is not None:
             best = self.config.restore_best and self.best is not None
             text += f" Kept the weights of epoch {self.weights_epoch}"
-            text += " (lowest validation loss)." if best else "."
+            if best and self.select_by != DEFAULT_METRIC:
+                text += f" (chosen by the {self._select_text()})."
+            else:
+                text += " (lowest validation loss)." if best else "."
         return text
+
+    def _select_text(self) -> str:
+        """What decides about the best epoch, e.g. "validation IoU"."""
+        return f"validation {label(self.select_by)}"
 
     def _explain(self, exc: Exception) -> str:
         if _is_out_of_memory(exc):
@@ -355,6 +373,15 @@ class _Run:
                 return entry
         return self.history[-1] if self.history else None
 
+    def _segmentation_text(
+        self, values: dict[str, Any], prefix: str = ""
+    ) -> tuple[str, float | None, float | None] | None:
+        """The IoU a segmentation is judged by (without the background) for a message."""
+        if not self.segmentation:
+            return None
+        what = "mean IoU" if self.background is None else "IoU without the background"
+        return what, values.get(f"{prefix}fg_iou"), values.get(f"{prefix}pixel_accuracy")
+
     def _result_text(self) -> str:
         """Validation (and test) result of the kept weights; without either, the training
         loss (and accuracy) of the kept epoch, marked as measured on the training data."""
@@ -369,8 +396,7 @@ class _Run:
                     kept["val_accuracy"],
                     kept.get("val_rmse"),
                     kept.get("val_r2"),
-                    kept.get("val_iou"),
-                    kept.get("val_pixel_accuracy"),
+                    self._segmentation_text(kept, "val_"),
                 )
             )
         if self.test_result is not None:
@@ -382,8 +408,7 @@ class _Run:
                     test["accuracy"],
                     test["rmse"],
                     test["r2"],
-                    test.get("iou"),
-                    test.get("pixel_accuracy"),
+                    self._segmentation_text(test),
                 )
             )
         if not parts:
@@ -411,6 +436,11 @@ class _Run:
                 text += f"; kept the weights of epoch {kept}"
             return f"{text}. {_capitalized(result)}."
         if kept is not None and kept != last:
+            if self.select_by != DEFAULT_METRIC:
+                return (
+                    f"Finished {last} epochs; kept the weights of epoch {kept} (chosen by the "
+                    f"{self._select_text()}). {_capitalized(result)}."
+                )
             return (
                 f"Finished {last} epochs; kept the weights of epoch {kept} (lowest validation "
                 f"loss). {_capitalized(result)}."
@@ -494,6 +524,7 @@ class _Run:
         self.accuracy = len(targets) == 1 and targets[0]["kind"] == "class"
         self.regression = self.plan.task == "regression"
         self.segmentation = self.plan.task == "segmentation"
+        self.background = background_index(self.plan.class_names) if self.segmentation else None
         if not self.data.has_val:
             off = "; early stopping is off" if config.patience is not None else ""
             reporter.log(
@@ -535,6 +566,9 @@ class _Run:
         if info["name"] != default or info.get("label_smoothing") or "outputs" in info:
             self.reporter.log(
                 f"Loss: {loss_text(info)}. The curves, early stopping and the kept epoch use it."
+                if self.select_by == DEFAULT_METRIC
+                else f"Loss: {loss_text(info)}. The curves use it; the {self._select_text()} "
+                "decides about early stopping and the kept epoch."
             )
 
     def _check_memory(self, config: TrainingConfig) -> None:
@@ -556,6 +590,8 @@ class _Run:
         self.config = config
         self.history = []
         self.best = None
+        self.best_value = None
+        self.select_by = config.select_by
         self.best_weights = None
         self.weights_epoch = None
         self.stopped_early = False
@@ -721,21 +757,26 @@ class _Run:
             if self.regression:
                 entry["val_rmse"] = measured.get("rmse")
                 entry["val_r2"] = measured.get("r2")
+            if self.select_by in CLASS_SELECT_METRICS:
+                entry[f"val_{self.select_by}"] = measured.get(self.select_by)
             if self.segmentation:
-                entry["val_iou"] = measured.get("iou")
-                entry["val_dice"] = measured.get("dice")
-                entry["val_pixel_accuracy"] = measured.get("pixel_accuracy")
+                entry.update({f"val_{key}": measured.get(key) for key in SEGMENTATION_KEYS})
                 if validated is not None:
                     self.class_results[epoch] = {
                         key: validated[key] for key in (*SEGMENTATION_KEYS, *CLASS_KEYS)
                     }
             self.history.append(entry)
             if validated is not None and (
-                self.best is None or validated["loss"] < self.best["val_loss"]
+                self.best is None or self._improves(entry, self.best_value)
             ):
                 self.best = {"epoch": epoch, "val_loss": val_loss, "val_accuracy": val_acc}
+                self.best_value = history_value(self.select_by, entry, SELECT_KEYS)
                 if self.segmentation:
                     self.best["val_iou"] = validated["iou"]
+                    self.best["val_fg_iou"] = validated["fg_iou"]
+                if self.select_by != DEFAULT_METRIC:
+                    self.best["select_by"] = self.select_by
+                    self.best["value"] = self.best_value
                 if self.config.restore_best:
                     self.best_weights = self._weights_copy()
             self.reporter.epoch_end(dict(entry), dict(self.best) if self.best else None)
@@ -746,8 +787,17 @@ class _Run:
                 self.reporter.log(
                     f"Stopping early after epoch {epoch}: the validation loss has not improved "
                     f"for {patience} epochs (best: epoch {self.best['epoch']})."
+                    if self.select_by == DEFAULT_METRIC
+                    else f"Stopping early after epoch {epoch}: the {self._select_text()} has not "
+                    f"improved for {patience} epochs (best: epoch {self.best['epoch']})."
                 )
                 break
+
+    def _improves(self, entry: dict[str, Any], best: float | None) -> bool:
+        """Whether the epoch ``entry`` beats the best one so far, by the loss or the metric
+        of ``select_by``."""
+        value = history_value(self.select_by, entry, SELECT_KEYS)
+        return better(value, best, self.select_by)
 
     def _keep_best(self, finished: bool = True) -> None:
         """Choose the weights that are tested and saved and put them into the model: those
@@ -818,8 +868,11 @@ class _Run:
     ) -> dict[str, Any]:
         """``{"loss", "accuracy", "rmse", "r2"}`` on ``source``: the accuracy for a single
         classification output, RMSE (in the units of the data) and R² for a regression,
-        otherwise None. A segmentation adds ``"iou"`` and ``"dice"`` (means over the classes
-        that occur), ``"pixel_accuracy"`` and per class ``"class_iou"`` and ``"class_dice"``.
+        otherwise None. A segmentation adds ``"fg_iou"`` and ``"fg_dice"`` (means over the
+        classes that occur, without the background), ``"iou"`` and ``"dice"`` (with it),
+        ``"pixel_accuracy"`` and per class ``"class_iou"`` and ``"class_dice"``. A
+        classification whose best epoch is chosen by the balanced accuracy or the macro F1
+        adds that.
         ``collect`` gets the outputs and targets of every batch (the final evaluation)."""
         assert self.model is not None
         self.model.eval()
@@ -829,7 +882,14 @@ class _Run:
         masks = None
         if self.segmentation:
             target = self.plan.targets[0]
-            masks = SegmentationMetrics(int(target["num_classes"]), bool(target.get("binary")))
+            masks = SegmentationMetrics(
+                int(target["num_classes"]), bool(target.get("binary")), self.background
+            )
+        # The confusion matrix of the classes, when a metric of it decides about the epoch.
+        matrix = None
+        if self.accuracy and self.select_by in CLASS_SELECT_METRICS:
+            k = int(self.plan.targets[0]["num_classes"])
+            matrix = torch.zeros((k, k), dtype=torch.long)
         values = [i for i, t in enumerate(self.plan.targets) if t["kind"] == "value"]
         with torch.no_grad():
             for inputs, targets in iterate_batches(source, self.config.batch_size):
@@ -840,6 +900,8 @@ class _Run:
                 seen += n
                 if self.accuracy:
                     correct += self._correct(outputs, targets)
+                if matrix is not None:
+                    matrix += confusion(targets[0], outputs[0].argmax(dim=1).cpu(), len(matrix))
                 if r2 is not None:
                     r2.add([outputs[i] for i in values], [targets[i] for i in values])
                     if not self.mse:
@@ -867,6 +929,8 @@ class _Run:
         }
         if masks is not None:
             result.update(masks.result())
+        if matrix is not None:
+            result[self.select_by] = class_metric(matrix, self.select_by)
         return result
 
     def _test(self) -> None:
@@ -968,6 +1032,7 @@ class _Run:
             result: dict[str, Any] = {
                 "loss": loss_for(self.config.loss, "segmentation"),
                 "binary": bool(target.get("binary")),
+                "background": self.background,
                 "ignore_index": (plan.segmentation or {}).get("ignore_index"),
                 "class_names": names,
                 "colors": class_colors(len(names)),
@@ -1108,7 +1173,7 @@ class _Search(_Run):
             "score": None,
         }
         if self.segmentation:
-            entry.update(dict.fromkeys(TRIAL_SEGMENTATION_KEYS))
+            entry.update(dict.fromkeys(SEGMENTATION_HISTORY_KEYS))
         self.trials.append(entry)
         started = time.perf_counter()
         failure: str | None = None
@@ -1198,7 +1263,7 @@ class _Search(_Run):
             seconds=round(time.perf_counter() - started, 3),
         )
         if self.segmentation:
-            entry.update({key: kept.get(key) for key in TRIAL_SEGMENTATION_KEYS})
+            entry.update({key: kept.get(key) for key in SEGMENTATION_HISTORY_KEYS})
         if new_best:
             self.best_trial = entry
         best = self.best_trial["trial"] if self.best_trial else None

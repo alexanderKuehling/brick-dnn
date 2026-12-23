@@ -84,8 +84,8 @@ Using Brick DNN in teaching or research? [CITATION.cff](CITATION.cff) says how t
 - **Image segmentation**: train a U-Net (or any network that keeps the image size) on images
   with one mask each, a ZIP file with the folders `images` and `masks`, or on the built-in
   generated datasets *Shapes* (squares, circles and triangles) and *Cells* (cells and their
-  nuclei, like fluorescence microscopy) without uploading anything. The run reports mean IoU, Dice and
-  pixel accuracy per epoch and the IoU of every class, and shows what the network predicts
+  nuclei, like fluorescence microscopy) without uploading anything. The run reports IoU and Dice
+  without the background and pixel accuracy per epoch and the IoU of every class, and shows what the network predicts
   for a few validation images next to their true masks. See
   [docs/training.md](docs/training.md#image-segmentation).
 - **Data preparation and analysis** in the *Data* tab: import messy CSV files, Excel and
@@ -156,7 +156,8 @@ Using Brick DNN in teaching or research? [CITATION.cff](CITATION.cff) says how t
   and the inspector shows how a layer's parameters add up and its receptive field. See
   [docs/explain.md](docs/explain.md).
 - **Readable PyTorch output**: an `nn.Module` with named layers, a sanity check with a random
-  batch and, for tabular models, a ready-to-use **CSV training loop**.
+  batch and a ready-to-use **training loop** for tables (CSV) and for segmentation (images and
+  masks).
 - **Examples** to start from: MLP, CNN, residual block, U-Net (segmentation) and a U-Net
   classifier for Fashion-MNIST, LSTM and Transformer text classifiers,
   tabular regression, multi-input model, Gaussian process regression, SVM classifier, a

@@ -124,7 +124,7 @@ export const de: LandingContent = {
       },
       {
         title: 'Bildsegmentierung',
-        html: 'Trainieren Sie ein U-Net oder ein anderes Netz, das die Bildgröße beibehält, mit einer ZIP-Datei aus Bildern und Masken – oder ohne Upload mit dem eingebauten Datensatz <em>Shapes</em>. Für jede Epoche werden Mean IoU, Dice und Pixelgenauigkeit berichtet, und die vorhergesagten Masken erscheinen neben den echten.',
+        html: 'Trainieren Sie ein U-Net oder ein anderes Netz, das die Bildgröße beibehält, mit einer ZIP-Datei aus Bildern und Masken – oder ohne Upload mit dem eingebauten Datensatz <em>Shapes</em>. Für jede Epoche werden IoU, Dice und Pixelgenauigkeit berichtet, und die vorhergesagten Masken erscheinen neben den echten.',
         image: {
           id: 'segmentation',
           alt: 'Vorhersagen eines U-Nets, trainiert auf dem eingebauten Datensatz Shapes: zu jedem Validierungsbild das Bild, die echte Maske, die vorhergesagte Maske und eine Überlagerung, mit IoU und Pixelgenauigkeit.',
@@ -337,7 +337,7 @@ export const de: LandingContent = {
       },
       {
         question: 'Welche Frameworks nutzt der exportierte Code?',
-        html: 'Neuronale Netze werden als PyTorch-Code exportiert (ein <code>nn.Module</code> mit einem Funktionstest und für Tabellendaten einer Trainingsschleife für CSV-Dateien). Klassische Modelle und Ensembles werden zu scikit-learn-Skripten, Datenaufbereitungen zu pandas-Skripten. Trainierte Gewichte lassen sich zusammen mit dem passenden Skript herunterladen.',
+        html: 'Neuronale Netze werden als PyTorch-Code exportiert (ein <code>nn.Module</code> mit einem Funktionstest und einer Trainingsschleife für Tabellendaten und Segmentierung). Klassische Modelle und Ensembles werden zu scikit-learn-Skripten, Datenaufbereitungen zu pandas-Skripten. Trainierte Gewichte lassen sich zusammen mit dem passenden Skript herunterladen.',
       },
       {
         question: 'Wo werden meine Daten gespeichert und verarbeitet?',

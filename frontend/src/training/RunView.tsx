@@ -90,6 +90,7 @@ import {
   isActive,
   isClassification,
   isSegmentation,
+  leavesOutBackground,
   lossText,
   paramLabel,
   preprocessingJson,
@@ -246,6 +247,7 @@ export function useRunModel(
   const classification = isClassification(run, history);
   // A class for every pixel: mean IoU, Dice and pixel accuracy instead of accuracy or RMSE.
   const segmentation = isSegmentation(run, history);
+  const foreground = segmentation && leavesOutBackground(run);
   const r2 = reportsR2(run, history);
   const now = useNow(active);
   const [downloading, setDownloading] = useState<'weights' | 'script' | null>(null);
@@ -331,7 +333,10 @@ export function useRunModel(
     ? epochSeconds.reduce((a, b) => a + b, 0) / epochSeconds.length
     : null;
 
-  const charts = useMemo(() => chartSeries(history, classification), [history, classification]);
+  const charts = useMemo(
+    () => chartSeries(history, classification, foreground),
+    [history, classification, foreground]
+  );
   const keptEpoch = state?.weights_epoch ?? null;
   // Trained without validation data: only training values per epoch, the last epoch is kept.
   const noValidation = state?.val_size === 0;
@@ -394,6 +399,7 @@ export function useRunModel(
     history,
     classification,
     segmentation,
+    foreground,
     r2,
     base,
     classicalRun,
@@ -503,6 +509,7 @@ export function metricItems(model: RunModel): MetricItem[] {
     noValidation,
     classification,
     segmentation,
+    foreground,
     r2,
     tuning,
     active,
@@ -544,18 +551,21 @@ export function metricItems(model: RunModel): MetricItem[] {
       });
     }
   } else if (segmentation) {
+    const hint = foreground
+      ? i18n.t('ui.training.RunView.withoutTheBackground')
+      : i18n.t('ui.training.RunView.meanOverTheClasses');
     items.push(
       {
         key: 'valIou',
         label: i18n.t('ui.training.RunView.validationIou'),
-        value: formatPercent(metrics?.val_iou),
-        hint: i18n.t('ui.training.RunView.meanOverTheClasses'),
+        value: formatPercent(foreground ? metrics?.val_fg_iou : metrics?.val_iou),
+        hint,
       },
       {
         key: 'valDice',
         label: i18n.t('ui.training.RunView.validationDice'),
-        value: formatPercent(metrics?.val_dice),
-        hint: i18n.t('ui.training.RunView.meanOverTheClasses'),
+        value: formatPercent(foreground ? metrics?.val_fg_dice : metrics?.val_dice),
+        hint,
       },
       {
         key: 'pixelAccuracy',
@@ -590,7 +600,7 @@ export function metricItems(model: RunModel): MetricItem[] {
         ? tuning.metric && tuning.metric !== 'loss'
           ? `${metricInfo(tuning.metric).label} ${formatMetricValue(tuning.metric, bestTrial.score)}`
           : typeof bestTrial.val_iou === 'number'
-            ? `IoU ${formatPercent(bestTrial.val_iou)}`
+            ? `IoU ${formatPercent(foreground ? bestTrial.val_fg_iou : bestTrial.val_iou)}`
             : typeof bestTrial.val_accuracy === 'number'
               ? i18n.t('ui.training.RunView.accuracyValue', {
                   value: formatPercent(bestTrial.val_accuracy),
@@ -613,7 +623,7 @@ export function metricItems(model: RunModel): MetricItem[] {
       total: best && history.length > 0 ? history.length : undefined,
       hint: best
         ? typeof best.val_iou === 'number'
-          ? `IoU ${formatPercent(best.val_iou)}`
+          ? `IoU ${formatPercent(foreground ? best.val_fg_iou : best.val_iou)}`
           : typeof best.val_accuracy === 'number'
             ? i18n.t('ui.training.RunView.accuracyValue', {
                 value: formatPercent(best.val_accuracy),
@@ -692,6 +702,7 @@ export function RunCurves({ model, heading = true }: { model: RunModel; heading?
     bestTrialNumber,
     classification,
     segmentation,
+    foreground,
     r2,
     keptEpoch,
     noValidation,
@@ -738,7 +749,11 @@ export function RunCurves({ model, heading = true }: { model: RunModel; heading?
       />
       {charts.iou.length > 0 && (
         <LineChart
-          title={i18n.t('ui.training.RunView.validationIou')}
+          title={
+            foreground
+              ? i18n.t('ui.training.RunView.validationIouForeground')
+              : i18n.t('ui.training.RunView.validationIou')
+          }
           x={charts.x}
           series={charts.iou}
           yBounds={[0, 1]}
@@ -783,6 +798,7 @@ export function RunCurves({ model, heading = true }: { model: RunModel; heading?
             history={history}
             classification={classification}
             segmentation={segmentation}
+            foreground={foreground}
             r2={r2}
             kept={keptEpoch}
             validation={!noValidation}
@@ -1027,6 +1043,7 @@ function NetworkRunView({
     queued,
     classification,
     segmentation,
+    foreground,
     r2,
     classicalRun,
     hybridRun,
@@ -1251,6 +1268,7 @@ function NetworkRunView({
               run={run}
               classification={classification}
               segmentation={segmentation}
+              foreground={foreground}
               r2={r2}
               active={active}
             />
@@ -1266,6 +1284,7 @@ function NetworkRunView({
               active={active}
               classification={classification}
               segmentation={segmentation}
+              foreground={foreground}
             />
           )}
 
@@ -1841,7 +1860,7 @@ function KernelBlock({
   );
 }
 
-function chartSeries(history: HistoryEntry[], classification: boolean) {
+function chartSeries(history: HistoryEntry[], classification: boolean, foreground: boolean) {
   const x = history.map((entry) => entry.epoch);
   const has = (values: (number | null | undefined)[]) =>
     values.some((value) => typeof value === 'number');
@@ -1902,15 +1921,15 @@ function chartSeries(history: HistoryEntry[], classification: boolean) {
   const iou = [
     series(
       'val_iou',
-      i18n.t('ui.training.RunView.meanIou'),
+      foreground ? 'IoU' : i18n.t('ui.training.RunView.meanIou'),
       SERIES_COLORS[1],
-      history.map((h) => h.val_iou)
+      history.map((h) => (foreground ? h.val_fg_iou : h.val_iou))
     ),
     series(
       'val_dice',
       'Dice',
       seriesColor(2),
-      history.map((h) => h.val_dice)
+      history.map((h) => (foreground ? h.val_fg_dice : h.val_dice))
     ),
     series(
       'val_pixel_accuracy',
@@ -1934,6 +1953,7 @@ function HistoryTable({
   history,
   classification,
   segmentation = false,
+  foreground = false,
   r2,
   kept,
   validation = true,
@@ -1942,6 +1962,8 @@ function HistoryTable({
   classification: boolean;
   /** Mean IoU, Dice and pixel accuracy instead of an RMSE. */
   segmentation?: boolean;
+  /** Its IoU and Dice without the background. */
+  foreground?: boolean;
   /** Add the validation R² (regressions). */
   r2: boolean;
   /** The epoch whose weights are kept (shown in bold). */
@@ -2011,8 +2033,12 @@ function HistoryTable({
               <Table.Td>{formatMetric(entry.val_loss)}</Table.Td>
               {segmentation ? (
                 <>
-                  <Table.Td>{formatPercent(entry.val_iou)}</Table.Td>
-                  <Table.Td>{formatPercent(entry.val_dice)}</Table.Td>
+                  <Table.Td>
+                    {formatPercent(foreground ? entry.val_fg_iou : entry.val_iou)}
+                  </Table.Td>
+                  <Table.Td>
+                    {formatPercent(foreground ? entry.val_fg_dice : entry.val_dice)}
+                  </Table.Td>
                   <Table.Td>{formatPercent(entry.val_pixel_accuracy)}</Table.Td>
                 </>
               ) : classification ? (
@@ -2053,6 +2079,8 @@ export function testSetOf(run: RunDetail): { result: TestResult | null; size: nu
           r2: metrics.test_r2 ?? null,
           iou: metrics.test_iou ?? null,
           dice: metrics.test_dice ?? null,
+          fg_iou: metrics.test_fg_iou ?? null,
+          fg_dice: metrics.test_fg_dice ?? null,
           pixel_accuracy: metrics.test_pixel_accuracy ?? null,
         }
       : null;
@@ -2064,6 +2092,7 @@ function TestResultCard({
   run,
   classification,
   segmentation = false,
+  foreground = false,
   r2,
   active,
 }: {
@@ -2071,6 +2100,8 @@ function TestResultCard({
   classification: boolean;
   /** Show the mean IoU with Dice and pixel accuracy. */
   segmentation?: boolean;
+  /** Its IoU and Dice without the background. */
+  foreground?: boolean;
   /** Show the R² next to the RMSE (regressions). */
   r2: boolean;
   active: boolean;
@@ -2090,7 +2121,7 @@ function TestResultCard({
         ? i18n.t('ui.training.RunView.testRmse')
         : i18n.t('ui.training.RunView.testLoss');
   const value = segmentation
-    ? formatPercent(result?.iou)
+    ? formatPercent(foreground ? result?.fg_iou : result?.iou)
     : classification
       ? formatPercent(result?.accuracy)
       : formatMetric(rmse ? result?.rmse : result?.loss);
@@ -2122,7 +2153,7 @@ function TestResultCard({
           {segmentation && (
             <Metric
               label={i18n.t('ui.training.RunView.dice')}
-              value={formatPercent(result?.dice)}
+              value={formatPercent(foreground ? result?.fg_dice : result?.dice)}
             />
           )}
           {segmentation && (
@@ -2164,6 +2195,7 @@ export function TrialsTable({
   active,
   classification,
   segmentation = false,
+  foreground = false,
   classical = false,
   features = false,
 }: {
@@ -2176,6 +2208,8 @@ export function TrialsTable({
   classification: boolean;
   /** Show the mean IoU of every trial. */
   segmentation?: boolean;
+  /** Its IoU and Dice without the background. */
+  foreground?: boolean;
   /** A classical model: brick parameters, fitted once per trial (and fold). */
   classical?: boolean;
   /**
@@ -2297,7 +2331,11 @@ export function TrialsTable({
                     {classification && <Table.Td>{formatPercent(entry.val_accuracy)}</Table.Td>}
                     {showRmse && <Table.Td>{formatMetric(entry.val_rmse)}</Table.Td>}
                     {showR2 && <Table.Td>{formatR2(entry.val_r2)}</Table.Td>}
-                    {segmentation && <Table.Td>{formatPercent(entry.val_iou)}</Table.Td>}
+                    {segmentation && (
+                      <Table.Td>
+                        {formatPercent(foreground ? entry.val_fg_iou : entry.val_iou)}
+                      </Table.Td>
+                    )}
                     {scoreColumn && <Table.Td>{formatMetricValue(metric, entry.score)}</Table.Td>}
                     <Table.Td>
                       <TrialStatus

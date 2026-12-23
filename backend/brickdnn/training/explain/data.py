@@ -290,6 +290,12 @@ def _generated_images(
     )
 
 
+def _by_groups(preprocessing: dict[str, Any]) -> bool:
+    """Whether the training split its images by the groups in their names: it says so
+    itself, as the dataset may have got its groups only later."""
+    return (preprocessing.get("split") or {}).get("source") == "groups"
+
+
 def _segmentation_folder(job: TrainingJob, seed: int, preprocessing: dict[str, Any]) -> dict:
     """An uploaded segmentation dataset: images and masks read again from its folder, split
     like the training did (see segdata.folder_data)."""
@@ -304,7 +310,9 @@ def _segmentation_folder(job: TrainingJob, seed: int, preprocessing: dict[str, A
         raise ExplainError(NO_DATA.format(reason="the folder of the dataset was deleted."))
     pairs, decoder = folder_pairs(job.dataset, root)
     generator = torch.Generator().manual_seed(seed)
-    train, val, test = folder_split(pairs, job.dataset, job.config, generator)
+    train, val, test, _ = folder_split(
+        pairs, job.dataset, job.config, generator, _by_groups(preprocessing)
+    )
     rows, source = _held_images(
         train.numpy(), val.numpy(), test.numpy() if test is not None else None
     )
@@ -321,7 +329,7 @@ def _segmentation_folder(job: TrainingJob, seed: int, preprocessing: dict[str, A
 def _folder_images(job: TrainingJob, seed: int, preprocessing: dict[str, Any]) -> dict:
     import torch
 
-    from ..data import load_image
+    from ..data import image_split, load_image
     from ..datasets import labeled_split, list_image_files
 
     if job.path is None:
@@ -342,7 +350,14 @@ def _folder_images(job: TrainingJob, seed: int, preprocessing: dict[str, Any]) -
             np.flatnonzero(parts == 0), val_rows, test_rows if len(test_rows) else None
         )
     else:
-        train, val, test = _torch_split(len(files), job.config, seed, job.config.test_split)
+        generator = torch.Generator().manual_seed(seed)
+        train, val, test, _ = image_split(
+            [file.stem for file in files],
+            job.config,
+            generator,
+            _by_groups(preprocessing),
+            labels,
+        )
         held, source = _held_out(
             train.numpy(), val.numpy(), test.numpy() if test is not None else None
         )

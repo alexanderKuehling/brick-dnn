@@ -218,6 +218,7 @@ export const training: Messages<typeof en> = {
     seed: 'Seed {{seed}}',
     splitVal: 'Validierung {{value}} %',
     splitTest: 'Test {{value}} %',
+    splitGroups: 'nach Gruppen',
     problems_one: '1 Problem',
     problems_other: '{{count}} Probleme',
     frozen:
@@ -252,6 +253,9 @@ export const training: Messages<typeof en> = {
       'Keine Validierungsdaten: Die letzte Epoche wird behalten, kein Early Stopping und keine Suche; Bewertungen nur auf Test- (oder Trainings-)Daten.',
     officialTest: 'Auf den offiziellen Testbildern testen',
     holdOut: 'Testdaten zurückhalten',
+    keepGroups: 'Gruppen zusammenhalten',
+    keepGroupsHint:
+      '{{count}} Gruppen in den Dateinamen ({{examples}} …). Bilder eines Patienten oder Videos ähneln sich: In beiden Teilen ließen sie das Ergebnis besser aussehen, als es ist.',
     ownSplitImages:
       'Aufgeteilt nach den Ordnern train, val und test: {{split}} Bilder; das Training verwendet sie unverändert.',
     ownSplitRows:
@@ -301,8 +305,12 @@ export const training: Messages<typeof en> = {
     advanced: 'Erweiterte Einstellungen',
     weightDecay: 'Weight Decay',
     earlyStopping: 'Early Stopping',
-    earlyStoppingHint:
-      'Stoppen, wenn sich der Validierungsverlust so viele Epochen lang nicht verbessert hat',
+    earlyStoppingHint: 'Stoppen, wenn so viele Epochen lang keine bessere kam',
+    selectBy: 'Beste Epoche nach',
+    selectByHint:
+      'Der Wert auf den Validierungsdaten, der die beste Epoche bestimmt: Ihre Gewichte werden behalten, und Early Stopping wartet auf eine bessere.',
+    selectByHintMasks:
+      'Der Wert auf den Validierungsdaten, der die beste Epoche bestimmt: Ihre Gewichte werden behalten, und Early Stopping wartet auf eine bessere. IoU und Dice lassen den Hintergrund weg.',
     restoreBest: 'Gewichte der besten Epoche behalten',
     restoreBestNoVal:
       'Ohne Validierungsdaten nicht verwendet: Die Gewichte der letzten Epoche werden behalten.',

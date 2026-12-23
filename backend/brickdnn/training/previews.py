@@ -23,7 +23,7 @@ from typing import Any
 
 import torch
 
-from .segmentation import IGNORE_COLOR, IGNORE_INDEX, class_colors, rgb
+from .segmentation import IGNORE_COLOR, IGNORE_INDEX, background_index, class_colors, rgb
 from .segmetrics import confusion, confusion_metrics
 from .state import PREVIEW_DIR, PREVIEW_INDEX_FILE, write_json_atomic
 
@@ -112,12 +112,15 @@ def save_previews(
         overlay.save(directory / files["overlay"], optimize=True)
         for name, mask in maps.items():
             mask.save(directory / files[name], optimize=True)
-        metrics = confusion_metrics(confusion(true_map, predicted_map, num_classes))
+        metrics = confusion_metrics(
+            confusion(true_map, predicted_map, num_classes), background_index(class_names)
+        )
         samples.append(
             {
                 "index": i,
                 **files,
                 "iou": metrics["iou"],
+                "fg_iou": metrics["fg_iou"],
                 "pixel_accuracy": metrics["pixel_accuracy"],
                 "classes": [c for c, v in enumerate(metrics["class_iou"]) if v is not None],
             }

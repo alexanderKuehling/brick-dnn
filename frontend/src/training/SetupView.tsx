@@ -37,6 +37,7 @@ import {
   type Analysis,
   type Dataset,
   type GraphDocument,
+  type ImageGroups,
   type QueuePreview,
   type RunDetail,
   type RunSummary,
@@ -258,6 +259,10 @@ export function SetupView({
   }, [classicalModel, checkedPlan, segmentationSource]);
   // Datasets made in the Data tab bring their own split; the share fields are not used.
   const predefinedSplit = choice.tab === 'upload' ? (upload?.info.predefined_split ?? null) : null;
+  // Images of one patient or video stay together, unless the data brings its own split.
+  const named = choice.tab === 'upload' && !predefinedSplit ? upload?.info.groups : null;
+  const groups = named?.count ? (named as ImageGroups) : null;
+  const hasGroups = groups !== null;
   const errors = validateSettings(settings, {
     classical: classical && { maxRows, model: searchType },
     hybrid: hybrid && { model: searchType },
@@ -295,9 +300,19 @@ export function SetupView({
           hybrid: isHybrid,
           segmentation: segmentationSource,
           loss: lossScope,
+          groups: hasGroups,
         }
       ),
-    [settings, knownDevice, builtinSource, isClassical, isHybrid, segmentationSource, lossScope]
+    [
+      settings,
+      knownDevice,
+      builtinSource,
+      isClassical,
+      isHybrid,
+      segmentationSource,
+      lossScope,
+      hasGroups,
+    ]
   );
   const tuning = useMemo(
     () =>
@@ -574,6 +589,7 @@ export function SetupView({
               segmentation={segmentation}
               metrics={metrics}
               loss={lossScope}
+              groups={groups}
             />
           </section>
         )}

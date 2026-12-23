@@ -593,7 +593,12 @@ function renderExample(page: PageMeta, assets: Assets): string {
   );
   const wide = diagram.width > 1088;
   const filename = `${example.id}.py`;
-  const csvLoop = /^def train\(/m.test(example.code);
+  // What the training loop of the script reads: a CSV file, or images with masks; or none.
+  const loop = !/^def train\(/m.test(example.code)
+    ? null
+    : /^def load_mask\(/m.test(example.code)
+      ? 'masks'
+      : 'csv';
   const guides = GUIDE_COPY[lang].guides.filter((entry) => entry.examples.includes(example.id));
 
   const main = `${breadcrumbs(lang, crumbs)}
@@ -620,7 +625,7 @@ ${section('train', t.trainTitle, `<div class="prose"><p>${copy.train}</p></div>`
 ${section(
   'code',
   t.codeTitle,
-  `<div class="prose"><p>${t.codeIntro(framework, filename, csvLoop)}</p></div>
+  `<div class="prose"><p>${t.codeIntro(framework, filename, loop)}</p></div>
 <pre class="code" tabindex="0" aria-label="${escapeHtml(`${t.codeLabel}: ${filename}`)}"><code>${highlightPython(example.code)}</code></pre>
 <p class="cta"><a class="button" href="${escapeHtml(editorExampleUrl(example.id, 'example'))}">${escapeHtml(t.openEditor)}</a></p>`
 )}

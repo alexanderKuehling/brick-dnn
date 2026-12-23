@@ -196,12 +196,20 @@ what such a network and dataset look like; `get_training_options` lists the gene
 how the masks are read and the share of the pixels of every class; `check_training` explains
 what does not fit (an output smaller than the Input, too few output channels, a batch that
 needs too much memory, with the batch size that fits) and suggests `fixes` for the Input and
-the output channels of the last convolution; `get_training_run` reports `val_iou`,
-`val_dice`, `val_pixel_accuracy` (and the test values) in `metrics` and the IoU per class by
+the output channels of the last convolution; `get_training_run` reports `val_fg_iou` and
+`val_fg_dice` (without the background: the results to report), `val_iou`, `val_dice`,
+`val_pixel_accuracy` (and the test values) in `metrics` and the IoU per class by
 name in `segmentation`; `predict {run_id, image}` returns the class map. The example graph is
 `list_examples {id: "unet"}`: it fits `shapes` (4 classes) as it is; for `cells` (3 classes:
 background, cell, nucleus) `check_training` warns that the last layer has a channel too many
 and its fix sets it to 3 output channels.
+
+**Images of one patient or video** stay in one part of the split when their names start with the
+group and two underscores (`patient01__frame001.png`; config `split_by`,
+[training.md](training.md#images-that-belong-together)); `check_training` says so and warns when
+neighbouring images look alike without such names. `select_by` in the config chooses what
+decides which epoch is the best (`get_training_options` lists the values per task), e.g. `iou`
+for a segmentation.
 
 ```text
 check_training {graph: <unet>, dataset: {"kind": "builtin", "id": "shapes"}, config: {batch_size: 8}} → ok
@@ -270,10 +278,11 @@ other than `loss`. `get_training_run` shows `loss`: the loss the network trains 
 settings it uses, with the class weights it computed for `"balanced"` (before the run
 reports it, from its `config`, whose other loss settings are left out). The losses in the
 history and the trials are that loss. `generate_pytorch_code` takes `loss` and its settings
-for the CSV training loop of the script.
+for the training loop of the script (a CSV file, or for a segmentation a folder of images and
+masks); for other networks its docstring says that there is no training loop.
 
 **Logging from the script.** Every training in a script of `generate_pytorch_code` (the CSV
-loop, a built-in text dataset, a classical fit, both phases of a hybrid network) logs to this
+loop, images with masks, a built-in text dataset, a classical fit, both phases of a hybrid network) logs to this
 Brick DNN as a run that ran elsewhere, but only with `BRICKDNN_TOKEN` set where it runs
 ([experiments.md](experiments.md#runs-that-ran-elsewhere)); `log_to_brickdnn: false` leaves
 the client out, `tracking_project` names the saved network the runs belong to.

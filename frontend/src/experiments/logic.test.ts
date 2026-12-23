@@ -2,6 +2,7 @@ import { i18n } from '@/i18n';
 import {
   availableColumns,
   formatMetricOf,
+  formatSettingOf,
   metricLabel,
   metricOrder,
   shownColumns,
@@ -60,6 +61,20 @@ describe('columns', () => {
       'metric:val_rmse',
       'dataset',
     ]);
+    // Segmentation: the IoU over all classes only next to runs without the better one.
+    const masks = (id: string, metrics: Record<string, number>) => row({ id, name: id, metrics });
+    const newer = masks('new', { val_fg_iou: 0.5, val_iou: 0.7 });
+    const metricIds = (rows: typeof ROWS) =>
+      shownColumns(rows, null)
+        .map((c) => c.id)
+        .filter((id) => id.startsWith('metric:'));
+    expect(metricIds([newer])).toEqual(['metric:val_fg_iou']);
+    expect(metricIds([newer, masks('old', { val_iou: 0.6 })])).toEqual([
+      'metric:val_fg_iou',
+      'metric:val_iou',
+    ]);
+    expect(formatSettingOf('select_by', 'iou')).toBe('IoU');
+    expect(formatSettingOf('split_by', 'groups')).toBe('By groups');
     const available = availableColumns(ROWS).map((c) => c.id);
     expect(available).toContain('setting:loss');
     expect(available).toContain('metric:test_accuracy');

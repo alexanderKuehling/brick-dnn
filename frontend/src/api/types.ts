@@ -1256,9 +1256,23 @@ export interface DatasetInfo {
    * train/, val/ (and test/) folders have one too: their images.
    */
   predefined_split?: number[] | null;
+  /** The groups the file names of the images name (null or empty: none). */
+  groups?: Partial<ImageGroups> | null;
+  /** Images with neighbouring names look alike, but no groups are named. */
+  similar_images?: boolean;
   /** `segmentation` for data with a class for every pixel. */
   task?: 'segmentation' | null;
   segmentation?: SegmentationInfo | null;
+}
+
+/** Images that belong together (one patient, one video), named `<group>__<image>.png`. */
+export interface ImageGroups {
+  count: number;
+  /** The images of the largest group. */
+  largest: number;
+  /** Images without a group in their name. */
+  single: number;
+  examples: string[];
 }
 
 /** An uploaded dataset (CSV file, ZIP of image folders or ZIP of images with masks). */
@@ -1408,6 +1422,16 @@ export interface TrainingConfig {
    */
   restore_best?: boolean;
   /**
+   * What decides which epoch is the best one: for `restore_best` and early stopping (missing
+   * in older runs: the validation loss).
+   */
+  select_by?: SelectMetric;
+  /**
+   * Images whose file names name a group (`patient01__frame001.png`): "auto" and "groups"
+   * keep every group in one part of the split, "random" does not.
+   */
+  split_by?: 'auto' | 'groups' | 'random';
+  /**
    * The loss (missing in older runs; before, every run said 'cross_entropy', which for a
    * regression means the mean squared error). A run stores the loss it trains with.
    */
@@ -1461,7 +1485,13 @@ export type TuningMetric =
   | 'pr_auc'
   | 'rmse'
   | 'mae'
-  | 'r2';
+  | 'r2'
+  | 'iou'
+  | 'dice';
+
+/** What decides which epoch is the best one (the default is the validation loss). */
+export type SelectMetric =
+  'loss' | 'accuracy' | 'balanced_accuracy' | 'macro_f1' | 'rmse' | 'r2' | 'iou' | 'dice';
 
 /** What a search tries. Settings that are missing keep their value from the config. */
 export interface TuningSpace {
@@ -1525,7 +1555,7 @@ export interface TuningMetricInfo {
   label: string;
   direction: 'maximize' | 'minimize';
   /** null: any task. */
-  task: 'classification' | 'regression' | null;
+  task: 'classification' | 'regression' | 'segmentation' | null;
   /** Needs exactly two classes. */
   binary: boolean;
 }
@@ -1574,7 +1604,10 @@ export interface TrialEntry {
   val_r2?: number | null;
   /** Segmentation only. */
   val_iou?: number | null;
+  /** Without the background; the main result (missing in older runs and without one). */
+  val_fg_iou?: number | null;
   val_dice?: number | null;
+  val_fg_dice?: number | null;
   val_pixel_accuracy?: number | null;
   /** The epoch whose weights the trial keeps (missing in older runs). */
   weights_epoch?: number | null;
@@ -1602,6 +1635,8 @@ export interface BestTrial {
   val_r2?: number | null;
   /** Segmentation only. */
   val_iou?: number | null;
+  /** Without the background; the main result (missing in older runs and without one). */
+  val_fg_iou?: number | null;
   weights_epoch?: number | null;
 }
 
@@ -1615,6 +1650,9 @@ export interface TestResult {
   /** Segmentation only: mean IoU and Dice over the classes, and the share of right pixels. */
   iou?: number | null;
   dice?: number | null;
+  /** The same without the background (missing in older runs). */
+  fg_iou?: number | null;
+  fg_dice?: number | null;
   pixel_accuracy?: number | null;
   /** Per class; null for a class that occurs neither in the masks nor the predictions. */
   class_iou?: (number | null)[];
@@ -1648,10 +1686,15 @@ export interface RunMetrics {
    * that occur, and the share of pixels with the right class.
    */
   val_iou?: number | null;
+  /** Without the background; the main result (missing in older runs and without one). */
+  val_fg_iou?: number | null;
   val_dice?: number | null;
+  val_fg_dice?: number | null;
   val_pixel_accuracy?: number | null;
   test_iou?: number | null;
   test_dice?: number | null;
+  test_fg_iou?: number | null;
+  test_fg_dice?: number | null;
   test_pixel_accuracy?: number | null;
 }
 
@@ -1661,6 +1704,8 @@ export interface BestEpoch {
   val_accuracy: number | null;
   /** Segmentation only. */
   val_iou?: number | null;
+  /** Without the background; the main result (missing in older runs and without one). */
+  val_fg_iou?: number | null;
 }
 
 export interface RunSummary {
@@ -1850,7 +1895,10 @@ export interface HistoryEntry {
   val_r2?: number | null;
   /** Segmentation only. */
   val_iou?: number | null;
+  /** Without the background; the main result (missing in older runs and without one). */
+  val_fg_iou?: number | null;
   val_dice?: number | null;
+  val_fg_dice?: number | null;
   val_pixel_accuracy?: number | null;
   seconds?: number | null;
 }
@@ -2069,6 +2117,9 @@ export interface SegmentationSplit {
   epoch?: number | null;
   iou: number | null;
   dice: number | null;
+  /** Without the background (missing in older runs). */
+  fg_iou?: number | null;
+  fg_dice?: number | null;
   pixel_accuracy: number | null;
   class_iou: (number | null)[];
   class_dice: (number | null)[];
@@ -2079,6 +2130,8 @@ export interface SegmentationRunState {
   /** One output channel (two classes). */
   binary: boolean;
   ignore_index: number | null;
+  /** The class that `fg_iou` and `fg_dice` leave out (null: none; missing in older runs). */
+  background?: number | null;
   class_names: string[];
   /** One colour per class, as in the preview images. */
   colors: string[];
@@ -2109,6 +2162,8 @@ export interface PreviewSample {
   overlay: PreviewImage;
   /** Mean IoU over the classes in its mask or prediction. */
   iou: number | null;
+  /** Without the background; null for an image with nothing but background. */
+  fg_iou?: number | null;
   pixel_accuracy: number | null;
   /** The classes in its mask or prediction. */
   classes: number[];

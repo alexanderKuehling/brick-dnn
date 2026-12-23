@@ -26,12 +26,14 @@ from .data import (
     Subset,
     _image_preprocessing,
     _pil,
+    image_split,
     load_image,
     predefined_split_indices,
     split_indices,
 )
 from .datasets import BUILTIN_DATASETS, BuiltinDataset, DatasetInfo
 from .generators import generator_for
+from .groups import split_text, splits_by_groups
 from .reporting import Reporter, StopTraining, TrainingError
 from .segmentation import IGNORE_INDEX, MaskDecoder, Pair, find_pairs
 from .tabular import val_size_for
@@ -227,19 +229,25 @@ def folder_pairs(info: DatasetInfo, path: Path) -> tuple[list[Pair], MaskDecoder
 
 
 def folder_split(
-    pairs: list[Pair], info: DatasetInfo, config: TrainingConfig, generator: torch.Generator
-) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor | None]:
+    pairs: list[Pair],
+    info: DatasetInfo,
+    config: TrainingConfig,
+    generator: torch.Generator,
+    by_groups: bool,
+) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor | None, dict[str, Any] | None]:
     """The training, validation and test rows (the test part None without test rows) of a
-    segmentation folder: the split of its folders, or a random one. The explanations repeat
-    it to find the same images again (explain/data.py). Raises TrainingError."""
+    segmentation folder: the split of its folders, by the groups in the file names
+    (``by_groups``), or a random one; and what ``preprocessing["split"]`` says about it (None:
+    random). The explanations repeat it to find the same images again (explain/data.py).
+    Raises TrainingError."""
     if info.predefined_split is not None:
         split = torch.tensor([-1 if p.split is None else p.split for p in pairs])
         if [int((split == label).sum()) for label in range(3)] != list(info.predefined_split):
             raise TrainingError(CHANGED)
-        return predefined_split_indices(split, config.max_samples, generator)
-    return split_indices(
-        len(pairs), config.val_split, config.max_samples, generator, config.test_split
-    )
+        train, val, test = predefined_split_indices(split, config.max_samples, generator)
+        sizes = [len(train), len(val), len(test) if test is not None else 0]
+        return train, val, test, {"source": "folders", "counts": sizes}
+    return image_split([pair.image.stem for pair in pairs], config, generator, by_groups)
 
 
 def folder_data(
@@ -256,15 +264,18 @@ def folder_data(
         raise TrainingError("The folder of this dataset was not found. Upload it again.")
     reporter.status("preparing", "Looking for images and masks …")
     pairs, decoder = folder_pairs(info, path)
-    train, val, test = folder_split(pairs, info, config, generator)
+    train, val, test, split = folder_split(
+        pairs, info, config, generator, splits_by_groups(config.split_by, info.groups)
+    )
     channels = image["channels"]
     mean, std = [0.5] * channels, [0.5] * channels
     transform = ImageTransform(image, mean, std)
     ignore = (info.segmentation or {}).get("ignore_index") is not None
     preprocessing = _preprocessing(plan, mean, std, ignore)
-    if info.predefined_split is not None:
-        sizes = [len(train), len(val), len(test) if test is not None else 0]
-        preprocessing["split"] = {"source": "folders", "counts": sizes}
+    if split is not None:
+        preprocessing["split"] = split
+        if split["source"] == "groups":
+            reporter.log(split_text(split))
 
     parts = [train, val] if test is None else [train, val, test]
     used = torch.cat(parts)

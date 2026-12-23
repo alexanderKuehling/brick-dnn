@@ -23,7 +23,7 @@ export interface MetricInfo {
   /** True: higher is better. */
   maximize: boolean;
   /** null: any task. */
-  task: 'classification' | 'regression' | null;
+  task: 'classification' | 'regression' | 'segmentation' | null;
   /** Needs exactly two classes. */
   binary: boolean;
   /** Shown as a percentage. */
@@ -97,6 +97,16 @@ export const METRICS: MetricInfo[] = [
   },
   { name: 'mae', label: 'MAE', maximize: false, task: 'regression', binary: false, percent: false },
   { name: 'r2', label: 'R²', maximize: true, task: 'regression', binary: false, percent: false },
+  // Without the background where there is one.
+  { name: 'iou', label: 'IoU', maximize: true, task: 'segmentation', binary: false, percent: true },
+  {
+    name: 'dice',
+    label: 'Dice',
+    maximize: true,
+    task: 'segmentation',
+    binary: false,
+    percent: true,
+  },
 ];
 
 export function metricInfo(name: TuningMetric | null | undefined): MetricInfo {
@@ -105,7 +115,8 @@ export function metricInfo(name: TuningMetric | null | undefined): MetricInfo {
 
 /**
  * The metrics a search can rank its trials by: the loss always; the others need a single
- * class output (classification) or a single value (regression), ROC and PR AUC two classes.
+ * class output (classification), a single value (regression) or a class for every pixel
+ * (segmentation), ROC and PR AUC two classes.
  * `task` comes from the training check (null: not known yet, only the loss).
  */
 export function availableMetrics(
@@ -138,8 +149,15 @@ export function evaluationTask(plan: TrainingPlan): 'classification' | 'regressi
 
 /** The metrics a search on the data of `plan` can rank by (null plan: not known yet). */
 export function planMetrics(plan: TrainingPlan | null | undefined): MetricInfo[] | null {
-  return plan ? availableMetrics(evaluationTask(plan), plan.num_classes) : null;
+  if (!plan) {
+    return null;
+  }
+  const task = plan.task === 'segmentation' ? plan.task : evaluationTask(plan);
+  return availableMetrics(task, plan.num_classes);
 }
+
+/** Labels that are names and keep their capital letter. */
+const NAMES: TuningMetric[] = ['iou', 'dice'];
 
 /** The metric inside a sentence: "balanced accuracy", "macro F1", "ROC AUC", "the loss". */
 export function metricInSentence(name: TuningMetric | null | undefined): string {
@@ -148,7 +166,7 @@ export function metricInSentence(name: TuningMetric | null | undefined): string 
     return i18n.t('ui.training.search.theLoss');
   }
   // German nouns keep their capital letter.
-  return currentLanguage() === 'en' && /^[A-Z][a-z]/.test(label)
+  return currentLanguage() === 'en' && /^[A-Z][a-z]/.test(label) && !NAMES.includes(metric)
     ? label[0].toLowerCase() + label.slice(1)
     : label;
 }

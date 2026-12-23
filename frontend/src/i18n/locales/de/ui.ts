@@ -2949,7 +2949,7 @@ export const ui: Messages<typeof en> = {
         'Verlust: Kreuzentropie der vorhergesagten Klassenwahrscheinlichkeiten.',
       lossOnly: 'Verlust {{value}}',
       lossTheCurvesEarlyStopping:
-        'Verlust: {{loss}}. Die Kurven, Early Stopping und die behaltene Epoche verwenden diesen Verlust; Verluste verschiedener Art sind nicht vergleichbar, vergleichen Sie Trainings daher über ihre Metriken.',
+        'Verlust: {{loss}}. Die Kurven zeigen diesen Verlust, und Early Stopping und die beste Epoche richten sich nach ihm, wenn kein anderer Wert gewählt wurde; Verluste verschiedener Art sind nicht vergleichbar, vergleichen Sie Trainings daher über ihre Metriken.',
       lossValue: 'Verlust {{loss}} · ',
       meanIou: 'Mean IoU',
       meanOverTheClasses: 'Mittelwert über die Klassen',
@@ -3065,6 +3065,7 @@ export const ui: Messages<typeof en> = {
       validationAccuracy: 'Validierungsgenauigkeit',
       validationDice: 'Validierungs-Dice',
       validationIou: 'Validierungs-IoU',
+      validationIouForeground: 'Validierungs-IoU ohne Hintergrund',
       validationLoss: 'Validierungsverlust',
       validationR: 'Validierungs-R²',
       validationRmse: 'Validierungs-RMSE',
@@ -3072,6 +3073,7 @@ export const ui: Messages<typeof en> = {
       weightsPt: 'Gewichte (.pt)',
       modelAndFiles: 'Modell und Dateien',
       trainingCurves: 'Trainingskurven',
+      withoutTheBackground: 'ohne Hintergrund',
     },
     SegmentationResults: {
       cannotLoadThePredictions: 'Die Vorhersagen können nicht geladen werden',
@@ -3084,10 +3086,12 @@ export const ui: Messages<typeof en> = {
       iouPerClass: 'IoU pro Klasse',
       iouPixelAccuracy: 'IoU {{iou}} · Pixelgenauigkeit {{pixel_accuracy}} · {{map}}',
       iouTheOverlapOfThe:
-        'IoU: die Überlappung der vorhergesagten und der wahren Fläche einer Klasse, geteilt durch ihre Vereinigung. „–“: Die Klasse kommt nicht vor.',
+        'IoU: die Überlappung der vorhergesagten und der wahren Fläche einer Klasse, geteilt durch ihre Vereinigung. Der Hintergrund ist leicht zu finden und hebt den Mittelwert aller Klassen. „–“: Die Klasse kommt nicht vor.',
       loadingThePredictions: 'Die Vorhersagen werden geladen …',
       mask: 'Maske',
       mean: 'Mittelwert',
+      meanOfAllClasses: 'Mittelwert aller Klassen',
+      meanWithoutTheBackground: 'Mittelwert ohne Hintergrund',
       ofImage: '{{label}} von {{split}}-Bild {{value}}',
       overlay: 'Überlagerung',
       prediction: 'Vorhersage',
@@ -3107,7 +3111,7 @@ export const ui: Messages<typeof en> = {
     },
     SettingsForm: {
       allTrialsUseTheSame:
-        '{{value}}{{value2}} Alle Versuche verwenden dieselben Daten und Startgewichte; der Versuch mit der besten Zielmetrik gewinnt (jeder Versuch behält die Gewichte seiner Epoche mit dem niedrigsten Validierungsverlust).',
+        '{{value}}{{value2}} Alle Versuche verwenden dieselben Daten und Startgewichte; der Versuch mit der besten Zielmetrik gewinnt (jeder Versuch behält die Gewichte seiner besten Epoche).',
       batchSize: 'Batchgröße',
       batchSizesToTry: 'Zu probierende Batchgrößen',
       classWeights: 'Klassengewichte',
@@ -3180,7 +3184,7 @@ export const ui: Messages<typeof en> = {
       text110OrFraud10: '1, 10   oder   fraud: 10, ok: 1',
       theBestTrialIsMeasured:
         'Der beste Versuch wird wie eine einzelne Anpassung auf den Testzeilen gemessen.',
-      theCurvesAndEarlyStopping: '{{value}} Die Kurven und Early Stopping verwenden sie.',
+      theCurvesAndEarlyStopping: '{{value}} Die Kurven zeigen sie.',
       theFitOptimisesTheKernel:
         'Die Anpassung optimiert die Kernel-Hyperparameter selbst: Eine Suche kann nur alpha, die Normalisierung der Zielwerte und die Neustarts des Optimierers variieren.',
       theFitOptimisesTheKernel2:
@@ -3462,6 +3466,7 @@ export const ui: Messages<typeof en> = {
       stoppedEarlyAfterEpoch: 'nach Epoche {{epoch}} früh gestoppt',
       testAccuracy: 'Testgenauigkeit',
       testLoss: 'Testverlust',
+      testForegroundIou: 'Test-IoU ohne Hintergrund',
       testMeanIou: 'Test-Mean-IoU',
       testR2: 'Test-R²',
       testRmse: 'Test-RMSE',
@@ -3473,6 +3478,7 @@ export const ui: Messages<typeof en> = {
       trials_other: '{{count}} Versuche',
       validationAccuracy: 'Validierungsgenauigkeit',
       validationLoss: 'Validierungsverlust',
+      validationForegroundIou: 'Validierungs-IoU ohne Hintergrund',
       validationMeanIou: 'Validierungs-Mean-IoU',
       validationR2: 'Validierungs-R²',
       validationRmse: 'Validierungs-RMSE',
@@ -3481,6 +3487,8 @@ export const ui: Messages<typeof en> = {
       weightedCrossEntropy: 'Gewichtete Kreuzentropie',
       weightsFromEpoch: 'Gewichte aus Epoche {{epoch}}',
       weightsFromEpochBest: 'Gewichte aus Epoche {{epoch}} (niedrigster Validierungsverlust)',
+      weightsFromEpochBestBy:
+        'Gewichte aus Epoche {{epoch}} (die beste nach {{metric}} auf den Validierungsdaten)',
     },
     loadImage: {
       thisBrowserCannotReadImages: 'Dieser Browser kann keine Bilder lesen.',

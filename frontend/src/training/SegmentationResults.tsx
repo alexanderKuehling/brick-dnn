@@ -8,7 +8,7 @@ import { Alert, Box, Group, Loader, Paper, ScrollArea, Stack, Table, Text } from
 import { api, type RunDetail, type RunPreviews, type SegmentationRunState } from '@/api';
 import { StatusGlyph } from '@/components/status';
 import { i18n, useTranslation } from '@/i18n';
-import { formatPercent } from './format';
+import { formatPercent, mainIou } from './format';
 import classes from './Training.module.css';
 
 /** A square in the colour of a class (the name stands next to it: never colour alone). */
@@ -61,6 +61,7 @@ export function ClassTable({ results }: { results: SegmentationRunState }) {
     return null;
   }
   const epoch = validation?.epoch;
+  const foreground = typeof results.background === 'number';
   return (
     <div>
       <Group justify="space-between" gap="xs" mb={4}>
@@ -101,8 +102,21 @@ export function ClassTable({ results }: { results: SegmentationRunState }) {
                 {test && <Table.Td ta="right">{formatPercent(test.class_iou[index])}</Table.Td>}
               </Table.Tr>
             ))}
-            <Table.Tr fw={700}>
-              <Table.Td>{i18n.t('ui.training.SegmentationResults.mean')}</Table.Td>
+            {foreground && (
+              <Table.Tr fw={700}>
+                <Table.Td>
+                  {i18n.t('ui.training.SegmentationResults.meanWithoutTheBackground')}
+                </Table.Td>
+                {validation && <Table.Td ta="right">{formatPercent(validation.fg_iou)}</Table.Td>}
+                {test && <Table.Td ta="right">{formatPercent(test.fg_iou)}</Table.Td>}
+              </Table.Tr>
+            )}
+            <Table.Tr fw={foreground ? undefined : 700}>
+              <Table.Td>
+                {foreground
+                  ? i18n.t('ui.training.SegmentationResults.meanOfAllClasses')
+                  : i18n.t('ui.training.SegmentationResults.mean')}
+              </Table.Td>
               {validation && <Table.Td ta="right">{formatPercent(validation.iou)}</Table.Td>}
               {test && <Table.Td ta="right">{formatPercent(test.iou)}</Table.Td>}
             </Table.Tr>
@@ -292,7 +306,7 @@ export function PreviewGallery({ run }: { run: RunDetail }) {
                 </div>
                 <Text component="figcaption" size="xs" c="dimmed" mt={4}>
                   {i18n.t('ui.training.SegmentationResults.iouPixelAccuracy', {
-                    iou: formatPercent(sample.iou),
+                    iou: formatPercent(mainIou(sample)),
                     pixel_accuracy: formatPercent(sample.pixel_accuracy),
                     map: sample.classes
                       .map((index) => previews.class_names[index] ?? index)

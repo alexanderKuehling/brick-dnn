@@ -392,6 +392,7 @@ METRICS = {
         ("r2", "r_squared", "R²"),
     ],
     "segmentation": [
+        ("fg_iou", "mean_iou", "IoU without the background"),
         ("iou", "mean_iou", "Mean IoU"),
         ("dice", "dice", "Dice"),
         ("pixel_accuracy", "accuracy", "Pixel accuracy"),
@@ -415,6 +416,7 @@ def results(run: TrainingRun, bundle: Bundle) -> tuple[str | None, dict[str, dic
         segmentation = (
             state.get("segmentation") if isinstance(state.get("segmentation"), dict) else {}
         )
+        whole = segmentation.get("background") is None  # no background: only the mean IoU
         for key, split in (("validation", "val"), ("test", "test")):
             values = segmentation.get(key)
             if isinstance(values, dict):
@@ -422,6 +424,7 @@ def results(run: TrainingRun, bundle: Bundle) -> tuple[str | None, dict[str, dic
                     name: number
                     for name, _, _ in METRICS["segmentation"]
                     if (number := _number(values.get(name))) is not None
+                    and not (name == "fg_iou" and whole)
                 }
         return task, {k: v for k, v in found.items() if v}
     evaluation = state.get("evaluation") if isinstance(state.get("evaluation"), dict) else None
@@ -707,7 +710,7 @@ def model_card(run: TrainingRun, bundle: Bundle, options: Options, repo_id: str)
         lines.append("No results were measured for this run.")
 
     script = next((f for f in bundle.files if f.path_in_repo == f"{bundle.module}.py"), None)
-    # Networks for tables come with a training loop for a CSV file and a command line.
+    # Networks for tables and segmentations come with a training loop and a command line.
     trains = script is not None and b"argparse" in script.read()
     kind = (bundle.preprocessing or {}).get("kind")
     lines += ["", "## Files", "", "| File | What |", "| --- | --- |"]
@@ -756,9 +759,10 @@ def model_card(run: TrainingRun, bundle: Bundle, options: Options, repo_id: str)
             f"`{bundle.weights}` with it."
         )
     if trains:
+        data = "folder of images and masks" if task == "segmentation" else "CSV file"
         lines += [
             "",
-            f"`{bundle.module}.py` also trains the model again on your own CSV file and "
+            f"`{bundle.module}.py` also trains the model again on your own {data} and "
             f"predicts from the command line: `python {bundle.module}.py --help` shows how.",
         ]
     lines += [

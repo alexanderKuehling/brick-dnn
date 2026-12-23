@@ -98,6 +98,7 @@ EXTRA_TEMPLATES = (
     "Stopped early after epoch {0}: no improvement for {1} epochs; kept the weights of epoch {2}.",
     "Kept the weights of epoch {0}.",
     "Kept the weights of epoch {0} (lowest validation loss).",
+    "Kept the weights of epoch {0} (chosen by the {1}).",
     "less than 0.1 s",
     "Finished 1 trial.",
     "Finished {0} trials.",
@@ -252,7 +253,10 @@ METRIC_NAMES = (
     "loss",
     "RMSE",
     "R²",
+    "IoU without the background",
     "mean IoU",
+    "IoU",
+    "Dice",
     "pixel accuracy",
     "balanced accuracy",
     "macro F1",
@@ -260,6 +264,7 @@ METRIC_NAMES = (
     "PR AUC",
     "MAE",
 )
+_SPLIT_METRICS = tuple(f"{split} {name}" for split in METRIC_SPLITS for name in METRIC_NAMES)
 # The settings of the best trial of a search, written the same way: "learning rate 0.00312,
 # batch size 64, Adam" (training/tuning.py).
 SETTING_NAMES = (
@@ -440,7 +445,7 @@ def phrases() -> tuple[str, ...]:
     that names only its first items."""
     return (
         *LABEL_TEMPLATES,
-        *(f"{split} {name}" for split in METRIC_SPLITS for name in METRIC_NAMES),
+        *_SPLIT_METRICS,
         *METRIC_NAMES,
         *SETTING_NAMES,
         *METRIC_NOTES,
@@ -613,6 +618,8 @@ def _translate_value(value: str, depth: int) -> str:
             return f"{count} ({_translate_value(count_share.group(2), depth)})"
     if value in _layer_labels():
         return gettext(value)
+    if value in _SPLIT_METRICS:  # "validation balanced accuracy", without a number
+        return pgettext(CONTEXT, value)
     parts = value.split(", ")
     if all(part in DATE_PARTS for part in parts):
         return ", ".join(pgettext(CONTEXT, part) for part in parts)

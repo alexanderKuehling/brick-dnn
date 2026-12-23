@@ -3,6 +3,14 @@
 ## Unreleased
 
 ### Fixed
+- **The script of a segmentation network trains now.** The exported code had a model but no
+  training loop, without saying so. It now trains on a folder of images and masks, keeps groups
+  of images together, prints the IoU and Dice without the background, keeps the best epoch and
+  writes the mask of a new image (`--predict`). For networks without a training loop (e.g. image
+  classifiers) the script says so and where to train them.
+- **The estimated CPU time of networks with convolutions is closer to the truth.** It was up to
+  three times too high for a U-Net. It also learns from the trainings of the server: the
+  median of measured to estimated time corrects the next estimates.
 - **The first change to a step no longer slides in an empty page.** The change waits up to 0.4 s
   for the page it leads to, and a loaded page shows at once.
 - **The focus stays in the tour *How data flows*:** *Next* is one tab stop away instead of 15 to
@@ -90,6 +98,15 @@
   "The prediction failed: PredictionError:".
 
 ### Added
+- **Images of one patient or video stay together.** File names like `patient01__frame001.png` name
+  a group, and the split into training, validation and test data keeps every group in one part
+  (*Keep groups together*, on by default; `split_by`). Without such names, the check warns when
+  neighbouring images look alike, because a random split then makes the result look better than
+  it is.
+- **You choose what makes an epoch the best one** (*Best epoch by*, `select_by`): the validation
+  loss as before, the accuracy, balanced accuracy or macro F1 of a classification, RMSE or R² of a
+  regression, IoU or Dice of a segmentation. The kept weights and early stopping follow it. A search
+  can rank segmentations by IoU and Dice too.
 - **The canvas moves with the hand.** A dragged layer hangs a little in the hand and settles
   when let go, as does a layer added from the palette. While a connection is drawn, the ports it
   fits light up and the others step back (their tooltip says why); a new connection draws
@@ -297,6 +314,10 @@
   `/de/preise/`). The wording changed, not the meaning.
 
 ### Changed
+- **The result of a segmentation is the IoU without the background.** Nearly every network finds the
+  background, so the mean over all classes looked good even for poor masks. The headline, curves,
+  tiles and comparisons now show IoU and Dice without it; the table of the classes and the API have
+  both (`val_fg_iou` next to `val_iou`). Older runs keep their mean over all classes.
 - **The way moves.** Changing the step in the step bar (or the steps at the bottom of phones)
   lets the old page fade out a little against the way and the new one come in from the
   direction of the way, while the marker glides to the new step; going back mirrors it

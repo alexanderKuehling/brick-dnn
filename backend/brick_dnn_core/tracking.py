@@ -74,11 +74,22 @@ RUN_METRICS = (
     "val_accuracy",
     "val_rmse",
     "val_r2",
+    "val_fg_iou",
+    "val_fg_dice",
     "val_iou",
     "val_dice",
     "val_pixel_accuracy",
 )
-TEST_METRICS = ("test_loss", "test_accuracy", "test_rmse", "test_r2", "test_iou", "test_dice")
+TEST_METRICS = (
+    "test_loss",
+    "test_accuracy",
+    "test_rmse",
+    "test_r2",
+    "test_fg_iou",
+    "test_fg_dice",
+    "test_iou",
+    "test_dice",
+)
 
 
 def limits() -> dict[str, int]:

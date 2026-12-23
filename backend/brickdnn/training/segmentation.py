@@ -21,6 +21,13 @@ How the masks are read is decided once for the whole dataset, from the values th
 ``colors``   colour masks with at most 32 different colours: one class per colour, black
              first, then sorted by red, green, blue (or in the order of ``classes.json``)
 
+Class 0 is the background: always with two classes, otherwise if its name says so (see
+:func:`background_index`). It is left out of the main metrics, because it covers most pixels
+and is easy to predict.
+
+Images whose names start with the same ``<group>__`` stay in one part of a random split, see
+groups.py.
+
 Anything else is refused, e.g. masks saved as JPEG or with smoothed edges, which hold many
 in-between values. ``classes.txt`` (one name per line) or ``classes.json`` (a list of names, or
 of ``{"name": "road", "color": [128, 64, 128]}``) name the classes.
@@ -35,6 +42,7 @@ from pathlib import Path
 from typing import Any
 
 from .datasets import IMAGE_EXTENSIONS, MIN_SAMPLES, DatasetError, DatasetInfo, _hidden
+from .groups import describe_groups, similar_neighbours
 
 # The most classes a segmentation dataset can have, and the mask value of ignored pixels.
 MAX_SEGMENTATION_CLASSES = 32
@@ -94,6 +102,25 @@ CLASS_COLORS = (
     *(_mixed(color, 0, 0.4) for color in _BASE_COLORS),
     *(_mixed(color, 255, 0.72) for color in _BASE_COLORS[:7]),
 )
+
+
+# What an evaluation adds to the loss for a segmentation (see segmetrics.confusion_metrics; the
+# first one is the main metric), and the same as keys of a history entry or a trial.
+SEGMENTATION_KEYS = ("fg_iou", "fg_dice", "iou", "dice", "pixel_accuracy")
+SEGMENTATION_HISTORY_KEYS = tuple(f"val_{key}" for key in SEGMENTATION_KEYS)
+# Names of class 0 that say it is the background.
+BACKGROUND_NAMES = ("background", "bg", "hintergrund", "none", "nothing", "unlabeled", "unlabelled")
+
+
+def background_index(names: list[str] | None) -> int | None:
+    """0 if class 0 is the background, None if every class counts (e.g. the parts of a street
+    scene). Of two classes, the first always is the background (black in black-and-white
+    masks)."""
+    if not names:
+        return None
+    if len(names) == 2 or names[0].strip().lower() in BACKGROUND_NAMES:
+        return 0
+    return None
 
 
 def class_colors(count: int) -> list[str]:
@@ -605,8 +632,12 @@ def inspect_segmentation_folder(path: str | Path, name: str | None = None) -> Da
         sample_shape=[3 if colour_images else 1, height, width],
         class_names=names,
     )
+    groups = describe_groups([pair.image.stem for pair in pairs])
+    info.groups = groups or {}
     if pairing.has_split:
         info.predefined_split = pairing.split_counts()
+    elif groups is None:
+        info.similar_images = similar_neighbours([pair.image for pair in pairs])
     info.segmentation = {
         "mask_format": mask_format,
         "mask_values": mask_values,
