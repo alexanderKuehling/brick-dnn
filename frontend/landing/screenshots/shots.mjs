@@ -18,7 +18,7 @@ import { NAMES } from './setup.mjs';
 
 /**
  * The texts of the app the shots look for (src/i18n/locales, and backend/locale for the names
- * of the preparation's steps). The activity page shows what an assistant did in English.
+ * of the preparation's steps and what an assistant did).
  */
 export const TEXTS = {
   en: {
@@ -52,6 +52,7 @@ export const TEXTS = {
     goToColumn: 'Zur Spalte',
     predictions: 'Vorhersagen',
     agentActivity: 'Agenten-Aktivität',
+    generatedCode: /^Code für .* erzeugt/,
     yourDatasets: 'Ihre Datensätze',
     readyToTrain: 'Bereit zum Training',
     predict: 'Vorhersagen',
@@ -326,8 +327,9 @@ export const SHOTS = [
       await page.getByText(t(ctx, 'readyToTrain')).first().waitFor();
       await page.waitForTimeout(1000);
       const drawer = await page.locator('.mantine-Drawer-content').boundingBox();
-      const top = (await heading.boundingBox()).y - 10;
-      return eightByFive(drawer.x, top, 560);
+      // The first step's question, the three sources as cards and the check below them.
+      const cards = await page.getByRole('radiogroup').first().boundingBox();
+      return eightByFive(drawer.x, cards.y - 53, 560);
     },
   },
   {

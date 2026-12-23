@@ -5,6 +5,10 @@
 ### Fixed
 - **The first change to a step no longer slides in an empty page.** The change waits up to 0.4 s
   for the page it leads to, and a loaded page shows at once.
+- **The focus stays in the tour *How data flows*:** *Next* is one tab stop away instead of 15 to
+  19, Escape closes the tour, and the focus returns to its button.
+- **The website's pictures show the app as it looks now:** the training panel in three steps, the
+  explanation, the code dialog, the data preparation, and the agent activity in German.
 - **More German in the data preparation:** removed rows with missing values, lists of columns
   („'a' und 'b'“) and the note that a table is gone or not shared.
 - **An app page that was open during an update no longer shows an error when it opens another
