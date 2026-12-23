@@ -89,6 +89,31 @@ const PUBLIC_PAGES = [
     prepare: (page) => openExample(page, '?tab=explanation'),
   },
   { name: 'steps-phone-visitor', path: '/runs', viewport: { width: 390, height: 844 } },
+  // The editor on phones (layers one below the other), its two sheets, and the data flow tour.
+  { name: 'editor-phone', path: '/app', viewport: { width: 390, height: 844 } },
+  {
+    name: 'editor-phone-palette',
+    path: '/app',
+    viewport: { width: 390, height: 844 },
+    prepare: (page) => openSheet(page, /^(Add a layer|Schicht hinzufügen)$/),
+  },
+  {
+    name: 'editor-phone-properties',
+    path: '/app',
+    viewport: { width: 390, height: 844 },
+    prepare: (page) => openSheet(page, /^(Show properties|Eigenschaften anzeigen)$/),
+  },
+  {
+    name: 'data-flow-tour',
+    path: '/app',
+    prepare: async (page) => {
+      await page.getByRole('button', { name: /^(How data flows|Wie die Daten fließen)$/ }).click();
+      await page
+        .getByRole('region', { name: /^(How data flows|Wie die Daten fließen)$/ })
+        .waitFor();
+      await page.waitForTimeout(800);
+    },
+  },
   // The layout building blocks on one page: only with `npm run dev` (a build shows the 404).
   { name: 'layout-blocks', path: '/__layout' },
 ];
@@ -234,6 +259,15 @@ const PRIVATE_PAGES = [
   },
   { name: 'steps-phone', path: '/runs', viewport: { width: 390, height: 844 } },
 ];
+
+/** Opens a sheet of the phone editor from its action bar: the palette or the properties. */
+async function openSheet(page, name) {
+  await page.locator('.react-flow__node').first().waitFor({ timeout: 10000 });
+  // The toolbar of wide screens has a hidden button of the same name before it.
+  await page.getByRole('button', { name }).last().click({ timeout: 5000 });
+  await page.getByRole('dialog').waitFor({ timeout: 5000 });
+  await page.waitForTimeout(800);
+}
 
 /** Opens the training panel and goes `steps` steps on with "Next". */
 async function openSetupStep(page, steps) {

@@ -31,6 +31,7 @@ describe('How data flows', () => {
     await userEvent.click(screen.getByRole('button', { name: 'How data flows' }));
     const tour = screen.getByRole('region', { name: 'How data flows' });
     expect(tour).toHaveTextContent('Step 1 of 8');
+    expect(tour).toHaveFocus();
     expect(focusNode).toHaveBeenLastCalledWith('in');
 
     await userEvent.click(screen.getByRole('button', { name: 'Next' }));
@@ -46,7 +47,11 @@ describe('How data flows', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Back' }));
     expect(tour).toHaveTextContent('Step 3 of 8');
     await userEvent.click(screen.getByRole('button', { name: 'Close' }));
-    expect(screen.getByRole('button', { name: 'How data flows' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'How data flows' })).toHaveFocus();
+    await userEvent.keyboard('{Enter}');
+    expect(screen.getByRole('region', { name: 'How data flows' })).toHaveFocus();
+    await userEvent.keyboard('{Escape}');
+    expect(screen.getByRole('button', { name: 'How data flows' })).toHaveFocus();
   });
 
   it('is not offered for invalid networks', () => {

@@ -1,7 +1,10 @@
 import { render, screen, userEvent } from '@test-utils';
 import { Link, MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { afterEach, vi } from 'vitest';
+import { loadStepPage } from '@/stepPages';
 import { PageEntrance, useStepNavigation } from './pageTransition';
+
+vi.mock('@/stepPages', () => ({ loadStepPage: vi.fn(() => null) }));
 
 function Where() {
   return <p>at {useLocation().pathname}</p>;
@@ -64,6 +67,28 @@ describe('Changing the step', () => {
     await finished;
     await Promise.resolve();
     expect(document.documentElement).not.toHaveAttribute('data-flow-direction');
+  });
+
+  it('waits for the chunk of a page that was not open yet', async () => {
+    let loaded = () => {};
+    vi.mocked(loadStepPage).mockReturnValueOnce(
+      new Promise<void>((resolve) => {
+        loaded = resolve;
+      })
+    );
+    const start = vi.fn((update: () => void) => {
+      update();
+      return { finished: Promise.resolve() } as unknown as ViewTransition;
+    });
+    document.startViewTransition = start as unknown as typeof document.startViewTransition;
+    renderSteps();
+    await userEvent.click(screen.getByRole('link', { name: 'Results' }));
+    expect(loadStepPage).toHaveBeenLastCalledWith('/runs');
+    expect(start).not.toHaveBeenCalled();
+    expect(screen.getByText('at /data')).toBeInTheDocument();
+    loaded();
+    expect(await screen.findByText('at /runs')).toBeInTheDocument();
+    expect(start).toHaveBeenCalledTimes(1);
   });
 
   it('leaves a click that is taken before alone', async () => {

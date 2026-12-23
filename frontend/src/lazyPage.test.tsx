@@ -18,6 +18,17 @@ describe('lazyPage', () => {
     expect(await screen.findByText('The page')).toBeInTheDocument();
   });
 
+  it('shows a preloaded page right away, without the fallback', async () => {
+    const Lazy = lazyPage(() => Promise.resolve({ Page }), 'Page');
+    await Lazy.preload();
+    render(
+      <Suspense fallback={<p>Loading</p>}>
+        <Lazy />
+      </Suspense>
+    );
+    expect(screen.getByText('The page')).toBeInTheDocument();
+  });
+
   it('keeps waiting when a missing chunk reloads the page (the import gives undefined)', async () => {
     const Lazy = lazyPage(
       () => Promise.resolve(undefined as unknown as { Page: typeof Page }),

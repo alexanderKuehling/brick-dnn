@@ -1003,8 +1003,9 @@ function Builder() {
     [flow, reduceMotion]
   );
 
-  const focusNode = useCallback(
-    (id: string) => {
+  /** Selects and centres a layer. `moveFocus` false: only shown, the focus stays (the tour). */
+  const showNode = useCallback(
+    (id: string, moveFocus: boolean) => {
       const node = nodes.find((n) => n.id === id);
       if (!node) {
         return;
@@ -1018,10 +1019,13 @@ function Builder() {
       }
       inspector.close();
       // Keyboard users go on from the layer (the list they came from may be gone).
-      focusLayer(id);
+      if (moveFocus) {
+        focusLayer(id);
+      }
     },
     [nodes, flow, selectOnly, inspector, reduceMotion, revealOnPhone]
   );
+  const focusNode = useCallback((id: string) => showNode(id, true), [showNode]);
 
   const onConnect = useCallback(
     (connection: Connection) => {
@@ -1763,7 +1767,7 @@ function Builder() {
                 analysis={analysis}
                 specs={specs}
                 links={edges}
-                focusNode={focusNode}
+                focusNode={(id) => showNode(id, false)}
                 onStep={setTourStep}
               />
               {nodes.length === 0 && !readOnly && (
