@@ -976,10 +976,12 @@ kein Zugriff auf fremde Daten (Tests); `axe-smoke` als Gast und angemeldet ohne 
   schwankte auf der ausgelasteten Maschine mit der Blockierzeit (auch die Landing ohne
   JavaScript fiel zeitweise auf 78), sie taugt hier nicht zum Vergleich. Was bleibt: React DOM,
   Mantine und React Flow (zusammen gut 1 MB) und Sentry (160 KB) im ersten Chunk.
-- **Entwicklungsserver:** zwei gleichzeitige erste Anfragen an `/api/data/steps/` können in
+- ✅ **Entwicklungsserver:** zwei gleichzeitige erste Anfragen an `/api/data/steps/` können in
   `manage.py runserver` (Threads) beim Import von `brickdnn.data.steps` eine
   `_DeadlockError` (500) auslösen; gunicorn (Produktion, synchrone Worker) nicht. Einmal
-  gesehen, nicht geändert.
+  gesehen. Erledigt: `wsgi.py` und `asgi.py` laden die Schritte und die Aufbereitung vor der
+  ersten Anfrage (`brick_dnn_site/preload.py`, `tests/test_preload.py`); Daphnes Threads
+  betraf es ebenso. Verwaltungsbefehle laden sie weiter erst bei Bedarf.
 
 ### 13 · Training als Wizard (Wireframe-Schritt 10)
 
