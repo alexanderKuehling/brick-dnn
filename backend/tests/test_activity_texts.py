@@ -159,6 +159,53 @@ def test_some_sentences_word_for_word(ada):
     assert german("Started a training on a dataset") == "Ein Training mit einem Datensatz gestartet"
 
 
+def test_labeling_in_german(ada):
+    """The tools of mcp_labeling.py and what their approvals ask for."""
+    from brick_dnn_core.models import LabelSet
+
+    shapes = LabelSet.objects.create(owner=ada, name="Shapes", kind="images")
+    labels = [{"item": "a.png", "value": "circle"}, {"item": "b.png", "value": "square"}]
+    for tool, args in (
+        ("list_label_sets", {}),
+        ("get_label_set", {"id": shapes.pk}),
+        ("get_label_items", {"id": shapes.pk}),
+        ("propose_labels", {"id": shapes.pk, "labels": labels}),
+        ("suggest_labels", {"id": shapes.pk, "run_id": RUN}),
+        ("confirm_labels", {"id": shapes.pk, "items": ["a.png"]}),
+        ("confirm_labels", {"id": 99999}),
+        ("export_labeled_dataset", {"id": shapes.pk}),
+        ("delete_label_set", {"id": shapes.pk}),
+        ("delete_label_set", {}),
+    ):
+        described = activity.describe_tool(ada, tool, args, {})
+        german(described.summary(True))
+        german(described.summary(False))
+    assert (
+        german(f"Proposed labels for label set “Shapes” (#{shapes.pk}) (2 labels)")
+        == f"Kennzeichnungen für Bestand „Shapes“ (#{shapes.pk}) vorgeschlagen (2 Kennzeichnungen)"
+    )
+    with translation.override("de"):
+        assert texts.phrase("Confirm 2 suggestions (good 1, scratch 1) in “Shapes”") == (
+            "2 Vorschläge (good 1, scratch 1) in „Shapes“ bestätigen"
+        )
+        assert texts.phrase("Get suggestions for “Shapes” (about 4.5 CPU min)") == (
+            "Vorschläge für „Shapes“ (etwa 4,5 CPU-Min.) abrufen"
+        )
+        for phrase in (
+            "Rename the class “good” to “fine” in “Shapes”",
+            "Merge the class “good” into “fine” in “Shapes”",
+            "Delete the label set “Shapes”",
+        ):
+            assert texts.phrase(phrase) != phrase
+        for note in (
+            "Assistants propose labels; confirming them needs the user's approval.",
+            "The estimated CPU time (12 CPU min) is above the 5 CPU min that may be used "
+            "without approval.",
+        ):
+            assert texts.note(note) != note
+    german("Confirmed 2 suggestions (good 1, scratch 1) in “Shapes”, approved by you (request #7)")
+
+
 def test_every_rest_route_is_described_in_german():
     for (route, method), phrase in activity.REST_PHRASES.items():
         kind = activity._route_kind(route)

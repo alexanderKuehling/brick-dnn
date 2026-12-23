@@ -10077,6 +10077,11 @@ msgstr "Aufbereitung {name} (#{number})"
 
 #: agent activity
 msgctxt "agent activity (accusative)"
+msgid "label set {name} (#{number})"
+msgstr "Bestand {name} (#{number})"
+
+#: agent activity
+msgctxt "agent activity (accusative)"
 msgid "network {name}"
 msgstr "Netz {name}"
 
@@ -10102,6 +10107,11 @@ msgstr "Aufbereitung {name}"
 
 #: agent activity
 msgctxt "agent activity (accusative)"
+msgid "label set {name}"
+msgstr "Bestand {name}"
+
+#: agent activity
+msgctxt "agent activity (accusative)"
 msgid "ensemble {name}"
 msgstr "Ensemble {name}"
 
@@ -10124,6 +10134,11 @@ msgstr "Tabelle #{number}"
 msgctxt "agent activity (accusative)"
 msgid "data preparation #{number}"
 msgstr "Aufbereitung #{number}"
+
+#: agent activity
+msgctxt "agent activity (accusative)"
+msgid "label set #{number}"
+msgstr "Bestand #{number}"
 
 #: agent activity
 msgctxt "agent activity (accusative)"
@@ -10177,6 +10192,11 @@ msgstr "eine Aufbereitung"
 
 #: agent activity
 msgctxt "agent activity (accusative)"
+msgid "a label set"
+msgstr "einen Bestand"
+
+#: agent activity
+msgctxt "agent activity (accusative)"
 msgid "an ensemble"
 msgstr "ein Ensemble"
 
@@ -10227,6 +10247,11 @@ msgstr "Aufbereitung {name} (#{number})"
 
 #: agent activity
 msgctxt "agent activity (dative)"
+msgid "label set {name} (#{number})"
+msgstr "Bestand {name} (#{number})"
+
+#: agent activity
+msgctxt "agent activity (dative)"
 msgid "network {name}"
 msgstr "Netz {name}"
 
@@ -10252,6 +10277,11 @@ msgstr "Aufbereitung {name}"
 
 #: agent activity
 msgctxt "agent activity (dative)"
+msgid "label set {name}"
+msgstr "Bestand {name}"
+
+#: agent activity
+msgctxt "agent activity (dative)"
 msgid "ensemble {name}"
 msgstr "Ensemble {name}"
 
@@ -10274,6 +10304,11 @@ msgstr "Tabelle #{number}"
 msgctxt "agent activity (dative)"
 msgid "data preparation #{number}"
 msgstr "Aufbereitung #{number}"
+
+#: agent activity
+msgctxt "agent activity (dative)"
+msgid "label set #{number}"
+msgstr "Bestand #{number}"
 
 #: agent activity
 msgctxt "agent activity (dative)"
@@ -10327,6 +10362,11 @@ msgstr "einer Aufbereitung"
 
 #: agent activity
 msgctxt "agent activity (dative)"
+msgid "a label set"
+msgstr "einem Bestand"
+
+#: agent activity
+msgctxt "agent activity (dative)"
 msgid "an ensemble"
 msgstr "einem Ensemble"
 
@@ -10377,6 +10417,11 @@ msgstr "Aufbereitung {name} (#{number})"
 
 #: agent activity
 msgctxt "agent activity (nominative)"
+msgid "label set {name} (#{number})"
+msgstr "Bestand {name} (#{number})"
+
+#: agent activity
+msgctxt "agent activity (nominative)"
 msgid "network {name}"
 msgstr "Netz {name}"
 
@@ -10402,6 +10447,11 @@ msgstr "Aufbereitung {name}"
 
 #: agent activity
 msgctxt "agent activity (nominative)"
+msgid "label set {name}"
+msgstr "Bestand {name}"
+
+#: agent activity
+msgctxt "agent activity (nominative)"
 msgid "ensemble {name}"
 msgstr "Ensemble {name}"
 
@@ -10424,6 +10474,11 @@ msgstr "Tabelle #{number}"
 msgctxt "agent activity (nominative)"
 msgid "data preparation #{number}"
 msgstr "Aufbereitung #{number}"
+
+#: agent activity
+msgctxt "agent activity (nominative)"
+msgid "label set #{number}"
+msgstr "Bestand #{number}"
 
 #: agent activity
 msgctxt "agent activity (nominative)"
@@ -10474,6 +10529,11 @@ msgstr "eine Tabelle"
 msgctxt "agent activity (nominative)"
 msgid "a data preparation"
 msgstr "eine Aufbereitung"
+
+#: agent activity
+msgctxt "agent activity (nominative)"
+msgid "a label set"
+msgstr "ein Bestand"
 
 #: agent activity
 msgctxt "agent activity (nominative)"
@@ -10736,6 +10796,56 @@ msgstr "den eigenen Verbrauch und das Budget nachschlagen"
 msgctxt "agent activity"
 msgid "share {obj} in {dat}"
 msgstr "{obj} in {dat} teilen"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "list its label sets"
+msgstr "die eigenen Bestände auflisten"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "read items of {dat}"
+msgstr "Einträge von {dat} lesen"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "propose labels for {obj}"
+msgstr "Kennzeichnungen für {obj} vorschlagen"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "get suggestions of a training for {obj}"
+msgstr "Vorschläge eines Trainings für {obj} abrufen"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "confirm labels of {dat}"
+msgstr "Kennzeichnungen von {dat} bestätigen"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "get suggestions for {name} (about {minutes})"
+msgstr "Vorschläge für {name} (etwa {minutes}) abrufen"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "confirm {count} ({agent}) in {name}"
+msgstr "{count} ({agent}) in {name} bestätigen"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "rename the class {name} to {name2} in {name3}"
+msgstr "die Klasse {name} in {name3} in {name2} umbenennen"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "merge the class {name} into {name2} in {name3}"
+msgstr "die Klasse {name} in {name3} mit {name2} zusammenlegen"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "delete the label set {name}"
+msgstr "den Bestand {name} löschen"
 
 #: agent activity
 msgctxt "agent activity"
@@ -11039,6 +11149,11 @@ msgstr " ({code})"
 
 #: agent activity
 msgctxt "agent activity"
+msgid " ({count})"
+msgstr " ({count})"
+
+#: agent activity
+msgctxt "agent activity"
 msgid ", now version {number}"
 msgstr ", jetzt Version {number}"
 
@@ -11169,6 +11284,19 @@ msgid ""
 "The estimated CPU time ({minutes}, roughly {minutes2} to {minutes3}) is above the {minutes4} that trainings may use without approval."
 msgstr ""
 "Die geschätzte CPU-Zeit ({minutes}, etwa {minutes2} bis {minutes3}) liegt über den {minutes4}, die Trainings ohne Freigabe nutzen dürfen."
+
+#: agent activity
+msgctxt "agent activity"
+msgid ""
+"The estimated CPU time ({minutes}) is above the {minutes2} that may be used without approval."
+msgstr ""
+"Die geschätzte Rechenzeit ({minutes}) liegt über den {minutes2}, die ohne Freigabe verbraucht werden dürfen."
+
+#: agent activity
+msgctxt "agent activity"
+msgid "Assistants propose labels; confirming them needs the user's approval."
+msgstr ""
+"Assistenten schlagen Kennzeichnungen nur vor; zum Bestätigen brauchen sie Ihre Freigabe."
 
 #: agent activity
 msgctxt "agent activity"
@@ -11528,3 +11656,24 @@ msgid "other person"
 msgid_plural "other people"
 msgstr[0] "weitere Person"
 msgstr[1] "weitere Personen"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "label"
+msgid_plural "labels"
+msgstr[0] "Kennzeichnung"
+msgstr[1] "Kennzeichnungen"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "item"
+msgid_plural "items"
+msgstr[0] "Eintrag"
+msgstr[1] "Einträge"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "suggestion"
+msgid_plural "suggestions"
+msgstr[0] "Vorschlag"
+msgstr[1] "Vorschläge"
