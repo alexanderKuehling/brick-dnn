@@ -18,6 +18,8 @@ are in [`deploy/legal/`](../deploy/legal/README.md). None of this is legal advic
 | **Data tab imports:** the uploaded or downloaded file (CSV, Excel, JSON, Parquet ...), the link it came from (without its query) and the table read from it | `BRICKDNN_DATA_DIR/prepare/sources/<id>/` | deleted by the user, with the account, or when unused (below) |
 | **Data preparations:** steps and settings | database | deleted by the user, with the account or with their source |
 | **Training datasets:** an uploaded CSV file or the images of a ZIP file | `BRICKDNN_DATA_DIR/training/datasets/<id>/` | as imports |
+| **Label sets** ([labeling.md](labeling.md)): name, classes and notes on them; for every labeled item its value, state, source, confidence, the training or assistant it came from, who set it and when. For images: the uploaded images without their metadata (EXIF: place, device, time are removed on upload), thumbnails (longest side 256 px) and masks | database; `BRICKDNN_DATA_DIR/training/labelsets/<id>/` | as imports; one with at least 100 confirmed labels only after an e-mail 14 days before (below) |
+| **Labeling together** ([labeling.md](labeling.md#labeling-together-phase-e)): a label set shared in a project is seen by its members with who set each label; items given to a person and second opinions (`LabelReview`: item, class, who, when) | database | with the label set; a person's assignments and second opinions with their account; in their export (`label_reviews.json`) |
 | **Training runs:** network, settings and metrics; job, state, log and trained weights; for a segmentation, eight small preview images (validation images of the dataset with their masks and the predicted masks) | database; `BRICKDNN_DATA_DIR/training/runs/<id>/` | as imports (finished runs only) |
 | **Files to predict** (“Predict a file” in the run view): the uploaded CSV file and the result file with its rows and the predictions | `BRICKDNN_DATA_DIR/training/predict-files/<id>/` | the uploaded file as soon as the prediction has ended; the result with its download, at the latest `BRICKDNN_PREDICT_FILE_KEEP_MINUTES` (60) minutes after it was made. Not part of backups or of the account's export |
 | **Runs logged from elsewhere** (the exported script, or `brickdnn.tracking`, trained on the user's own machine with an API token): what the script sends, i.e. the run's name, its settings (for a classical model also its hyperparameters), the name of the CSV file or built-in dataset, the task, the loss and metrics of every epoch with the seconds since the start, the final validation or test results and the seconds a fit took, and the client's name; never the data, the weights or a fitted model | database; `BRICKDNN_DATA_DIR/training/runs/<id>/points.jsonl` | as training runs; with the run or the account |
@@ -149,7 +151,7 @@ cannot), rate limited with `BRICKDNN_ACCOUNT_RATE` (30/hour):
   when the address was confirmed and whether two-factor authentication is on, never its
   secret), own
   networks with their history, memberships, own comments, API tokens (no secrets), connected
-  apps, the agent activity log, approval rules and requests, data sources, preparations, datasets, training runs
+  apps, the agent activity log, approval rules and requests, data sources, preparations, datasets, label sets with every label (`label_sets.json`), training runs
   (settings, metrics, tags, notes and stars, and every point a script logged from elsewhere; not
   the weights), the comparisons shared with a
   link (`run_comparisons.json`), the usage records with the plan and budgets
@@ -160,8 +162,8 @@ cannot), rate limited with `BRICKDNN_ACCOUNT_RATE` (30/hour):
 - **Delete the account**, with the password and the username typed again. Running trainings
   are stopped, then everything the account owns is deleted, files included: its networks
   (members lose access, people editing them live see that the network is gone), data
-  sources, preparations, datasets, training runs, API tokens, connected apps, the agent
-  activity log, usage records, two-factor authentication, memberships and its comments. Comments are deleted, not anonymised: a comment's text can itself be
+  sources, preparations, datasets, label sets (images, masks and labels), training runs, API
+  tokens, connected apps, the agent activity log, usage records, two-factor authentication, memberships and its comments. Comments are deleted, not anonymised: a comment's text can itself be
   personal data. Replies of others to a thread the user started go with the thread, as when
   the user deletes the thread. Networks of others the user worked on stay; their history
   keeps the versions without saying who saved them. All refresh tokens are blacklisted.
@@ -174,7 +176,7 @@ Off by default. In `.env` (Docker Compose passes them on):
 
 | Variable | Deletes |
 | -------- | ------- |
-| `BRICKDNN_DELETE_UNUSED_UPLOADS_DAYS` | data sources (with the preparations built on them), datasets and finished training runs nobody has used for this many days |
+| `BRICKDNN_DELETE_UNUSED_UPLOADS_DAYS` | data sources (with the preparations built on them), datasets, label sets and finished training runs nobody has used for this many days |
 | `BRICKDNN_DELETE_INACTIVE_ACCOUNTS_DAYS` | accounts nobody has logged in to or used for this many days, with everything they own (as above) |
 
 "Used" means: a data source was opened or its table read (preview, export, join) or a
@@ -194,6 +196,14 @@ a link to log in, and an account with an address is only deleted once a warning 
 at least 3 days before: nobody is deleted without notice (accounts that are overdue when
 e-mail is switched on are warned first). Without e-mail, or without an address, nobody is
 warned.
+
+**Warnings before labels are deleted.** Labeling is manual work. With e-mail set up, the
+owner of an unused label set with at least 100 confirmed labels gets an e-mail 14 days before
+it is deleted, with a link to it (opening it keeps it; the labels can be downloaded as CSV
+there). Such a set is only deleted once that e-mail went out at least 14 days before; if it
+cannot be sent, the set is kept. A label set is used when it is opened, labeled, exported, read
+by the step *Apply labels* of its preparation or read for suggestions; one a training dataset
+uses is kept as long as that dataset.
 
 Docker Compose runs a small `cleanup` service (the backend image, sleeping in between) that
 calls `python manage.py purge_old_data` ten minutes after it starts and then once a day. It

@@ -4,6 +4,7 @@ import {
   IconLayersIntersect,
   IconPhoto,
   IconTableOptions,
+  IconTags,
   IconX,
 } from '@tabler/icons-react';
 import { Link, useInRouterContext } from 'react-router-dom';
@@ -53,7 +54,12 @@ const KIND_TITLES: Record<ProjectDataKind, string> = {
   get prep() {
     return i18n.t('ui.sharing.ProjectDataPanel.dataPreparations');
   },
+  get label_set() {
+    return i18n.t('ui.sharing.ProjectDataPanel.labelSets');
+  },
 };
+
+const FIELDS = { dataset: 'datasets', prep: 'preps', label_set: 'label_sets' } as const;
 
 const itemKey = (kind: ProjectDataKind, id: number) => `${kind}:${id}`;
 
@@ -166,10 +172,13 @@ export function ProjectDataPanel({ project }: ProjectDataPanelProps) {
     setRemoving(key);
     try {
       await api.projects.data.remove(project.id, kind, item.id);
-      const field = kind === 'dataset' ? 'datasets' : 'preps';
+      const field = FIELDS[kind];
       setData(
         (current) =>
-          current && { ...current, [field]: current[field].filter((entry) => entry.id !== item.id) }
+          current && {
+            ...current,
+            [field]: (current[field] ?? []).filter((entry) => entry.id !== item.id),
+          }
       );
     } catch (error) {
       notifications.show({
@@ -199,7 +208,8 @@ export function ProjectDataPanel({ project }: ProjectDataPanelProps) {
       </Center>
     );
   }
-  const empty = data.datasets.length === 0 && data.preps.length === 0;
+  const empty =
+    data.datasets.length === 0 && data.preps.length === 0 && (data.label_sets ?? []).length === 0;
 
   return (
     <>
@@ -247,8 +257,8 @@ export function ProjectDataPanel({ project }: ProjectDataPanelProps) {
           {!canAdd && i18n.t('ui.sharing.ProjectDataPanel.theOwnerAndTheEditors')}
         </Text>
       )}
-      {(['dataset', 'prep'] as const).map((kind) => {
-        const items = kind === 'dataset' ? data.datasets : data.preps;
+      {(['dataset', 'prep', 'label_set'] as const).map((kind) => {
+        const items = data[FIELDS[kind]] ?? [];
         if (items.length === 0) {
           return null;
         }
@@ -303,6 +313,8 @@ function DataItemRow({
   const icon =
     kind === 'prep' ? (
       <IconTableOptions size={16} />
+    ) : kind === 'label_set' ? (
+      <IconTags size={16} />
     ) : item.kind === 'segmentation' ? (
       <IconLayersIntersect size={16} />
     ) : item.kind === 'images' ? (
@@ -315,7 +327,13 @@ function DataItemRow({
       <div className={classes.personName}>
         <ThemeIcon
           variant="transparent"
-          color={kind === 'prep' ? 'blue' : DATASET_COLORS[item.kind ?? 'csv']}
+          color={
+            kind === 'prep'
+              ? 'blue'
+              : kind === 'label_set'
+                ? 'orange'
+                : DATASET_COLORS[item.kind ?? 'csv']
+          }
           aria-hidden
         >
           {icon}

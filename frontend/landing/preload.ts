@@ -11,6 +11,7 @@ import type { Plugin } from 'vite';
 /** The pages that start with chunks of their own: address pattern and module. */
 export const PAGE_MODULES: [RegExp, string][] = [
   [/^\/app\/?$/, 'src/builder/BuilderPage.tsx'],
+  [/^\/data\/labels\/[^/]+\/?$/, 'src/labeling/ImageLabelingPage.tsx'],
   [/^\/data(\/|$)/, 'src/data/DataPage.tsx'],
   [/^\/runs\/?$/, 'src/experiments/RunsPage.tsx'],
   [/^\/runs\/[^/]+\/?$/, 'src/experiments/RunPage.tsx'],

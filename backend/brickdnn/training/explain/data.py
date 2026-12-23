@@ -322,7 +322,7 @@ def _folder_images(job: TrainingJob, seed: int, preprocessing: dict[str, Any]) -
     import torch
 
     from ..data import load_image
-    from ..datasets import list_image_files
+    from ..datasets import labeled_split, list_image_files
 
     if job.path is None:
         raise ExplainError(NO_DATA.format(reason="the dataset has no files."))
@@ -334,8 +334,18 @@ def _folder_images(job: TrainingJob, seed: int, preprocessing: dict[str, Any]) -
         raise ExplainError(NO_DATA.format(reason="the image folder has changed."))
     files = [f for names in classes.values() for f in names]
     labels = [label for label, names in enumerate(classes.values()) for _ in names]
-    train, val, test = _torch_split(len(files), job.config, seed, job.config.test_split)
-    held, source = _held_out(train.numpy(), val.numpy(), test.numpy() if test is not None else None)
+    stored = labeled_split(root) if job.dataset.predefined_split is not None else None
+    if stored is not None:
+        parts = np.asarray([stored.get(f.resolve(), 0) for f in files])
+        val_rows, test_rows = np.flatnonzero(parts == 1), np.flatnonzero(parts == 2)
+        held, source = _held_out(
+            np.flatnonzero(parts == 0), val_rows, test_rows if len(test_rows) else None
+        )
+    else:
+        train, val, test = _torch_split(len(files), job.config, seed, job.config.test_split)
+        held, source = _held_out(
+            train.numpy(), val.numpy(), test.numpy() if test is not None else None
+        )
     rows = _pick(held, POOL_IMAGES, seed)
     image = {k: preprocessing[k] for k in ("channels", "height", "width")}
     loaded = torch.stack([load_image(files[i], image, root) for i in rows.tolist()])

@@ -1,5 +1,8 @@
 import pytest
 
+# Accounts and folders of the labeling tests (labeling_helpers.py).
+from .labeling_helpers import ada, ada_client, label_dirs, mallory, mallory_client  # noqa: F401
+
 # E-mail switched on (in memory), and the clock of two-factor codes (mail_helpers.py).
 from .mail_helpers import email_on, frozen_clock  # noqa: F401
 

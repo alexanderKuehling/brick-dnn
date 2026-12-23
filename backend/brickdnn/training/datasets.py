@@ -529,6 +529,8 @@ def find_image_root(path: str | Path) -> Path:
     A single folder that directly contains images is a class folder, not a wrapper.
     """
     root = Path(path)
+    if (root / LABELS_FILE).is_file():
+        return root
     for _ in range(5):
         children = [c for c in root.iterdir() if not _hidden(c.name)]
         dirs = [c for c in children if c.is_dir()]
@@ -539,10 +541,51 @@ def find_image_root(path: str | Path) -> Path:
     return root
 
 
+# A dataset of labeled images (Brick DNN's labeling, brick_dnn_core/labeling_images.py): a list
+# of images with their classes instead of class folders, next to the images it names.
+LABELS_FILE = "labels.csv"
+SPLIT_NAMES = {"train": 0, "val": 1, "test": 2}
+
+
+def _labeled_rows(root: Path) -> list[tuple[Path, str, int | None]]:
+    """``(image, class, split)`` of a ``labels.csv`` in ``root``. The paths are relative to
+    ``root`` and must stay inside the folder two levels above it (the training data)."""
+    base = root.resolve().parent.parent.parent
+    rows: list[tuple[Path, str, int | None]] = []
+    with (root / LABELS_FILE).open(newline="", encoding="utf-8") as handle:
+        for record in csv.DictReader(handle):
+            relative = record.get("path") or ""
+            name = (record.get("class") or "").strip()
+            if not relative or not name:
+                continue
+            path = (root / relative).resolve()
+            if not path.is_relative_to(base):
+                raise DatasetError("The list of labeled images points outside of its data.")
+            rows.append((path, name, SPLIT_NAMES.get((record.get("split") or "").strip())))
+    return rows
+
+
+def labeled_split(root: str | Path) -> dict[Path, int] | None:
+    """The stored split of a dataset of labeled images (0 train, 1 val, 2 test), or None."""
+    root = Path(root)
+    if not (root / LABELS_FILE).is_file():
+        return None
+    rows = _labeled_rows(root)
+    if any(split is None for _, _, split in rows):
+        return None
+    return {path: int(split) for path, _, split in rows if split is not None}
+
+
 def list_image_files(root: str | Path) -> dict[str, list[Path]]:
-    """Map every class folder (sorted by name) to its image files (sorted, recursive)."""
+    """Map every class folder (sorted by name) to its image files (sorted, recursive). A
+    folder with ``labels.csv`` maps the classes named there to the images listed there."""
     root = Path(root)
     result: dict[str, list[Path]] = {}
+    if (root / LABELS_FILE).is_file():
+        for path, name, _ in sorted(_labeled_rows(root), key=lambda row: (row[1], str(row[0]))):
+            if path.is_file() and _is_image(path):
+                result.setdefault(name, []).append(path)
+        return dict(sorted(result.items()))
     for class_dir in sorted(c for c in root.iterdir() if c.is_dir() and not _hidden(c.name)):
         files = sorted(
             p
@@ -584,6 +627,11 @@ def inspect_image_folder(path: str | Path, name: str | None = None) -> DatasetIn
     if sum(counts) < MIN_SAMPLES:
         raise DatasetError(f"The dataset needs at least {MIN_SAMPLES} images.")
     subdir = root.relative_to(path).as_posix()
+    predefined = None
+    split = labeled_split(root)
+    if split is not None:
+        parts = [split.get(f.resolve(), 0) for files in classes.values() for f in files]
+        predefined = [parts.count(0), parts.count(1), parts.count(2)]
     return DatasetInfo(
         kind="images",
         name=name or path.name,
@@ -591,6 +639,7 @@ def inspect_image_folder(path: str | Path, name: str | None = None) -> DatasetIn
         class_names=list(classes),
         class_counts=counts,
         subdir="" if subdir == "." else subdir,
+        predefined_split=predefined,
     )
 
 

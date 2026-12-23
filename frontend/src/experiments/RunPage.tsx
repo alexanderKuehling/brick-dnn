@@ -71,6 +71,8 @@ import { ExplainButton } from '@/explain/ExplainButton';
 import { RunExplanations } from '@/explain/RunExplanations';
 import { PublishButton } from '@/huggingface/PublishButton';
 import { i18n, useLanguage, useTranslation } from '@/i18n';
+import { formatInteger } from '@/i18n/format';
+import { useSuggestTarget } from '@/labeling/useSuggestTarget';
 import {
   canDeleteRun,
   canStopRun,
@@ -354,6 +356,19 @@ interface ResultsProps {
   onDeleted: () => void;
 }
 
+/** Labeling (docs/labeling.md): what the labeled data held, so the loop shows its effect. */
+function trainedWithLabels(labels: NonNullable<RunDetail['labels']>): string {
+  return labels.suggested > 0
+    ? i18n.t('labeling.results.withSuggestions', {
+        confirmed: formatInteger(labels.confirmed),
+        suggested: formatInteger(labels.suggested),
+      })
+    : i18n.t('labeling.results.confirmed', {
+        count: labels.confirmed,
+        value: formatInteger(labels.confirmed),
+      });
+}
+
 /** The head of the page: the way back, the run's name, its state and its facts. */
 function ResultsHeader({ run, back, facts }: { run: RunDetail; back: Back; facts: ReactNode }) {
   const ended = !isActive(run.status) && run.finished_at;
@@ -376,7 +391,9 @@ function ResultsHeader({ run, back, facts }: { run: RunDetail; back: Back; facts
       sentence={
         run.external
           ? i18n.t('experiments.elsewhere.runNote', { count: run.external.points })
-          : undefined
+          : run.labels
+            ? trainedWithLabels(run.labels)
+            : undefined
       }
     />
   );
@@ -642,6 +659,8 @@ function useRunActions({
 
   const present = (actions: (PageAction | null)[]) =>
     actions.filter((action): action is PageAction => action !== null);
+  // Labeling: let this training suggest labels for the data it learned from.
+  const suggest = useSuggestTarget(run, !example && !active && !ended);
   const bar = example
     ? // An example: look at it, take its network into the editor and its code.
       signIn
@@ -657,7 +676,7 @@ function useRunActions({
           }
         : {
             primary: predict ?? undefined,
-            secondary: present([weights]),
+            secondary: present([weights, suggest]),
             more: present([script, load, remove]),
           };
   const empty = !bar.primary && bar.secondary.length === 0 && bar.more.length === 0;

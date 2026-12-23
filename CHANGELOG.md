@@ -96,6 +96,97 @@
   full size. An action bar under the canvas has *Add a layer* and *Show properties*, which open
   as sheets from below, and *Train*. The network keeps its layout for wider screens, which is
   what is saved.
+- **Labeling together (phase E).** A label set can be shared in a project: members see it,
+  editors label it. The owner gives open items to people (*Given to me* filters them), members
+  give blind second opinions on others' labels, and the dialog shows the agreement (share and
+  Cohen's κ, per pair of people) and where people disagree. Migration 0036.
+- **Click to mask (phase E).** The mask editor's *Click* tool marks a whole object with a
+  click inside and, where needed, a Shift-click outside: a watershed on the image's colour
+  edges (SciPy) finds the region, painted with the chosen class. No model, no larger worker.
+- **A pretrained model for photo groups (phase E).** Where the operator downloaded it once
+  (`manage.py fetch_embedding_model`, checked against `BRICKDNN_EMBEDDING_MODEL_SHA256`),
+  DINOv2 ViT-S/14 (Apache 2.0) describes photos for the groups, the search for wrong labels and
+  spreading labels; the vectors are computed once per image. Pixels and own trainings stay the
+  fallback.
+- **The mask editor (L12).** Masks are painted in the image view of a segmentation label
+  set: brush, eraser, fill, polygon and undo, with the classes as colours and keys for every
+  tool; unpainted pixels stay open, so a few strokes are already a mask. A U-Net of the user
+  suggests masks to accept or correct, and *Train with this data* makes a segmentation
+  dataset of the confirmed masks. Phones show masks and accept suggestions.
+- **Masks in and out (L13).** Masks of a segmentation label set come from COCO files
+  (polygons) and Label Studio exports (polygons and brushes), as suggestions or confirmed, and
+  go out as Label Studio JSON (brushes) and as a ZIP of `images/` and `masks/` with
+  `classes.txt`. Unlabeled pixels stay open (255).
+- **Spread labels (L11).** The confirmed labels become suggestions for the open items with
+  `LabelSpreading` (k nearest neighbours) or a `SelfTrainingClassifier`, with their
+  probability, to check and accept like a training's suggestions.
+- **Wrong labels? (L10).** A model learns from the other confirmed labels in five folds and
+  lists the labels it clearly disagrees with; for tables also rows that are the same but
+  labeled differently. *Show … doubtful items* filters the view to them.
+- **Rules for table rows (L9).** "If these conditions hold, the target is this value": rules
+  in order, with the comparisons of *Filter rows*. Each says how many rows it matches and how
+  often it agrees with the known values; the editor counts the rows that would get a
+  suggestion and those on which rules disagree. Applying writes suggestions with the source
+  *rule*, never over confirmed labels, values of the table or skipped rows. No compute.
+- **Groups of similar items (L8).** *Make groups* puts similar images (by their pixels, or by
+  the outputs of a training on them) or table rows (by their columns) together with k-means;
+  each group is a filter of the grid, the most typical items first, where a selection gets one
+  class at once. The order *Groups in turn* takes the groups in turn. Runs as a label job at
+  the lowest priority of the queue.
+- **Assistants label, people confirm (L7).** MCP tools list label sets and items (table rows,
+  thumbnails of images), propose labels (never over confirmed ones), get suggestions of a
+  training, export a dataset of labeled images and delete a label set. Confirming labels always
+  waits for the user's approval in the new category *Confirming labels* („Kennzeichnen“), also
+  for tokens without an approval rule. Label Studio JSON (choices) can be exported and imported.
+- **Use suggestions in bulk (L6).** Accept every suggestion from a confidence on, per class or
+  all; let a dataset take suggestions into its training rows only (off by default, with a
+  threshold). Datasets count their confirmed labels and suggestions, and the results page of a
+  training shows them.
+- **Suggestions from a training (L5).** A finished training of the user predicts the items
+  without a confirmed label; the most likely class becomes a suggestion with its confidence and
+  its training. It runs in the training queue at the lowest priority (only when no training
+  waits) and counts as predictions; a plan limits the items per run (`label_suggest_items`:
+  2,000 / 20,000 / 100,000 / 200,000). *Uncertain first* orders by the gap between the two most
+  likely classes, the classes taking turns. The results page of a training offers *Suggest open
+  data* for the data it learned from.
+- **Labels in and out, and a practice set (L4).** Every label set downloads its labels as CSV
+  (item, value, source, state, confidence; formulas are written as text) and image classes as a
+  ZIP of class folders. A CSV file can be imported as suggestions (they never replace confirmed
+  labels) or as confirmed labels. A practice set of 300 shapes without classes, generated by the
+  server, shows the labeling loop (at most two per account; they count as storage).
+  docs/labeling.md has a guide.
+- **Label images (L3).** The step Data has a group *Images*: upload a ZIP of images, sorted
+  into class folders or not, and label them at `/data/labels/:id`, one at a time or as a grid of
+  thumbnails with multiple selection, by number keys or class chips; add, rename, merge and
+  remove classes, write notes on them. Uploads are checked against unsafe paths, links, zip and
+  pixel bombs and file types, and every image is stored without its metadata (EXIF). Images and
+  thumbnails are served through short-lived signed links of their owner. *Train with this data*
+  makes an image dataset from the labels without copying the images (a `labels.csv` the
+  training reads, with a stored split), and selects it in the training panel. The storage shown
+  in the settings names the images of label sets.
+- **Label rows without a target value (L2).** In a data preparation, *Data → Without target
+  value* lists the rows of the table that have none and shows the chosen row as a form: classes
+  as chips with number keys (a new value makes a new class) or a number field, the suggestion
+  with its source, undo and redo, keyboard shortcuts that can be switched off. A new target
+  column can be labeled from scratch. The step *Apply labels* writes the labels into the target
+  before the split; suggestions (optional, above a threshold) only go into training rows. New
+  labels give the export a new fingerprint. The readiness check offers *Label rows* next to
+  *Drop rows* for missing target values.
+- **Labeling data (step L1 of the labeling concept).** Label sets keep the labels of table rows,
+  images and masks next to the data, which stays unchanged: one label per labeled item with
+  its value, state (suggested, confirmed, skipped) and source (a person, a model, a rule, an
+  import, a group, an assistant). API under `/api/labeling/` (create a label set for the rows of
+  a preparation, list items with their labels, set up to 500 labels at once, rename and merge
+  classes). Only the owner sees a label set; API tokens cannot confirm labels. Label sets count
+  as storage, are part of the data export and of the account deletion, and are deleted when
+  unused like other uploads, after an e-mail 14 days before if they hold 100 confirmed labels
+  or more. See docs/labeling.md.
+  Limits: images at most 16 megapixels (larger JPEG photos are stored smaller; images for masks
+  at most 4,096 px a side), two minutes of work per upload request (the same file again adds
+  the rest), uploads 500 MB and imports 50 MB (nginx 512 MB and 52 MB), ZIP downloads 2 GB,
+  mask imports 500,000 polygon points and brushes of 1,000,000 runs, one label job per account
+  within the plan's CPU per run and budget, and two practice sets per account.
+
 - **A demo for visitors without an account.** Opening the app without signing in no longer
   shows an editor with nothing behind it: visitors get the same step bar (on phones the
   navigation at the bottom) with the server's examples. *Data* opens the example table of field

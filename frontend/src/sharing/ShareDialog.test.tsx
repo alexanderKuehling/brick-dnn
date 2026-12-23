@@ -337,6 +337,22 @@ describe('ShareDialog, data of the network', () => {
     );
   });
 
+  it('lists label sets shared from labeling, which the owner of the network can remove', async () => {
+    vi.mocked(api.projects.data.list).mockResolvedValue({
+      ...SHARED_DATA,
+      label_sets: [{ id: 3, name: 'Parts', owner: 'ada', created_at: '2026-11-01T10:00:00Z' }],
+    });
+    renderDialog(PROJECT, 'data');
+    const sets = await screen.findByRole('list', { name: 'Label sets' });
+    expect(within(sets).getByRole('listitem', { name: 'Parts' })).toHaveTextContent('by ada');
+    vi.mocked(api.projects.data.remove).mockResolvedValue(undefined);
+    await userEvent.click(within(sets).getByRole('button', { name: 'Stop sharing Parts' }));
+    expect(api.projects.data.remove).toHaveBeenCalledWith(5, 'label_set', 3);
+    await waitFor(() =>
+      expect(screen.queryByRole('list', { name: 'Label sets' })).not.toBeInTheDocument()
+    );
+  });
+
   it('lets editors share their own data and remove only that', async () => {
     renderDialog({ ...PROJECT, role: 'editor' }, 'data');
     const datasets = await screen.findByRole('list', { name: 'Training datasets' });

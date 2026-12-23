@@ -11,6 +11,7 @@ import { data } from './data';
 import { experiments } from './experiments';
 import { guest } from './guest';
 import { huggingface } from './huggingface';
+import { labeling } from './labeling';
 import { nav } from './nav';
 import { plans } from './plans';
 import { projects } from './projects';
@@ -32,6 +33,7 @@ export const en = {
   experiments,
   guest,
   huggingface,
+  labeling,
   a11y,
   brand,
   plans,

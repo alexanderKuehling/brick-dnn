@@ -168,6 +168,17 @@ export function StepParamField(props: StepParamFieldProps) {
 
     case 'number':
     case 'int':
+      if (param.name === 'label_set') {
+        // “Apply labels”: the label set is chosen by labeling (Data → Without target value).
+        return (
+          <TextInput
+            label={param.label}
+            value={`#${String(value ?? '')}`}
+            readOnly
+            description={i18n.t('labeling.table.filterOpen')}
+          />
+        );
+      }
       return <NumberField {...props} />;
 
     case 'bool':

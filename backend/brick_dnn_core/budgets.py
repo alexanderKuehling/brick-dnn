@@ -77,6 +77,7 @@ from .models import (
     ApiToken,
     Dataset,
     DataSource,
+    LabelSet,
     OAuthConnection,
     TrainingRun,
     UsageRecord,
@@ -1201,6 +1202,22 @@ def _reserved(runs) -> float:
     )
 
 
+def _label_jobs_reserved(actor: Actor, kind: str) -> float:
+    """CPU time the active jobs of label sets (labeling_jobs.py) may still use: they
+    reserve their limit like trainings do."""
+    from .models import LabelJob
+
+    jobs = LabelJob.objects.filter(owner=actor.user, status__in=("queued", "running"))
+    if kind == "token":
+        jobs = jobs.filter(params__token=actor.token.pk if actor.token else None)
+    elif kind == "app":
+        jobs = jobs.filter(params__connection=actor.connection.pk if actor.connection else None)
+    return sum(
+        max(0.0, float((job.params or {}).get("cpu_limit") or 0) - job.cpu_seconds)
+        for job in jobs.only("params", "cpu_seconds")
+    )
+
+
 def run_limit(actor: Actor, exclude: Any = None) -> RunLimit:
     """The limit for a new run of ``actor``. Raises :class:`BudgetExceeded` if a budget is
     used up or the rest is reserved by active runs (``exclude``: a run not to count).
@@ -1220,7 +1237,7 @@ def run_limit(actor: Actor, exclude: Any = None) -> RunLimit:
             runs = active.filter(api_token=actor.token)
         elif budget.kind == "app":
             runs = active.filter(connection=actor.connection)
-        reserved = _reserved(runs)
+        reserved = _reserved(runs) + _label_jobs_reserved(actor, budget.kind)
         available = budget.remaining - reserved
         if available < MIN_RUN_SECONDS:
             if reserved <= 0 and budget.exhausted:
@@ -1560,7 +1577,7 @@ def folder_size(path: Path) -> int:
 
 def storage_used(user) -> dict[str, int]:
     """Bytes the account stores now: ``{"data_sources", "datasets", "training_runs",
-    "total"}``. Runs that finished before sizes were recorded are measured once."""
+    "label_sets", "total"}``. Runs that finished before sizes were recorded are measured once."""
     from .training_service import run_dir
 
     for run in TrainingRun.objects.filter(
@@ -1570,11 +1587,15 @@ def storage_used(user) -> dict[str, int]:
     sources = DataSource.objects.filter(owner=user).aggregate(n=Sum("size_bytes"))["n"] or 0
     datasets = Dataset.objects.filter(owner=user).aggregate(n=Sum("size_bytes"))["n"] or 0
     runs = TrainingRun.objects.filter(owner=user).aggregate(n=Sum("size_bytes"))["n"] or 0
+    # Images, thumbnails and masks of label sets (labeling.py); the labels themselves are rows
+    # in the database and do not count.
+    labels = LabelSet.objects.filter(owner=user).aggregate(n=Sum("size_bytes"))["n"] or 0
     return {
         "data_sources": int(sources),
         "datasets": int(datasets),
         "training_runs": int(runs),
-        "total": int(sources + datasets + runs),
+        "label_sets": int(labels),
+        "total": int(sources + datasets + runs + labels),
     }
 
 
@@ -1613,7 +1634,7 @@ def check_storage(user, adding: int = 0) -> None:
         needed={"storage_gb": (used + max(adding, 1)) / 1024**3},
     )
     sentence = upgrade_sentence(hint["upgrade"])
-    message += " Delete data sources, datasets or training runs you no longer need" + (
+    message += " Delete data sources, datasets, label sets or training runs you no longer need" + (
         f". Or: {sentence}"
         if sentence
         else f", or choose a plan with more storage: {pricing}"

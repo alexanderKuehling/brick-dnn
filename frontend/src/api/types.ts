@@ -281,7 +281,9 @@ export interface Account extends User {
     connected_apps: number;
     /** Entries of the agent activity log. */
     agent_actions: number;
-    /** Imported CSV files and training datasets together. */
+    /** Label sets (labeling). Missing on older servers. */
+    label_sets?: number;
+    /** Imported files, training datasets and the images of label sets together. */
     upload_bytes: number;
   };
 }
@@ -547,7 +549,13 @@ export interface Usage {
     used_bytes: number;
     limit_bytes: number | null;
     remaining_bytes: number | null;
-    by_kind: { data_sources: number; datasets: number; training_runs: number };
+    by_kind: {
+      data_sources: number;
+      datasets: number;
+      training_runs: number;
+      /** Images, thumbnails and masks of label sets. Missing on older servers. */
+      label_sets?: number;
+    };
   };
   prices: {
     currency: string | null;
@@ -644,7 +652,8 @@ export interface AgentRef {
   prefix: string | null;
 }
 
-export type AgentTargetKind = 'project' | 'run' | 'dataset' | 'data_source' | 'data_prep';
+export type AgentTargetKind =
+  'project' | 'run' | 'dataset' | 'data_source' | 'data_prep' | 'label_set';
 
 /** Something an action touched. `name` is missing when the user cannot see it (any more). */
 export interface AgentTarget {
@@ -736,11 +745,11 @@ export interface ApprovalRules {
   builtin_default: ApprovalRule;
   /** By "token:<id>" and "app:<id>". */
   agents: Partial<Record<AgentKey, ApprovalRule>>;
-  gated_tools: Record<ApprovalCategory, string[]>;
+  gated_tools: Partial<Record<ApprovalCategory, string[]>>;
   expiry_hours: number;
 }
 
-export type ApprovalCategory = 'training' | 'publishing' | 'deleting';
+export type ApprovalCategory = 'training' | 'publishing' | 'deleting' | 'labeling';
 export type ApprovalStatus = 'pending' | 'approved' | 'executed' | 'failed' | 'denied' | 'expired';
 
 export interface ApprovalEstimate {
@@ -886,7 +895,7 @@ export interface ProjectRef {
   name: string;
 }
 
-export type ProjectDataKind = 'dataset' | 'prep';
+export type ProjectDataKind = 'dataset' | 'prep' | 'label_set';
 
 /** A training dataset or data preparation shared in a project. */
 export interface ProjectDataItem {
@@ -905,6 +914,8 @@ export interface ProjectDataItem {
 export interface ProjectData {
   datasets: ProjectDataItem[];
   preps: ProjectDataItem[];
+  /** Label sets shared from labeling; they are shared there, but can be removed here. */
+  label_sets?: ProjectDataItem[];
 }
 
 /** A network opened through its share link (no login needed). */
@@ -2198,6 +2209,8 @@ export interface RunDetail extends RunSummary {
   state: RunState | null;
   /** In the answer to starting it: it will probably be stopped by its compute limit. */
   budget_warning?: string | null;
+  /** Trained on labeled data: confirmed labels and suggestions in it. Missing elsewhere. */
+  labels?: { confirmed: number; suggested: number; label_set?: number | null } | null;
 }
 
 // --------------------------------------------------------------------------
@@ -3462,4 +3475,313 @@ export interface HubDatasetFiles {
   config: string | null;
   split: string | null;
   max_upload_mb: number;
+}
+
+// ---- Labeling (/api/labeling/, docs/labeling.md) ----------------------------
+
+export type LabelSetKind = 'table' | 'images' | 'segmentation';
+export type LabelState = 'suggested' | 'confirmed' | 'skipped';
+/** Item filter: no label (`open`), a state, `given` (a table row with a target value). */
+export type LabelFilter = 'all' | 'open' | 'given' | LabelState;
+export type LabelSource = 'human' | 'model' | 'rule' | 'import' | 'agent' | 'group';
+export type LabelOrder = 'name' | 'uncertain' | 'confidence' | 'diversity';
+
+export interface LabelClass {
+  /** For masks: the pixel value. */
+  id: number;
+  name: string;
+  /** #rrggbb */
+  color: string;
+  /** The number key ("1" … "9", "0"), null from the eleventh class on. */
+  key: string | null;
+}
+
+export interface LabelCounts {
+  total: number;
+  open: number;
+  suggested: number;
+  confirmed: number;
+  skipped: number;
+  /** Table rows whose target has a value in the data (and no label). */
+  given: number;
+}
+
+export interface LabelSet {
+  id: number;
+  name: string;
+  kind: LabelSetKind;
+  prep: number | null;
+  prep_name: string | null;
+  key_column: string;
+  target: string;
+  task: 'classification' | 'regression' | 'segmentation';
+  classes: LabelClass[];
+  guidelines: string;
+  n_items: number;
+  size_bytes: number;
+  version: number;
+  datasets: { id: number; name: string; created_at: string }[];
+  created_at: string | null;
+  updated_at: string | null;
+  last_used_at: string | null;
+  counts: LabelCounts;
+  /** Confirmed labels per class. */
+  class_counts: Record<string, number>;
+  /** Suggestions per class. */
+  suggested_class_counts: Record<string, number>;
+  /** Tables: rules that suggest target values (phase C). */
+  rules?: LabelRule[];
+  /** Labeling together (phase E): what the user may do, whose set it is, where it is shared. */
+  role?: 'owner' | 'editor' | 'viewer' | null;
+  owner?: string;
+  shared_in?: { id: number; name: string }[];
+  /** A job of the set that is queued or running (suggestions …). Missing on older servers. */
+  active_job?: LabelJob | null;
+}
+
+/** What an upload of images added (POST …/sets/ with a file, …/files/). */
+export interface LabelSetUpload {
+  added: number;
+  skipped: number;
+  labeled: number;
+  bytes: number;
+  /** Images the request had no time for: uploading the same file again adds them. */
+  remaining: number;
+}
+
+/** A label set as an upload of images answers: with what it added. */
+export interface UploadedLabelSet extends LabelSet {
+  added?: LabelSetUpload;
+}
+
+export interface Label {
+  value: string | null;
+  state: LabelState;
+  source: LabelSource;
+  confidence: number | null;
+  /** Gap between the two most likely classes of a model's suggestion. */
+  margin: number | null;
+  run: { id: string; name: string; with_suggestions: boolean } | null;
+  origin: string;
+  note: string;
+  suggested_value: string | null;
+  has_mask: boolean;
+  updated_at: string | null;
+}
+
+export interface LabelItem {
+  item: string;
+  /** Position in the filtered, ordered list. */
+  position: number;
+  state: 'open' | 'given' | LabelState;
+  label: Label | null;
+  /** Table rows: the cells of the source table. */
+  values?: Record<string, string | number | boolean | null>;
+  /** Images: size and short-lived signed addresses of the thumbnail and the image. */
+  width?: number | null;
+  height?: number | null;
+  thumb?: string;
+  image?: string;
+  mask?: string | null;
+}
+
+export interface LabelPage {
+  items: LabelItem[];
+  total: number;
+  next_cursor: number | null;
+  counts: LabelCounts;
+  version: number;
+}
+
+export interface LabelItemsQuery {
+  state?: LabelFilter;
+  order?: LabelOrder;
+  class?: string;
+  /** Only the items of this group of the newest groups (phase C). */
+  group?: number;
+  /** Only the items the newest search for wrong labels found. */
+  flagged?: 1;
+  /** Labeling together: only the items given to me, or waiting for my second opinion. */
+  assigned?: 'me';
+  review?: 'pending';
+  cursor?: number;
+  limit?: number;
+}
+
+export type LabelAction =
+  | { item: string; action: 'set'; value: string }
+  | { item: string; action: 'confirm' | 'skip' | 'clear' }
+  | { item: string; action: 'restore'; label: Label | null };
+
+export interface LabelWriteResult {
+  counts: LabelCounts;
+  version: number;
+}
+
+export interface TableLabelSetInput {
+  prep_id: number;
+  name?: string;
+  key_column?: string;
+  target?: string;
+  task?: 'classification' | 'regression';
+}
+
+export interface LabelSetChange {
+  name?: string;
+  guidelines?: string;
+  classes?: { name: string; color?: string; id?: number; renamed_from?: string }[];
+  merge?: { from: string; into: string };
+}
+
+export interface LabelImportResult {
+  imported: number;
+  unknown_items: number;
+  without_value: number;
+  /** Suggestions that were not imported because the item has a confirmed label. */
+  kept_confirmed: number;
+  new_classes: string[];
+  counts: LabelCounts;
+}
+
+/**
+ * What a label set downloads as: CSV, class folders (ZIP), Label Studio JSON or, for masks,
+ * images and masks (ZIP).
+ */
+export type LabelDownloadFormat = 'csv' | 'folders' | 'label-studio' | 'masks';
+
+export type LabelJobStatus = 'queued' | 'running' | 'completed' | 'failed';
+
+/** Suggestions (or groups, error search …) being made for a label set, in the queue. */
+export interface LabelJob {
+  id: number;
+  label_set: number;
+  kind: 'suggest' | 'groups' | 'errors' | 'rules' | 'semi';
+  run: { id: string; name: string } | null;
+  status: LabelJobStatus;
+  message: string;
+  items: number;
+  result: { suggested?: number; by_class?: Record<string, number>; [key: string]: unknown } | null;
+  cpu_seconds: number;
+  created_at: string;
+  started_at: string | null;
+  finished_at: string | null;
+}
+
+export interface SuggestOptions {
+  runs: { id: string; name: string; finished_at: string | null; dataset: string | null }[];
+  estimate: { items: number; waiting: number; plan_limit: number | null; cpu_minutes: number };
+  jobs: LabelJob[];
+}
+
+/** One group of similar items (k-means, phase C). */
+export interface LabelGroupSummary {
+  group: number;
+  size: number;
+  /** Confirmed labels in it, and the class most of them have. */
+  confirmed: number;
+  majority: string | null;
+  majority_share: number | null;
+}
+
+export interface LabelGroups {
+  job: number;
+  finished_at: string | null;
+  /** What "similar" was measured with. */
+  embedding: 'columns' | 'training' | 'pixels' | 'pretrained';
+  summary: LabelGroupSummary[];
+}
+
+/** What the newest work of phase C found for a label set. */
+export interface LabelInsights {
+  groups: LabelGroups | null;
+  errors?: LabelErrors | null;
+  /** Images can be compared by the pretrained model for photos (phase E). */
+  pretrained?: boolean;
+}
+
+/** What the newest search for wrong labels found (phase C). */
+export interface LabelErrors {
+  job: number;
+  finished_at: string | null;
+  embedding: LabelGroups['embedding'];
+  /** Confirmed labels compared. */
+  checked: number;
+  /** Labels a model fitted on the others disagrees with, the most doubtful first. */
+  flagged: { item: string; label: string; model: string; probability: number; own: number }[];
+  /** Table rows with the same features and different labels. */
+  conflicts: { items: string[]; values: string[] }[];
+  /** Items to look at: flagged ones and the rows of conflicts. */
+  count: number;
+}
+
+/** Work of phase C to queue. */
+export interface LabelJobRequest {
+  kind: 'groups' | 'errors' | 'semi';
+  /** Semi-supervised: LabelSpreading (k nearest neighbours) or self-training. */
+  method?: 'spreading' | 'self_training';
+  /** Groups: how many (2–50; without: about √(n / 2)). */
+  count?: number;
+  /** Images: describe them by the outputs of this training instead of their pixels. */
+  run_id?: string;
+  /** Images without a training: the pretrained model where the server has it, or pixels. */
+  embedding?: 'auto' | 'pixels' | 'pretrained';
+}
+
+export type RuleOperator =
+  '==' | '!=' | '>' | '>=' | '<' | '<=' | 'contains' | 'empty' | 'not_empty' | 'in';
+
+/** "If these conditions hold, the target is this value" (tables, phase C). */
+export interface LabelRule {
+  id?: string;
+  name?: string;
+  value: string;
+  conditions: { column: string; op: RuleOperator; value?: string | number | string[] | null }[];
+  enabled?: boolean;
+}
+
+/** What rules do: per rule the rows it matches and how often it agrees with known values. */
+export interface RuleReport {
+  rules: {
+    id: string;
+    name: string;
+    matches: number;
+    checked: number;
+    agrees: number;
+    accuracy: number | null;
+  }[];
+  /** Rows without a label or value that would get a suggestion. */
+  covered: number;
+  /** Rows on which enabled rules give different values. */
+  contradictions: number;
+  contradiction_examples: { item: string; rules: string[] }[];
+  saved: LabelRule[];
+  /** After applying them. */
+  suggested?: number;
+  counts?: LabelCounts;
+}
+
+/** Labeling together (phase E): who labels a shared set and how far they agree. */
+export interface LabelTeam {
+  shared_in: { id: number; name: string }[];
+  people: {
+    id: number;
+    username: string;
+    role: 'owner' | 'editor';
+    assigned: number;
+    done: number;
+  }[];
+  unassigned_open: number;
+  agreement: {
+    reviewed: number;
+    agreement: number | null;
+    kappa: number | null;
+    pairs: {
+      labeler: string;
+      reviewer: string;
+      items: number;
+      agreement: number;
+      kappa: number | null;
+    }[];
+    disagreements: { item: string; label: string; by: string; review: string; reviewer: string }[];
+  };
 }

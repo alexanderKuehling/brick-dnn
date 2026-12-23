@@ -9,3 +9,11 @@ Version 1.1 (license text in frontend/src/fonts/OFL.txt):
   (https://github.com/undercasetype/Fraunces)
 - JetBrains Mono, Copyright 2020 The JetBrains Mono Project Authors
   (https://github.com/JetBrains/JetBrainsMono)
+
+A server can download a pretrained model for grouping photos while labeling data
+(backend/brick_dnn_core/embedding_model.py, `manage.py fetch_embedding_model`). It is not part
+of this repository or its images; where it is used:
+
+- DINOv2 ViT-S/14, Copyright (c) Meta Platforms, Inc. and affiliates, under the Apache
+  License, Version 2.0 (https://github.com/facebookresearch/dinov2). The architecture in
+  embedding_model.py follows the DINOv2 repository.

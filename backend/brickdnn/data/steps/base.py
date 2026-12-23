@@ -136,6 +136,9 @@ class StepContext:
     source_info: Callable[[int], dict[str, Any]] | None = None
     # Id of the main data source of the preparation, if known (append labels its rows).
     source_id: int | None = None
+    # Reads a label set by id ("Apply labels"): {"key_column", "target", "task", "version",
+    # "labels": [[item, value, state, confidence], ...]}, or None if there is no such set.
+    load_labels: Callable[[int], dict[str, Any] | None] | None = None
 
     def source(self, source_id: int) -> Table:
         if self.load_source is None:

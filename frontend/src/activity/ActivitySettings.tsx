@@ -125,6 +125,9 @@ function useOpenTarget(): OpenTarget {
       case 'data_source':
         navigate('/data');
         break;
+      case 'label_set':
+        navigate(`/data/labels/${target.id}`);
+        break;
     }
   };
 }

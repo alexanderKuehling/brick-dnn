@@ -2479,6 +2479,16 @@ TOOLS: dict[str, Tool] = {
 # explain_prediction and get_layer_activations (they add themselves to TOOLS).
 from . import mcp_explain  # noqa: E402, F401
 
+
+def _labeling_tools() -> dict[str, Tool]:
+    """Labeling (mcp_labeling.py): propose, suggest, confirm with approval, export, delete."""
+    from . import mcp_labeling
+
+    return {tool.name: tool for tool in mcp_labeling.tools()}
+
+
+TOOLS.update(_labeling_tools())
+
 # --------------------------------------------------------------------------- #
 # JSON-RPC
 # --------------------------------------------------------------------------- #

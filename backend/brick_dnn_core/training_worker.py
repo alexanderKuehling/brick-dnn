@@ -170,6 +170,9 @@ class Worker:
         self.jobs: dict[str, Any] = {}
         # Processes whose run has ended and that have not exited yet: (process, deadline).
         self.ending: dict[str, tuple[Any, float]] = {}
+        # Jobs of label sets (suggestions …, labeling_jobs.py) and their processes: they take
+        # a slot only while no training waits (the lowest priority of the queue).
+        self.label_jobs: dict[int, Any] = {}
         self.claimed = 0
         self.stopping = False
         self.stop_now = False
@@ -254,6 +257,7 @@ class Worker:
             if now - self._last_beat >= heartbeat_seconds():
                 self._beat()
             self._watch()
+            self._watch_label_jobs()
             self._reap()
             if now - self._last_recover >= settings.WORKER_TIMEOUT / 2:
                 self._recover()
@@ -271,6 +275,7 @@ class Worker:
             return
         # First the processes (that needs no database), then what becomes of their runs.
         run_ids = list(self.jobs)
+        self._abandon_label_jobs()
         self._abandon()
         with contextlib.suppress(DatabaseError), training.supervising(self.row.pk):
             for run_id in run_ids:
@@ -287,7 +292,7 @@ class Worker:
     # ------------------------------------------------------------------ rounds
     @property
     def busy(self) -> int:
-        return len(self.jobs) + len(self.ending)
+        return len(self.jobs) + len(self.ending) + len(self.label_jobs)
 
     def _load(self, run_id: str) -> TrainingRun | None:
         return (
@@ -371,6 +376,7 @@ class Worker:
         while self.busy < self.slots and not (self.once and self.claimed):
             taken = queue.claim(self.row)
             if taken is None:
+                self._claim_label_jobs()
                 return
             run, limit = taken
             training.start_claimed(run, limit)
@@ -379,6 +385,44 @@ class Worker:
             self.claimed += 1
             self._last_activity = time.monotonic()
             self.log(f"Started “{run.name}” of {run.owner.get_username()} ({run_id}).")
+
+    def _claim_label_jobs(self) -> None:
+        """Suggestions and other jobs of label sets, when a slot is free and no training
+        waits (labeling_jobs.claim checks that)."""
+        from . import labeling_jobs
+
+        while self.busy < self.slots and not self.once:
+            job = labeling_jobs.claim(self.row)
+            if job is None:
+                return
+            self.label_jobs[job.pk] = labeling_jobs.start_process(job)
+            self._last_activity = time.monotonic()
+            self.log(f"Started label job {job.pk} ({job.kind}) of {job.owner.get_username()}.")
+
+    def _watch_label_jobs(self) -> None:
+        from . import labeling_jobs
+
+        for job_id, process in list(self.label_jobs.items()):
+            ended, cpu_seconds = labeling_jobs.reap(process)
+            if not ended:
+                continue
+            del self.label_jobs[job_id]
+            # A job that ended itself is billed already; one that was killed (its CPU or
+            # memory limit) is billed here with what the kernel measured.
+            labeling_jobs.finish_lost(job_id, labeling_jobs.LOST_MESSAGE, cpu_seconds)
+            self._last_activity = time.monotonic()
+
+    def _abandon_label_jobs(self) -> None:
+        """Stop the jobs of label sets; they go back into the queue."""
+        from .models import LabelJob
+
+        for job_id, process in list(self.label_jobs.items()):
+            _kill_group(process)
+            with contextlib.suppress(DatabaseError):
+                LabelJob.objects.filter(pk=job_id, status="running").update(
+                    status="queued", worker=None, started_at=None
+                )
+        self.label_jobs.clear()
 
     # ------------------------------------------------------------------ the loop
     def _finished(self) -> bool:

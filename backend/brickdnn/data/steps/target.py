@@ -131,3 +131,181 @@ class BalanceClassesStep(Step):
     ) -> list[str]:
         how = "oversampled" if params.get("method") != "undersample" else "undersampled"
         return [f"# The training rows were {how}; new data is not changed."]
+
+
+def _label_key(value: Any) -> str:
+    """The item of a row as the label set names it (labeling.py: ``_cell_key``)."""
+    if isinstance(value, float) and value.is_integer():
+        return str(int(value)) if abs(value) < 1e15 else repr(value)
+    if hasattr(value, "isoformat"):
+        return value.isoformat()
+    return str(value)
+
+
+# Labels of a yes/no target column (a boolean column of the table).
+BOOLEAN_WORDS = {
+    "true": True,
+    "false": False,
+    "yes": True,
+    "no": False,
+    "ja": True,
+    "nein": False,
+    "1": True,
+    "0": False,
+}
+
+
+@register
+class ApplyLabelsStep(Step):
+    type = "apply_labels"
+    label = "Apply labels"
+    group = "target"
+    description = (
+        "Write the target values labeled in the step Data (Label rows) into the target column, "
+        "before the rows are split. Rows still without a value stay open. Suggestions only go "
+        "into training rows, never into validation or test rows."
+    )
+    # The labels describe the training rows; new rows to predict are not changed.
+    training_only = True
+    pre_split = True
+    params = (
+        Param("label_set", "int", "Label set", default=None, min=1),
+        Param(
+            "use",
+            "select",
+            "Use",
+            default="confirmed",
+            options=(
+                ("confirmed", "Confirmed labels only"),
+                ("suggestions", "Also suggestions from a confidence on"),
+            ),
+            help=(
+                "Suggestions (of a model, a rule or an assistant) are only used for training "
+                "rows: validation and test rows hold confirmed values only."
+            ),
+        ),
+        Param(
+            "min_confidence",
+            "number",
+            "From a confidence of",
+            default=0.95,
+            min=0.5,
+            max=1.0,
+            step=0.01,
+            visible_if={"param": "use", "values": ["suggestions"]},
+        ),
+    )
+
+    def clean(self, table: Table, ctx: StepContext) -> dict[str, Any]:
+        params = super().clean(table, ctx)
+        if params["label_set"] is None:
+            raise DataError("Label set: choose the labels to apply (Data → Label rows).")
+        return params
+
+    def run(self, table: Table, params: dict[str, Any], ctx: StepContext) -> StepResult:
+        import pandas as pd
+
+        if ctx.load_labels is None:
+            raise DataError("Labels are not available here.")
+        data = ctx.load_labels(int(params["label_set"]))
+        if data is None:
+            raise DataError("These labels do not exist (any more). Remove this step.")
+        target = data["target"]
+        key_column = data.get("key_column") or ""
+        if key_column and key_column not in table.kinds:
+            raise DataError(
+                f"The key column '{key_column}' of the labels does not exist (any more)."
+            )
+        threshold = float(params["min_confidence"]) if params["use"] == "suggestions" else None
+        values: dict[str, str] = {}
+        suggested: set[str] = set()
+        skipped_low = 0
+        for item, value, state, confidence in data["labels"]:
+            if value is None:
+                continue
+            if state == "confirmed":
+                values[item] = value
+            elif state == "suggested" and threshold is not None:
+                if confidence is not None and confidence >= threshold:
+                    values[item] = value
+                    suggested.add(item)
+                else:
+                    skipped_low += 1
+        if key_column:
+            keys = [_label_key(v) for v in table.df[key_column].tolist()]
+        else:
+            keys = [str(i) for i in range(table.n_rows)]
+        task = data.get("task") or "classification"
+        if target in table.kinds:
+            column = table.df[target].copy()
+            kind = table.kinds[target]
+        else:
+            column = pd.Series([None] * table.n_rows, dtype=object)
+            kind = "numeric" if task == "regression" else "categorical"
+        numeric = kind in ("numeric", "boolean")
+        written = from_suggestions = 0
+        pinned = np.zeros(table.n_rows, dtype=bool)
+        non_binary = False
+        new_values = column.astype(object).where(column.notna(), None).tolist()
+        for row, key in enumerate(keys):
+            value = values.get(key)
+            if value is None:
+                continue
+            if kind == "boolean" and value.strip().lower() in BOOLEAN_WORDS:
+                new_values[row] = BOOLEAN_WORDS[value.strip().lower()]
+            elif numeric:
+                try:
+                    number = float(value)
+                except ValueError:
+                    raise DataError(
+                        f"The label '{value}' of row {key} is not a number, but '{target}' is "
+                        "a number column."
+                    ) from None
+                non_binary = non_binary or number not in (0, 1)
+                new_values[row] = (
+                    (number >= 0.5) if kind == "boolean" and number in (0, 1) else number
+                )
+            else:
+                new_values[row] = value
+            written += 1
+            if key in suggested:
+                pinned[row] = True
+                from_suggestions += 1
+        if kind == "boolean" and non_binary:
+            kind = "numeric"  # a label that is a number other than 0 or 1
+        out = table.with_column(target, pd.Series(new_values, dtype=object), kind)
+        if from_suggestions:
+            out = out.with_pinned(pinned)
+        still_open = int(out.df[target].isna().sum())
+        confirmed = written - from_suggestions
+        if from_suggestions:
+            summary = (
+                f"Set {fmt_count(written)} target values: {fmt_count(confirmed)} confirmed, "
+                f"{fmt_count(from_suggestions)} suggestions from "
+                f"{float(params['min_confidence']):.0%} on (training rows only). "
+                f"{plural(still_open, 'row')} still without a target value."
+            )
+        else:
+            summary = (
+                f"Set {plural(written, 'confirmed target value')}. "
+                f"{plural(still_open, 'row')} still without a target value."
+            )
+        warnings = []
+        if not written:
+            warnings.append("No labels were applied: label rows in Data → Without target value.")
+        fitted = {
+            "written": written,
+            "confirmed": confirmed,
+            "suggested": from_suggestions,
+            "open": still_open,
+            "version": data.get("version"),
+        }
+        return StepResult(out, summary, fitted=fitted, warnings=warnings)
+
+    def to_pandas(
+        self, params: dict[str, Any], fitted: dict[str, Any] | None, ctx: StepContext
+    ) -> list[str]:
+        return [
+            "# The labeled target values only describe the training data; download them as "
+            "CSV from the label set."
+        ]

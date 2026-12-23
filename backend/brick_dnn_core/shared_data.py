@@ -15,7 +15,7 @@ from typing import Any
 
 from django.db.models import Q, QuerySet
 
-from .models import DataPrep, Dataset, DataSource, Project, TrainingRun
+from .models import DataPrep, Dataset, DataSource, LabelSet, Project, TrainingRun
 
 
 def _projects(user) -> QuerySet[Project]:
@@ -100,7 +100,7 @@ def shared_in(user, item: Dataset | DataPrep) -> list[dict[str, Any]]:
 # --------------------------------------------------------------------------- #
 
 
-def item_ref(item: Dataset | DataPrep) -> dict[str, Any]:
+def item_ref(item: Dataset | DataPrep | LabelSet) -> dict[str, Any]:
     data = {
         "id": item.pk,
         "name": item.name,
@@ -119,6 +119,10 @@ def project_data_items(project: Project) -> dict[str, Any]:
             item_ref(d) for d in project.datasets.select_related("owner").order_by("name")
         ],
         "preps": [item_ref(p) for p in project.data_preps.select_related("owner").order_by("name")],
+        # Label sets are shared from labeling (labeling_team.py); here they can be removed.
+        "label_sets": [
+            item_ref(s) for s in project.label_sets.select_related("owner").order_by("name")
+        ],
     }
 
 

@@ -213,11 +213,7 @@ function UsageOverview({ usage, runs }: { usage: Usage; runs: RunSummary[] | nul
               ? usagePercent(storage.used_bytes, storage.limit_bytes)
               : null
           }
-          detail={i18n.t('ui.usage.UsageSection.importedTablesDatasetsTrainedWeights', {
-            data_sources: formatBytes(storage.by_kind.data_sources),
-            datasets: formatBytes(storage.by_kind.datasets),
-            training_runs: formatBytes(storage.by_kind.training_runs),
-          })}
+          detail={storageDetail(storage.by_kind)}
         />
       </div>
       {fits && (
@@ -405,4 +401,19 @@ export function PlanSettings() {
       )}
     </SettingsSection>
   );
+}
+
+/** Where the storage goes; images of labeling only when there are some. */
+function storageDetail(kinds: Usage['storage']['by_kind']): string {
+  const rest = i18n.t('ui.usage.UsageSection.importedTablesDatasetsTrainedWeights', {
+    data_sources: formatBytes(kinds.data_sources),
+    datasets: formatBytes(kinds.datasets),
+    training_runs: formatBytes(kinds.training_runs),
+  });
+  return kinds.label_sets
+    ? i18n.t('ui.usage.UsageSection.withImages', {
+        rest,
+        label_sets: formatBytes(kinds.label_sets),
+      })
+    : rest;
 }

@@ -160,6 +160,7 @@ zuerst gezeichnet:
 |---|---|---|
 | `/app` | `/app` | Editor (Schritt ②). Training bleibt als Panel hier. |
 | `/data/:prepId?` | `/data/:prepId?` | Schritt ①, unverändert. |
+| – | `/data/labels/:id` | **neu** (Labeling-Schritt L3): Bilder kennzeichnen, Schritt ①, Editor-Vorlage. |
 | `/projects` | `/networks` | Liste „Meine Netze“, Redirect von `/projects` (mit `?tab=`). ✅ |
 | `/runs` | `/runs` | Schritt ④ als Liste, mit Filter `?network=`. |
 | – | `/runs/:id` | **neu**: Ergebnisseite eines Trainings (seit Atelier-Schritt 10; der Abschnitt des Registers steht in `?tab=`). |
@@ -456,6 +457,94 @@ Desktop:
 - Die Daten-Aufbereitung (`/data/:id`) nutzt dieselbe Vorlage: links Aufbereitungen und Tabellen,
   Mitte Schritte, rechts Tabelle/Analyse/Bereitschaft. Hauptaktion: `[▷ Mit diesen Daten
   trainieren]`.
+- **Zeilen kennzeichnen** (Labeling-Schritt L2, Konzept 5.4): Die Ansicht „Daten“ hat über der
+  Tabelle ein Segment „Alle Zeilen | Ohne Zielwert (N)“, sobald Zielwerte fehlen oder die
+  Aufbereitung Kennzeichnungen übernimmt (eigene Aufbereitungen; nicht für Gäste und geteilte).
+  „Ohne Zielwert“ zeigt links die Zeilen der **importierten Tabelle** (nicht die Stichprobe der
+  Vorschau: Kennzeichnungen gehören zu Zeilen der Tabelle, nicht zu einem Stand der Schritte)
+  mit dem Zielwert als „–“ bzw. gedämpftem Vorschlag „– ja? 81 %“, rechts (330 px; unter `lg`
+  darunter) die gewählte Zeile als Formular: alle Zellen, der Vorschlag mit Quelle und
+  „Übernehmen“, die Klassen als Chips (`radiogroup`, Ziffer, Farbfeld und Name) und „Neuer
+  Wert“, bei Regression ein Zahlenfeld; darunter ‹ Zurück · Überspringen · Weiter › und die
+  drei wichtigsten Kürzel. Eine Leiste oben: Zähler („27 von 30 bestätigt · 2 offen“), Filter
+  (Offen, Vorschläge, Bestätigt, Übersprungen, Alle), Speicher-Status, Rückgängig/Wiederholen,
+  Tastenkürzel. Beim ersten Mal ein Formular (Zielspalte oder neue Zielspalte mit „Klassen |
+  Zahlen“, Spalte, die die Zeilen benennt) mit `[Kennzeichnen beginnen]` als Sekundär-Button:
+  die Hauptaktion der Ansicht bleibt „Mit diesen Daten trainieren“. Die Bereitschaft zeigt bei
+  fehlenden Zielwerten „Zeilen kennzeichnen“ neben „… Zeilen entfernen“.
+
+#### Bilder kennzeichnen (`/data/labels/:id`, Labeling-Schritt L3)
+
+Dieselbe Vorlage (Konzept 5.3): schwebende Karten auf der vertieften Fläche. Links (230 px)
+Name und Zahl der Bilder, die Zähler je Zustand als Filter (Offen, Vorschläge, Bestätigt,
+Übersprungen, Alle; ein Klick filtert), Reihenfolge („Unsichere zuerst“ · „Dateiname“) und das
+Segment „Einzeln | Raster“. Mitte: Werkzeugleiste in einer Zeile (Zähler „0 von 3 bestätigt ·
+1 Vorschlag · 2 offen“, Speicher-Status, Rückgängig/Wiederholen, Tastenkürzel, rechts ⋯ und
+die Hauptaktion), darunter das Bild so groß wie möglich (Alternativtext: Dateiname), Dateiname
+und Position, die Klassen als Chips mit Ziffer, ‹ Zurück · Überspringen · Weiter › und die drei
+wichtigsten Kürzel. Rechts (330 px): Klassen mit Anzahl (bei Masken: wie viele Masken die Klasse
+enthalten; anlegen, ⋯ umbenennen, zusammenlegen, entfernen, solange ungenutzt), der Vorschlag mit Quelle und „Übernehmen“, eingeklappt „Hinweise
+zu den Klassen“. Raster: Vorschaubilder als Liste mit Mehrfachauswahl (Klick, Umschalt+Klick,
+Pfeiltasten und Leertaste), darunter die Chips für die Auswahl. Unter `lg` wird das rechte Panel
+zum Drawer (der Vorschlag steht dann unter dem Bild), unter `sm` sind die Filter ein Auswahlfeld,
+die Chips 48 px hoch und die Hauptaktion in der schwebenden `ActionBar`.
+
+- Hauptaktion `[▷ Mit diesen Daten trainieren]`; solange es keine zwei Klassen gibt
+  `[Klassen anlegen]` (springt zum Feld „Neue Klasse“), danach deaktiviert mit dem Grund
+  darunter („Noch 3 je Klasse kennzeichnen“), bis jede gekennzeichnete Klasse 5 bestätigte Bilder
+  hat. ⋯: Klassen bearbeiten, Bilder hinzufügen, Löschen … (Fehlerfarbe, mit Bestätigung).
+- In der linken Spalte der Datenseite steht die Gruppe **Bilder** zwischen den Aufbereitungen und
+  den importierten Tabellen, mit „+“ zum Hochladen (Modal mit Hinweis „Nur eigene Bilder.“).
+- „Exportieren ▾“ (Sekundär: Kennzeichnungen als CSV, Bilder in Klassenordnern) steht links neben
+  der Hauptaktion, „Kennzeichnungen importieren …“ im ⋯; auf dem Telefon beides im ⋯. In der Gruppe
+  **Bilder** öffnet „+“ ein Menü: Bilder hochladen …, Übungsbestand anlegen.
+- **Vorschläge** (L5, L6): „Vorschläge holen“ ist eine Sekundär-Aktion vor „Exportieren ▾“ (bis
+  1408 px nur das Symbol mit dem Namen als Tooltip, damit die Leiste nicht umbricht; auf dem
+  Telefon im ⋯); der Dialog nennt das Training, die Zahl der Einträge (vorbelegt mit der
+  Tarifgrenze), die Rechenzeit und hat „Vorschläge holen“ als Hauptaktion des Dialogs. Solange
+  der Auftrag wartet oder läuft, steht unter der Werkzeugleiste eine Zeile mit Lade-Zeichen,
+  danach eine Notiz („41 Vorschläge aus „Training 3“.“) mit „Vorschläge zeigen“ (Filter
+  Vorschläge, Reihenfolge „Unsichere zuerst“). Die Reihenfolge hat zusätzlich „Sichere zuerst“.
+  Im rechten Panel unter den Klassen: „Vorschläge übernehmen“ (Klasse, ab … %, ein Sekundär-
+  Button mit der Zahl) und der Schalter „Vorschläge ins Training“ (aus; mit Schwelle und der
+  Zahl, die dazukäme). In der Tabelle, wo weniger Platz ist, stehen beide mit „Vorschläge holen“
+  in „Vorschläge ▾“ (Popover) der Leiste, und „Export & Import ▾“ ist ein Menü; die Leiste zeigt
+  erst den Stand, dann Filter, Speicherstand und Rückgängig, dann die Aktionen. Im Regel-Dialog
+  stehen auf dem Telefon Wert und Vergleich unter Name und Spalte.
+- **Mehr aus wenig** (Phase C): In der Bildansicht steht unter Reihenfolge und Ansicht im linken
+  Panel „Gruppen“ (Zahl, „Gruppen bilden“ als Sekundär-Button) mit der Liste der Gruppen als
+  Filter wie die Zustände; eine Gruppe öffnet das Raster. Darunter „Falsche Kennzeichnungen?“
+  („Suchen“, danach der Schalter „… zweifelhafte Einträge zeigen“, der den Filter ersetzt) und
+  „Kennzeichnungen ausbreiten“ (Verfahren Nachbarn/Self-Training, „Vorschlagen“). Die Reihenfolge bekommt „Gruppen im
+  Wechsel“, sobald es Gruppen gibt. Über den Tabellenzeilen sammelt das Popover „Schneller
+  kennzeichnen ▾“ dieselben Werkzeuge und „Regeln …“ (Modal: je Regel Name, Wert, Bedingungen
+  wie *Zeilen filtern*, Treffer und Übereinstimmung; darunter Abdeckung und Widersprüche;
+  Hauptaktion des Modals „… Kennzeichnungen vorschlagen“). Auf dem Telefon gibt es sie nicht (dort nur Ansehen und
+  Kennzeichnen).
+- **Masken** (Phase D, 5.5): In einem Bestand für Masken ist die Einzelansicht der Editor: über
+  dem Bild die Werkzeuge (Pinsel, Radierer, Füllen, Polygon als SegmentedControl mit Taste,
+  Rückgängig), darunter Bild mit Maske, die Klassen als Chips („Malen mit Klasse“), Pinselgröße
+  und Deckkraft, dann „Maske speichern“ (Sekundär; die Hauptaktion der Seite bleibt „Mit diesen
+  Daten trainieren“) und bei Vorschlägen „Vorgeschlagene Maske übernehmen“. Phase E fügt das
+  Werkzeug „Klick“ (K) hinzu, mit einer Hinweiszeile unter den Knöpfen. Auf dem Telefon nur
+  Ansehen und Übernehmen.
+- **Gemeinsam kennzeichnen** (Phase E): „Gemeinsam kennzeichnen …“ im ⋯ (Tabellen: im Popover
+  „Schneller kennzeichnen ▾“) öffnet ein Modal mit drei Abschnitten: Geteilt in (Projekt wählen,
+  „Teilen“), Wer kennzeichnet (Tabelle Person · Zugeteilt · Erledigt; „Zuteilen“), Übereinstimmung
+  (Anteil, Cohens κ, je Paar, Uneinigkeiten). Im linken Panel der Bildansicht, sobald geteilt:
+  Schalter „Mir zugeteilt“ und „Zweite Meinung“ (zeigt die Kennzeichnung nicht). In der Tabelle
+  stehen beide Schalter im Popover „Schneller kennzeichnen ▾“; bei „Zweite Meinung“ zeigen weder
+  die Zeilenliste noch das Formular den Wert, und „Neuer Wert“ fehlt. „Vorschläge holen“ sehen nur
+  Besitzer. Auf dem Telefon gibt es das Modal und die Schalter nicht (dort nur Ansehen und
+  Kennzeichnen). Im Dialog „Geteilte Daten“ eines Netzes stehen geteilte Bestände als eigene
+  Gruppe „Bestände zum Kennzeichnen“; ihr Besitzer und der Besitzer des Netzes nehmen sie dort
+  heraus (geteilt werden sie beim Kennzeichnen).
+- **Große Uploads** (Startfreigabe): Ein Upload von Bildern arbeitet höchstens zwei Minuten; was
+  danach übrig ist, sagt eine gelbe Notiz („1.600 Bilder sind noch nicht hinzugefügt …“), die
+  stehen bleibt, bis man sie schließt: dieselbe Datei noch einmal hochladen fügt den Rest hinzu.
+- **Ergebnisseite** (2.2): „Offene Daten vorschlagen“ ist eine weitere Sekundär-Aktion neben
+  „Gewichte“, nur wenn das Training aus einem Bestand mit offenen Einträgen gelernt hat; sie
+  öffnet den Bestand mit dem Dialog und diesem Training. Die Hauptaktion bleibt „Vorhersagen“.
 
 Telefon:
 ```
@@ -623,6 +712,8 @@ Profil („Sprache und Design“).
 | Ansicht | Hauptaktion (gefüllt) | Sekundär | Wenn blockiert |
 |---|---|---|---|
 | Daten (Aufbereitung) | Mit diesen Daten trainieren | Exportieren, Schritt hinzufügen | „Zielspalte wählen“ als Hauptaktion, solange keine gesetzt ist |
+| Daten (Kennzeichnen, Bilder) | Mit diesen Daten trainieren | Vorschläge holen, Exportieren, ⋯ (Klassen bearbeiten, Bilder hinzufügen, Löschen) | „Klassen anlegen“, solange es keine zwei Klassen gibt; danach deaktiviert mit Grund („Noch 3 je Klasse kennzeichnen“) |
+| Daten (Aufbereitung, Zeilen kennzeichnen) | Mit diesen Daten trainieren (wie heute) | – | wie heute; „Zeilen kennzeichnen“ steht in der Bereitschaft |
 | Netz (Editor) | Trainieren | Code, Teilen, ⋯ | Bei Problemen: „1 Problem ansehen“ (rot umrandet, nicht gefüllt); Trainieren bleibt sichtbar, ist aber deaktiviert, mit Grund im Tooltip |
 | Training (Einrichten) | Training starten (bzw. Weiter) | Abbrechen | Bei Limit: „Tarife vergleichen“ wird Hauptaktion (LimitNotice) |
 | Training (läuft) | Ergebnisse ansehen | Stoppen (Tertiär, mit Bestätigung) | – |
@@ -1112,6 +1203,18 @@ nicht mit verwirft.
 | **Tarif** | plan | Free, Starter, Plus, Pro (Namen bleiben) | „Tarif Free“ → „Free-Tarif“ |
 | **Rechenzeit** | compute | in CPU-Minuten/-Stunden | – |
 | **API & Agenten** | API & agents | Tokens, MCP-Apps | „API-Token“ als Seitenname |
+| **kennzeichnen** (Substantiv **Kennzeichnung**) | label (labeling) | Einem Eintrag Zielwert, Klasse oder Maske geben; die Ansicht heißt „Kennzeichnen“. „Labeling“ nur einmal in der Anleitung: „Daten kennzeichnen (Labeling)“ | „labeln“, „gelabelt“, „annotieren“ (belegt durch Tags/Notizen an Trainings), „beschriften“, „taggen“ |
+| **Zielwert** | target value | Der Wert der Zielspalte in einer Zeile | „Label“ |
+| **Klasse** | class | Bei Bildern und bei Klassifikation in Tabellen | „Label“, „Kategorie“ (ein Spaltentyp) |
+| **Maske** | mask | Die Klasse jedes Pixels | „Annotation“ |
+| **offen** | unlabeled (in Zählern: open) | Noch ohne Zielwert, Klasse oder Maske („327 offen“; Filter der Tabelle „Ohne Zielwert“) | „ungelabelt“, „unbeschriftet“ |
+| **Vorschlag** | suggestion | Wert aus Modell, Regel, Import, Gruppe oder Assistent, noch nicht bestätigt | „Pseudo-Label“ (nur in der Anleitung erklärt), „Vorhersage“ |
+| **bestätigt** | confirmed | Von einem Menschen gesetzt oder übernommen | „geprüft“, „verifiziert“ |
+| **übersprungen** | skipped | Zurückgestellt | – |
+| **Quelle** | source | Mensch, Modell („Training 3“), Regel, Import, Gruppe, Assistent | „Herkunft“ |
+| **Sicherheit** | confidence | Wahrscheinlichkeit der vorgeschlagenen Klasse | „Konfidenz“ |
+| **Bilder** (Gruppe im Schritt Daten) / **Bestand** im Text | Images / label set | Bilder mit ihren Kennzeichnungen | „Label-Set“, „Projekt“ |
+| **Vorschläge holen** | Get suggestions | Die Aktion | „Auto-Labeling“ |
 
 ### 6.2 Stilregeln
 1. **Anrede**: In der App bleibt „Sie“ (wie heute, auch auf der Landing). Durchgehend, auch

@@ -369,6 +369,26 @@ HUGGINGFACE_URL = os.environ.get("BRICKDNN_HUGGINGFACE_URL", "").strip() or "htt
 HUGGINGFACE_PROXY = os.environ.get("BRICKDNN_HUGGINGFACE_PROXY", "").strip()
 # The files of one publish together (weights, script, model card ...), in megabytes.
 HUGGINGFACE_MAX_UPLOAD_MB = env_number("BRICKDNN_HUGGINGFACE_MAX_UPLOAD_MB", 250)
+# Labeling (labeling_jobs.py): the CPU minutes a job of a label set (suggestions …) may use.
+LABEL_JOB_CPU_MINUTES = env_number("BRICKDNN_LABEL_JOB_CPU_MINUTES", 30)
+# Jobs of label sets at a time: per account, and processes the web server starts itself
+# when there is no training worker. A job's process may use this much address space (0: no
+# limit; PyTorch alone maps about 4 GB).
+LABEL_JOBS_PER_ACCOUNT = int(env_number("BRICKDNN_LABEL_JOBS_PER_ACCOUNT", 1))
+LABEL_JOB_PROCESSES = int(env_number("BRICKDNN_LABEL_JOB_PROCESSES", 2))
+LABEL_JOB_MEMORY_MB = env_number("BRICKDNN_LABEL_JOB_MEMORY_MB", 6144)
+# Uploads of images to label: seconds one request works on the images (the rest is added by
+# uploading the same file again; gunicorn stops a request after 300 seconds). ZIP downloads
+# of a label set (images in class folders, images and masks) at most this many MB.
+LABEL_UPLOAD_SECONDS = env_number("BRICKDNN_LABEL_UPLOAD_SECONDS", 120)
+LABEL_DOWNLOAD_MAX_MB = env_number("BRICKDNN_LABEL_DOWNLOAD_MAX_MB", 2048)
+# The pretrained model for photo groups (embedding_model.py): where `manage.py
+# fetch_embedding_model` downloads it from, and the SHA-256 it must have to be used.
+EMBEDDING_MODEL_URL = (
+    os.environ.get("BRICKDNN_EMBEDDING_MODEL_URL", "").strip()
+    or "https://dl.fbaipublicfiles.com/dinov2/dinov2_vits14/dinov2_vits14_pretrain.pth"
+)
+EMBEDDING_MODEL_SHA256 = os.environ.get("BRICKDNN_EMBEDDING_MODEL_SHA256", "").strip()
 # Rows in a preview sample (the data table and the charts): default and maximum.
 DATA_SAMPLE_ROWS = 5000
 DATA_MAX_SAMPLE_ROWS = 20000
@@ -402,6 +422,8 @@ REST_FRAMEWORK = {
         "uploads": os.environ.get("BRICKDNN_UPLOAD_RATE", "60/hour"),
         # Predictions with trained weights (each one starts a process that loads PyTorch).
         "predict": os.environ.get("BRICKDNN_PREDICT_RATE", "120/hour"),
+        # Images and thumbnails of label sets behind signed links (a grid shows 100 at once).
+        "label_files": os.environ.get("BRICKDNN_LABEL_FILES_RATE", "3000/minute"),
         # Previews of data preparations (one per change in the Data tab).
         "data": os.environ.get("BRICKDNN_DATA_RATE", "1200/hour"),
         # Publishing runs to the Hugging Face Hub and listing the files of its datasets.

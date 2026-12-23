@@ -629,6 +629,7 @@ def make_context(
     source_name: Callable[[int], str] | None = None,
     source_info: Callable[[int], dict[str, Any]] | None = None,
     source_id: int | None = None,
+    load_labels: Callable[[int], dict[str, Any] | None] | None = None,
 ) -> StepContext:
     """The :class:`StepContext` for the steps of a pipeline run.
 
@@ -643,6 +644,7 @@ def make_context(
         source_name=source_name,
         source_info=source_info,
         source_id=source_id,
+        load_labels=load_labels,
     )
 
 
@@ -752,6 +754,7 @@ def run_pipeline(
     source_info: Callable[[int], dict[str, Any]] | None = None,
     upto: str | None = None,
     source_id: int | None = None,
+    load_labels: Callable[[int], dict[str, Any] | None] | None = None,
 ) -> PipelineResult:
     """Run ``steps`` (already checked with :func:`clean_steps`) on ``source`` (an imported
     table without split), see the module docstring. Never raises for problems of a single
@@ -760,7 +763,12 @@ def run_pipeline(
     ``source_id`` (optional) is the id of ``source``; ``append`` uses its name to label rows.
     """
     settings = clean_settings(settings)
-    sources = {"load_source": load_source, "source_name": source_name, "source_info": source_info}
+    sources = {
+        "load_source": load_source,
+        "source_name": source_name,
+        "source_info": source_info,
+        "load_labels": load_labels,
+    }
     table = source.with_split(None) if source.split is not None else source
     ctx = make_context(table, settings, None, source_id=source_id, **sources)
     task: str | None = None
@@ -792,7 +800,11 @@ def run_pipeline(
                     "This preview stops before the group column exists, so it shows a random "
                     "split; the split by groups is assigned once the steps before it have run."
                 )
-        table = table.with_split(split)
+        if table.pinned is not None and table.pinned.any():
+            # Suggested labels only go into the training rows ("Apply labels").
+            split = np.asarray(split, dtype=np.int8).copy()
+            split[table.pinned] = TRAIN
+        table = table.with_split(split).with_pinned(None)
         before = table
         ctx = make_context(table, settings, task, source_id=source_id, **sources)
         warnings.extend(_split_warnings(table, used, task))

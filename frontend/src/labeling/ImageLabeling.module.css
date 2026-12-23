@@ -1,0 +1,352 @@
+/*
+ * Labeling images (docs/design/labeling-concept.md 5.3): the editor template with floating
+ * panels on a sunk surface: filters on the left (230 px), the image in the middle, the classes
+ * on the right (330 px). Below lg the right panel is a drawer, below sm the left one a select.
+ */
+.page {
+  display: flex;
+  gap: 10px;
+  min-height: 0;
+  padding: 10px;
+  background: var(--bd-sunk);
+
+  @media (max-width: 47.99em) {
+    gap: 0;
+    padding: 0;
+  }
+}
+
+.left {
+  border: 1px solid var(--bd-line);
+  border-radius: 16px;
+  background: var(--bd-raised);
+  box-shadow: var(--bd-e2);
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-sm);
+  width: 230px;
+  flex-shrink: 0;
+  padding: var(--mantine-spacing-md);
+  overflow: auto;
+}
+
+.right {
+  border: 1px solid var(--bd-line);
+  border-radius: 16px;
+  background: var(--bd-raised);
+  box-shadow: var(--bd-e2);
+  width: 330px;
+  flex-shrink: 0;
+  padding: var(--mantine-spacing-md);
+  overflow: auto;
+}
+
+.center {
+  border: 1px solid var(--bd-line);
+  border-radius: 16px;
+  background: var(--bd-raised);
+  box-shadow: var(--bd-e2);
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+
+  @media (max-width: 47.99em) {
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--bd-line);
+}
+
+.toolbarStatus {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+
+.toolbarActions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+}
+
+.work {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  outline: none;
+
+  &:focus-visible {
+    box-shadow: inset 0 0 0 2px var(--app-focus-ring);
+  }
+
+  @media (max-width: 47.99em) {
+    padding-bottom: calc(var(--app-action-bar-h, 56px) + 24px);
+  }
+}
+
+.filters {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.filter {
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 30px;
+  padding: 4px 8px;
+  border-radius: 8px;
+  font-size: var(--mantine-font-size-sm);
+
+  &:hover {
+    background: var(--bd-hover);
+  }
+
+  &[aria-current='true'] {
+    background: var(--bd-accent-soft);
+    font-weight: 600;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--app-focus-ring);
+  }
+}
+
+.filterCount {
+  color: var(--bd-text-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.single {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--mantine-spacing-sm);
+  padding: var(--mantine-spacing-md);
+}
+
+.figure {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  max-width: 100%;
+}
+
+.image {
+  display: block;
+  max-width: 100%;
+  max-height: min(56vh, 520px);
+  min-height: 160px;
+  border: 1px solid var(--bd-line);
+  border-radius: 10px;
+  background: var(--bd-surface);
+  object-fit: contain;
+  image-rendering: auto;
+
+  @media (max-width: 47.99em) {
+    max-height: 44vh;
+  }
+}
+
+.caption {
+  color: var(--bd-text-2);
+  font-size: var(--mantine-font-size-xs);
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
+  gap: 10px;
+  padding: var(--mantine-spacing-md);
+}
+
+.tile {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px;
+  border: 1px solid var(--bd-line);
+  border-radius: 10px;
+  background: var(--bd-surface);
+  cursor: pointer;
+
+  &[aria-selected='true'] {
+    border-color: var(--mantine-color-brick-6);
+    box-shadow: 0 0 0 2px var(--mantine-color-brick-6);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--app-focus-ring);
+    outline-offset: 2px;
+  }
+}
+
+.thumb {
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 6px;
+  background: var(--bd-sunk);
+  object-fit: contain;
+}
+
+.tileLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--bd-text-2);
+  font-size: 12px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.tileSuggested {
+  font-style: italic;
+}
+
+.classList {
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--bd-line-strong);
+  list-style: none;
+}
+
+.classRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 34px;
+  border-bottom: 1px solid var(--bd-line);
+}
+
+.classKey {
+  display: inline-grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  border: 1px solid var(--bd-line-field);
+  border-radius: 4px;
+  color: var(--bd-text-2);
+  font-family: var(--mantine-font-family-monospace);
+  font-size: 11px;
+}
+
+.swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  flex-shrink: 0;
+}
+
+/* A rule (tables, phase C): its conditions under its name and value. */
+.rule {
+  padding: var(--mantine-spacing-xs);
+  border: 1px solid var(--bd-line);
+  border-radius: var(--mantine-radius-md);
+}
+
+/* A rule's name and value, and its conditions: in one line each; on phones the value and the
+   comparison go below, so that names and columns stay readable. */
+.ruleHead {
+  display: grid;
+  grid-template-columns: auto 1fr 120px auto;
+  align-items: end;
+  gap: var(--mantine-spacing-xs);
+
+  @media (max-width: 47.99em) {
+    grid-template-columns: auto 1fr auto;
+  }
+}
+
+.ruleThen {
+  @media (max-width: 47.99em) {
+    grid-column: 2;
+    grid-row: 2;
+  }
+}
+
+.ruleCondition {
+  display: grid;
+  grid-template-columns: 40px 1fr 130px 110px;
+  align-items: center;
+  gap: var(--mantine-spacing-xs);
+
+  @media (max-width: 47.99em) {
+    grid-template-columns: 40px 1fr 1fr;
+  }
+}
+
+.ruleColumn {
+  @media (max-width: 47.99em) {
+    grid-column: 2 / -1;
+  }
+}
+
+.ruleOperator {
+  @media (max-width: 47.99em) {
+    grid-column: 2;
+  }
+}
+
+/* The mask editor (L12): the image with its mask over it, scaled together. */
+.maskEditor {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-sm);
+  align-items: stretch;
+  padding: var(--mantine-spacing-md);
+  outline: none;
+
+  &:focus-visible {
+    outline: 2px solid var(--mantine-primary-color-filled);
+    outline-offset: -2px;
+  }
+}
+
+.maskStage {
+  position: relative;
+  display: inline-block;
+  max-width: 100%;
+  line-height: 0;
+}
+
+.maskCanvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+  cursor: crosshair;
+  touch-action: none;
+
+  &[data-tool='fill'] {
+    cursor: cell;
+  }
+}
+
+.maskLoader {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+}
+
+.maskSliders {
+  width: min(320px, 100%);
+  align-self: center;
+}

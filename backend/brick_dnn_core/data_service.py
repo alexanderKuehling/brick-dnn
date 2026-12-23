@@ -463,8 +463,9 @@ class _Sources:
     only those the member can see as well (shared_data.visible_sources). Sources of other
     users are never found."""
 
-    def __init__(self, main: DataSource, reader):
+    def __init__(self, main: DataSource, reader, prep_id: int | None = None):
         self.owner_id = main.owner_id
+        self.prep_id = prep_id  # the label sets "Apply labels" may read
         self.member = reader if reader.pk != main.owner_id else None  # None: the owner
         self.found: dict[int, DataSource] = {main.pk: main}
 
@@ -495,6 +496,16 @@ class _Sources:
 
     def info(self, source_id: int) -> dict[str, Any]:
         return source_info(self._existing(source_id))
+
+    def labels(self, label_set_id: int) -> dict[str, Any] | None:
+        """The labels of this preparation's rows for the step "Apply labels" (labeling.py):
+        never a label set of another preparation, which a project member could otherwise
+        read through a preview."""
+        from .labeling import labels_for_step
+
+        if self.prep_id is None:
+            return None
+        return labels_for_step(self.owner_id, self.prep_id, label_set_id)
 
     def _existing(self, source_id: int) -> DataSource:
         from brickdnn.data.table import DataError
@@ -552,7 +563,7 @@ def _run(
     prep_settings = clean_settings(prep.settings if prep_settings is None else prep_settings)
     if upto is not None and upto not in {step["id"] for step in steps}:
         raise DataInputError(f"There is no step '{upto}' (any more).")
-    sources = _Sources(prep.source, user)
+    sources = _Sources(prep.source, user, prep.pk)
     with _user_errors():
         result = run_pipeline(
             _load_table(prep.source),
@@ -563,6 +574,7 @@ def _run(
             source_info=sources.info,
             upto=upto,
             source_id=prep.source_id,
+            load_labels=sources.labels,
         )
     return _Run(result, steps, prep_settings, sources)
 
@@ -897,6 +909,7 @@ def export_fingerprint(prep: DataPrep) -> str:
         "steps": steps,
         "settings": clean_settings(prep.settings),
         "sources": _source_versions(prep, steps),
+        "labels": _label_versions(prep, steps),
     }
     text = json.dumps(
         document, sort_keys=True, separators=(",", ":"), ensure_ascii=True, default=str
@@ -914,6 +927,24 @@ def _source_versions(prep: DataPrep, steps: list[dict[str, Any]]) -> list[dict[s
             wanted = (step.get("params") or {}).get("source")
             found = sources.get(wanted)
             versions.append(_source_version(found) if found is not None else {"missing": wanted})
+    return versions
+
+
+def _label_versions(prep: DataPrep, steps: list[dict[str, Any]]) -> list[Any]:
+    """The versions of the label sets that "Apply labels" steps read (labeling.py): new labels
+    make a new dataset, unchanged ones reuse it."""
+    from .models import LabelSet
+
+    versions: list[Any] = []
+    for step in steps:
+        if step.get("type") == "apply_labels" and step.get("enabled", True):
+            wanted = (step.get("params") or {}).get("label_set")
+            found = (
+                LabelSet.objects.filter(owner_id=prep.owner_id, prep_id=prep.pk, pk=wanted).first()
+                if (isinstance(wanted, int))
+                else None
+            )
+            versions.append([wanted, found.version if found is not None else None])
     return versions
 
 
@@ -1012,6 +1043,7 @@ def export_dataset(prep: DataPrep, name: Any = None, *, user) -> Dataset:
             info = inspect_csv(work / DATA_FILE, name=name)
         _check_written(info, written)
         info.predefined_split = [int(n) for n in written["split_counts"]]
+        labels = _label_counts(run)
         class_names = written.get("class_names")
         info.class_names = [str(c) for c in class_names] if class_names else None
         _freeze(prep, run, work)
@@ -1022,7 +1054,7 @@ def export_dataset(prep: DataPrep, name: Any = None, *, user) -> Dataset:
             name=name,
             kind="csv",
             size_bytes=size,
-            info=info.to_dict(),
+            info={**info.to_dict(), **({"labels": labels} if labels else {})},
             prepared_from=prep,
             fingerprint=fingerprint,
         )
@@ -1037,6 +1069,21 @@ def export_dataset(prep: DataPrep, name: Any = None, *, user) -> Dataset:
             dataset.delete()
         raise
     return dataset
+
+
+def _label_counts(run: _Run) -> dict[str, Any] | None:
+    """What the step "Apply labels" wrote: confirmed labels and suggestions (labeling.py)."""
+    for step in run.steps:
+        if step.get("type") != "apply_labels":
+            continue
+        fitted = run.result.fitted.get(step["id"]) or {}
+        if fitted:
+            return {
+                "confirmed": int(fitted.get("confirmed") or 0),
+                "suggested": int(fitted.get("suggested") or 0),
+                "label_set": (step.get("params") or {}).get("label_set"),
+            }
+    return None
 
 
 def _freeze(prep: DataPrep, run: _Run, work: Path) -> None:

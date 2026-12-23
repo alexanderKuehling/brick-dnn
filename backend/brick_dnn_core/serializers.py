@@ -414,10 +414,25 @@ class RunSummarySerializer(serializers.ModelSerializer):
 class RunDetailSerializer(RunSummarySerializer):
     state = serializers.SerializerMethodField()
     limit_hint = serializers.SerializerMethodField()
+    labels = serializers.SerializerMethodField()
 
     class Meta(RunSummarySerializer.Meta):
-        fields = [*RunSummarySerializer.Meta.fields, "graph", "plan", "state", "limit_hint"]
+        fields = [
+            *RunSummarySerializer.Meta.fields,
+            "graph",
+            "plan",
+            "state",
+            "limit_hint",
+            "labels",
+        ]
         read_only_fields = fields
+
+    def get_labels(self, obj: TrainingRun) -> dict | None:
+        """Trained on labeled data (labeling.py): how many labels were confirmed and how
+        many were suggestions, by source. Null for other data."""
+        upload = obj.upload
+        labels = (upload.info or {}).get("labels") if upload is not None else None
+        return labels if isinstance(labels, dict) else None
 
     def get_limit_hint(self, obj: TrainingRun) -> dict | None:
         """For a run that a limit stopped (or kept from starting), for who started it: which

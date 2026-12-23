@@ -10,8 +10,10 @@ A user sets per API token and per connected app what the agent may do on its own
   logging in: a link to the trained weights (get_weights_download), a dataset or a data
   preparation shared in a project (upload_dataset, create_data_prep and create_upload_link
   with ``project_id``), publishing a run to the Hugging Face Hub (publish_to_huggingface);
-- **deleting**: ask before deleting a network, a training run, a dataset, a data file or a
-  data preparation.
+- **deleting**: ask before deleting a network, a training run, a dataset, a data file, a
+  data preparation or a label set;
+- **labeling** (no switch): confirming labels (MCP confirm_labels) always asks, whatever the
+  rule says and also for tokens without one: an assistant proposes, a person confirms.
 
 The account has a default rule that new tokens and apps get a copy of (without one of its
 own, :data:`BUILTIN_DEFAULT`). Tokens and apps that existed before approvals have no rule and
@@ -199,7 +201,7 @@ def _who(token: ApiToken) -> str:
 class Gate:
     """A call that needs approval: what the server will do once approved."""
 
-    category: str  # training | publishing | deleting
+    category: str  # training | publishing | deleting | labeling
     action: str  # a tool, or share_dataset / share_data_prep
     arguments: dict[str, Any]
     phrase: str  # infinitive: 'start training “GP 1” on random demo data'
@@ -636,7 +638,25 @@ def _gate_delete_prep(request, args: dict[str, Any], rule: Rule) -> Gate | None:
     )
 
 
+# Tools that ask whatever the token's rule is (also tokens and apps without one).
+ALWAYS_ASK = ("confirm_labels",)
+
+
+def _labeling_gate(name: str) -> Callable[[Request, dict[str, Any], Rule], Gate | None]:
+    """The gates of the labeling tools live with them (mcp_labeling.py); they fail closed."""
+
+    def gate(request, args: dict[str, Any], rule: Rule) -> Gate | None:
+        from . import mcp_labeling
+
+        return getattr(mcp_labeling, f"gate_{name}")(request, args, rule)
+
+    return gate
+
+
 GATES: dict[str, Callable[[Request, dict[str, Any], Rule], Gate | None]] = {
+    "confirm_labels": _labeling_gate("confirm_labels"),
+    "suggest_labels": _labeling_gate("suggest_labels"),
+    "delete_label_set": _labeling_gate("delete_label_set"),
     "start_training": _gate_training,
     "get_weights_download": _gate_weights,
     "upload_dataset": _gate_upload,
@@ -651,7 +671,7 @@ GATES: dict[str, Callable[[Request, dict[str, Any], Rule], Gate | None]] = {
 }
 # For the docs and the web app: which tools each switch covers.
 GATED_TOOLS = {
-    "training": ["start_training"],
+    "training": ["start_training", "suggest_labels"],
     "publishing": [
         "get_weights_download",
         "upload_dataset (with project_id)",
@@ -665,7 +685,9 @@ GATED_TOOLS = {
         "delete_dataset",
         "delete_data_source",
         "delete_data_prep",
+        "delete_label_set",
     ],
+    "labeling": ["confirm_labels (always)"],
 }
 
 
@@ -801,7 +823,7 @@ def hold(request, tool, args: dict[str, Any], run: Callable[[dict], tuple[Any, s
     if any(args.get(name) is None for name in tool.required):
         return None
     rule = rule_of(token)
-    if rule == OFF:
+    if rule == OFF and tool.name not in ALWAYS_ASK:
         return None
     try:
         # A gate that cannot tell what the call is about refuses it (GateRefused); None only
@@ -1234,6 +1256,8 @@ REST_ROUTES = {
     ("training-dataset-detail", "DELETE"): ("deleting", "Deleting a dataset"),
     ("data-source-detail", "DELETE"): ("deleting", "Deleting a data file"),
     ("data-prep-detail", "DELETE"): ("deleting", "Deleting a data preparation"),
+    ("label-set-share", "POST"): ("publishing", "Sharing a label set in a project"),
+    ("label-set-detail", "DELETE"): ("deleting", "Deleting a label set"),
 }
 REST_HINT = (
     "The REST API cannot ask for approval: use the MCP server, whose tools ask the user, or "

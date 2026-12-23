@@ -2280,6 +2280,7 @@ export const ui = {
       everyoneInThisNetworkCan:
         'Everyone in this network can train on the datasets shared here and open the preparations in their Data tab; editors can also change the preparations.',
       images: 'Images',
+      labelSets: 'Label sets',
       loadingYourData: 'Loading your data …',
       nothingElseOfYoursTo: 'Nothing else of yours to share',
       nothingFound: 'Nothing found',
@@ -3619,6 +3620,7 @@ export const ui = {
         'CPU minutes per month for your whole account. Empty: no budget of your own.',
       importedTablesDatasetsTrainedWeights:
         'Imported tables {{data_sources}} · datasets {{datasets}} · trained weights {{training_runs}}',
+      withImages: '{{rest}} · images {{label_sets}}',
       mostBeyondTheAllowance: 'Most beyond the allowance',
       noCap: 'No cap',
       noLimitsApplyToYour:

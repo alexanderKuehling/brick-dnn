@@ -18,6 +18,8 @@ vi.mock('@/api', async (importOriginal) => {
   return {
     ...actual,
     api: {
+      // The group “Images” of the sidebar (labeling): none here.
+      labeling: { sets: { list: vi.fn(() => Promise.resolve([])) } },
       projects: { list: vi.fn(), data: { list: vi.fn(), add: vi.fn(), remove: vi.fn() } },
       data: {
         status: vi.fn(),

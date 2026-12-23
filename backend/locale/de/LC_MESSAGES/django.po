@@ -7,26 +7,26 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-#: brick_dnn_core/accounts.py:696
+#: brick_dnn_core/accounts.py:796
 msgid "The current password is wrong."
 msgstr "Das aktuelle Passwort ist falsch."
 
-#: brick_dnn_core/accounts.py:789
+#: brick_dnn_core/accounts.py:889
 msgid "Your plan has no compute beyond its monthly allowance."
 msgstr ""
 "Ihr Tarif enthält keine Rechenzeit über das monatliche Kontingent hinaus."
 
-#: brick_dnn_core/accounts.py:793
+#: brick_dnn_core/accounts.py:893
 msgid ""
 "Compute beyond the allowance needs a subscription that is paid and not cancelled."
 msgstr ""
 "Rechenzeit über das Kontingent hinaus erfordert ein bezahltes, nicht gekündigtes Abonnement."
 
-#: brick_dnn_core/accounts.py:836
+#: brick_dnn_core/accounts.py:936
 msgid "The password is wrong."
 msgstr "Das Passwort ist falsch."
 
-#: brick_dnn_core/accounts.py:841
+#: brick_dnn_core/accounts.py:941
 msgid "Type your username exactly to confirm."
 msgstr "Geben Sie zur Bestätigung Ihren Benutzernamen genau so ein."
 
@@ -196,6 +196,893 @@ msgstr "Nur für Bildmodelle."
 msgid "For models trained on a CSV file only."
 msgstr "Nur für Modelle, die auf einer CSV-Datei trainiert wurden."
 
+#: brick_dnn_core/labeling.py:74
+msgid "This label set does not exist (any more)."
+msgstr "Diesen Bestand gibt es nicht (mehr)."
+
+#: brick_dnn_core/labeling.py:162
+msgid "A class"
+msgstr "Eine Klasse"
+
+#: brick_dnn_core/labeling.py:697
+msgid "A value"
+msgstr "Ein Wert"
+
+#: brick_dnn_core/labeling.py:983
+msgid "The class to merge"
+msgstr "Die Klasse, die zusammengeführt wird,"
+
+#: brick_dnn_core/labeling.py:984
+msgid "The class to merge into"
+msgstr "Die Klasse, in die zusammengeführt wird,"
+
+#: brick_dnn_core/labeling.py:1015
+msgid ""
+"The training dataset %(names)s uses these images. Delete it first (Training → Your datasets), then the label set."
+msgstr ""
+"Der Trainingsdatensatz %(names)s verwendet diese Bilder. Löschen Sie zuerst ihn (Training → Ihre Datensätze), dann den Bestand."
+
+#: brick_dnn_core/labeling.py:135
+msgid "The name must be text."
+msgstr "Der Name muss ein Text sein."
+
+#: brick_dnn_core/labeling.py:138
+msgid "Enter a name."
+msgstr "Geben Sie einen Namen ein."
+
+#: brick_dnn_core/labeling.py:151
+msgid "The notes on the classes must be text."
+msgstr "Die Hinweise zu den Klassen müssen ein Text sein."
+
+#: brick_dnn_core/labeling.py:193
+msgid "The classes must be a list."
+msgstr "Die Klassen müssen eine Liste sein."
+
+#: brick_dnn_core/labeling.py:208
+msgid "A class name"
+msgstr "Ein Klassenname"
+
+#: brick_dnn_core/labeling.py:255
+msgid "This label set has no table."
+msgstr "Dieser Bestand hat keine Tabelle."
+
+#: brick_dnn_core/labeling.py:323
+msgid "Only the owner of a data preparation can label its rows."
+msgstr "Nur der Besitzer einer Aufbereitung kann ihre Zeilen kennzeichnen."
+
+#: brick_dnn_core/labeling.py:327
+msgid "Choose the target column to label, or name a new one."
+msgstr ""
+"Wählen Sie die Zielspalte, die Sie kennzeichnen möchten, oder geben Sie einer neuen einen Namen."
+
+#: brick_dnn_core/labeling.py:330
+msgid "The name of the target column is too long."
+msgstr "Der Name der Zielspalte ist zu lang."
+
+#: brick_dnn_core/labeling.py:333
+msgid "The key column must be the name of a column."
+msgstr "Die Schlüsselspalte muss der Name einer Spalte sein."
+
+#: brick_dnn_core/labeling.py:335
+msgid "The key column cannot be the target column."
+msgstr "Die Schlüsselspalte kann nicht die Zielspalte sein."
+
+#: brick_dnn_core/labeling.py:339
+msgid "The task must be \"classification\" or \"regression\"."
+msgstr "Die Aufgabe muss \"classification\" oder \"regression\" sein."
+
+#: brick_dnn_core/labeling.py:496
+msgid "order must be name, uncertain, confidence or diversity."
+msgstr "order muss name, uncertain, confidence oder diversity sein."
+
+#: brick_dnn_core/labeling.py:584
+msgid "Search for wrong labels first."
+msgstr "Suchen Sie zuerst nach falschen Kennzeichnungen."
+
+#: brick_dnn_core/labeling.py:598
+msgid "Make groups first."
+msgstr "Bilden Sie zuerst Gruppen."
+
+#: brick_dnn_core/labeling.py:699
+msgid "Masks are written with their own endpoint, not as values."
+msgstr ""
+"Masken werden über einen eigenen Endpunkt gespeichert, nicht als Werte."
+
+#: brick_dnn_core/labeling.py:719
+msgid "There is no class “%(text)s”. Add it first."
+msgstr "Es gibt keine Klasse „%(text)s“. Fügen Sie sie zuerst hinzu."
+
+#: brick_dnn_core/labeling.py:740
+msgid "Assistants can only propose labels (propose_labels)."
+msgstr "Assistenten können Kennzeichnungen nur vorschlagen (propose_labels)."
+
+#: brick_dnn_core/labeling.py:742
+msgid "Send the labels as a list."
+msgstr "Senden Sie die Kennzeichnungen als Liste."
+
+#: brick_dnn_core/labeling.py:863
+msgid "label must be an object or null."
+msgstr "label muss ein Objekt oder null sein."
+
+#: brick_dnn_core/labeling.py:867
+msgid "The label to restore has an unknown state or source."
+msgstr ""
+"Die Kennzeichnung, die wiederhergestellt werden soll, hat einen unbekannten Zustand oder eine unbekannte Quelle."
+
+#: brick_dnn_core/labeling.py:875
+msgid "confidence must be between 0 and 1."
+msgstr "confidence muss zwischen 0 und 1 liegen."
+
+#: brick_dnn_core/labeling.py:929
+msgid "A label set of numbers (regression) has no classes."
+msgstr "Ein Bestand mit Zahlen (Regression) hat keine Klassen."
+
+#: brick_dnn_core/labeling.py:982
+msgid "merge must be {\"from\": class, \"into\": class}."
+msgstr "merge muss {\"from\": Klasse, \"into\": Klasse} sein."
+
+#: brick_dnn_core/labeling.py:987
+msgid "Choose two different classes of this label set to merge."
+msgstr ""
+"Wählen Sie zwei verschiedene Klassen dieses Bestands zum Zusammenführen."
+
+#: brick_dnn_core/labeling.py:1122
+msgid "min_confidence must be a number between 0.5 and 1."
+msgstr "min_confidence muss eine Zahl zwischen 0,5 und 1 sein."
+
+#: brick_dnn_core/labeling.py:1124
+msgid "min_confidence must be between 0.5 and 1."
+msgstr "min_confidence muss zwischen 0,5 und 1 liegen."
+
+#: brick_dnn_core/labeling.py:141
+msgid "The name can be at most %(max_name)s characters long."
+msgstr "Der Name darf höchstens %(max_name)s Zeichen lang sein."
+
+#: brick_dnn_core/labeling.py:154
+msgid "The notes can be at most %(max_guidelines)s characters long."
+msgstr "Die Hinweise dürfen höchstens %(max_guidelines)s Zeichen lang sein."
+
+#: brick_dnn_core/labeling.py:170
+msgid "%(what)s must be text or a number."
+msgstr "%(what)s muss ein Text oder eine Zahl sein."
+
+#: brick_dnn_core/labeling.py:173
+msgid "%(what)s cannot be empty."
+msgstr "%(what)s darf nicht leer sein."
+
+#: brick_dnn_core/labeling.py:176
+msgid "%(what)s can be at most %(max_class_name)s characters long."
+msgstr "%(what)s darf höchstens %(max_class_name)s Zeichen lang sein."
+
+#: brick_dnn_core/labeling.py:197
+msgid "A label set can have at most %(limit)s classes."
+msgstr "Ein Bestand kann höchstens %(limit)s Klassen haben."
+
+#: brick_dnn_core/labeling.py:207
+msgid "Every class needs a name."
+msgstr "Jede Klasse braucht einen Namen."
+
+#: brick_dnn_core/labeling.py:269
+msgid "There is no column “%(key_column)s” in the table."
+msgstr "Die Tabelle hat keine Spalte „%(key_column)s“."
+
+#: brick_dnn_core/labeling.py:275
+msgid ""
+"The column “%(key_column)s” has empty cells, so it cannot name the rows. Choose another column or none (then the row numbers name them)."
+msgstr ""
+"Die Spalte „%(key_column)s“ hat leere Zellen und kann die Zeilen daher nicht benennen. Wählen Sie eine andere Spalte oder keine (dann benennen die Zeilennummern sie)."
+
+#: brick_dnn_core/labeling.py:283
+msgid ""
+"The column “%(key_column)s” has values that repeat, so it cannot name the rows. Choose a column with a different value in every row, or none."
+msgstr ""
+"Die Spalte „%(key_column)s“ hat Werte, die sich wiederholen, und kann die Zeilen daher nicht benennen. Wählen Sie eine Spalte mit einem anderen Wert in jeder Zeile oder keine."
+
+#: brick_dnn_core/labeling.py:290
+msgid "The values of “%(key_column)s” are too long to name the rows."
+msgstr ""
+"Die Werte von „%(key_column)s“ sind zu lang, um die Zeilen zu benennen."
+
+#: brick_dnn_core/labeling.py:492
+msgid "state must be one of %(join)s."
+msgstr "state muss einer dieser Werte sein: %(join)s."
+
+#: brick_dnn_core/labeling.py:501
+msgid "cursor and limit must be whole numbers."
+msgstr "cursor und limit müssen ganze Zahlen sein."
+
+#: brick_dnn_core/labeling.py:716
+msgid ""
+"There is no class “%(text)s”. Only the owner of the label set adds classes."
+msgstr ""
+"Es gibt keine Klasse „%(text)s“. Klassen fügt nur der Besitzer des Bestands hinzu."
+
+#: brick_dnn_core/labeling.py:745
+msgid "At most %(max_labels_per_request)s labels per request."
+msgstr "Höchstens %(max_labels_per_request)s Kennzeichnungen pro Anfrage."
+
+#: brick_dnn_core/labeling.py:751
+msgid "Every label needs an item."
+msgstr "Jede Kennzeichnung braucht einen Eintrag."
+
+#: brick_dnn_core/labeling.py:761
+msgid "There is no item “%(unknown)s” in this label set."
+msgstr "Dieser Bestand hat keinen Eintrag „%(unknown)s“."
+
+#: brick_dnn_core/labeling.py:954
+msgid ""
+"The class “%(gone)s” still has labels. Merge it into another class or remove its labels first."
+msgstr ""
+"Die Klasse „%(gone)s“ hat noch Kennzeichnungen. Führen Sie sie mit einer anderen Klasse zusammen oder entfernen Sie zuerst ihre Kennzeichnungen."
+
+#: brick_dnn_core/labeling.py:966
+msgid ""
+"A class of the masks cannot be removed while masks use it; merge it instead."
+msgstr ""
+"Eine Klasse der Masken kann nicht entfernt werden, solange Masken sie verwenden; führen Sie sie stattdessen zusammen."
+
+#: brick_dnn_core/labeling.py:210
+msgid "The class “%(name)s” is there twice."
+msgstr "Die Klasse „%(name)s“ gibt es doppelt."
+
+#: brick_dnn_core/labeling.py:215
+msgid "The color of “%(name)s” must look like #1c7ed6."
+msgstr "Die Farbe von „%(name)s“ muss wie #1c7ed6 aussehen."
+
+#: brick_dnn_core/labeling.py:222
+msgid "The id of “%(name)s” must be a whole number below %(limit)s."
+msgstr "Die ID von „%(name)s“ muss eine ganze Zahl unter %(limit)s sein."
+
+#: brick_dnn_core/labeling.py:348
+msgid ""
+"“%(target)s” has more than %(max_classes)s different values; label it as numbers (regression) instead."
+msgstr ""
+"„%(target)s“ hat mehr als %(max_classes)s verschiedene Werte; kennzeichnen Sie sie stattdessen als Zahlen (Regression)."
+
+#: brick_dnn_core/labeling.py:605
+msgid "group must be a whole number."
+msgstr "group muss eine ganze Zahl sein."
+
+#: brick_dnn_core/labeling.py:706
+msgid "“%(text)s” is not a finite number."
+msgstr "„%(text)s“ ist keine endliche Zahl."
+
+#: brick_dnn_core/labeling.py:754
+msgid "action must be one of %(join)s."
+msgstr "action muss einer dieser Werte sein: %(join)s."
+
+#: brick_dnn_core/labeling.py:811
+msgid "“%(item)s” has no suggestion to accept."
+msgstr "„%(item)s“ hat keinen Vorschlag, der übernommen werden kann."
+
+#: brick_dnn_core/labeling.py:999
+msgid ""
+"“%(source)s” was merged into “%(into)s” in part of the masks (up to %(left)s are left). Merge again to finish."
+msgstr ""
+"„%(source)s“ wurde in einem Teil der Masken mit „%(into)s“ zusammengeführt (bis zu %(left)s sind noch übrig). Führen Sie sie noch einmal zusammen, um es abzuschließen."
+
+#: brick_dnn_core/labeling.py:1132
+msgid "The class"
+msgstr "Die Klasse"
+
+#: brick_dnn_core/labeling.py:167
+msgid "%(what)s must be a finite number."
+msgstr "%(what)s muss eine endliche Zahl sein."
+
+#: brick_dnn_core/labeling.py:704
+msgid "“%(text)s” is not a number."
+msgstr "„%(text)s“ ist keine Zahl."
+
+#: brick_dnn_core/labeling_exchange.py:153
+msgid "Only images with classes can be downloaded in class folders."
+msgstr "Nur Bilder mit Klassen lassen sich in Klassenordnern herunterladen."
+
+#: brick_dnn_core/labeling_exchange.py:212
+msgid "The file is empty."
+msgstr "Die Datei ist leer."
+
+#: brick_dnn_core/labeling_exchange.py:218
+msgid ""
+"The file needs the columns item and value (like the CSV download of a label set)."
+msgstr ""
+"Die Datei braucht die Spalten item und value (wie der CSV-Download eines Bestands)."
+
+#: brick_dnn_core/labeling_exchange.py:254
+msgid "Masks are imported from COCO or Label Studio files (JSON)."
+msgstr "Masken werden aus COCO- oder Label-Studio-Dateien (JSON) importiert."
+
+#: brick_dnn_core/labeling_exchange.py:284
+msgid "state must be \"suggested\" or \"confirmed\"."
+msgstr "state muss \"suggested\" oder \"confirmed\" sein."
+
+#: brick_dnn_core/labeling_exchange.py:553
+msgid "A Label Studio export is a list of tasks."
+msgstr "Ein Export aus Label Studio ist eine Liste von Aufgaben (Tasks)."
+
+#: brick_dnn_core/labeling_exchange.py:102
+msgid ""
+"These files are larger than %(max_download_bytes)s MB together: too large for one download. Make a training dataset of them instead, or download the labels as CSV."
+msgstr ""
+"Diese Dateien sind zusammen größer als %(max_download_bytes)s MB: zu groß für einen Download. Erstellen Sie stattdessen einen Trainingsdatensatz daraus oder laden Sie die Kennzeichnungen als CSV herunter."
+
+#: brick_dnn_core/labeling_exchange.py:258
+msgid "The file is not valid JSON."
+msgstr "Die Datei ist kein gültiges JSON."
+
+#: brick_dnn_core/labeling_exchange.py:287
+msgid "The file is larger than %(max_import_bytes)s MB."
+msgstr "Die Datei ist größer als %(max_import_bytes)s MB."
+
+#: brick_dnn_core/labeling_exchange.py:323
+msgid ""
+"“%(new_classes)s” is no class of this label set. Only the owner of the label set adds classes."
+msgstr ""
+"„%(new_classes)s“ ist keine Klasse dieses Bestands. Klassen fügt nur der Besitzer des Bestands hinzu."
+
+#: brick_dnn_core/labeling_exchange.py:427
+msgid ""
+"You have %(max_practice_sets)s practice sets already. Delete one to make a new one."
+msgstr ""
+"Sie haben schon %(max_practice_sets)s Übungsbestände. Löschen Sie einen, um einen neuen anzulegen."
+
+#: brick_dnn_core/labeling_exchange.py:227
+msgid "The file has more than %(max_import_rows)s rows."
+msgstr "Die Datei hat mehr als %(max_import_rows)s Zeilen."
+
+#: brick_dnn_core/labeling_exchange.py:204
+msgid "The file is not text (UTF-8)."
+msgstr "Die Datei ist kein Text (UTF-8)."
+
+#: brick_dnn_core/labeling_images.py:260
+msgid ""
+"“%(name)s” has too many pixels (at most %(max_pixels)s million, JPEG photos %(max_jpeg_pixels)s million)."
+msgstr ""
+"„%(name)s“ hat zu viele Pixel (höchstens %(max_pixels)s Millionen, JPEG-Fotos %(max_jpeg_pixels)s Millionen)."
+
+#: brick_dnn_core/labeling_images.py:592
+msgid "This dataset does not exist (any more)."
+msgstr "Diesen Datensatz gibt es nicht (mehr)."
+
+#: brick_dnn_core/labeling_images.py:198
+msgid "The ZIP file contains an unsafe path: “%(name)s”."
+msgstr "Die ZIP-Datei enthält einen unsicheren Pfad: „%(name)s“."
+
+#: brick_dnn_core/labeling_images.py:207
+msgid "The path “%(path)s…” is too long (at most %(max_path)s)."
+msgstr "Der Pfad „%(path)s…“ ist zu lang (höchstens %(max_path)s)."
+
+#: brick_dnn_core/labeling_images.py:219
+msgid "This is not a valid ZIP file."
+msgstr "Das ist keine gültige ZIP-Datei."
+
+#: brick_dnn_core/labeling_images.py:229
+msgid "The ZIP file contains symbolic links."
+msgstr "Die ZIP-Datei enthält symbolische Links."
+
+#: brick_dnn_core/labeling_images.py:507
+msgid "Choose a ZIP file of images."
+msgstr "Wählen Sie eine ZIP-Datei mit Bildern."
+
+#: brick_dnn_core/labeling_images.py:521
+msgid "kind must be images or segmentation."
+msgstr "kind muss images oder segmentation sein."
+
+#: brick_dnn_core/labeling_images.py:558
+msgid "A table has no images."
+msgstr "Eine Tabelle hat keine Bilder."
+
+#: brick_dnn_core/labeling_images.py:561
+msgid "Choose a ZIP file or images."
+msgstr "Wählen Sie eine ZIP-Datei oder Bilder."
+
+#: brick_dnn_core/labeling_images.py:564
+msgid "The files are too large."
+msgstr "Die Dateien sind zu groß."
+
+#: brick_dnn_core/labeling_images.py:599
+msgid "This dataset was made from a label set: open that."
+msgstr "Dieser Datensatz wurde aus einem Bestand erstellt: Öffnen Sie diesen."
+
+#: brick_dnn_core/labeling_images.py:602
+msgid "The images of this dataset are missing."
+msgstr "Die Bilder dieses Datensatzes fehlen."
+
+#: brick_dnn_core/labeling_images.py:726
+msgid "This link has expired. Reload the page."
+msgstr "Dieser Link ist abgelaufen. Laden Sie die Seite neu."
+
+#: brick_dnn_core/labeling_images.py:832
+msgid "Add at least two classes first."
+msgstr "Fügen Sie zuerst mindestens zwei Klassen hinzu."
+
+#: brick_dnn_core/labeling_images.py:834
+msgid ""
+"Label at least %(min_per_class)s images of each of two classes first (%(missing)s more per class)."
+msgstr ""
+"Kennzeichnen Sie zuerst mindestens %(min_per_class)s Bilder von jeder von zwei Klassen (noch %(missing)s pro Klasse)."
+
+#: brick_dnn_core/labeling_images.py:234
+msgid ""
+"“%(path)s” unpacks to %(file_size)s MB from %(compress_size)s KB: this is not an image."
+msgstr ""
+"„%(path)s“ wird aus %(compress_size)s KB zu %(file_size)s MB entpackt: Das ist kein Bild."
+
+#: brick_dnn_core/labeling_images.py:246
+msgid "The images in the ZIP file are larger than %(budget)s GB unpacked."
+msgstr "Die Bilder in der ZIP-Datei sind entpackt größer als %(budget)s GB."
+
+#: brick_dnn_core/labeling_images.py:252
+msgid "A label set can hold at most %(max_images)s images."
+msgstr "Ein Bestand kann höchstens %(max_images)s Bilder enthalten."
+
+#: brick_dnn_core/labeling_images.py:297
+msgid "“%(name)s” is not an image that can be read."
+msgstr "„%(name)s“ ist kein Bild, das gelesen werden kann."
+
+#: brick_dnn_core/labeling_images.py:511
+msgid ""
+"The file is too large. Uploads are limited to %(training_max_upload_mb)s MB."
+msgstr ""
+"Die Datei ist zu groß. Uploads sind auf %(training_max_upload_mb)s MB begrenzt."
+
+#: brick_dnn_core/labeling_images.py:486
+msgid "The ZIP file lies about the size of an image."
+msgstr "Die ZIP-Datei gibt die Größe eines Bildes falsch an."
+
+#: brick_dnn_core/labeling_images.py:482
+msgid "“%(filename)s” cannot be read."
+msgstr "„%(filename)s“ kann nicht gelesen werden."
+
+#: brick_dnn_core/labeling_jobs.py:657
+msgid "The job failed because of an error on the server. Try it again later."
+msgstr ""
+"Die Berechnung ist wegen eines Fehlers auf dem Server fehlgeschlagen. Versuchen Sie es später noch einmal."
+
+#: brick_dnn_core/labeling_jobs.py:660
+msgid "The job stopped unexpectedly. Start it again."
+msgstr "Die Berechnung hat unerwartet aufgehört. Starten Sie sie noch einmal."
+
+#: brick_dnn_core/labeling_jobs.py:661
+msgid "The job did not finish (the server restarted). Start it again."
+msgstr ""
+"Die Berechnung wurde nicht fertig (der Server wurde neu gestartet). Starten Sie sie noch einmal."
+
+#: brick_dnn_core/labeling_jobs.py:109
+msgid "Only your own trainings can suggest labels."
+msgstr "Nur Ihre eigenen Trainings können Kennzeichnungen vorschlagen."
+
+#: brick_dnn_core/labeling_jobs.py:111
+msgid "Choose a finished training with trained weights."
+msgstr "Wählen Sie ein abgeschlossenes Training mit trainierten Gewichten."
+
+#: brick_dnn_core/labeling_jobs.py:122
+msgid "A segmentation network suggests masks, not classes."
+msgstr "Ein Segmentierungsnetz schlägt Masken vor, keine Klassen."
+
+#: brick_dnn_core/labeling_jobs.py:137
+msgid "This training did not learn from a table."
+msgstr "Dieses Training hat nicht aus einer Tabelle gelernt."
+
+#: brick_dnn_core/labeling_jobs.py:140
+msgid ""
+"Choose a training on a dataset made from this preparation: it prepares the rows of the table like its training data."
+msgstr ""
+"Wählen Sie ein Training auf einem Datensatz aus dieser Aufbereitung: Es bereitet die Zeilen der Tabelle wie seine Trainingsdaten auf."
+
+#: brick_dnn_core/labeling_jobs.py:147
+msgid ""
+"This training cannot prepare raw rows (its dataset was made before that existed)."
+msgstr ""
+"Dieses Training kann keine Rohzeilen aufbereiten (sein Datensatz wurde erstellt, bevor es das gab)."
+
+#: brick_dnn_core/labeling_jobs.py:153
+msgid "This training predicts classes; the labels are numbers (regression)."
+msgstr ""
+"Dieses Training sagt Klassen vorher; die Kennzeichnungen sind Zahlen (Regression)."
+
+#: brick_dnn_core/labeling_jobs.py:155
+msgid "This training predicts numbers (regression); the labels are classes."
+msgstr ""
+"Dieses Training sagt Zahlen vorher (Regression); die Kennzeichnungen sind Klassen."
+
+#: brick_dnn_core/labeling_jobs.py:115
+msgid "Masks are suggested by a segmentation network (one class per pixel)."
+msgstr "Masken schlägt ein Segmentierungsnetz vor (eine Klasse pro Pixel)."
+
+#: brick_dnn_core/labeling_jobs.py:119
+msgid "Masks cannot be suggested on this server yet."
+msgstr "Auf diesem Server können noch keine Masken vorgeschlagen werden."
+
+#: brick_dnn_core/labeling_jobs.py:129
+msgid "This training did not learn from images."
+msgstr "Dieses Training hat nicht aus Bildern gelernt."
+
+#: brick_dnn_core/labeling_jobs.py:133
+msgid "This training knows fewer than two of the classes of these images."
+msgstr "Dieses Training kennt weniger als zwei der Klassen dieser Bilder."
+
+#: brick_dnn_core/labeling_jobs.py:262
+msgid "limit must be a whole number of at least 1."
+msgstr "limit muss eine ganze Zahl ab 1 sein."
+
+#: brick_dnn_core/labeling_jobs.py:266
+msgid "Every item has a confirmed label: there is nothing to suggest."
+msgstr ""
+"Jeder Eintrag hat eine bestätigte Kennzeichnung: Es gibt nichts vorzuschlagen."
+
+#: brick_dnn_core/labeling_jobs.py:312
+msgid "Something is being worked out for these data already."
+msgstr "Für diese Daten wird schon etwas berechnet."
+
+#: brick_dnn_core/labeling_jobs.py:317
+msgid ""
+"A job of yours (suggestions, groups …) is already running. Wait until it has finished."
+msgstr ""
+"Eine Berechnung von Ihnen (Vorschläge, Gruppen …) läuft schon. Warten Sie, bis sie fertig ist."
+
+#: brick_dnn_core/labeling_jobs.py:349
+msgid "Table rows are compared by their columns; choose no training."
+msgstr ""
+"Tabellenzeilen werden über ihre Spalten verglichen; wählen Sie kein Training."
+
+#: brick_dnn_core/labeling_jobs.py:355
+msgid "This training does not exist (any more)."
+msgstr "Dieses Training gibt es nicht (mehr)."
+
+#: brick_dnn_core/labeling_jobs.py:369
+msgid "This works with classes and target values, not with masks."
+msgstr "Das funktioniert mit Klassen und Zielwerten, nicht mit Masken."
+
+#: brick_dnn_core/labeling_jobs.py:387
+msgid "embedding must be \"auto\", \"pixels\" or \"pretrained\"."
+msgstr "embedding muss \"auto\", \"pixels\" oder \"pretrained\" sein."
+
+#: brick_dnn_core/labeling_jobs.py:515
+msgid "Unknown job: %(kind)s."
+msgstr "Unbekannte Berechnung: %(kind)s."
+
+#: brick_dnn_core/labeling_jobs.py:743
+msgid "The training was deleted."
+msgstr "Das Training wurde gelöscht."
+
+#: brick_dnn_core/labeling_jobs.py:325
+msgid "The server is busy with other jobs. Try again in a few minutes."
+msgstr ""
+"Der Server ist mit anderen Berechnungen beschäftigt. Versuchen Sie es in ein paar Minuten noch einmal."
+
+#: brick_dnn_core/labeling_jobs.py:367
+msgid "kind must be one of %(join)s."
+msgstr "kind muss einer dieser Werte sein: %(join)s."
+
+#: brick_dnn_core/labeling_jobs.py:393
+msgid "The pretrained model for photos is not set up on this server."
+msgstr ""
+"Das vortrainierte Modell für Fotos ist auf diesem Server nicht eingerichtet."
+
+#: brick_dnn_core/labeling_jobs.py:399
+msgid "method must be \"spreading\" or \"self_training\"."
+msgstr "method muss \"spreading\" oder \"self_training\" sein."
+
+#: brick_dnn_core/labeling_jobs.py:640
+msgid ""
+"Stopped: the job used the CPU time it may use (%(minutes)s CPU minutes)."
+msgstr ""
+"Angehalten: Die Berechnung hat die Rechenzeit verbraucht, die sie nutzen darf (%(minutes)s CPU-Minuten)."
+
+#: brick_dnn_core/labeling_jobs.py:381
+msgid "count must be a whole number from 2 to %(max_groups)s."
+msgstr "count muss eine ganze Zahl von 2 bis %(max_groups)s sein."
+
+#: brick_dnn_core/labeling_jobs.py:876
+msgid "The training could not predict the rows: %(reason)s"
+msgstr "Das Training konnte die Zeilen nicht vorhersagen: %(reason)s"
+
+#: brick_dnn_core/labeling_masks.py:479
+msgid "A brush mask of the Label Studio file is broken."
+msgstr "Eine Pinselmaske der Label-Studio-Datei ist beschädigt."
+
+#: brick_dnn_core/labeling_masks.py:399
+msgid "The file holds the masks of too many images at once. Split it up."
+msgstr ""
+"Die Datei enthält die Masken von zu vielen Bildern auf einmal. Teilen Sie sie auf."
+
+#: brick_dnn_core/labeling_masks.py:500
+msgid "A brush mask of the Label Studio file does not fit its image."
+msgstr "Eine Pinselmaske der Label-Studio-Datei passt nicht zu ihrem Bild."
+
+#: brick_dnn_core/labeling_masks.py:713
+msgid "No image has a confirmed mask yet."
+msgstr "Noch kein Bild hat eine bestätigte Maske."
+
+#: brick_dnn_core/labeling_masks.py:776
+msgid "The training knows none of the classes of these masks."
+msgstr "Das Training kennt keine der Klassen dieser Masken."
+
+#: brick_dnn_core/labeling_masks.py:837
+msgid "Paint and confirm the masks of at least two images first."
+msgstr ""
+"Malen und bestätigen Sie zuerst die Masken von mindestens zwei Bildern."
+
+#: brick_dnn_core/labeling_masks.py:964
+msgid "Click inside the object at least once."
+msgstr "Klicken Sie mindestens einmal in das Objekt."
+
+#: brick_dnn_core/labeling_masks.py:190
+msgid ""
+"The mask of “%(item)s” is %(mask_width)s × %(mask_height)s pixels; the image is %(width)s × %(height)s."
+msgstr ""
+"Die Maske von „%(item)s“ hat %(mask_width)s × %(mask_height)s Pixel, das Bild %(width)s × %(height)s."
+
+#: brick_dnn_core/labeling_masks.py:205
+msgid ""
+"The mask of “%(item)s” holds values that are no class of this set: %(join)s."
+msgstr ""
+"Die Maske von „%(item)s“ enthält Werte, die keine Klasse dieses Bestands sind: %(join)s."
+
+#: brick_dnn_core/labeling_masks.py:297
+msgid ""
+"“%(missing)s” is no class of this label set. Only the owner of the label set adds classes."
+msgstr ""
+"„%(missing)s“ ist keine Klasse dieses Bestands. Klassen fügt nur der Besitzer des Bestands hinzu."
+
+#: brick_dnn_core/labeling_masks.py:311
+msgid "Masks can have at most %(max_mask_classes)s classes."
+msgstr "Masken können höchstens %(max_mask_classes)s Klassen haben."
+
+#: brick_dnn_core/labeling_masks.py:370
+msgid "A polygon of the file has more than %(max_polygon_points)s points."
+msgstr "Ein Polygon der Datei hat mehr als %(max_polygon_points)s Punkte."
+
+#: brick_dnn_core/labeling_masks.py:387
+msgid ""
+"The polygons of the file have more than %(max_import_points)s points. Import them in several files."
+msgstr ""
+"Die Polygone der Datei haben mehr als %(max_import_points)s Punkte. Importieren Sie sie in mehreren Dateien."
+
+#: brick_dnn_core/labeling_masks.py:467
+msgid "Masks can be at most %(max_mask_side)s pixels wide and high."
+msgstr "Masken können höchstens %(max_mask_side)s Pixel breit und hoch sein."
+
+#: brick_dnn_core/labeling_masks.py:553
+msgid ""
+"A mask has more than %(max_rle_runs)s runs, too many for Label Studio's format. Download the masks as a ZIP file instead."
+msgstr ""
+"Eine Maske hat mehr als %(max_rle_runs)s Läufe der Lauflängenkodierung, zu viele für das Format von Label Studio. Laden Sie die Masken stattdessen als ZIP-Datei herunter."
+
+#: brick_dnn_core/labeling_masks.py:926
+msgid "Send 1 to %(max_clicks)s clicks."
+msgstr "Senden Sie 1 bis %(max_clicks)s Klicks."
+
+#: brick_dnn_core/labeling_masks.py:951
+msgid "A click is {x, y, positive}."
+msgstr "Ein Klick ist {x, y, positive}."
+
+#: brick_dnn_core/labeling_masks.py:958
+msgid "A click lies outside the image."
+msgstr "Ein Klick liegt außerhalb des Bildes."
+
+#: brick_dnn_core/labeling_masks.py:511
+msgid ""
+"A brush mask of the Label Studio file has more than %(max_rle_runs)s runs."
+msgstr ""
+"Eine Pinselmaske der Label-Studio-Datei hat mehr als %(max_rle_runs)s Läufe der Lauflängenkodierung."
+
+#: brick_dnn_core/labeling_masks.py:956
+msgid "A click needs x and y in pixels."
+msgstr "Ein Klick braucht x und y in Pixeln."
+
+#: brick_dnn_core/labeling_masks.py:671
+msgid ""
+"The masks are too large for one Label Studio file. Download them as a ZIP file instead."
+msgstr ""
+"Die Masken sind zu groß für eine Label-Studio-Datei. Laden Sie sie stattdessen als ZIP-Datei herunter."
+
+#: brick_dnn_core/labeling_masks.py:633
+msgid "A polygon of the file has a broken point."
+msgstr "Ein Polygon der Datei hat einen fehlerhaften Punkt."
+
+#: brick_dnn_core/labeling_ml.py:148
+msgid "The table has no number or category columns to compare the rows by."
+msgstr ""
+"Die Tabelle hat keine Zahlen- oder Kategoriespalten, über die sich die Zeilen vergleichen lassen."
+
+#: brick_dnn_core/labeling_ml.py:190
+msgid "At least two items are needed to make groups."
+msgstr "Für Gruppen braucht es mindestens zwei Einträge."
+
+#: brick_dnn_core/labeling_ml.py:248
+msgid "The search for wrong labels works with classes, not numbers."
+msgstr ""
+"Die Suche nach falschen Kennzeichnungen funktioniert mit Klassen, nicht mit Zahlen."
+
+#: brick_dnn_core/labeling_ml.py:253
+msgid "Confirm at least two labels of each of two classes first."
+msgstr ""
+"Bestätigen Sie zuerst mindestens zwei Kennzeichnungen von jeder von zwei Klassen."
+
+#: brick_dnn_core/labeling_ml.py:327
+msgid "Semi-supervised suggestions work with classes, not numbers."
+msgstr ""
+"Teilüberwachte Vorschläge funktionieren mit Klassen, nicht mit Zahlen."
+
+#: brick_dnn_core/labeling_ml.py:343
+msgid "Confirm labels of at least two classes first."
+msgstr "Bestätigen Sie zuerst Kennzeichnungen von mindestens zwei Klassen."
+
+#: brick_dnn_core/labeling_ml.py:164
+msgid "At most %(max_items)s items can be compared at once."
+msgstr "Höchstens %(max_items)s Einträge lassen sich auf einmal vergleichen."
+
+#: brick_dnn_core/labeling_ml.py:333
+msgid "Label spreading works with at most %(max_spread_rows)s items."
+msgstr ""
+"Label Spreading funktioniert mit höchstens %(max_spread_rows)s Einträgen."
+
+#: brick_dnn_core/labeling_rules.py:40
+msgid "Rules are for the rows of a table."
+msgstr "Regeln sind für die Zeilen einer Tabelle."
+
+#: brick_dnn_core/labeling_rules.py:42
+msgid "The rules must be a list."
+msgstr "Die Regeln müssen eine Liste sein."
+
+#: brick_dnn_core/labeling_rules.py:44
+msgid "At most %(max_rules)s rules."
+msgstr "Höchstens %(max_rules)s Regeln."
+
+#: brick_dnn_core/labeling_rules.py:51
+msgid "Rule %(number)s: the value"
+msgstr "Regel %(number)s: Der Wert"
+
+#: brick_dnn_core/labeling_rules.py:49
+msgid "Rule %(number)s: expected an object."
+msgstr "Regel %(number)s: Ein Objekt wird erwartet."
+
+#: brick_dnn_core/labeling_rules.py:56
+msgid "Rule %(number)s: add at least one condition."
+msgstr "Regel %(number)s: Fügen Sie mindestens eine Bedingung hinzu."
+
+#: brick_dnn_core/labeling_rules.py:60
+msgid "Rule %(number)s: at most %(max_conditions)s conditions."
+msgstr "Regel %(number)s: höchstens %(max_conditions)s Bedingungen."
+
+#: brick_dnn_core/labeling_rules.py:67
+msgid "Rule %(number)s: choose a column of the table."
+msgstr "Regel %(number)s: Wählen Sie eine Spalte der Tabelle."
+
+#: brick_dnn_core/labeling_rules.py:72
+msgid "Rule %(number)s: the operator must be one of %(join)s."
+msgstr "Regel %(number)s: Der Operator muss einer dieser sein: %(join)s."
+
+#: brick_dnn_core/labeling_rules.py:268
+msgid ""
+"“%(new)s” is no class of this label set. Only the owner of the label set adds classes."
+msgstr ""
+"„%(new)s“ ist keine Klasse dieses Bestands. Klassen fügt nur der Besitzer des Bestands hinzu."
+
+#: brick_dnn_core/labeling_rules.py:81
+msgid "Rule %(number)s: 'in' needs a list of values."
+msgstr "Regel %(number)s: 'in' braucht eine Liste von Werten."
+
+#: brick_dnn_core/labeling_rules.py:95
+msgid "Rule %(number)s: %(op)s needs a finite number."
+msgstr "Regel %(number)s: %(op)s braucht eine endliche Zahl."
+
+#: brick_dnn_core/labeling_rules.py:101
+msgid "Rule %(number)s: give a value to compare with."
+msgstr "Regel %(number)s: Geben Sie einen Wert zum Vergleichen an."
+
+#: brick_dnn_core/labeling_rules.py:90
+msgid "Rule %(number)s: %(op)s needs a number."
+msgstr "Regel %(number)s: %(op)s braucht eine Zahl."
+
+#: brick_dnn_core/labeling_team.py:165
+msgid "Only the owner and editors of the set's projects can be given items."
+msgstr ""
+"Einträge können nur der Besitzer und die Bearbeiter der Projekte des Bestands bekommen."
+
+#: brick_dnn_core/labeling_team.py:258
+msgid "Second opinions are for classes, not masks."
+msgstr "Zweite Meinungen gibt es für Klassen, nicht für Masken."
+
+#: brick_dnn_core/labeling_team.py:261
+msgid "Only items with a confirmed label get a second opinion."
+msgstr ""
+"Nur Einträge mit einer bestätigten Kennzeichnung bekommen eine zweite Meinung."
+
+#: brick_dnn_core/labeling_team.py:264
+msgid ""
+"A second opinion comes from someone else than who confirmed the label."
+msgstr ""
+"Eine zweite Meinung kommt von jemand anderem als der Person, die die Kennzeichnung bestätigt hat."
+
+#: brick_dnn_core/labeling_team.py:108
+msgid "Choose a project you own or edit."
+msgstr "Wählen Sie ein Projekt, das Ihnen gehört oder das Sie bearbeiten."
+
+#: brick_dnn_core/labeling_team.py:113
+msgid "The label set is not shared in this project."
+msgstr "Der Bestand ist in diesem Projekt nicht geteilt."
+
+#: brick_dnn_core/labeling_team.py:152
+msgid "items must be a list of items."
+msgstr "items muss eine Liste von Einträgen sein."
+
+#: brick_dnn_core/labeling_team.py:159
+msgid "Name the items to take back."
+msgstr "Nennen Sie die Einträge, die zurückgenommen werden sollen."
+
+#: brick_dnn_core/labeling_team.py:268
+msgid "“%(text)s” is no class of this set."
+msgstr "„%(text)s“ ist keine Klasse dieses Bestands."
+
+#: brick_dnn_core/labeling_team.py:155
+msgid "At most %(max_assign)s items at a time."
+msgstr "Höchstens %(max_assign)s Einträge auf einmal."
+
+#: brick_dnn_core/labeling_team.py:172
+msgid "count must be a whole number from 1 to %(max_assign)s."
+msgstr "count muss eine ganze Zahl von 1 bis %(max_assign)s sein."
+
+#: brick_dnn_core/labeling_views.py:34
+msgid ""
+"API tokens can only propose labels (POST …/propose/ or the MCP tool propose_labels); people confirm them in the app."
+msgstr ""
+"API-Tokens können Kennzeichnungen nur vorschlagen (POST …/propose/ oder das MCP-Werkzeug propose_labels); bestätigt werden sie von Menschen in der App."
+
+#: brick_dnn_core/labeling_views.py:641
+msgid "This job does not exist."
+msgstr "Diese Berechnung gibt es nicht."
+
+#: brick_dnn_core/labeling_views.py:171
+msgid "This data preparation does not exist (any more)."
+msgstr "Diese Aufbereitung gibt es nicht (mehr)."
+
+#: brick_dnn_core/labeling_views.py:299
+msgid "This image is not in the label set."
+msgstr "Dieses Bild ist nicht im Bestand."
+
+#: brick_dnn_core/labeling_views.py:573
+msgid "format must be csv, folders, label-studio or masks."
+msgstr "format muss csv, folders, label-studio oder masks sein."
+
+#: brick_dnn_core/labeling_views.py:99
+msgid "Only the owner of the label set can do this."
+msgstr "Das kann nur der Besitzer des Bestands."
+
+#: brick_dnn_core/labeling_views.py:102
+msgid "Viewers of a project can look at its labels, not change them."
+msgstr ""
+"Wer ein Projekt nur ansieht, kann seine Kennzeichnungen ansehen, aber nicht ändern."
+
+#: brick_dnn_core/labeling_views.py:261
+msgid "Rows of a table reach training through their preparation."
+msgstr "Zeilen einer Tabelle kommen über ihre Aufbereitung ins Training."
+
+#: brick_dnn_core/labeling_views.py:295
+msgid "Only label sets of masks have masks."
+msgstr "Nur Bestände mit Masken haben Masken."
+
+#: brick_dnn_core/labeling_views.py:318
+msgid "data must hold one byte per pixel."
+msgstr "data muss ein Byte pro Pixel enthalten."
+
+#: brick_dnn_core/labeling_views.py:584
+msgid "Choose a CSV file."
+msgstr "Wählen Sie eine CSV-Datei."
+
+#: brick_dnn_core/labeling_views.py:589
+msgid "The file is too large."
+msgstr "Die Datei ist zu groß."
+
+#: brick_dnn_core/labeling_views.py:309
+msgid "The image is %(width)s × %(height)s pixels."
+msgstr "Das Bild hat %(width)s × %(height)s Pixel."
+
+#: brick_dnn_core/labeling_views.py:316
+msgid "data must be the pixels in base64."
+msgstr "data müssen die Pixel in Base64 sein."
+
 #: brick_dnn_core/legal.py:39
 msgid "Imprint"
 msgstr "Impressum"
@@ -248,147 +1135,171 @@ msgstr "%(name)s – ein Netz, gebaut mit Brick DNN"
 msgid "Hello,"
 msgstr "Hallo,"
 
-#: brick_dnn_core/notices.py:62
+#: brick_dnn_core/notices.py:63
 msgid ""
 "If this was not you, change your password right away and turn on two-factor authentication in Settings → Security, or ask the operator of the site for help."
 msgstr ""
 "Falls Sie das nicht waren, ändern Sie sofort Ihr Passwort und schalten Sie unter Einstellungen → Sicherheit die Zwei-Faktor-Authentifizierung ein, oder bitten Sie den Betreiber der Seite um Hilfe."
 
-#: brick_dnn_core/notices.py:47
+#: brick_dnn_core/notices.py:48
 msgid ""
 "You get this e-mail because of your account “%(username)s” at %(site)s."
 msgstr ""
 "Sie erhalten diese E-Mail wegen Ihres Kontos „%(username)s“ bei %(site)s."
 
-#: brick_dnn_core/notices.py:54
+#: brick_dnn_core/notices.py:55
 msgid "Hello %(username)s,"
 msgstr "Hallo %(username)s,"
 
-#: brick_dnn_core/notices.py:58
+#: brick_dnn_core/notices.py:59
 msgid "Open your account"
 msgstr "Zu Ihrem Konto"
 
-#: brick_dnn_core/notices.py:154
+#: brick_dnn_core/notices.py:155
 msgid "Your password was changed"
 msgstr "Ihr Passwort wurde geändert"
 
-#: brick_dnn_core/notices.py:164
+#: brick_dnn_core/notices.py:165
 msgid "Your e-mail address was changed"
 msgstr "Ihre E-Mail-Adresse wurde geändert"
 
-#: brick_dnn_core/notices.py:180
+#: brick_dnn_core/notices.py:181
 msgid "Two-factor authentication turned on"
 msgstr "Zwei-Faktor-Authentifizierung eingeschaltet"
 
-#: brick_dnn_core/notices.py:181
+#: brick_dnn_core/notices.py:182
 msgid ""
 "Two-factor authentication is now on for your account: logging in needs a code from your authenticator app. Keep your recovery codes in a safe place."
 msgstr ""
 "Die Zwei-Faktor-Authentifizierung ist für Ihr Konto jetzt eingeschaltet: Zum Anmelden brauchen Sie einen Code aus Ihrer Authenticator-App. Bewahren Sie Ihre Wiederherstellungscodes sicher auf."
 
-#: brick_dnn_core/notices.py:186
+#: brick_dnn_core/notices.py:187
 msgid "Two-factor authentication turned off"
 msgstr "Zwei-Faktor-Authentifizierung ausgeschaltet"
 
-#: brick_dnn_core/notices.py:187
+#: brick_dnn_core/notices.py:188
 msgid ""
 "Two-factor authentication was turned off for your account: logging in needs only your password now."
 msgstr ""
 "Die Zwei-Faktor-Authentifizierung wurde für Ihr Konto ausgeschaltet: Zum Anmelden genügt jetzt Ihr Passwort."
 
-#: brick_dnn_core/notices.py:198
+#: brick_dnn_core/notices.py:199
 msgid "A new API token was created"
 msgstr "Ein neues API-Token wurde erstellt"
 
-#: brick_dnn_core/notices.py:215
+#: brick_dnn_core/notices.py:216
 msgid "An app was connected to your account"
 msgstr "Eine App wurde mit Ihrem Konto verbunden"
 
-#: brick_dnn_core/notices.py:155
+#: brick_dnn_core/notices.py:156
 msgid ""
 "The password of your account was changed. All other logins were ended."
 msgstr ""
 "Das Passwort Ihres Kontos wurde geändert. Alle anderen Anmeldungen wurden beendet."
 
-#: brick_dnn_core/notices.py:96
+#: brick_dnn_core/notices.py:97
 msgid "Confirm your e-mail address"
 msgstr "Bestätigen Sie Ihre E-Mail-Adresse"
 
-#: brick_dnn_core/notices.py:124
+#: brick_dnn_core/notices.py:125
 msgid "Reset your password"
 msgstr "Passwort zurücksetzen"
 
-#: brick_dnn_core/notices.py:166
+#: brick_dnn_core/notices.py:167
 msgid ""
 "The e-mail address of your account was changed from %(old)s to %(new)s. Further e-mails go to the new address."
 msgstr ""
 "Die E-Mail-Adresse Ihres Kontos wurde von %(old)s in %(new)s geändert. Weitere E-Mails gehen an die neue Adresse."
 
-#: brick_dnn_core/notices.py:200
+#: brick_dnn_core/notices.py:201
 msgid ""
 "An API token named “%(name)s” was created for your account. Scripts and AI assistants can use it to work with your networks and data. You can delete it on the page API tokens."
 msgstr ""
 "Für Ihr Konto wurde ein API-Token namens „%(name)s“ erstellt. Skripte und KI-Assistenten können damit auf Ihre Netze und Daten zugreifen. Sie können es auf der Seite API-Token löschen."
 
-#: brick_dnn_core/notices.py:217
+#: brick_dnn_core/notices.py:218
 msgid ""
 "The app “%(app)s” was connected to your account (OAuth) and can now use your networks and data through the MCP server. You can disconnect it on the page API tokens."
 msgstr ""
 "Die App „%(app)s“ wurde mit Ihrem Konto verbunden (OAuth) und kann jetzt über den MCP-Server auf Ihre Netze und Daten zugreifen. Sie können die Verbindung auf der Seite API-Token trennen."
 
-#: brick_dnn_core/notices.py:239
+#: brick_dnn_core/notices.py:240
 msgid "Your account will be deleted"
 msgstr "Ihr Konto wird gelöscht"
 
-#: brick_dnn_core/notices.py:105
+#: brick_dnn_core/notices.py:106
 msgid "Confirm my e-mail address"
 msgstr "E-Mail-Adresse bestätigen"
 
-#: brick_dnn_core/notices.py:127
+#: brick_dnn_core/notices.py:128
 msgid ""
 "Someone asked to reset the password of your account. If it was you, choose a new password with this link. It is valid for one hour and works once."
 msgstr ""
 "Jemand hat angefordert, das Passwort Ihres Kontos zurückzusetzen. Wenn Sie das waren, legen Sie mit diesem Link ein neues Passwort fest. Er gilt eine Stunde und funktioniert einmal."
 
-#: brick_dnn_core/notices.py:132
+#: brick_dnn_core/notices.py:133
 msgid "Choose a new password"
 msgstr "Neues Passwort festlegen"
 
-#: brick_dnn_core/notices.py:134
+#: brick_dnn_core/notices.py:135
 msgid ""
 "If you did not ask for this, ignore this e-mail: your password stays as it is. Two-factor authentication, if you turned it on, stays on after a reset."
 msgstr ""
 "Falls Sie das nicht angefordert haben, ignorieren Sie diese E-Mail: Ihr Passwort bleibt unverändert. Eine eingeschaltete Zwei-Faktor-Authentifizierung bleibt auch nach dem Zurücksetzen eingeschaltet."
 
-#: brick_dnn_core/notices.py:252
+#: brick_dnn_core/notices.py:253
 msgid ""
 "To keep it, simply log in before then. If you do not need it any more, you do not have to do anything; you can also download your data first, in Settings → Your data."
 msgstr ""
 "Um es zu behalten, melden Sie sich einfach vorher an. Wenn Sie es nicht mehr brauchen, müssen Sie nichts tun; Sie können vorher auch Ihre Daten herunterladen, unter Einstellungen → Ihre Daten."
 
-#: brick_dnn_core/notices.py:258
+#: brick_dnn_core/notices.py:259
 msgid "Log in to keep my account"
 msgstr "Anmelden und Konto behalten"
 
-#: brick_dnn_core/notices.py:99
+#: brick_dnn_core/notices.py:277
+msgid "Your labels in “%(name)s” will be deleted"
+msgstr "Ihre Kennzeichnungen in „%(name)s“ werden gelöscht"
+
+#: brick_dnn_core/notices.py:295
+msgid ""
+"To keep it, open it once before then. To keep only the labels, download them as a CSV file there (Export → Labels as CSV)."
+msgstr ""
+"Um ihn zu behalten, öffnen Sie ihn vorher einmal. Wenn Sie nur die Kennzeichnungen behalten möchten, laden Sie sie dort als CSV-Datei herunter (Exportieren → Kennzeichnungen als CSV)."
+
+#: brick_dnn_core/notices.py:300
+msgid "Open the label set"
+msgstr "Bestand öffnen"
+
+#: brick_dnn_core/notices.py:100
 msgid ""
 "Please confirm that %(email)s is the e-mail address of your account. Open the link and log in if you are asked to."
 msgstr ""
 "Bitte bestätigen Sie, dass %(email)s die E-Mail-Adresse Ihres Kontos ist. Öffnen Sie den Link und melden Sie sich an, falls Sie dazu aufgefordert werden."
 
-#: brick_dnn_core/notices.py:107
+#: brick_dnn_core/notices.py:108
 msgid ""
 "The link is valid for %(days)d days. If you did not sign up or change your address, ignore this e-mail: nothing changes without the link."
 msgstr ""
 "Der Link gilt %(days)d Tage. Falls Sie sich nicht registriert oder Ihre Adresse nicht geändert haben, ignorieren Sie diese E-Mail: Ohne den Link ändert sich nichts."
 
-#: brick_dnn_core/notices.py:242
+#: brick_dnn_core/notices.py:243
 msgid ""
 "Nobody has used your account for a long time. Accounts that are not used for %(days)d days are deleted with everything in them: your networks, data and trainings. Yours will be deleted on or after %(date)s."
 msgstr ""
 "Ihr Konto wurde lange nicht benutzt. Konten, die %(days)d Tage lang nicht benutzt werden, werden mit allem gelöscht, was darin ist: Ihren Netzen, Daten und Trainings. Ihres wird am %(date)s oder danach gelöscht."
 
-#: brick_dnn_core/notices.py:250
+#: brick_dnn_core/notices.py:280
+msgid ""
+"Nobody has used the label set “%(name)s” for a long time. Data that is not used for %(days)d days is deleted, and with it %(count)d confirmed label. It will be deleted on or after %(date)s."
+msgid_plural ""
+"Nobody has used the label set “%(name)s” for a long time. Data that is not used for %(days)d days is deleted, and with it %(count)d confirmed labels. It will be deleted on or after %(date)s."
+msgstr[0] ""
+"Der Bestand „%(name)s“ wurde lange nicht genutzt. Daten, die %(days)d Tage nicht genutzt werden, werden gelöscht, und mit ihm %(count)d bestätigte Kennzeichnung. Er wird am %(date)s oder danach gelöscht."
+msgstr[1] ""
+"Der Bestand „%(name)s“ wurde lange nicht genutzt. Daten, die %(days)d Tage nicht genutzt werden, werden gelöscht, und mit ihm %(count)d bestätigte Kennzeichnungen. Er wird am %(date)s oder danach gelöscht."
+
+#: brick_dnn_core/notices.py:251
 msgid "j F Y"
 msgstr "j. F Y"
 
@@ -3384,6 +4295,42 @@ msgstr "Oversampling (Zeilen kleinerer Klassen wiederholen)"
 #: catalog
 msgid "Undersample (drop rows of larger classes)"
 msgstr "Undersampling (Zeilen größerer Klassen entfernen)"
+
+#: catalog
+msgid "Apply labels"
+msgstr "Kennzeichnungen übernehmen"
+
+#: catalog
+msgid ""
+"Write the target values labeled in the step Data (Label rows) into the target column, before the rows are split. Rows still without a value stay open. Suggestions only go into training rows, never into validation or test rows."
+msgstr ""
+"Schreibt die im Schritt Daten gekennzeichneten Zielwerte in die Zielspalte, bevor die Zeilen aufgeteilt werden. Zeilen ohne Wert bleiben offen. Vorschläge gehen nur in Trainingszeilen, nie in Validierung oder Test."
+
+#: catalog
+msgid "Label set"
+msgstr "Bestand"
+
+#: catalog
+msgid "Use"
+msgstr "Verwenden"
+
+#: catalog
+msgid ""
+"Suggestions (of a model, a rule or an assistant) are only used for training rows: validation and test rows hold confirmed values only."
+msgstr ""
+"Vorschläge (eines Modells, einer Regel oder eines Assistenten) gehen nur in Trainingszeilen: Validierung und Test enthalten nur bestätigte Werte."
+
+#: catalog
+msgid "Confirmed labels only"
+msgstr "Nur bestätigte Kennzeichnungen"
+
+#: catalog
+msgid "Also suggestions from a confidence on"
+msgstr "Auch Vorschläge ab einer Sicherheit"
+
+#: catalog
+msgid "From a confidence of"
+msgstr "Ab einer Sicherheit von"
 
 #: catalog
 msgid "Select features"
@@ -7651,6 +8598,18 @@ msgstr ""
 
 #: brickdnn
 msgctxt "brickdnn"
+msgid ""
+"Set {0} target values: {1} confirmed, {2} suggestions from {3} on (training rows only). {4} still without a target value."
+msgstr ""
+"{0} Zielwerte gesetzt: {1} bestätigt, {2} Vorschläge ab {3} (nur Trainingszeilen). {4} weiter ohne Zielwert."
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "Set {0}. {1} still without a target value."
+msgstr "{0} gesetzt. {1} weiter ohne Zielwert."
+
+#: brickdnn
+msgctxt "brickdnn"
 msgid "The training rows have only one class of '{0}'."
 msgstr "Die Trainingszeilen haben nur eine Klasse von '{0}'."
 
@@ -7658,6 +8617,34 @@ msgstr "Die Trainingszeilen haben nur eine Klasse von '{0}'."
 msgctxt "brickdnn"
 msgid "Training rows without a target value ({0}) were left as they are."
 msgstr "Trainingszeilen ohne Zielwert ({0}) blieben unverändert."
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "Label set: choose the labels to apply (Data → Label rows)."
+msgstr ""
+"Bestand: Wählen Sie die Kennzeichnungen, die übernommen werden sollen (Daten → Zeilen kennzeichnen)."
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "Labels are not available here."
+msgstr "Kennzeichnungen sind hier nicht verfügbar."
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "These labels do not exist (any more). Remove this step."
+msgstr ""
+"Diese Kennzeichnungen gibt es nicht (mehr). Entfernen Sie diesen Schritt."
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "The key column '{0}' of the labels does not exist (any more)."
+msgstr "Die Schlüsselspalte „{0}“ der Kennzeichnungen gibt es nicht (mehr)."
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "No labels were applied: label rows in Data → Without target value."
+msgstr ""
+"Keine Kennzeichnungen übernommen: Kennzeichnen Sie Zeilen unter Daten → Ohne Zielwert."
 
 #: brickdnn
 msgctxt "brickdnn"
@@ -7672,6 +8659,13 @@ msgid ""
 "More than half of the training rows were removed; oversampling keeps all of them."
 msgstr ""
 "Mehr als die Hälfte der Trainingszeilen wurde entfernt; Oversampling behält alle."
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid ""
+"The label '{0}' of row {1} is not a number, but '{2}' is a number column."
+msgstr ""
+"Die Kennzeichnung „{0}“ der Zeile {1} ist keine Zahl, „{2}“ ist aber eine Zahlenspalte."
 
 #: brickdnn
 msgctxt "brickdnn"
@@ -9049,6 +10043,13 @@ msgid_plural "copies"
 msgstr[0] "Kopie"
 msgstr[1] "Kopien"
 
+#: brickdnn
+msgctxt "brickdnn"
+msgid "confirmed target value"
+msgid_plural "confirmed target values"
+msgstr[0] "bestätigter Zielwert"
+msgstr[1] "bestätigte Zielwerte"
+
 #: agent activity
 msgctxt "agent activity (accusative)"
 msgid "network {name} (#{number})"
@@ -9073,6 +10074,11 @@ msgstr "Tabelle {name} (#{number})"
 msgctxt "agent activity (accusative)"
 msgid "data preparation {name} (#{number})"
 msgstr "Aufbereitung {name} (#{number})"
+
+#: agent activity
+msgctxt "agent activity (accusative)"
+msgid "label set {name} (#{number})"
+msgstr "Bestand {name} (#{number})"
 
 #: agent activity
 msgctxt "agent activity (accusative)"
@@ -9101,6 +10107,11 @@ msgstr "Aufbereitung {name}"
 
 #: agent activity
 msgctxt "agent activity (accusative)"
+msgid "label set {name}"
+msgstr "Bestand {name}"
+
+#: agent activity
+msgctxt "agent activity (accusative)"
 msgid "ensemble {name}"
 msgstr "Ensemble {name}"
 
@@ -9123,6 +10134,11 @@ msgstr "Tabelle #{number}"
 msgctxt "agent activity (accusative)"
 msgid "data preparation #{number}"
 msgstr "Aufbereitung #{number}"
+
+#: agent activity
+msgctxt "agent activity (accusative)"
+msgid "label set #{number}"
+msgstr "Bestand #{number}"
 
 #: agent activity
 msgctxt "agent activity (accusative)"
@@ -9176,6 +10192,11 @@ msgstr "eine Aufbereitung"
 
 #: agent activity
 msgctxt "agent activity (accusative)"
+msgid "a label set"
+msgstr "einen Bestand"
+
+#: agent activity
+msgctxt "agent activity (accusative)"
 msgid "an ensemble"
 msgstr "ein Ensemble"
 
@@ -9226,6 +10247,11 @@ msgstr "Aufbereitung {name} (#{number})"
 
 #: agent activity
 msgctxt "agent activity (dative)"
+msgid "label set {name} (#{number})"
+msgstr "Bestand {name} (#{number})"
+
+#: agent activity
+msgctxt "agent activity (dative)"
 msgid "network {name}"
 msgstr "Netz {name}"
 
@@ -9251,6 +10277,11 @@ msgstr "Aufbereitung {name}"
 
 #: agent activity
 msgctxt "agent activity (dative)"
+msgid "label set {name}"
+msgstr "Bestand {name}"
+
+#: agent activity
+msgctxt "agent activity (dative)"
 msgid "ensemble {name}"
 msgstr "Ensemble {name}"
 
@@ -9273,6 +10304,11 @@ msgstr "Tabelle #{number}"
 msgctxt "agent activity (dative)"
 msgid "data preparation #{number}"
 msgstr "Aufbereitung #{number}"
+
+#: agent activity
+msgctxt "agent activity (dative)"
+msgid "label set #{number}"
+msgstr "Bestand #{number}"
 
 #: agent activity
 msgctxt "agent activity (dative)"
@@ -9326,6 +10362,11 @@ msgstr "einer Aufbereitung"
 
 #: agent activity
 msgctxt "agent activity (dative)"
+msgid "a label set"
+msgstr "einem Bestand"
+
+#: agent activity
+msgctxt "agent activity (dative)"
 msgid "an ensemble"
 msgstr "einem Ensemble"
 
@@ -9376,6 +10417,11 @@ msgstr "Aufbereitung {name} (#{number})"
 
 #: agent activity
 msgctxt "agent activity (nominative)"
+msgid "label set {name} (#{number})"
+msgstr "Bestand {name} (#{number})"
+
+#: agent activity
+msgctxt "agent activity (nominative)"
 msgid "network {name}"
 msgstr "Netz {name}"
 
@@ -9401,6 +10447,11 @@ msgstr "Aufbereitung {name}"
 
 #: agent activity
 msgctxt "agent activity (nominative)"
+msgid "label set {name}"
+msgstr "Bestand {name}"
+
+#: agent activity
+msgctxt "agent activity (nominative)"
 msgid "ensemble {name}"
 msgstr "Ensemble {name}"
 
@@ -9423,6 +10474,11 @@ msgstr "Tabelle #{number}"
 msgctxt "agent activity (nominative)"
 msgid "data preparation #{number}"
 msgstr "Aufbereitung #{number}"
+
+#: agent activity
+msgctxt "agent activity (nominative)"
+msgid "label set #{number}"
+msgstr "Bestand #{number}"
 
 #: agent activity
 msgctxt "agent activity (nominative)"
@@ -9473,6 +10529,11 @@ msgstr "eine Tabelle"
 msgctxt "agent activity (nominative)"
 msgid "a data preparation"
 msgstr "eine Aufbereitung"
+
+#: agent activity
+msgctxt "agent activity (nominative)"
+msgid "a label set"
+msgstr "ein Bestand"
 
 #: agent activity
 msgctxt "agent activity (nominative)"
@@ -9735,6 +10796,56 @@ msgstr "den eigenen Verbrauch und das Budget nachschlagen"
 msgctxt "agent activity"
 msgid "share {obj} in {dat}"
 msgstr "{obj} in {dat} teilen"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "list its label sets"
+msgstr "die eigenen Bestände auflisten"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "read items of {dat}"
+msgstr "Einträge von {dat} lesen"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "propose labels for {obj}"
+msgstr "Kennzeichnungen für {obj} vorschlagen"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "get suggestions of a training for {obj}"
+msgstr "Vorschläge eines Trainings für {obj} abrufen"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "confirm labels of {dat}"
+msgstr "Kennzeichnungen von {dat} bestätigen"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "get suggestions for {name} (about {minutes})"
+msgstr "Vorschläge für {name} (etwa {minutes}) abrufen"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "confirm {count} ({agent}) in {name}"
+msgstr "{count} ({agent}) in {name} bestätigen"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "rename the class {name} to {name2} in {name3}"
+msgstr "die Klasse {name} in {name3} in {name2} umbenennen"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "merge the class {name} into {name2} in {name3}"
+msgstr "die Klasse {name} in {name3} mit {name2} zusammenlegen"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "delete the label set {name}"
+msgstr "den Bestand {name} löschen"
 
 #: agent activity
 msgctxt "agent activity"
@@ -10038,6 +11149,11 @@ msgstr " ({code})"
 
 #: agent activity
 msgctxt "agent activity"
+msgid " ({count})"
+msgstr " ({count})"
+
+#: agent activity
+msgctxt "agent activity"
 msgid ", now version {number}"
 msgstr ", jetzt Version {number}"
 
@@ -10168,6 +11284,19 @@ msgid ""
 "The estimated CPU time ({minutes}, roughly {minutes2} to {minutes3}) is above the {minutes4} that trainings may use without approval."
 msgstr ""
 "Die geschätzte CPU-Zeit ({minutes}, etwa {minutes2} bis {minutes3}) liegt über den {minutes4}, die Trainings ohne Freigabe nutzen dürfen."
+
+#: agent activity
+msgctxt "agent activity"
+msgid ""
+"The estimated CPU time ({minutes}) is above the {minutes2} that may be used without approval."
+msgstr ""
+"Die geschätzte Rechenzeit ({minutes}) liegt über den {minutes2}, die ohne Freigabe verbraucht werden dürfen."
+
+#: agent activity
+msgctxt "agent activity"
+msgid "Assistants propose labels; confirming them needs the user's approval."
+msgstr ""
+"Assistenten schlagen Kennzeichnungen nur vor; zum Bestätigen brauchen sie Ihre Freigabe."
 
 #: agent activity
 msgctxt "agent activity"
@@ -10527,3 +11656,24 @@ msgid "other person"
 msgid_plural "other people"
 msgstr[0] "weitere Person"
 msgstr[1] "weitere Personen"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "label"
+msgid_plural "labels"
+msgstr[0] "Kennzeichnung"
+msgstr[1] "Kennzeichnungen"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "item"
+msgid_plural "items"
+msgstr[0] "Eintrag"
+msgstr[1] "Einträge"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "suggestion"
+msgid_plural "suggestions"
+msgstr[0] "Vorschlag"
+msgstr[1] "Vorschläge"

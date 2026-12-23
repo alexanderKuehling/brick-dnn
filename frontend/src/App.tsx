@@ -26,6 +26,10 @@ import toastClasses from './components/theme/Notification.module.css';
 // editor. app.html starts loading the chunks of the page it opens with (landing/preload.ts).
 const BuilderPage = lazyPage(() => import('./builder/BuilderPage'), 'BuilderPage');
 const DataPage = lazyPage(() => import('./data/DataPage'), 'DataPage');
+const ImageLabelingPage = lazyPage(
+  () => import('./labeling/ImageLabelingPage'),
+  'ImageLabelingPage'
+);
 const RunsPage = lazyPage(() => import('./experiments/RunsPage'), 'RunsPage');
 const RunPage = lazyPage(() => import('./experiments/RunPage'), 'RunPage');
 const SharedComparisonPage = lazyPage(
@@ -89,6 +93,15 @@ export default function App() {
                     <Route path={EDITOR_PATH} element={<BuilderPage />} />
                     {/* `/` is the landing page (frontend/landing/); in the app it leads to the editor. */}
                     <Route path="/" element={<RedirectToEditor />} />
+                    {/* Labeling images (docs/labeling.md): before /data/:prepId, own data only. */}
+                    <Route
+                      path="/data/labels/:id"
+                      element={
+                        <RequireAuth>
+                          <ImageLabelingPage />
+                        </RequireAuth>
+                      }
+                    />
                     {/* One route, so switching preparations keeps the page (and its state). */}
                     <Route path="/data/:prepId?" element={<DataPage />} />
                     <Route

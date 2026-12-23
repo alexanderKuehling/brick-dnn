@@ -132,6 +132,11 @@ class Table:
     kinds: dict[str, str] = field(default_factory=dict)
     # int8 per row: TRAIN, VAL or TEST. None before the split is assigned.
     split: np.ndarray | None = None
+    # Before the split: rows that must become training rows (bool per row), e.g. rows whose
+    # target is a suggestion of a model ("Apply labels"): validation and test rows only hold
+    # confirmed values. Kept by take(), with_column(), drop(), rename() and copy(); the split
+    # uses it and drops it.
+    pinned: np.ndarray | None = None
 
     def __post_init__(self) -> None:
         columns = [str(c) for c in self.df.columns]
@@ -150,6 +155,10 @@ class Table:
             self.split = np.asarray(self.split, dtype=np.int8)
             if len(self.split) != len(self.df):
                 raise DataError("Internal error: the split does not match the number of rows.")
+        if self.pinned is not None:
+            self.pinned = np.asarray(self.pinned, dtype=bool)
+            if len(self.pinned) != len(self.df):
+                self.pinned = None  # a step built the table anew: nothing is pinned any more
 
     # ------------------------------------------------------------------ construction
 
@@ -220,7 +229,7 @@ class Table:
     def copy(self) -> Table:
         """A copy that can be changed freely (cheap thanks to copy-on-write)."""
         split = self.split.copy() if self.split is not None else None
-        return Table(self.df.copy(deep=False), dict(self.kinds), split)
+        return Table(self.df.copy(deep=False), dict(self.kinds), split, self._pinned())
 
     def take(self, rows: np.ndarray | Sequence[int] | pd.Series) -> Table:
         """The rows selected by a boolean mask or by positions, renumbered from 0."""
@@ -233,7 +242,8 @@ class Table:
             positions = rows.astype(np.int64)
         df = self.df.iloc[positions].reset_index(drop=True)
         split = self.split[positions] if self.split is not None else None
-        return Table(df, dict(self.kinds), split)
+        pinned = self.pinned[positions] if self.pinned is not None else None
+        return Table(df, dict(self.kinds), split, pinned)
 
     def with_column(
         self,
@@ -264,18 +274,27 @@ class Table:
             position = df.columns.get_loc(after) + 1 if after in df.columns else len(df.columns)
             df.insert(position, name, series)
         kinds[name] = kind
-        return Table(df, kinds, self.split.copy() if self.split is not None else None)
+        return Table(df, kinds, self._split(), self._pinned())
 
     def drop(self, columns: Iterable[str]) -> Table:
         drop = [c for c in columns if c in self.kinds]
         df = self.df.drop(columns=drop)
         kinds = {c: k for c, k in self.kinds.items() if c not in drop}
-        return Table(df, kinds, self.split.copy() if self.split is not None else None)
+        return Table(df, kinds, self._split(), self._pinned())
 
     def rename(self, mapping: dict[str, str]) -> Table:
         df = self.df.rename(columns=mapping)
         kinds = {mapping.get(c, c): k for c, k in self.kinds.items()}
-        return Table(df, kinds, self.split.copy() if self.split is not None else None)
+        return Table(df, kinds, self._split(), self._pinned())
 
     def with_split(self, split: np.ndarray | None) -> Table:
-        return Table(self.df, dict(self.kinds), split)
+        return Table(self.df, dict(self.kinds), split, self._pinned())
+
+    def with_pinned(self, pinned: np.ndarray | None) -> Table:
+        return Table(self.df, dict(self.kinds), self._split(), pinned)
+
+    def _split(self) -> np.ndarray | None:
+        return self.split.copy() if self.split is not None else None
+
+    def _pinned(self) -> np.ndarray | None:
+        return self.pinned.copy() if self.pinned is not None else None

@@ -86,6 +86,7 @@ by default (`BRICKDNN_TRAINING_MAX_RUNS`), and refuses a start while it is busy.
 | **CIFAR-10** | 60,000 colour 32×32 photos, 10 classes. Downloaded on first use (170 MB). | Input `3, 32, 32` or `3072`; 10 outputs |
 | **CSV file** | Upload a `.csv`: every column but the last is a numeric feature, the last column is the target. | Input = number of feature columns; 1 output (regression) or one output per class |
 | **Image folder** | Upload a `.zip` with one folder per class, e.g. `cats/001.jpg`, `dogs/001.jpg`. | Input `1, H, W` or `3, H, W` (or flat: `3·S·S` or `S·S` values for S×S images); one output per class |
+| **Labeled images** | Made with *Train with this data* in a label set of the step Data ([labeling.md](labeling.md)): a list `labels.csv` of the labeled images and their classes over the images of the set, which are not copied. Its split is stored: validation and test images are confirmed labels only. | as an image folder |
 | **Shapes** | 500 generated 64×64 images of squares, circles and triangles with a class for every pixel (4 classes). Nothing is downloaded. See [Image segmentation](#image-segmentation). | Input `3, H, W` or `1, H, W`; output `4, H, W` |
 | **Cells** | 500 generated 96×96 images like fluorescence microscopy: cells and their nuclei, with a class for every pixel (3 classes: background, cell, nucleus). Nothing is downloaded. See [Image segmentation](#image-segmentation). | Input `3, H, W` or `1, H, W`; output `3, H, W` |
 | **Images with masks** | Upload a `.zip` with the folders `images` and `masks` (same file names), see [Image segmentation](#image-segmentation). | Input `1, H, W` or `3, H, W`; output one channel per class at the same height and width |
@@ -1545,6 +1546,16 @@ there). Long waits with a utilisation near 100 % mean too little capacity. `pyth
 training_queue` prints the same in a terminal (`--days 30`, `--recover`).
 
 [scaling.md](scaling.md) describes what this setup is meant for and what comes after it.
+
+### Jobs of labeling
+
+Suggestions of a training for a label set ([labeling.md](labeling.md#suggestions-from-a-training-phase-b))
+are jobs of the same queue with the lowest priority: a worker only takes one when it has a
+free slot and no training waits, and runs it as `manage.py run_label_job <id>` at the lowest CPU
+priority. A job that a worker was running when it stopped goes back into the queue; one whose
+process ended without finishing fails with a message. Without a worker the web server starts
+the same command itself. `BRICKDNN_LABEL_JOB_CPU_MINUTES` (default 30) limits the CPU time of a
+job.
 
 ## Usage and budgets
 

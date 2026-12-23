@@ -262,6 +262,22 @@ class DataPrepViewSet(
     def perform_create(self, serializer) -> None:
         serializer.save(owner=self.request.user)
 
+    def perform_destroy(self, instance: DataPrep) -> None:
+        # Labels are manual work: a preparation whose rows are labeled keeps them until its
+        # label set is deleted (labeling.py).
+        names = list(instance.label_sets.values_list("name", flat=True)[:1])
+        if names:
+            raise Conflict(
+                f"The rows of this preparation are labeled in “{names[0]}”. Delete the label "
+                "set first (its labels can be downloaded as a CSV file)."
+            )
+        try:
+            instance.delete()
+        except RestrictedError:
+            raise Conflict(
+                "The rows of this preparation are labeled. Delete the labels first."
+            ) from None
+
     def get_object(self) -> DataPrep:
         from .shared_data import can_edit_prep
 

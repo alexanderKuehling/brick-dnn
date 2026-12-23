@@ -171,6 +171,12 @@ class Dataset(models.Model):
     # same files once more. Empty for uploads and for exports made before it was stored:
     # those are never reused.
     fingerprint = models.CharField(max_length=64, null=True, blank=True, db_index=True)
+    # Made from labeled images (labeling.py): a list of which image has which class over the
+    # images of that label set, which are not copied. RESTRICT: the label set cannot be
+    # deleted while a dataset uses its images (deleting the account deletes both).
+    label_set = models.ForeignKey(
+        "LabelSet", on_delete=models.RESTRICT, null=True, blank=True, related_name="datasets"
+    )
     # Projects whose members may train on it.
     projects = models.ManyToManyField("Project", blank=True, related_name="datasets")
     created_at = models.DateTimeField(auto_now_add=True)
@@ -1102,6 +1108,8 @@ class ApprovalRequest(models.Model):
         ("training", "Training above the limit"),
         ("publishing", "Sharing or a public link"),
         ("deleting", "Deleting"),
+        # Confirming labels (labeling.py): an assistant only proposes; this always asks.
+        ("labeling", "Confirming labels"),
     ]
     AGENT_KINDS = AgentAction.AGENT_KINDS
 
@@ -1150,3 +1158,232 @@ class ApprovalRequest(models.Model):
 
     def __str__(self) -> str:
         return f"#{self.pk} {self.agent_name} ({self.owner}): {self.summary} [{self.status}]"
+
+
+class LabelSet(models.Model):
+    """Data being labeled (step Data, see labeling.py): the rows of a table whose target is
+    missing, a set of images without classes, or images that get masks. The data itself is
+    never changed: the labels live next to it (:class:`Label`) and are applied when a
+    training dataset is made from it.
+
+    Images, their thumbnails and masks live in TRAINING_DIR/labelsets/<id>/ and count as the
+    owner's storage (``size_bytes``); the labels in the database do not. A label set belongs to
+    one account; other accounts only see it when its owner shares it in a project
+    (``projects``, labeling_team.py): members see it, editors label it.
+    """
+
+    KINDS = [
+        ("table", "Rows of a table"),
+        ("images", "Image classes"),
+        ("segmentation", "Image masks"),
+    ]
+
+    owner = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="label_sets"
+    )
+    name = models.CharField(max_length=120)
+    kind = models.CharField(max_length=20, choices=KINDS)
+    # kind "table": the preparation whose target is labeled. RESTRICT: it cannot be deleted
+    # while it has a label set (deleting the account deletes both).
+    prep = models.ForeignKey(
+        DataPrep, on_delete=models.RESTRICT, null=True, blank=True, related_name="label_sets"
+    )
+    # kind "table": the column that names a row (empty: the row number in the table) and the
+    # target column the labels are written into (it may not exist yet).
+    key_column = models.CharField(max_length=200, blank=True)
+    target = models.CharField(max_length=200, blank=True)
+    # kind "table": "classification" (the values are classes) or "regression" (numbers).
+    task = models.CharField(max_length=20, blank=True)
+    # [{"id", "name", "color", "key"}] in the order of the number keys; for masks ``id`` is
+    # the pixel value.
+    classes = models.JSONField(default=list, blank=True)
+    # Notes on the classes, for people and for AI assistants that propose labels.
+    guidelines = models.TextField(blank=True, max_length=10000)
+    # Images (or rows of the table) and the bytes of the files (images, thumbnails, masks).
+    n_items = models.BigIntegerField(default=0)
+    size_bytes = models.BigIntegerField(default=0)
+    # Goes up with every change of a label or class: part of the fingerprint of the datasets
+    # made from it.
+    version = models.PositiveIntegerField(default=1)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+    # Opened, labeled, exported or read for suggestions (see retention.py).
+    last_used_at = models.DateTimeField(default=timezone.now)
+    # The last e-mail that warned that it will be deleted for not being used (retention.py).
+    deletion_warned_at = models.DateTimeField(null=True, blank=True)
+    # A practice set the server generated ("shapes", labeling_exchange.py): its images do not
+    # count as the owner's storage. Empty for the user's own data.
+    builtin = models.CharField(max_length=20, blank=True, default="", db_default="")
+    # Tables (labeling_rules.py): "if these conditions hold, the target is this value", in
+    # order; the first that matches a row suggests its label.
+    rules = models.JSONField(default=list, blank=True)
+    # Labeling together (phase E, labeling_team.py): the projects whose members see the set.
+    projects = models.ManyToManyField("Project", blank=True, related_name="label_sets")
+
+    class Meta:
+        ordering = ["-updated_at", "-id"]
+
+    def __str__(self) -> str:
+        return f"{self.name} ({self.owner}, {self.kind})"
+
+
+class Label(models.Model):
+    """The label of one item of a :class:`LabelSet`: at most one per item, and only for items
+    that have one (a table of 2 million rows with 300 labels has 300 rows here).
+
+    ``source`` says where the value came from and ``state`` what a person made of it: a
+    suggestion of a model that someone confirmed keeps the source "model"."""
+
+    STATES = [("suggested", "Suggestion"), ("confirmed", "Confirmed"), ("skipped", "Skipped")]
+    SOURCES = [
+        ("human", "A person"),
+        ("model", "A trained model"),
+        ("rule", "A rule"),
+        ("import", "An imported file"),
+        ("agent", "An AI assistant"),
+        ("group", "A group of similar items"),
+    ]
+
+    label_set = models.ForeignKey(LabelSet, on_delete=models.CASCADE, related_name="labels")
+    # An image: its path in the set; a table row: the value of the key column or the row
+    # number.
+    item = models.CharField(max_length=255)
+    # The class or target value as text (a number for regression); null for masks and for
+    # skipped items.
+    value = models.CharField(max_length=255, null=True, blank=True)
+    state = models.CharField(max_length=10, choices=STATES)
+    source = models.CharField(max_length=10, choices=SOURCES, default="human")
+    # The probability of the suggested class (suggestions only).
+    confidence = models.FloatField(null=True, blank=True)
+    # The gap between the probabilities of the two most likely classes (suggestions of a
+    # model): the smaller, the less sure the model is ("uncertain first").
+    margin = models.FloatField(null=True, blank=True)
+    # Source "model": the training it came from (null once that is deleted).
+    run = models.ForeignKey(
+        TrainingRun, on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
+    )
+    # The rule, the imported file, or the token or app of an assistant.
+    origin = models.CharField(max_length=120, blank=True)
+    # A short reason given with a suggestion (an assistant's, a rule's).
+    note = models.CharField(max_length=300, blank=True)
+    # What was suggested, when a person set something else.
+    suggested_value = models.CharField(max_length=255, null=True, blank=True)
+    # Whether a mask is stored for the item (kind "segmentation").
+    has_mask = models.BooleanField(default=False)
+    # The class ids a mask holds (masks only; labeling_masks.py): counted per class without
+    # reading the masks.
+    mask_classes = models.JSONField(null=True, blank=True)
+    updated_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="+",
+    )
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["label_set", "item"]
+        constraints = [
+            models.UniqueConstraint(fields=["label_set", "item"], name="one_label_per_item")
+        ]
+        indexes = [models.Index(fields=["label_set", "state"], name="label_set_state")]
+
+    def __str__(self) -> str:
+        return f"{self.item}: {self.value} ({self.state}, {self.source})"
+
+
+class LabelJob(models.Model):
+    """Work on a label set that runs in the queue (labeling_jobs.py): suggestions of a finished
+    training, and later groups, rules and the search for wrong labels. With a training worker
+    it waits until a worker has room and no training waits (the lowest priority)."""
+
+    KINDS = [
+        ("suggest", "Suggestions of a training"),
+        ("groups", "Groups of similar items"),
+        ("errors", "Labels a model disagrees with"),
+        ("rules", "Rules"),
+        ("semi", "Semi-supervised suggestions"),
+    ]
+    STATUSES = [
+        ("queued", "Queued"),
+        ("running", "Running"),
+        ("completed", "Completed"),
+        ("failed", "Failed"),
+    ]
+
+    owner = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="label_jobs"
+    )
+    label_set = models.ForeignKey(LabelSet, on_delete=models.CASCADE, related_name="jobs")
+    run = models.ForeignKey(
+        TrainingRun, on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
+    )
+    kind = models.CharField(max_length=10, choices=KINDS, default="suggest")
+    status = models.CharField(max_length=10, choices=STATUSES, default="queued")
+    # What to do (limit, the token or app that started it …) and what came of it.
+    params = models.JSONField(default=dict, blank=True)
+    result = models.JSONField(null=True, blank=True)
+    message = models.CharField(max_length=500, blank=True)
+    items = models.PositiveIntegerField(default=0)
+    cpu_seconds = models.FloatField(default=0)
+    worker = models.ForeignKey(
+        TrainingWorker, on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    started_at = models.DateTimeField(null=True, blank=True)
+    finished_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-created_at", "-id"]
+        indexes = [models.Index(fields=["status", "created_at"], name="label_job_status")]
+
+    def __str__(self) -> str:
+        return f"{self.kind} for {self.label_set_id} ({self.status})"
+
+
+class LabelAssignment(models.Model):
+    """An item of a shared label set given to one person to label (labeling_team.py)."""
+
+    label_set = models.ForeignKey(LabelSet, on_delete=models.CASCADE, related_name="assignments")
+    item = models.CharField(max_length=255)
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="label_assignments"
+    )
+    assigned_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["label_set", "item"], name="unique_label_assignment")
+        ]
+        indexes = [models.Index(fields=["label_set", "user"], name="label_assign_user")]
+
+    def __str__(self) -> str:
+        return f"{self.item} of {self.label_set_id} for {self.user_id}"
+
+
+class LabelReview(models.Model):
+    """A second opinion: another person's class for an item with a confirmed label, given
+    without seeing it (labeling_team.py). The label itself stays as it is."""
+
+    label_set = models.ForeignKey(LabelSet, on_delete=models.CASCADE, related_name="reviews")
+    item = models.CharField(max_length=255)
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="label_reviews"
+    )
+    value = models.CharField(max_length=255)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["label_set", "item", "user"], name="unique_label_review"
+            )
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.item}: {self.value} by {self.user_id}"

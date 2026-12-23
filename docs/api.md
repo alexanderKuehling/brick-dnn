@@ -1486,6 +1486,40 @@ All data endpoints except `GET /api/data/` answer `503` when data preparation is
 (`BRICKDNN_DATA_PREP=false`) or pandas is not installed; `GET /api/data/` then says why
 (`available: false`, `reason`).
 
+## Labeling (login required)
+
+Label sets: rows of a table, images or masks being labeled, with their labels. Every endpoint
+only finds the label sets of the logged-in account and those shared with it in a project, with
+what the role there allows (others: 404; not allowed: 403); API tokens may read and propose
+labels, never confirm them, and follow their approval rule (deleting and sharing a set,
+suggestions and jobs above the training limit: 403). Messages come in the language of
+`Accept-Language`. See [labeling.md](labeling.md#api) for every endpoint and
+`frontend/src/api/types.ts` (section "Labeling") for the shapes.
+
+| Method | Path | Description |
+| ------ | ---- | ----------- |
+| GET / POST | `/api/labeling/sets/` | Your label sets / label the rows of a preparation `{prep_id, …}`, upload images (multipart `file`, `kind`) or open a dataset of class folders `{dataset_id}` |
+| GET / PATCH / DELETE | `/api/labeling/sets/<id>/` | One set with its counts / name, notes, classes / delete it |
+| GET | `/api/labeling/sets/<id>/items/` | A page of items with their labels (`?state=&order=&class=&cursor=&limit=`) |
+| PUT | `/api/labeling/sets/<id>/labels/` | Set, confirm, skip, clear or restore up to 500 labels |
+| POST | `/api/labeling/sets/<id>/files/` | More images (ZIP files or images). Uploads take at most `BRICKDNN_MAX_UPLOAD_MB` (500), images at most 16 megapixels (larger JPEG photos are stored smaller); one request works for at most two minutes and reports the images left (`added.remaining`): sending the same file again adds them |
+| POST | `/api/labeling/sets/<id>/export/` | A training dataset of the labeled images |
+| GET | `/api/labeling/sets/<id>/download/?format=csv\|folders\|label-studio\|masks` | The labels as CSV or Label Studio JSON, the images in class folders, or images and masks (ZIP; made once per version of the labels, at most `BRICKDNN_LABEL_DOWNLOAD_MAX_MB`, 2,048) |
+| POST | `/api/labeling/sets/<id>/import/` | Labels from a CSV file (`file`, `state`), at most 50 MB; masks from COCO or Label Studio within the limits of [labeling.md](labeling.md#masks-in-and-out-l13) |
+| GET / POST | `/api/labeling/sets/<id>/suggest/` | Owner only: the trainings that can suggest and the estimate / queue suggestions `{run_id, limit?}` (one job per account at a time) |
+| GET | `/api/labeling/jobs/<id>/` | A job (suggestions …) of a label set |
+| POST | `/api/labeling/sets/<id>/jobs/` | Queue groups of similar items `{kind, count?, run_id?}` |
+| GET / PUT | `/api/labeling/sets/<id>/rules/` | Rules of a table's label set: what they would do; `{rules, apply?}` |
+| POST | `/api/labeling/sets/<id>/share/` | Share a label set in a project `{project_id, shared}` |
+| GET | `/api/labeling/sets/<id>/team/` | Who labels it, items given and done, agreement |
+| POST | `/api/labeling/sets/<id>/assign/` | Give open items to a person `{username, count}` |
+| POST | `/api/labeling/sets/<id>/review/` | A second opinion `{item, value}` |
+| GET / PUT | `/api/labeling/sets/<id>/mask/` | The mask of one image as class ids (`?item=`; PUT `{item, width, height, data}`) |
+| GET | `/api/labeling/sets/<id>/insights/` | What the newest groups found |
+| POST | `/api/labeling/sets/<id>/accept/` | Confirm suggestions from a confidence on (`dry_run` counts) |
+| GET | `/api/labeling/sets/<id>/file/?item=&size=&sig=` | An image, thumbnail or mask behind a signed link (no login; the link names its image) |
+| DELETE | `/api/projects/<id>/data/label_set/<id>/` | Take a label set out of a project (its owner or the project's owner) |
+
 ## Rate limits
 
 Anonymous clients: 300 requests/minute, logged-in users: 600/minute, login and registration:

@@ -84,6 +84,13 @@ describe('translations', () => {
     expect(found).toEqual([]);
   });
 
+  it('says „kennzeichnen“ for labeling data (docs/design/wireframe.md, 6.1)', () => {
+    // „Labeling“ may stand once in the guide, never in the app.
+    const forbidden = /(labeln|gelabelt|annotier|Labeling|ungelabelt)/i;
+    const found = [...german].filter(([, text]) => forbidden.test(text)).map(([key]) => key);
+    expect(found).toEqual([]);
+  });
+
   it('keeps to the rest of the glossary (docs/design/wireframe.md, 6.1)', () => {
     // „Netz“, not „Netzwerk“; „Mitgelieferte Datensätze“, not „Eingebaut“; a table is not a
     // „Datenquelle“. English: sample datasets, not built-in ones.

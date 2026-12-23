@@ -128,6 +128,13 @@ def test_the_plans_of_brickdnn_com(site):
     # What plans gate.
     assert [p.limit("search_trials") for p in plans.values()] == [5, 20, None, None]
     assert [p.limit("predict_file_rows") for p in plans.values()] == [10_000] + [1_000_000] * 3
+    # Labeling: items one suggestion run predicts (labeling_jobs.py).
+    assert [p.limit("label_suggest_items") for p in plans.values()] == [
+        2_000,
+        20_000,
+        100_000,
+        200_000,
+    ]
     assert [p.limit("external_runs_per_month") for p in plans.values()] == [10, 200, None, None]
     assert [p.limit("collaborators") for p in plans.values()] == [1, 3, 10, None]
     assert free.features == ()

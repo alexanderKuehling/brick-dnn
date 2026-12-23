@@ -2343,6 +2343,7 @@ export const ui: Messages<typeof en> = {
       everyoneInThisNetworkCan:
         'Alle in diesem Netz können auf den hier geteilten Datensätzen trainieren und die Aufbereitungen in ihrem Daten-Tab öffnen; Bearbeiter können die Aufbereitungen auch ändern.',
       images: 'Bilder',
+      labelSets: 'Bestände zum Kennzeichnen',
       loadingYourData: 'Ihre Daten werden geladen …',
       nothingElseOfYoursTo: 'Sonst nichts von Ihnen zu teilen',
       nothingFound: 'Nichts gefunden',
@@ -3712,6 +3713,7 @@ export const ui: Messages<typeof en> = {
         'CPU-Minuten pro Monat für Ihr ganzes Konto. Leer: kein eigenes Budget.',
       importedTablesDatasetsTrainedWeights:
         'Importierte Tabellen {{data_sources}} · Datensätze {{datasets}} · trainierte Gewichte {{training_runs}}',
+      withImages: '{{rest}} · Bilder {{label_sets}}',
       mostBeyondTheAllowance: 'Höchstens über das Kontingent hinaus',
       noCap: 'Keine Obergrenze',
       noLimitsApplyToYour:

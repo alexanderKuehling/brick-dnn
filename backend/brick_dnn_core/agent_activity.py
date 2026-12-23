@@ -342,6 +342,7 @@ PAST_TENSE = {
     "check": "Checked",
     "combine": "Combined",
     "comment": "Commented",
+    "confirm": "Confirmed",
     "create": "Created",
     "delete": "Deleted",
     "download": "Downloaded",
@@ -353,10 +354,12 @@ PAST_TENSE = {
     "invite": "Invited",
     "list": "Listed",
     "look": "Looked",
+    "merge": "Merged",
     "name": "Named",
     "open": "Opened",
     "predict": "Predicted",
     "preview": "Previewed",
+    "propose": "Proposed",
     "publish": "Published",
     "read": "Read",
     "remove": "Removed",
@@ -1684,3 +1687,49 @@ class AgentActivitySummaryView(APIView):
                 "retention_days": settings.AGENT_LOG_DAYS,
             }
         )
+
+
+# Labeling (mcp_labeling.py) ------------------------------------------------- #
+
+NOUNS["label_set"] = "label set"
+
+
+def _label_set_ref(user, args: Mapping) -> dict[str, Any] | None:
+    from .models import LabelSet
+
+    set_id = valid_id(args.get("id"))
+    if set_id is None:
+        return None
+    found = LabelSet.objects.filter(owner=user, pk=set_id).only("pk", "name").first()
+    name = clean_text(found.name, MAX_NAME) if found is not None else None
+    return {"kind": "label_set", "id": set_id, **({"name": name} if name else {})}
+
+
+def _labeling_tool(verb: str, counted: tuple[str, str, str] | None = None):
+    """``verb`` the label set; with ``counted`` (argument, singular, plural) the number of
+    entries of that argument, never their contents."""
+
+    def describe(user, args: Mapping, result: Any) -> Described:
+        ref = _label_set_ref(user, args)
+        detail = ""
+        if counted is not None and isinstance(args.get(counted[0]), list):
+            detail = f" ({count(len(args[counted[0]]), counted[1], counted[2])})"
+        return Described(
+            f"{verb} {phrase_of(ref, 'label_set')}", detail=detail, targets=[ref] if ref else []
+        )
+
+    return describe
+
+
+TOOL_DESCRIPTIONS.update(
+    {
+        "list_label_sets": lambda user, args, result: Described("list its label sets"),
+        "get_label_set": _labeling_tool("look at"),
+        "get_label_items": _labeling_tool("read items of"),
+        "propose_labels": _labeling_tool("propose labels for", ("labels", "label", "labels")),
+        "suggest_labels": _labeling_tool("get suggestions of a training for"),
+        "confirm_labels": _labeling_tool("confirm labels of", ("items", "item", "items")),
+        "export_labeled_dataset": _labeling_tool("create a training dataset from"),
+        "delete_label_set": _labeling_tool("delete"),
+    }
+)
