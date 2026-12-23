@@ -260,7 +260,7 @@ describe('TrainingDrawer', () => {
     expect(await screen.findByText(/Demo data: random inputs/)).toBeInTheDocument();
     expect(screen.getByText(/only 10 classes/)).toBeInTheDocument();
     // Random test data comes last, with what it is good for.
-    const sources = within(screen.getByRole('radiogroup', { name: 'Data source' }));
+    const sources = within(screen.getByRole('radiogroup', { name: 'Training data' }));
     expect(sources.getAllByRole('radio').map((radio) => radio.getAttribute('aria-label'))).toEqual([
       'Sample datasets',
       'Your datasets',

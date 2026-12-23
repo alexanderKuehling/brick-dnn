@@ -215,7 +215,8 @@ export interface PricingPageContent {
   lead: string;
   /**
    * The plans as cards before everything else, as on the app's page: the price and the key
-   * allowances of each; the table with the same figures is folded away below them.
+   * allowances of each (their lines are the app's, src/billing/planCard.ts); the table with the
+   * same figures is folded away below them.
    */
   plans: {
     title: string;
@@ -228,7 +229,6 @@ export interface PricingPageContent {
       per: string;
       /** "or €90 per year" (null: only monthly). */
       yearly: string | null;
-      facts: string[];
       /** The semester pass of the plan, if it has one. */
       pass: string | null;
     };

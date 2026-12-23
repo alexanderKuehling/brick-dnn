@@ -35,7 +35,7 @@ export const training: Messages<typeof en> = {
     restart: 'Starten Sie dann das Backend neu und prüfen Sie erneut.',
   },
   source: {
-    label: 'Datenquelle',
+    label: 'Trainingsdaten',
     tabs: {
       builtin: 'Mitgelieferte Datensätze',
       upload: 'Ihre Datensätze',

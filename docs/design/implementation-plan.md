@@ -1110,10 +1110,19 @@ Eigenschaften, Aktionsleiste (Bild `17`, vierter Screen).
 - `.py exportieren` bleibt als Symbol in der Werkzeugleiste (Ziel der Einführung), statt im ⋯.
 - Desktop und Tablet (ab `sm`) unverändert (pixelgleich auf den Bildern).
 
-### 17 · Preise aus einer Quelle (Wireframe-Schritt 13), Wording-Rest (Schritt 11)
+### 17 · Preise aus einer Quelle (Wireframe-Schritt 13), Wording-Rest (Schritt 11) ✅
 
 Eine Preis-Komponente bzw. ein Datensatz für EN und DE; „≈ N Trainings wie …“ je Tarif; die
 offenen Glossar-Punkte aus dem Wireframe (Schritt 11).
+
+**Umgesetzt** (vor dem Launch, auf Wunsch von Alexander): `src/billing/planData.ts` hält die
+Tarife von brickdnn.com (vorher in `landing/site.ts`, das sie weiter anbietet);
+`src/billing/planCard.ts` sagt, was eine Tarif-Karte enthält, für die App (`planLines`) und die
+Website (Karten von `/pricing` und `/de/preise/`, beim Build) mit den Texten der App. Jede
+Karte nennt „≈ N Trainings wie das kleine CNN auf MNIST pro Monat“ (`REFERENCE_TRAINING`, 1,5
+CPU-Minuten, auf zwei Stellen abgerundet: Free ≈ 40, Starter ≈ 480, Plus ≈ 1.600, Pro ≈
+4.800). Preise, Grenzen und Paddle-IDs unverändert; Vorab-HTML von `/pricing` und CSP geprüft.
+Glossar: siehe Wireframe, Migrationsplan Schritt 11.
 
 ---
 

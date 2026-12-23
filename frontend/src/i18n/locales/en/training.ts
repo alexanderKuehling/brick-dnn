@@ -32,7 +32,7 @@ export const training = {
     restart: 'Then restart the backend and check again.',
   },
   source: {
-    label: 'Data source',
+    label: 'Training data',
     tabs: { builtin: 'Sample datasets', upload: 'Your datasets', random: 'Random test data' },
     random:
       'Only shows whether the network can learn at all: the model learns nothing meaningful from random inputs.',

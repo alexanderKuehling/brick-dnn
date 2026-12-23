@@ -56,7 +56,7 @@ export const builder = {
     trainNeedsFixes_other: 'Fix {{count}} problems first',
     trainChooseData: 'Then choose the data',
     trainChooseDataTooltip:
-      'Opens the training panel: choose a built-in dataset or your own data from “Data” there (Ctrl+Enter)',
+      'Opens the training panel: choose a sample dataset or one of your own from “Data” there (Ctrl+Enter)',
   },
   palette: {
     search: 'Search layers',
@@ -204,7 +204,7 @@ export const builder = {
     trainingData: 'Training data “{{name}}”',
     setFromDataset: 'Set from dataset',
     graph: 'Graph',
-    model: 'Model',
+    model: 'Network',
     emptyCanvas:
       'The canvas is empty. Start with an <b>Input</b> layer from the palette or load an example.',
     validLead: 'Ready.',
@@ -263,7 +263,7 @@ export const builder = {
     },
     train: {
       title: 'Train it',
-      body: 'Press Train: a built-in dataset that fits the network, such as MNIST, is already chosen (or pick your own CSV file). Then watch loss and accuracy live; it needs an account. The ? button shows this guide again.',
+      body: 'Press Train: a sample dataset that fits the network, such as MNIST, is already chosen (or pick your own CSV file). Then watch loss and accuracy live; it needs an account. The ? button shows this guide again.',
     },
   },
   empty: {

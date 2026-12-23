@@ -21,7 +21,7 @@ export const tutorial: Messages<typeof en> = {
     },
     data: {
       title: 'Woher die Daten kommen',
-      body: 'Unter „Daten“ finden Sie eingebaute Datensätze wie MNIST, oder Sie laden eine eigene CSV-Datei oder Bilder hoch und bereiten sie auf. Für diese Einführung nehmen wir MNIST: Sie müssen nichts hochladen.',
+      body: 'Unter „Daten“ finden Sie mitgelieferte Datensätze wie MNIST, oder Sie laden eine eigene CSV-Datei oder Bilder hoch und bereiten sie auf. Für diese Einführung nehmen wir MNIST: Sie müssen nichts hochladen.',
     },
     example: {
       title: 'Ein Netz auf der Arbeitsfläche',
@@ -44,7 +44,7 @@ export const tutorial: Messages<typeof en> = {
       title: 'Trainieren',
       body: 'Klicken Sie auf „Trainieren“, um das Trainingsfenster zu öffnen.',
       open: 'Training öffnen',
-      pick: 'Wählen Sie den eingebauten Datensatz MNIST und klicken Sie dann auf „Trainieren (Demo)“.',
+      pick: 'Wählen Sie den mitgelieferten Datensatz MNIST und klicken Sie dann auf „Trainieren (Demo)“.',
       running:
         'Das Beispiel-Training wird abgespielt: Verlust und Genauigkeit erscheinen Epoche für Epoche. Die Zeile unter dem Namen zeigt Prozessorkerne und Laufzeit.',
       done: 'Fertig! Als Nächstes: Was das Ergebnis sagt.',
@@ -76,7 +76,7 @@ export const tutorial: Messages<typeof en> = {
     note: 'Ein aufgezeichnetes Training dieses kleinen CNN wird abgespielt. Es wird nichts gerechnet, es zählt nicht zu Ihren CPU-Minuten und erscheint nicht in Ihren Trainings.',
     dataset: 'Daten',
     random: 'Zufällige Testdaten',
-    mnist: 'MNIST (eingebaut): handgeschriebene Ziffern, 28×28',
+    mnist: 'MNIST (mitgeliefert): handgeschriebene Ziffern, 28×28',
     upload: 'Eigene Daten (CSV, Bilder)',
     uploadHint: 'Laden Sie sie unter „Daten“ hoch.',
     settings: '{{epochs}} Epochen · Batchgröße {{batch}} · Adam',
