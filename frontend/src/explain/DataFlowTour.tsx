@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   IconArrowRight,
   IconChevronLeft,
@@ -162,6 +162,9 @@ export function DataFlowTour({ analysis, specs, links, focusNode, onStep }: Data
   const [open, setOpen] = useState(false);
   const [index, setIndex] = useState(0);
   const [playing, setPlaying] = useState(false);
+  const region = useRef<HTMLDivElement>(null);
+  const opener = useRef<HTMLButtonElement>(null);
+  const wasOpen = useRef(false);
   const steps = useMemo(
     () => (analysis?.valid && analysis.family !== 'classical' ? flowSteps(analysis, links) : []),
     [analysis, links]
@@ -196,6 +199,16 @@ export function DataFlowTour({ analysis, specs, links, focusNode, onStep }: Data
     // Only when the step changes (focusNode changes with every edit of the network).
   }, [open, current?.id]);
 
+  // The focus goes into the tour and, when it closes, back to the button that opened it.
+  useEffect(() => {
+    if (open) {
+      region.current?.focus({ preventScroll: true });
+    } else if (wasOpen.current) {
+      opener.current?.focus({ preventScroll: true });
+    }
+    wasOpen.current = open;
+  }, [open]);
+
   if (steps.length < 2 || !analysis) {
     return null;
   }
@@ -204,6 +217,7 @@ export function DataFlowTour({ analysis, specs, links, focusNode, onStep }: Data
       <Panel position="bottom-center" className={flowClasses.island}>
         <Tooltip label={t('builder.flow.tooltip')}>
           <Button
+            ref={opener}
             size="sm"
             variant="subtle"
             color="gray"
@@ -231,8 +245,16 @@ export function DataFlowTour({ analysis, specs, links, focusNode, onStep }: Data
         shadow="md"
         p="sm"
         w={{ base: 'calc(100vw - 32px)', xs: 420 }}
+        ref={region}
         role="region"
         aria-label={t('builder.flow.title')}
+        tabIndex={-1}
+        onKeyDown={(event) => {
+          if (event.key === 'Escape') {
+            event.stopPropagation();
+            setOpen(false);
+          }
+        }}
       >
         <Stack gap="xs">
           <Group justify="space-between" wrap="nowrap">
