@@ -34,6 +34,7 @@ import json
 import logging
 import math
 import os
+import re
 import resource
 import shutil
 import signal
@@ -386,6 +387,16 @@ def start_ml(label_set: LabelSet, kind: Any, actor: Actor, params: dict[str, Any
         if method not in SEMI_METHODS:
             raise SuggestError('method must be "spreading" or "self_training".')
         clean["method"] = method
+        # Suggestions like those of a training: the plan's items per run.
+        waiting = len(items_to_suggest(label_set))
+        budgets.check_plan_limit(
+            actor.user,
+            "label_suggest_items",
+            waiting,
+            "Your plan ({plan}) suggests at most {limit} items per run. Label some first, or "
+            "get suggestions from a training with fewer items.",
+        )
+        clean["limit"] = waiting
     with transaction.atomic():
         seconds = _admit(label_set, actor)
         job = LabelJob.objects.create(
@@ -478,7 +489,9 @@ def _run_ml(job: LabelJob) -> dict[str, Any]:
         if job.kind == "semi":
             method = params.get("method") or "spreading"
             predictions = labeling_ml.semi_supervised(label_set, method, job.run, source)
-            wanted = set(items_to_suggest(label_set))
+            limit = params.get("limit")
+            wanted = items_to_suggest(label_set)
+            wanted = set(wanted[: int(limit)] if isinstance(limit, int) else wanted)
             predictions = {k: v for k, v in predictions.items() if k in wanted}
             source = "group" if method == "spreading" else "model"
             origin = "Label spreading" if method == "spreading" else "Self-training"
@@ -616,6 +629,13 @@ def run_job(job_id: int) -> LabelJob:
 
 
 FAILED_MESSAGE = "The job failed because of an error on the server. Try it again later."
+# Paths of files on the server (absolute, of two parts or more): never shown to the user.
+SERVER_PATH = re.compile(r"(?:[A-Za-z]:)?(?:[/\\][\w.@~+-]+){2,}[/\\]?")
+
+
+def public_text(text: str) -> str:
+    """A message of a library for the user: without paths of the server."""
+    return SERVER_PATH.sub("…", text)
 
 
 def job_cpu_limit(job: LabelJob) -> float:
@@ -821,7 +841,10 @@ def _predict_rows(
         try:
             predict_file(job)
         except Exception as exc:
-            raise SuggestError(f"The training could not predict the rows: {exc}") from None
+            logger.warning("Label job: the rows could not be predicted", exc_info=True)
+            raise SuggestError(
+                f"The training could not predict the rows: {public_text(str(exc))[:300]}"
+            ) from None
         names = job.get("class_names") or []
         result: dict[str, tuple[str, float | None, float | None]] = {}
         with (work / "result.csv").open(newline="", encoding="utf-8") as handle:

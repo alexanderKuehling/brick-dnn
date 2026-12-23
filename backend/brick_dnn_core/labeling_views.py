@@ -88,8 +88,8 @@ class LabelSetViewSet(viewsets.GenericViewSet):
             raise Http404(labeling.NOT_FOUND) from None
         need = "view"
         reading = self.request.method in ("GET", "HEAD", "OPTIONS")
-        if self.action in self.OWNER_ACTIONS and not (self.action == "suggest" and reading):
-            need = "owner"
+        if self.action in self.OWNER_ACTIONS:
+            need = "owner"  # also GET suggest: it lists the owner's trainings
         elif self.action in self.EDIT_ACTIONS or (self.action in ("mask", "rules") and not reading):
             need = "edit"
         if need != "view":
@@ -153,7 +153,12 @@ class LabelSetViewSet(viewsets.GenericViewSet):
                 name = labeling.clean_name(body.get("name"), default="Practice: shapes")
             except labeling.LabelingError as exc:
                 return _bad(exc)
-            label_set = create_practice_set(request.user, name)
+            from .labeling_exchange import ExchangeError
+
+            try:
+                label_set = create_practice_set(request.user, name)
+            except ExchangeError as exc:
+                return _bad(exc)
             return Response(labeling.set_data(label_set), status=status.HTTP_201_CREATED)
         prep_id = body.get("prep_id")
         prep = (

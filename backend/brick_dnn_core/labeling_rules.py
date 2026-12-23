@@ -229,7 +229,7 @@ def apply(label_set: LabelSet, rules: list[dict[str, Any]], user) -> dict[str, A
     from django.db import transaction
     from django.utils import timezone
 
-    from .labeling import changed, clean_classes, counts
+    from .labeling import adds_classes, changed, clean_classes, counts
 
     now = timezone.now()
     result = evaluate(label_set, rules)
@@ -238,6 +238,11 @@ def apply(label_set: LabelSet, rules: list[dict[str, Any]], user) -> dict[str, A
         if label_set.task != "regression":
             names = [c["name"] for c in label_set.classes]
             new = sorted({v for v, _ in suggestions.values()} - set(names))
+            if new and not adds_classes(label_set, user):
+                raise RuleError(
+                    f"“{new[0]}” is no class of this label set. Only the owner of the label "
+                    "set adds classes."
+                )
             if new:
                 label_set.classes = clean_classes([*names, *new], "table", label_set.classes)
                 label_set.save(update_fields=["classes"])

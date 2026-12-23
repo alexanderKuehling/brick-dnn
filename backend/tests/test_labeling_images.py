@@ -173,13 +173,15 @@ def test_signed_links_serve_the_owners_files_only(parts, ada_client, mallory_cli
     assert response.status_code == 200
     assert response["Content-Type"] == "image/jpeg"
     assert b"".join(response.streaming_content)[:2] == b"\xff\xd8"
-    # Another item with the same signature works; a changed signature or set does not.
-    assert anonymous.get(thumb.replace("img_00", "img_01")).status_code == 200
+    # The signature names its item: another item, a changed signature or set get nothing.
+    assert anonymous.get(thumb.replace("img_00", "img_01")).status_code == 404
     assert anonymous.get(thumb[:-3] + "xyz").status_code == 404
     assert anonymous.get(thumb.replace("img_00.png", "../index.json")).status_code == 404
     # Other users cannot list the items, and their own signature gets nothing.
     assert mallory_client.get(f"/api/labeling/sets/{parts['id']}/items/").status_code == 404
-    other = labeling_images.signature(LabelSet.objects.get(pk=parts["id"]), _user("mallory"))
+    other = labeling_images.signature(
+        LabelSet.objects.get(pk=parts["id"]), _user("mallory"), page["items"][0]["item"]
+    )
     forged = thumb.split("sig=")[0] + "sig=" + other
     assert anonymous.get(forged).status_code == 404
 

@@ -321,6 +321,8 @@ function RowLabeling({
   const [number, setNumber] = useState<string | number>('');
   const area = useRef<HTMLDivElement>(null);
   const regression = labelSet.task === 'regression';
+  // Suggestions come from the owner's trainings: only the owner gets them.
+  const isOwner = (labelSet.role ?? 'owner') === 'owner';
   const labelJob = useLabelJob(labelSet.active_job ?? null, (job) => {
     if (job.status !== 'completed') {
       return;
@@ -436,14 +438,16 @@ function RowLabeling({
           data={filters.map((value) => ({ value, label: i18n.t(`labeling.states.${value}`) }))}
         />
         <Group gap={4} ml="auto" wrap="wrap" justify="flex-end">
-          <Button
-            size="sm"
-            variant="default"
-            onClick={() => setSuggestOpen(true)}
-            loading={labelJob.active}
-          >
-            {i18n.t('labeling.suggest.action')}
-          </Button>
+          {isOwner && (
+            <Button
+              size="sm"
+              variant="default"
+              onClick={() => setSuggestOpen(true)}
+              loading={labelJob.active}
+            >
+              {i18n.t('labeling.suggest.action')}
+            </Button>
+          )}
           {(Object.keys(labelSet.suggested_class_counts).length > 0 || trainingUse?.include) && (
             <Popover position="bottom-end" width={300} withinPortal shadow="md">
               <Popover.Target>

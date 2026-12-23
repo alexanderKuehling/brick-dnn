@@ -116,12 +116,12 @@ def test_class_folders_zip_holds_the_confirmed_images(ada_client):
     assert names == ["cats/0.png", "cats/1.png", "classes.txt", "dogs/0.png", "dogs/1.png"]
 
 
-def test_the_practice_set_costs_no_storage(ada, ada_client):
+def test_the_practice_set_counts_as_storage(ada, ada_client):
     response = ada_client.post("/api/labeling/sets/", {"practice": True}, format="json")
     assert response.status_code == 201, response.data
     data = response.data
-    assert data["n_items"] == 300 and data["size_bytes"] == 0
+    assert data["n_items"] == 300 and data["size_bytes"] > 0
     assert [c["name"] for c in data["classes"]] == ["square", "circle", "triangle"]
     assert data["counts"]["open"] == 300
-    assert budgets.storage_used(ada)["label_sets"] == 0
+    assert budgets.storage_used(ada)["label_sets"] == data["size_bytes"]
     assert LabelSet.objects.get(pk=data["id"]).builtin == "shapes"

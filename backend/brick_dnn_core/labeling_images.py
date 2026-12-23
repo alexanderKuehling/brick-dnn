@@ -22,7 +22,7 @@ Files: ``TRAINING_DIR/labelsets/<id>/images/<path>``, ``thumbs/<path>.jpg`` and 
 
 **Links.** An ``<img>`` sends no login, so the listing of items hands out short-lived signed
 links (``…/file/?item=…&size=thumb&sig=…``) bound to the label set and the user; the link
-only works while that user still owns the set.
+only works while that user may still see the set, and only for the one image it names.
 
 **Datasets.** "Train with this data" makes a ``Dataset(kind="images")`` whose folder holds
 ``labels.csv`` (path, class, source, state, split) over the images of the set, which are not
@@ -658,8 +658,9 @@ def _signer() -> signing.TimestampSigner:
     return signing.TimestampSigner(salt=SALT)
 
 
-def signature(label_set: LabelSet, user) -> str:
-    return _signer().sign_object({"s": label_set.pk, "u": user.pk})
+def signature(label_set: LabelSet, user, item: str) -> str:
+    """Signs the set, the user and the item: a link opens the files of one image only."""
+    return _signer().sign_object({"s": label_set.pk, "u": user.pk, "i": item})
 
 
 def file_url(request: Request, label_set: LabelSet, item: str, size: str, sig: str) -> str:
@@ -669,8 +670,8 @@ def file_url(request: Request, label_set: LabelSet, item: str, size: str, sig: s
 
 def sign_page(request: Request, label_set: LabelSet, entries: list[dict[str, Any]]) -> None:
     """Add the signed links of the thumbnail, the image and the mask to listed items."""
-    sig = signature(label_set, request.user)
     for entry in entries:
+        sig = signature(label_set, request.user, entry["item"])
         entry["thumb"] = file_url(request, label_set, entry["item"], "thumb", sig)
         entry["image"] = file_url(request, label_set, entry["item"], "image", sig)
         label = entry.get("label")
@@ -688,7 +689,7 @@ def serve_file(set_id: int, item: str, size: str, sig: str) -> FileResponse:
         data = _signer().unsign_object(sig, max_age=LINK_SECONDS)
     except signing.BadSignature:  # includes SignatureExpired
         raise Http404("This link has expired. Reload the page.") from None
-    if not isinstance(data, dict) or data.get("s") != set_id:
+    if not isinstance(data, dict) or data.get("s") != set_id or data.get("i") != item:
         raise Http404
     user = get_user_model().objects.filter(pk=data.get("u"), is_active=True).first()
     from .labeling_team import visible

@@ -179,6 +179,8 @@ function Workspace({ initial }: { initial: LabelSet }) {
   const [reviewing, setReviewing] = useState(false);
   const [teamOpen, setTeamOpen] = useState(false);
   const canEdit = (labelSet.role ?? 'owner') !== 'viewer';
+  // Suggestions come from the owner's trainings: only the owner gets them.
+  const isOwner = (labelSet.role ?? 'owner') === 'owner';
   const together = (labelSet.shared_in?.length ?? 0) > 0;
   const [layout, setLayout] = useState<Layout>('single');
   // A label set of masks: the single view is the mask editor (L12).
@@ -428,7 +430,7 @@ function Workspace({ initial }: { initial: LabelSet }) {
       icon: <IconUpload size={16} />,
       onClick: () => setImportOpen(true),
     },
-    ...(phone && labelSet.kind === 'images'
+    ...(phone && labelSet.kind === 'images' && isOwner
       ? [
           {
             label: i18n.t('labeling.suggest.action'),
@@ -615,6 +617,7 @@ function Workspace({ initial }: { initial: LabelSet }) {
             <div className={classes.toolbarActions}>
               <Group gap="xs" wrap="nowrap">
                 {labelSet.kind === 'images' &&
+                  isOwner &&
                   (roomy ? (
                     <Button
                       variant="default"

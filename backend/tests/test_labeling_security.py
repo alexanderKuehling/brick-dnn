@@ -771,3 +771,183 @@ def test_a_token_cannot_start_compute_above_its_limit(ada, images, monkeypatch):
         f"/api/labeling/sets/{images.pk}/jobs/", {"kind": "groups"}, format="json"
     )
     assert response.status_code == 202, response.data
+
+
+# --------------------------------------------------------------------------- #
+# Low findings
+# --------------------------------------------------------------------------- #
+
+
+def test_l1_practice_sets_are_few_and_count_as_storage(ada, ada_client):
+    from brick_dnn_core import budgets
+
+    first = ada_client.post("/api/labeling/sets/", {"practice": True}, format="json")
+    assert first.status_code == 201 and first.data["size_bytes"] > 0
+    assert budgets.storage_used(ada)["label_sets"] == first.data["size_bytes"]
+    assert (
+        ada_client.post("/api/labeling/sets/", {"practice": True}, format="json").status_code == 201
+    )
+    third = ada_client.post("/api/labeling/sets/", {"practice": True}, format="json")
+    assert third.status_code == 400 and "practice" in third.data["detail"]
+
+
+def test_l2_spreading_suggestions_follow_the_plan_limit(ada, ada_client, images, monkeypatch):
+    from brick_dnn_core import budgets
+    from brick_dnn_core.models import LabelJob
+
+    monkeypatch.setattr(
+        budgets, "plan_limit", lambda user, name: 3 if name == "label_suggest_items" else None
+    )
+    response = ada_client.post(
+        f"/api/labeling/sets/{images.pk}/jobs/",
+        {"kind": "semi", "method": "spreading", "embedding": "pixels"},
+        format="json",
+    )
+    assert response.status_code == 403, response.data
+    assert response.data["code"] == "plan_limit_exceeded"
+    assert not LabelJob.objects.exists()
+
+
+def test_l3_only_the_owner_sees_which_trainings_can_suggest(ada_client, images, bobs_project):
+    url = f"/api/labeling/sets/{images.pk}/suggest/"
+    assert ada_client.get(url).status_code == 200
+    assert bobs_project["bob"].get(url).status_code == 403
+
+
+def test_l4_an_approval_confirms_what_it_showed(ada, ada_client, agent, images):
+    Label.objects.create(
+        label_set=images, item="img_05.png", value="good", state="suggested", source="agent"
+    )
+    Label.objects.create(
+        label_set=images, item="img_06.png", value="scratch", state="suggested", source="agent"
+    )
+    held = mcp(agent, "confirm_labels", {"id": images.pk, "items": ["img_05.png", "img_06.png"]})
+    approval = ApprovalRequest.objects.get(pk=held["structuredContent"]["approval"]["id"])
+    assert "good" in approval.summary and "scratch" in approval.summary
+    # The agent changes a suggestion while the user looks at the request.
+    Label.objects.filter(item="img_05.png").update(value="scratch")
+    response = ada_client.post(f"/api/approvals/{approval.pk}/approve/", {}, format="json")
+    assert response.status_code == 200, response.data
+    assert Label.objects.get(item="img_05.png").state == "suggested"
+    assert Label.objects.get(item="img_06.png").state == "confirmed"
+
+
+def test_l4_arguments_are_checked_before_asking(ada, agent, images):
+    for arguments in (
+        {"items": "img_05.png"},
+        {"min_confidence": 2},
+        {"rename": {"from": "nope", "to": "x"}},
+        {"merge": {"from": "good", "into": "good"}},
+        {"items": ["img_05.png"]},  # no suggestion to confirm
+    ):
+        result = mcp(agent, "confirm_labels", {"id": images.pk, **arguments})
+        assert result["isError"] is True, arguments
+    assert not ApprovalRequest.objects.exists()
+
+
+def test_l5_editors_cannot_add_classes(images, bobs_project, ada_client):
+    from .labeling_helpers import put_labels
+
+    bob = bobs_project["bob"]
+    images.projects.add(bobs_project["project"])  # (already shared)
+    response = put_labels(bob, images.pk, [{"item": "img_09.png", "value": "dent"}])
+    assert response.status_code == 400
+    content = b"item,value\nimg_09.png,dent\n"
+    response = bob.post(
+        f"/api/labeling/sets/{images.pk}/import/",
+        {"file": _upload_file(content, "labels.csv"), "state": "suggested"},
+        format="multipart",
+    )
+    assert response.status_code == 400
+    assert "dent" not in [c["name"] for c in LabelSet.objects.get(pk=images.pk).classes]
+    # Classes of the set are fine.
+    assert put_labels(bob, images.pk, [{"item": "img_09.png", "value": "good"}]).status_code == 200
+
+
+def test_l5_editors_cannot_add_classes_to_tables_or_masks(ada, ada_client, cells):
+    from django.contrib.auth import get_user_model
+
+    from brick_dnn_core.models import Project, ProjectMember
+
+    from .labeling_helpers import PASSWORD, client_of, make_prep, make_table_set, put_labels
+
+    bob = get_user_model().objects.create_user("bob", "bob@example.com", PASSWORD)
+    project = Project.objects.create(owner=ada, name="Team")
+    ProjectMember.objects.create(project=project, user=bob, role="editor")
+    prep = make_prep(ada_client)
+    table = make_table_set(ada_client, prep["id"], key_column="customer")
+    for set_id in (table["id"], cells.pk):
+        LabelSet.objects.get(pk=set_id).projects.add(project)
+    response = put_labels(client_of(bob), table["id"], [{"item": "c1", "value": "unsure"}])
+    assert response.status_code == 400
+    rules = [{"value": "maybe", "conditions": [{"column": "plan", "op": "==", "value": "pro"}]}]
+    response = client_of(bob).put(
+        f"/api/labeling/sets/{table['id']}/rules/", {"rules": rules, "apply": True}, format="json"
+    )
+    assert response.status_code == 400
+    response = import_file(client_of(bob), cells, _coco_square())  # the class "cell" exists
+    assert response.status_code == 200, response.data
+    data = _coco_square()
+    data["categories"][0]["name"] = "nucleus"
+    assert import_file(client_of(bob), cells, data).status_code == 400
+
+
+def test_l6_masks_count_against_the_storage(ada, ada_client, cells, monkeypatch):
+    from brick_dnn_core import budgets
+
+    def full(user, adding=0):
+        if adding > 0:
+            raise budgets.StorageQuotaExceeded("Your storage is full.")
+
+    monkeypatch.setattr(budgets, "check_storage", full)
+    response = import_file(ada_client, cells, _coco_square())
+    assert response.status_code in (400, 403, 413), response.data
+    assert not Label.objects.filter(label_set=cells).exists()
+    assert not list((labeling_masks.mask_path(cells, "cell_1.png")).parent.glob("*.png"))
+
+
+def test_l7_the_file_list_of_the_masks_zip_holds_no_formulas(ada_client):
+    import io
+    import zipfile
+
+    from .test_labeling_images import image_bytes, upload, zip_of
+
+    created = upload(
+        ada_client, zip_of({"=cmd.png": image_bytes(size=(40, 30))}), kind="segmentation"
+    ).data
+    label_set = LabelSet.objects.get(pk=created["id"])
+    ada_client.patch(
+        f"/api/labeling/sets/{label_set.pk}/", {"classes": [{"name": "cell"}]}, format="json"
+    )
+    data = _coco_square()
+    data["images"][0]["file_name"] = "=cmd.png"
+    assert import_file(ada_client, label_set, data).status_code == 200
+    response = ada_client.get(f"/api/labeling/sets/{label_set.pk}/download/?format=masks")
+    archive = zipfile.ZipFile(io.BytesIO(b"".join(response.streaming_content)))
+    assert "'=cmd.png" in archive.read("files.csv").decode()
+
+
+def test_l8_a_signed_link_opens_only_its_own_image(ada_client, images):
+    page = ada_client.get(f"/api/labeling/sets/{images.pk}/items/?state=all").data["items"]
+    link = page[0]["image"]
+    assert ada_client.get(link).status_code == 200
+    other = link.replace(page[0]["item"], page[1]["item"])
+    assert ada_client.get(other).status_code == 404
+
+
+def test_l9_job_errors_say_nothing_about_the_server(
+    ada, ada_client, images, fake_model, monkeypatch
+):
+    from brick_dnn_core import labeling_jobs
+    from brick_dnn_core.models import LabelJob
+
+    def broken(job):
+        raise RuntimeError("cannot open /srv/brickdnn/training/runs/123/weights.pt")
+
+    monkeypatch.setattr(labeling_jobs, "suggest", broken)
+    _suggest(ada_client, images, finished_run(ada, images))
+    job = LabelJob.objects.get()
+    assert (
+        job.status == "failed" and "/srv" not in job.message and "RuntimeError" not in job.message
+    )
+    assert labeling_jobs.public_text("No file /srv/a/b.csv here") == "No file … here"

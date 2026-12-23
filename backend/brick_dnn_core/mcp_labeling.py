@@ -232,30 +232,121 @@ def propose_labels(request: Request, args: dict[str, Any]) -> Any:
     }
 
 
-def confirm_labels(request: Request, args: dict[str, Any]) -> Any:
-    """Runs once the owner approved it (approvals.py, category labeling)."""
-    label_set = _label_set(request, args)
-    result: dict[str, Any] = {}
+# Suggestions one approval may confirm at most (the request lists them).
+MAX_PINNED = 5000
+
+
+def _check_confirm(label_set: LabelSet, args: dict[str, Any]) -> None:
+    """The arguments of confirm_labels, checked before the user is asked."""
     items = args.get("items")
     if items is not None:
         if not isinstance(items, list) or not all(isinstance(i, str) for i in items):
             raise _tool_error("'items' must be a list of items.")
         if len(items) > MAX_PROPOSALS:
             raise _tool_error(f"At most {MAX_PROPOSALS} items per call.")
-        number = Label.objects.filter(
-            label_set=label_set, item__in=items, state="suggested", value__isnull=False
-        ).update(state="confirmed", updated_by=request.user)
-        if number:
-            labeling.changed(label_set)
-        result["confirmed"] = number
     elif args.get("min_confidence") is not None:
-        try:
-            done = labeling.accept_suggestions(
-                label_set, args.get("min_confidence"), args.get("class"), request.user
+        threshold = args["min_confidence"]
+        if (
+            isinstance(threshold, bool)
+            or not isinstance(threshold, (int, float))
+            or not 0.5 <= threshold <= 1
+        ):
+            raise _tool_error("'min_confidence' must be a number from 0.5 to 1.")
+        if args.get("class") not in (None, "") and args["class"] not in labeling.class_names(
+            label_set
+        ):
+            raise _tool_error(f"'class' must be a class of the set: {_names(label_set)}.")
+    names = labeling.class_names(label_set)
+    rename, merge = args.get("rename"), args.get("merge")
+    if rename is not None:
+        if not isinstance(rename, dict) or rename.get("from") not in names:
+            raise _tool_error(
+                f"'rename' is {{from, to}} with a class of the set: {_names(label_set)}."
             )
+        try:
+            new = labeling.class_text(rename.get("to"), "The new name")
         except labeling.LabelingError as exc:
             raise _tool_error(str(exc)) from None
-        result["confirmed"] = done["confirmed"]
+        if new in names:
+            raise _tool_error(f"There is a class “{new}” already; merge into it instead.")
+    if merge is not None and (
+        not isinstance(merge, dict)
+        or merge.get("from") not in names
+        or merge.get("into") not in names
+        or merge.get("from") == merge.get("into")
+    ):
+        raise _tool_error(
+            f"'merge' is {{from, into}} with two classes of the set: {_names(label_set)}."
+        )
+    if (
+        (rename is not None or merge is not None)
+        and label_set.kind == "table"
+        and (label_set.task == "regression")
+    ):
+        raise _tool_error("A label set of numbers has no classes to rename or merge.")
+
+
+def _names(label_set: LabelSet) -> str:
+    return ", ".join(labeling.class_names(label_set)) or "none yet"
+
+
+def _pinned(label_set: LabelSet, args: dict[str, Any]) -> dict[str, str]:
+    """``{item: value}`` of the suggestions the call would confirm now: the approval
+    confirms these and only while they are unchanged."""
+    chosen = Label.objects.filter(label_set=label_set, state="suggested", value__isnull=False)
+    if args.get("items") is not None:
+        chosen = chosen.filter(item__in=args["items"])
+    elif args.get("min_confidence") is not None:
+        chosen = chosen.filter(confidence__gte=float(args["min_confidence"]))
+        if args.get("class") not in (None, ""):
+            chosen = chosen.filter(value=args["class"])
+    else:
+        return {}
+    found = dict(chosen.order_by("item").values_list("item", "value")[: MAX_PINNED + 1])
+    if len(found) > MAX_PINNED:
+        raise _tool_error(
+            f"More than {MAX_PINNED:,} suggestions match. Ask for fewer (a higher "
+            "min_confidence, one class) or let the user confirm them in the app."
+        )
+    return found
+
+
+def confirm_labels(request: Request, args: dict[str, Any]) -> Any:
+    """Runs once the owner approved it (approvals.py, category labeling): confirms the
+    suggestions the approval listed (``pinned``) that are still unchanged."""
+    from django.db import transaction
+
+    label_set = _label_set(request, args)
+    result: dict[str, Any] = {}
+    pinned = args.get("pinned")
+    if pinned is not None:
+        if not isinstance(pinned, dict):
+            raise _tool_error("Nothing to confirm.")
+        by_value: dict[str, list[str]] = {}
+        for item, value in pinned.items():
+            by_value.setdefault(str(value), []).append(str(item))
+        number = 0
+        with transaction.atomic():
+            for value, items in by_value.items():
+                number += Label.objects.filter(
+                    label_set=label_set, item__in=items, state="suggested", value=value
+                ).update(state="confirmed", updated_by=request.user)
+            if number:
+                labeling.changed(label_set)
+        result["confirmed"] = number
+        if number < len(pinned):
+            result["changed_meanwhile"] = len(pinned) - number
+    else:
+        _check_confirm(label_set, args)
+        found = _pinned(label_set, args)
+        if found or args.get("items") is not None or args.get("min_confidence") is not None:
+            return confirm_labels(
+                request,
+                {
+                    **{k: v for k, v in args.items() if k not in ("items", "min_confidence")},
+                    "pinned": found,
+                },
+            )
     if isinstance(args.get("rename"), dict) or isinstance(args.get("merge"), dict):
         body: dict[str, Any] = {}
         if isinstance(args.get("merge"), dict):
@@ -347,25 +438,46 @@ def _gated_set(request: Request, args: dict[str, Any]) -> LabelSet:
 
 
 def gate_confirm_labels(request: Request, args: dict[str, Any], rule):
-    """Always asks (approvals.ALWAYS_ASK): an assistant proposes, a person confirms."""
-    from .approvals import Gate, _plain
+    """Always asks (approvals.ALWAYS_ASK): an assistant proposes, a person confirms. The
+    request lists the suggestions it confirms (``pinned``, with their classes); approved, it
+    confirms those that are still unchanged, nothing else."""
+    from .approvals import Gate, GateRefused
 
     label_set = _gated_set(request, args)
+    try:
+        _check_confirm(label_set, args)
+        pinned = _pinned(label_set, args)
+    except Exception as exc:  # the ToolError of the checks
+        raise GateRefused(str(exc)) from None
+    if (args.get("items") is not None or args.get("min_confidence") is not None) and not pinned:
+        raise GateRefused("None of these items has a suggestion to confirm.")
     ref = {"kind": "label_set", "id": label_set.pk, "name": label_set.name}
     what = []
-    if isinstance(args.get("items"), list):
-        what.append(f"{len(args['items'])} suggested labels")
-    elif args.get("min_confidence") is not None:
-        what.append(f"the suggestions from a confidence of {args.get('min_confidence')}")
-    if isinstance(args.get("rename"), dict):
-        what.append("a renamed class")
-    if isinstance(args.get("merge"), dict):
-        what.append("two merged classes")
-    phrase = f"confirm {' and '.join(what) or 'labels'} in “{label_set.name}”"
+    arguments: dict[str, Any] = {"id": label_set.pk}
+    if pinned:
+        by_class: dict[str, int] = {}
+        for value in pinned.values():
+            by_class[value] = by_class.get(value, 0) + 1
+        classes = ", ".join(
+            f"{name} {count}" for name, count in sorted(by_class.items(), key=lambda kv: -kv[1])
+        )
+        noun = "suggestion" if len(pinned) == 1 else "suggestions"
+        what.append(f"confirm {len(pinned)} {noun} ({classes[:200]})")
+        arguments["pinned"] = pinned
+    rename, merge = args.get("rename"), args.get("merge")
+    if isinstance(rename, dict):
+        what.append(f"rename the class “{rename['from']}” to “{rename['to']}”")
+        arguments["rename"] = {"from": rename["from"], "to": rename["to"]}
+    if isinstance(merge, dict):
+        what.append(f"merge the class “{merge['from']}” into “{merge['into']}”")
+        arguments["merge"] = {"from": merge["from"], "into": merge["into"]}
+    if not what:
+        raise GateRefused("Give 'items', 'min_confidence', 'rename' or 'merge'.")
+    phrase = f"{' and '.join(what)} in “{label_set.name}”"
     return Gate(
         "labeling",
         "confirm_labels",
-        {**_plain(args), "id": label_set.pk},
+        arguments,
         phrase,
         [ref],
         "Assistants propose labels; confirming them needs the user's approval.",

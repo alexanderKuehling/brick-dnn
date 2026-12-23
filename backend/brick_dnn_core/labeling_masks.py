@@ -174,11 +174,21 @@ def write_mask(
             label.delete()
         after = 0
     else:
-        path.parent.mkdir(parents=True, exist_ok=True)
+        import io
+
+        from . import budgets
+
         image = Image.fromarray(np.asarray(pixels, dtype=np.uint8), mode="P")
         image.putpalette(palette(label_set))
-        image.save(path, optimize=True)
-        after = path.stat().st_size
+        encoded = io.BytesIO()
+        image.save(encoded, "PNG", optimize=True)
+        data = encoded.getvalue()
+        if len(data) > before:
+            # Masks are the owner's storage like the images (StorageQuotaExceeded).
+            budgets.check_storage(label_set.owner, len(data) - before)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(data)
+        after = len(data)
         label = label or Label(label_set=label_set, item=item)
         label.value, label.state, label.source = None, state, source
         label.has_mask, label.confidence, label.margin = True, confidence, None
@@ -209,12 +219,17 @@ def rasterize(size: tuple[int, int], shapes: list[tuple[int, list[float]]]):
     return np.array(canvas, dtype=np.uint8)
 
 
-def _new_class_ids(label_set: LabelSet, names: list[str]) -> dict[str, int]:
-    """The ids of ``names``, adding the classes that are missing."""
-    from .labeling import clean_classes
+def _new_class_ids(label_set: LabelSet, names: list[str], user=None) -> dict[str, int]:
+    """The ids of ``names``, adding the classes that are missing (the owner only)."""
+    from .labeling import adds_classes, clean_classes
 
     known = class_ids(label_set)
     missing = [n for n in dict.fromkeys(names) if n not in known]
+    if missing and not adds_classes(label_set, user):
+        raise MaskError(
+            f"“{missing[0]}” is no class of this label set. Only the owner of the label set "
+            "adds classes."
+        )
     if missing:
         label_set.classes = clean_classes(
             [*label_set.classes, *({"name": n} for n in missing)], "segmentation", label_set.classes
@@ -323,7 +338,7 @@ def _write_shapes(
     _check_import_size(label_set, shapes, brushes)
     names = [n for found in shapes.values() for n, _ in found]
     names += [n for found in brushes.values() for n, _ in found]
-    ids = _new_class_ids(label_set, names)
+    ids = _new_class_ids(label_set, names, user)
     written = kept = 0
     for item in dict.fromkeys([*shapes, *brushes]):
         size = image_size(label_set, item)

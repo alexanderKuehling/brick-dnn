@@ -82,7 +82,12 @@ def test_confirming_asks_even_without_a_rule(ada, agent, images):
 
     ApprovalRule.objects.filter(owner=ada).delete()  # a token from before approvals
     Label.objects.create(
-        label_set=images, item="img_05.png", value="good", state="suggested", source="agent"
+        label_set=images,
+        item="img_05.png",
+        value="good",
+        state="suggested",
+        source="agent",
+        confidence=0.9,
     )
     held = mcp(agent, "confirm_labels", {"id": images.pk, "min_confidence": 0.5})
     assert held["structuredContent"]["approval_required"] is True

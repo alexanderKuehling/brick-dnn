@@ -639,9 +639,17 @@ class Who:
     agent: str | None = None
 
 
-def _check_value(label_set: LabelSet, value: Any, new_classes: list[str]) -> str:
+def adds_classes(label_set: LabelSet, user) -> bool:
+    """Whether ``user`` may add classes to the set: only its owner (editors of a project it
+    is shared in label with the classes there are)."""
+    return user is not None and getattr(user, "pk", None) == label_set.owner_id
+
+
+def _check_value(
+    label_set: LabelSet, value: Any, new_classes: list[str], may_add: bool = True
+) -> str:
     """The value of a label as stored: a class of the set (tables: a new value becomes a new
-    class) or, for regression, a number."""
+    class, if ``may_add``) or, for regression, a number."""
     text = class_text(value, "A value")
     if label_set.kind == "segmentation":
         raise LabelingError("Masks are written with their own endpoint, not as values.")
@@ -656,9 +664,13 @@ def _check_value(label_set: LabelSet, value: Any, new_classes: list[str]) -> str
     names = class_names(label_set)
     if text in names or text in new_classes:
         return text
-    if label_set.kind == "table":
+    if label_set.kind == "table" and may_add:
         new_classes.append(text)  # typing a new value makes a new class
         return text
+    if label_set.kind == "table":
+        raise LabelingError(
+            f"There is no class “{text}”. Only the owner of the label set adds classes."
+        )
     raise LabelingError(f"There is no class “{text}”. Add it first.")
 
 
@@ -757,7 +769,9 @@ def _apply(
         label.updated_by = who.user
         label.save()
         return
-    value = _check_value(label_set, entry.get("value"), new_classes)
+    value = _check_value(
+        label_set, entry.get("value"), new_classes, adds_classes(label_set, who.user)
+    )
     if label is None:
         label = Label(label_set=label_set, item=item)
         existing[item] = label
@@ -798,7 +812,7 @@ def _restore(
         raise LabelingError("The label to restore has an unknown state or source.")
     value = data.get("value")
     if value is not None:
-        value = _check_value(label_set, value, new_classes)
+        value = _check_value(label_set, value, new_classes, adds_classes(label_set, who.user))
     confidence = data.get("confidence")
     if confidence is not None and (
         not isinstance(confidence, (int, float)) or not 0 <= float(confidence) <= 1
