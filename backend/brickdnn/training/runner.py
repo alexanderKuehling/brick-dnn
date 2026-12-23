@@ -28,6 +28,7 @@ from typing import Any
 
 from .job import TrainingJob, graph_family
 from .reporting import Reporter, TrainingError
+from .segmentation import SEGMENTATION_HISTORY_KEYS
 from .state import (
     HEARTBEAT_SECONDS,
     MAX_LOG_LINES,
@@ -193,7 +194,7 @@ class StateReporter(Reporter):
                 current["epochs_done"] = entry["epoch"]
                 for key in ("train_loss", "val_loss", "val_accuracy", "val_rmse", "val_r2"):
                     current[key] = entry.get(key)
-                for key in ("val_iou", "val_dice", "val_pixel_accuracy"):  # segmentation
+                for key in SEGMENTATION_HISTORY_KEYS:
                     if key in entry:
                         current[key] = entry[key]
                 self.state["trials"] = [*trials[:-1], current]

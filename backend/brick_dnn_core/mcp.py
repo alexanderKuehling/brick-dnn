@@ -151,9 +151,12 @@ classes). It trains on the built-in datasets shapes (4 classes) and cells (3 cla
 background, cell, nucleus; give the example's last layer 3 output channels, as the fix of
 check_training does), both generated, nothing to upload, or on a ZIP file with the folders
 images/ and masks/ (same file names; masks are PNG files with the class index of every
-pixel, or black and white), uploaded with create_upload_link. The
-metrics are mean IoU, Dice and pixel accuracy; use a batch size of 4 to 16 (8 for the example); predict takes an
-image file as base64 (image) and returns the class map as a small PNG.
+pixel, or black and white), uploaded with create_upload_link. The main metrics are IoU and
+Dice without the background (val_fg_iou, val_fg_dice; val_iou and val_dice count it in and
+look better than the masks are). Images that belong together (frames of a video, scans of a
+patient) need the group at the start of their file names, e.g. patient01__frame001.png: then
+the split keeps every group in one part. Use a batch size of 4 to 16 (8 for the example);
+predict takes an image file as base64 (image) and returns the class map as a small PNG.
 
 Text (token ids): networks with an Input of data type long and an Embedding layer, e.g. the
 examples transformer_classifier and lstm_sentiment, train on the generated built-in text
@@ -522,6 +525,7 @@ def get_training_options(request: Request, args: dict[str, Any]) -> Any:
         "tuning": compact.tuning_options(capabilities["tuning"]),
         # The losses of neural networks per task and their settings (config).
         "losses": compact.loss_options(capabilities["losses"]),
+        "select_by": {task: ", ".join(names) for task, names in capabilities["select_by"].items()},
         "classical": compact.classical_options(capabilities["classical"]),
         # Segmentation (a class for every pixel): its limits. The ZIP layout of a dataset is
         # in the description of create_upload_link.
@@ -2103,11 +2107,14 @@ TOOLS: dict[str, Tool] = {
             "free; stop_training cancels it. config overrides the defaults from "
             "get_training_options "
             "(epochs, batch_size, learning_rate, …; loss: auto or one of the task's losses "
-            "there, with class_weights, focal_gamma, label_smoothing, huber_delta); tuning "
+            "there, with class_weights, focal_gamma, label_smoothing, huber_delta; select_by: "
+            "what decides which epoch is kept and when patience stops, the validation loss or a "
+            "metric like iou, dice, macro_f1; split_by: auto keeps uploaded images together "
+            "whose file names start with the same group, patient01__frame001.png); tuning "
             "turns the run into a "
             "hyperparameter search: {method: random|grid, trials, metric (default loss; "
             "accuracy, balanced_accuracy, macro_f1, roc_auc and pr_auc for two classes, rmse, "
-            "mae, r2), space}. A neural network's space holds training settings "
+            "mae, r2, iou, dice), space}. A neural network's space holds training settings "
             "({learning_rate: {min, max}, batch_size: [32, 64], loss: [cross_entropy, focal], "
             "focal_gamma: [1, 2]}; a search over losses needs a metric other than loss). A "
             "classical model is fitted "
@@ -2181,8 +2188,8 @@ TOOLS: dict[str, Tool] = {
             "One training run, as a summary by default: status and message (queued runs: "
             "queue with the position and the estimated wait), settings, epochs "
             "done, the best epoch, the final and test metrics (loss, accuracy; for regressions "
-            "the RMSE in the units of the target and R²; for segmentations mean IoU, Dice and "
-            "pixel accuracy, and segmentation with the IoU per class), evaluation (completed "
+            "the RMSE in the units of the target and R²; for segmentations IoU and Dice "
+            "without the background (fg_iou, fg_dice), with it, and pixel accuracy, and segmentation with the IoU per class), evaluation (completed "
             "classification and regression runs: the kept weights on the validation and test "
             "rows; balanced accuracy, macro/weighted F1, top-k accuracy, precision/recall/F1 "
             "per class and the confusion matrix up to 10 classes, else the most confused "

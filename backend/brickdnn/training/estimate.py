@@ -10,7 +10,8 @@ Neural networks: the arithmetic of one forward pass per sample is estimated from
 (multiply-adds of a layer ≈ its weights × the positions they are applied to, e.g. the pixels
 of a convolution's output; layers without weights cost one operation per output value), a
 training step costs about three forward passes (forward and backward), validation and test
-one. Added are a fixed cost per optimizer step, the preparation of the samples per epoch
+one. Large convolutions run about twice as fast per operation as small matrix products and
+have a rate of their own. Added are a fixed cost per optimizer step, the preparation of the samples per epoch
 and the start of the process (Python, PyTorch, the data).
 
 Classical models are fitted once: a Gaussian process needs about n³ operations per
@@ -32,7 +33,7 @@ trial learns its features again.
 from __future__ import annotations
 
 import math
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, replace
 from typing import Any
 
 from ..graph import Analysis
@@ -45,6 +46,9 @@ from .tabular import held_out_size, split_sizes
 # the estimates were 0.4 to 2.2 times the measured CPU time (Gaussian processes vary most).
 # Arithmetic of a training per CPU second (all threads count, so more threads do not help).
 FLOPS_PER_CPU_SECOND = 25e9
+# The same of convolutions (a U-Net at 128 × 128 pixels: 52e9; a small CNN for MNIST with its
+# pooling and activations: 21e9 to 29e9).
+CONV_FLOPS_PER_CPU_SECOND = 45e9
 # CPU time of one optimizer step besides its arithmetic (Python, autograd, the optimizer).
 STEP_CPU_SECONDS = 0.002
 # CPU time per layer and optimizer step (each layer is a few kernel launches).
@@ -98,6 +102,15 @@ class Estimate:
             data[key] = round(data[key], 1)
         return data
 
+    def scaled(self, factor: float) -> Estimate:
+        """The estimate for a machine that needs ``factor`` times the CPU time."""
+        return replace(
+            self,
+            cpu_seconds=self.cpu_seconds * factor,
+            low=self.low * factor,
+            high=self.high * factor,
+        )
+
 
 def _prod(values: Any) -> int:
     return math.prod(int(v) for v in values) if values else 1
@@ -134,6 +147,17 @@ def _layer_macs(analysis: Analysis, node_id: str) -> float:
 def forward_flops(analysis: Analysis) -> float:
     """Floating point operations of one forward pass for one sample (rough)."""
     return 2.0 * sum(_layer_macs(analysis, node_id) for node_id in analysis.nodes)
+
+
+def forward_seconds(analysis: Analysis) -> float:
+    """CPU seconds of the arithmetic of one forward pass for one sample (rough)."""
+    conv = 2.0 * sum(
+        _layer_macs(analysis, node_id)
+        for node_id, info in analysis.nodes.items()
+        if info.type.startswith("Conv")
+    )
+    other = forward_flops(analysis) - conv
+    return conv / CONV_FLOPS_PER_CPU_SECOND + other / FLOPS_PER_CPU_SECOND
 
 
 def _demo_sample_bytes(plan: dict[str, Any]) -> int:
@@ -217,11 +241,11 @@ def estimate_training(
     steps = math.ceil(n_train / batch) if n_train else 0
     epochs = config.epochs * max(1, trials)
     per_sample = SAMPLE_CPU_SECONDS.get(info.kind, 1e-6)
-    arithmetic = (3 * n_train + n_val) * flops * epochs + n_test * flops
+    passes = (3 * n_train + n_val) * epochs + n_test
     step_overhead = steps * epochs * (STEP_CPU_SECONDS + layers * LAYER_STEP_CPU_SECONDS)
     data = (n_train + n_val) * epochs * per_sample
     startup = STARTUP_CPU_SECONDS + (BUILTIN_LOAD_CPU_SECONDS if info.kind == "builtin" else 0)
-    seconds = startup + arithmetic / FLOPS_PER_CPU_SECOND + step_overhead + data
+    seconds = startup + passes * forward_seconds(analysis) + step_overhead + data
     runs = f"{config.epochs} epochs" + (f" × {trials} trials" if trials > 1 else "")
     basis = (
         f"{n_train:,} training and {n_val + n_test:,} validation/test samples, {runs}, "
@@ -268,7 +292,7 @@ def _hybrid(
     n_train, n_val, n_test = sample_counts(info, config, plan)
     flops = forward_flops(features)
     # The pass that computes the features of every row.
-    extract = (n_train + n_val + n_test) * flops / FLOPS_PER_CPU_SECOND
+    extract = (n_train + n_val + n_test) * forward_seconds(features)
     runs = max(1, trials) if neural_trials else 1
     if frozen:
         neural_seconds = STARTUP_CPU_SECONDS + extract * runs
@@ -319,8 +343,7 @@ def hybrid_fit_seconds(
         return None
     parts = split_graph(_document(analysis), analysis)
     n_train, n_val, n_test = sample_counts(info, config, plan)
-    flops = forward_flops(analyze(parts.feature_graph))
-    extract = (n_train + n_val + n_test) * flops / FLOPS_PER_CPU_SECOND
+    extract = (n_train + n_val + n_test) * forward_seconds(analyze(parts.feature_graph))
     classical = _classical(
         analyze(parts.classical_graph), info, config, plan, n_train, n_val + n_test, demo=False
     )

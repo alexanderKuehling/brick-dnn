@@ -97,13 +97,31 @@ def confusion(truth: torch.Tensor, predicted: torch.Tensor, num_classes: int) ->
     return torch.bincount(pairs, minlength=num_classes * num_classes).view(num_classes, num_classes)
 
 
-def confusion_metrics(matrix: torch.Tensor) -> dict[str, Any]:
+def class_metric(matrix: torch.Tensor, name: str) -> float | None:
+    """The ``balanced_accuracy`` or ``macro_f1`` of a classification from its confusion matrix
+    (rows: true class), as the final evaluation computes them (evaluation.py)."""
+    matrix = matrix.double()
+    hits, support, predicted = matrix.diagonal(), matrix.sum(dim=1), matrix.sum(dim=0)
+    if name == "balanced_accuracy":
+        rows = support > 0
+        return float((hits[rows] / support[rows]).mean()) if bool(rows.any()) else None
+    occurring = (support + predicted) > 0
+    if not bool(occurring.any()):
+        return None
+    return float((2 * hits[occurring] / (support + predicted)[occurring]).mean())
+
+
+def confusion_metrics(matrix: torch.Tensor, background: int | None = None) -> dict[str, Any]:
     """IoU, Dice and pixel accuracy from a confusion matrix (rows: true class).
 
     Per class, IoU is hits / (true pixels + predicted pixels - hits) and Dice is 2 · hits /
     (true pixels + predicted pixels). ``class_iou`` and ``class_dice`` have one entry per
     class, None for a class that occurs neither in the masks nor in the predictions; ``iou``
-    and ``dice`` are the means over the other classes; ``pixel_accuracy`` is the share of
+    and ``dice`` are the means over the other classes. ``fg_iou`` and ``fg_dice`` leave out
+    the class ``background`` as well (of two classes: the values of the foreground), and are
+    the main metrics: the background covers most pixels and is easy to predict, so with it a
+    poor mask looks good. None if none of their classes occurs; without a background
+    (``background`` None) they equal ``iou`` and ``dice``. ``pixel_accuracy`` is the share of
     pixels with the right class. Everything is None without pixels.
     """
     matrix = matrix.double()
@@ -117,15 +135,23 @@ def confusion_metrics(matrix: torch.Tensor) -> dict[str, Any]:
         return {
             "iou": None,
             "dice": None,
+            "fg_iou": None,
+            "fg_dice": None,
             "pixel_accuracy": None,
             "class_iou": empty,
             "class_dice": list(empty),
         }
     iou = hits / union.clamp(min=1)
     dice = 2 * hits / (true_pixels + predicted_pixels).clamp(min=1)
+    front = present.clone()
+    if background is not None:
+        front[background] = False
+    found = bool(front.any())
     return {
         "iou": float(iou[present].mean()),
         "dice": float(dice[present].mean()),
+        "fg_iou": float(iou[front].mean()) if found else None,
+        "fg_dice": float(dice[front].mean()) if found else None,
         "pixel_accuracy": float(hits.sum()) / total,
         "class_iou": [float(v) if p else None for v, p in zip(iou, present, strict=True)],
         "class_dice": [float(v) if p else None for v, p in zip(dice, present, strict=True)],
@@ -136,9 +162,10 @@ class SegmentationMetrics:
     """Adds up the confusion matrix of a split batch by batch, so IoU and Dice are those of
     all its pixels together (not the mean over batches or images)."""
 
-    def __init__(self, num_classes: int, binary: bool):
+    def __init__(self, num_classes: int, binary: bool, background: int | None = None):
         self.num_classes = num_classes
         self.binary = binary
+        self.background = background
         self.matrix = torch.zeros((num_classes, num_classes), dtype=torch.long)
 
     def add(self, output: torch.Tensor, target: torch.Tensor) -> None:
@@ -146,4 +173,4 @@ class SegmentationMetrics:
         self.matrix += confusion(target.cpu(), predicted, self.num_classes)
 
     def result(self) -> dict[str, Any]:
-        return confusion_metrics(self.matrix)
+        return confusion_metrics(self.matrix, self.background)

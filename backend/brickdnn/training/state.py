@@ -59,15 +59,21 @@ Every run lives in its own directory::
                                      # add "val_rmse" (root mean squared error, original units)
                                      # and "val_r2" (coefficient of determination; null if
                                      # the validation targets are all equal); segmentation
-                                     # runs add "val_iou" and "val_dice" (means over the
-                                     # classes that occur) and "val_pixel_accuracy";
+                                     # runs add "val_fg_iou" and "val_fg_dice" (means over
+                                     # the classes that occur, without the background: the
+                                     # main metrics), "val_iou" and "val_dice" (with it) and
+                                     # "val_pixel_accuracy"; classifications whose best
+                                     # epoch is chosen by it (config "select_by") add
+                                     # "val_balanced_accuracy" or "val_macro_f1";
                                      # without validation data (val_size 0) every val_*
                                      # value is null
       "progress": {"epoch": 2, "step": 120, "steps": 938, "loss": 0.21,
                    "samples_per_second": 5400.0},          # null outside of an epoch
       "best": {"epoch": 1, "val_loss": 0.15, "val_accuracy": 0.95},  # lowest val_loss
-                                     # (segmentation: also "val_iou" of that epoch); null
-                                     # without validation data
+                                     # (segmentation: also "val_fg_iou" and "val_iou" of that
+                                     # epoch), or the best "value" of the metric "select_by"
+                                     # if the settings choose the epoch by one; null without
+                                     # validation data
       "weights_epoch": 1,           # the epoch whose weights are tested and saved: the
                                      # best one (restore_best) or the last one (always
                                      # without validation data); null until
@@ -77,7 +83,8 @@ Every run lives in its own directory::
       "test": {"loss": 0.16, "accuracy": 0.95, "rmse": null, "r2": null},  # kept weights
                                      # on the test set (rmse and r2: regression only); null
                                      # without a test set or before the end. Segmentation
-                                     # adds "iou", "dice", "pixel_accuracy" and the lists
+                                     # adds "fg_iou", "fg_dice" (without the background),
+                                     # "iou", "dice", "pixel_accuracy" and the lists
                                      # "class_iou" and "class_dice" (see "segmentation")
       "weights": false,              # true once weights.pt exists
       "preprocessing": {...},        # how inputs were prepared, needed to reuse the weights:
@@ -121,8 +128,8 @@ Every run lives in its own directory::
          "score": 0.15}              # the metric of tuning.metric (null: undefined, or
                                      # runs of older versions)
       ],                             # status: running | completed | failed | stopped;
-                                     # segmentation adds "val_iou", "val_dice" and
-                                     # "val_pixel_accuracy";
+                                     # segmentation adds "val_fg_iou", "val_fg_dice",
+                                     # "val_iou", "val_dice" and "val_pixel_accuracy";
                                      # the metrics are those of the epoch whose weights the
                                      # trial keeps (weights_epoch); while it runs and for
                                      # failed or stopped trials, those of its last epoch.
@@ -174,7 +181,9 @@ results of the kept weights per class and the preview images are in ``segmentati
         "binary": false,               # true: one output channel (two classes)
         "ignore_index": null,          # 255 if the masks mark pixels to ignore
         "class_names": ["background", "circle"], "colors": ["#20242c", "#e5534b"],
-        "validation": {"epoch": 7, "iou": 0.81, "dice": 0.89, "pixel_accuracy": 0.97,
+        "background": 0,            # the class the main metrics leave out (null: none)
+        "validation": {"epoch": 7, "fg_iou": 0.64, "fg_dice": 0.78, "iou": 0.81,
+                       "dice": 0.89, "pixel_accuracy": 0.97,
                        "class_iou": [0.98, 0.64], "class_dice": [0.99, 0.78]},
                                        # null if the kept weights are not those of a
                                        # finished epoch; a class entry is null for a class

@@ -149,7 +149,7 @@ def test_answers_stay_small_for_wide_data_and_long_runs(user, mcp, training_dir,
     # defaults, what a hyperparameter search can rank by and vary (about 3,300 bytes of it,
     # 1,500 of them for XGBoost, LightGBM and CatBoost), the row limits and versions of the
     # classical models, and the losses per task with their settings (about 560 bytes).
-    assert sizes["get_training_options"] < 11_600 < full
+    assert sizes["get_training_options"] < 11_800 < full
     tuning = options["classical"]["tuning"]
     assert tuning["models"]["SVC"] == "C*, gamma*, kernel, class_weight"
     assert tuning["params"]["C"] == "number > 0, log; e.g. 0.1:100"

@@ -270,6 +270,9 @@ class TrainingRun(models.Model):
     cpu_seconds = models.FloatField(default=0)
     cpu_limit_seconds = models.FloatField(null=True, blank=True)
     estimated_cpu_seconds = models.FloatField(null=True, blank=True)
+    # Neural networks: the speed of this server that the estimate counted in, learned from the
+    # runs before (training_service.speed_factor). Null: other models and older runs.
+    estimate_factor = models.FloatField(null=True, blank=True)
     # The processor cores the training may use at once, as its runner reports them (state.json
     # "usage"): its CPU time grows up to this many times as fast as the clock. Null: not
     # started yet, logged from elsewhere, or trained by a version from before.

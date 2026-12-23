@@ -23,6 +23,7 @@ from io import StringIO
 
 import pytest
 from django.contrib.auth import get_user_model
+from django.core.cache import cache
 from django.core.management import call_command
 from django.db import connection
 from django.utils import timezone
@@ -1205,3 +1206,67 @@ def test_the_statistics_of_the_queue(queued, site):
     TrainingWorker.objects.filter(name="old").update(stopped_at=now - timedelta(days=91))
     assert queue.prune(now) == 3
     assert not TrainingWorker.objects.filter(name="old").exists()
+
+
+# --------------------------------------------------------------------------- #
+# The speed of the server
+# --------------------------------------------------------------------------- #
+
+
+@pytest.fixture
+def speed_cache():
+    cache.delete(training_service.SPEED_CACHE_KEY)
+    yield
+    cache.delete(training_service.SPEED_CACHE_KEY)
+
+
+def finished_run(user, estimate, used, factor=1.0, epochs=10, done=10, **fields):
+    return TrainingRun.objects.create(
+        owner=user,
+        name="finished",
+        status="completed",
+        config={"epochs": epochs},
+        epochs_done=done,
+        estimated_cpu_seconds=estimate,
+        estimate_factor=factor,
+        cpu_seconds=used,
+        finished_at=timezone.now(),
+        **fields,
+    )
+
+
+@pytest.mark.django_db
+def test_estimates_learn_the_speed_of_the_server(speed_cache):
+    user = User.objects.create_user("one")
+    speed = training_service.speed_factor
+    assert speed() == 1.0  # nothing known yet
+    # Runs that say nothing: too short, a search, a classical model or an older run.
+    finished_run(user, 20, 5)
+    finished_run(user, 900, 100, tuning={"trials": 3})
+    finished_run(user, 900, 100, factor=None)
+    cache.clear()
+    assert speed() == 1.0
+
+    # Every training needs a third of the estimate: a few of them pull it down halfway.
+    for _ in range(5):
+        finished_run(user, 303, 101)
+    assert speed() == 1.0  # remembered for a while
+    cache.clear()
+    assert speed() == pytest.approx((1 / 3) ** 0.5, rel=0.03)
+    # Runs whose estimate counted a factor in are compared with the general one again.
+    for _ in range(25):
+        finished_run(user, 151.5, 101, factor=0.5)
+    cache.clear()
+    assert speed() == pytest.approx((1 / 3) ** (30 / 35), rel=0.03)
+
+
+@pytest.mark.django_db
+def test_an_early_stop_does_not_count_as_speed(speed_cache):
+    user = User.objects.create_user("one")
+    for _ in range(30):
+        finished_run(user, 1003, 253, epochs=40, done=10)  # a quarter of the epochs
+    assert training_service.speed_factor() == pytest.approx(1.0, abs=0.01)
+    # A single odd value cannot throw the estimates off.
+    TrainingRun.objects.update(cpu_seconds=10**6)
+    cache.clear()
+    assert training_service.speed_factor() == training_service.SPEED_LIMITS[1]

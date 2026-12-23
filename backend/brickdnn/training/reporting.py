@@ -80,13 +80,13 @@ class Reporter:
 
     def weights_kept(self, result: dict[str, Any]) -> None:
         """Which weights are tested and saved: ``{"weights_epoch": 7, "stopped_early": True}``.
-        ``weights_epoch`` is the epoch with the lowest validation loss (``restore_best``) or
-        the last one; None if the weights are not those of a finished epoch. In a search,
+        ``weights_epoch`` is the epoch with the lowest validation loss or the best value of
+        the metric ``select_by`` (``restore_best``), or the last one; None if the weights are not those of a finished epoch. In a search,
         both describe the best trial."""
 
     def test_end(self, result: dict[str, Any]) -> None:
         """``{"loss", "accuracy", "rmse", "r2"}`` of the kept weights on the test set; a
-        segmentation adds ``"iou", "dice", "pixel_accuracy", "class_iou", "class_dice"``."""
+        segmentation adds ``"fg_iou", "fg_dice", "iou", "dice", "pixel_accuracy", "class_iou", "class_dice"``."""
 
     def evaluation_end(self, result: dict[str, Any]) -> None:
         """The final evaluation of the kept weights on the validation and the test data

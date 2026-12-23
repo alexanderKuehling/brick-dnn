@@ -32,6 +32,7 @@ from .datasets import (
     labeled_split,
     list_image_files,
 )
+from .groups import group_parts, name_groups, split_text, splits_by_groups
 from .reporting import Reporter, StopTraining, TrainingError, short_error
 from .tabular import (
     CHANGED,
@@ -264,6 +265,55 @@ def split_indices(
         if test is not None:
             test = test[: held_out_size(max_samples, test_split, train_share)]
     return train, val, test
+
+
+def grouped_split_indices(
+    groups: list[str],
+    val_split: float,
+    max_samples: int | None,
+    generator: torch.Generator,
+    test_split: float = 0.0,
+) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor | None]:
+    """Like :func:`split_indices`, but all samples of a group are in the same part (see
+    groups.py), so the parts have about the wanted sizes. Every part is in the order of the
+    samples."""
+    wanted = split_sizes(len(groups), val_split, test_split)
+    order = torch.randperm(len(set(groups)), generator=generator).tolist()
+    parts = torch.tensor(group_parts(groups, wanted, order), dtype=torch.uint8)
+    return predefined_split_indices(parts, max_samples, generator)
+
+
+def image_split(
+    stems: list[str],
+    config: TrainingConfig,
+    generator: torch.Generator,
+    by_groups: bool,
+    classes: list[int] | None = None,
+) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor | None, dict[str, Any] | None]:
+    """The training, validation and test rows of uploaded images without a split of their
+    own, by the groups in their file names (``stems``, without endings; ``classes``: the
+    class of every image of an image folder) or at random, and for a split by groups what
+    ``preprocessing["split"]`` says about it. The explanations repeat it (explain/data.py)."""
+    groups = name_groups(stems, classes) if by_groups else None
+    if groups is None:
+        train, val, test = split_indices(
+            len(stems), config.val_split, config.max_samples, generator, config.test_split
+        )
+        return train, val, test, None
+    train, val, test = grouped_split_indices(
+        groups, config.val_split, config.max_samples, generator, config.test_split
+    )
+    parts = [part.tolist() if part is not None else [] for part in (train, val, test)]
+    return (
+        train,
+        val,
+        test,
+        {
+            "source": "groups",
+            "counts": [len(part) for part in parts],
+            "groups": [len({groups[i] for i in part}) for part in parts],
+        },
+    )
 
 
 def read_split_file(path: Path, n: int, expected: list[int] | None = None) -> torch.Tensor:
@@ -945,14 +995,22 @@ def image_folder_data(
         # Labeled images: the split made with the dataset (suggestions only in training).
         split = torch.tensor([stored.get(f.resolve(), 0) for f in files], dtype=torch.uint8)
         train, val, test = predefined_split_indices(split, config.max_samples, generator)
+        described = None
     else:
-        train, val, test = split_indices(
-            len(files), config.val_split, config.max_samples, generator, config.test_split
+        train, val, test, described = image_split(
+            [file.stem for file in files],
+            config,
+            generator,
+            splits_by_groups(config.split_by, info.groups),
+            labels.tolist(),
         )
     channels = image["channels"]
     mean, std = [0.5] * channels, [0.5] * channels
     transform = ImageTransform(image, mean, std)
     preprocessing = _image_preprocessing(image, mean, std, list(plan.class_names or []))
+    if described is not None:
+        preprocessing["split"] = described
+        reporter.log(split_text(described))
 
     parts = [train, val] if test is None else [train, val, test]
     used = torch.cat(parts)

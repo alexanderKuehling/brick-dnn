@@ -307,6 +307,36 @@ def test_upload_link_for_a_segmentation_zip(mcp, user, training_dir):
     assert "The file cannot be used: No folders with images and masks" in response.json()["detail"]
 
 
+def test_groups_in_the_file_names_of_an_older_dataset(web, training_dir):
+    """The check says how the images are split; a dataset of an older version, which does
+    not know about groups, is looked at once."""
+    files = {}
+    for path, content in dataset_files(12, masks="binary", classes=2).items():
+        folder, name = path.split("/")
+        files[f"{folder}/video{int(name[:3]) // 3}__{name}"] = content
+    dataset = upload(web, "videos.zip", zip_bytes(files), name="Videos").data
+    assert dataset["info"]["groups"]["count"] == 4
+    stored = Dataset.objects.get(pk=dataset["id"])
+    del stored.info["groups"]
+    stored.save()
+
+    body = {
+        "graph": flat_net(classes=1),
+        "dataset": {"kind": "upload", "id": dataset["id"]},
+        "config": {"split_by": "groups", "select_by": "dice"},
+    }
+    found = web.post("/api/training/check/", body, format="json", HTTP_ACCEPT_LANGUAGE="de").json()
+    assert found["ok"] is True, found["errors"]
+    assert any(note.startswith("Aufgeteilt nach 4 Gruppen") for note in found["plan"]["notes"])
+    stored.refresh_from_db()
+    assert stored.info["groups"]["examples"] == ["video0", "video1", "video2"]
+
+    body["config"] = {"select_by": "macro_f1"}
+    refused = web.post("/api/training/check/", body, format="json").data
+    assert refused["ok"] is False
+    assert "cannot be chosen by 'macro_f1'. Possible: loss, iou, dice." in refused["errors"][0]
+
+
 def test_datasets_over_mcp_are_compact(mcp, web, user, training_dir):
     files = dataset_files(12, classes=3)
     del files["masks/011.png"]
@@ -315,7 +345,8 @@ def test_datasets_over_mcp_are_compact(mcp, web, user, training_dir):
     # With the hyperparameter search options (about 3,300 bytes, 1,500 of them for XGBoost,
     # LightGBM and CatBoost), the losses per task with their settings (about 560 bytes) and
     # eight built-in datasets (Cells adds about 500, the text datasets about 700 each).
-    assert size < 11_600
+    assert size < 11_800
+    assert options["select_by"]["segmentation"] == "loss, iou, dice"
     assert options["segmentation"]["max_classes"] == 32
     assert options["config_defaults"]["loss"] == "auto"  # cross_entropy for a segmentation
     assert options["losses"]["segmentation"] == (
@@ -410,10 +441,14 @@ def test_train_on_shapes_end_to_end(web, user, real_runner):
     assert set(metrics) >= {
         "train_loss",
         "val_loss",
+        "val_fg_iou",
+        "val_fg_dice",
         "val_iou",
         "val_dice",
         "val_pixel_accuracy",
         "test_loss",
+        "test_fg_iou",
+        "test_fg_dice",
         "test_iou",
         "test_dice",
         "test_pixel_accuracy",
@@ -427,7 +462,10 @@ def test_train_on_shapes_end_to_end(web, user, real_runner):
     assert data["best"]["val_iou"] is not None
     assert state["segmentation"]["previews"]["count"] == 8
     assert len(state["segmentation"]["validation"]["class_iou"]) == 4
-    assert "mean IoU" in data["message"]
+    assert "IoU without the background" in data["message"]
+    assert metrics["val_fg_iou"] < metrics["val_iou"]  # the background is easy
+    german = web.get(f"/api/training/runs/{data['id']}/", HTTP_ACCEPT_LANGUAGE="de").json()
+    assert "Validierungs-IoU ohne Hintergrund" in german["message"]
     listed = web.get("/api/training/runs/").data[0]
     assert listed["task"] == "segmentation" and listed["metrics"]["test_iou"] == metrics["test_iou"]
 
@@ -733,7 +771,7 @@ def test_upload_train_and_search_over_mcp(mcp, web, real_runner):
     wait_for(web, started["id"], timeout=600, interval=0.5)
     detail, size = answer(mcp, "get_training_run", id=started["id"])
     assert detail["status"] == "completed", detail
-    assert size < 3500  # a search with a test set: the largest summary
+    assert size < 4000  # a search with a test set: the largest summary
     assert "class_iou" not in detail["test"]  # per class: once, by name, in "segmentation"
     assert detail["task"] == "segmentation" and detail["class_names"] == [
         "background",
@@ -761,7 +799,7 @@ def test_upload_train_and_search_over_mcp(mcp, web, real_runner):
     assert all("val_iou" in t for t in with_trials["trials"])
     assert all("val_iou" in e for e in with_trials["history"])
     listed, size = answer(mcp, "list_training_runs")
-    assert size < 1000
+    assert size < 1100
     assert listed["runs"][0]["task"] == "segmentation"
     assert listed["runs"][0]["metrics"]["test_iou"] == detail["metrics"]["test_iou"]
     # The previews are those of the best trial, binary masks.

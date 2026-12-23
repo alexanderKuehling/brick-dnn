@@ -15,7 +15,7 @@ from brickdnn import EXAMPLES, analyze
 from brickdnn.training import builtin_info, random_info
 from brickdnn.training.config import TrainingConfig
 from brickdnn.training.datasets import DatasetInfo
-from brickdnn.training.estimate import estimate_training, forward_flops
+from brickdnn.training.estimate import estimate_training, forward_flops, forward_seconds
 from brickdnn.training.runner import StateReporter
 from brickdnn.training.state import read_state, request_stop, training_cores
 
@@ -122,6 +122,24 @@ def test_estimate_grows_with_epochs_samples_and_the_network():
     assert estimate.details["trials"] == 5
     assert estimate.low < estimate.cpu_seconds < estimate.high
     assert "48,000 training" in estimate.basis
+
+
+def test_convolutions_run_faster_than_small_layers():
+    """Measured: a U-Net needs about half the time per operation of a small MLP."""
+    unet, mlp = analyze(EXAMPLES["unet"]["graph"]), analyze(EXAMPLES["mlp_mnist"]["graph"])
+    rate = {name: forward_flops(a) / forward_seconds(a) for name, a in (("u", unet), ("m", mlp))}
+    assert 40e9 < rate["u"] < 60e9 and rate["m"] == pytest.approx(25e9)
+
+
+def test_a_scaled_estimate():
+    estimate = estimate_training(
+        analyze(EXAMPLES["unet"]["graph"]), builtin_info("shapes"), None, None
+    )
+    half = estimate.scaled(0.5)
+    assert half.cpu_seconds == pytest.approx(estimate.cpu_seconds / 2)
+    assert half.low == pytest.approx(estimate.low / 2)
+    assert half.high == pytest.approx(estimate.high / 2)
+    assert half.basis == estimate.basis
 
 
 def test_estimate_of_classical_models():

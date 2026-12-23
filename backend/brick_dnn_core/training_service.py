@@ -39,6 +39,7 @@ import re
 import shlex
 import shutil
 import signal
+import statistics
 import subprocess
 import sys
 import threading
@@ -94,13 +95,21 @@ from brickdnn.training import losses as training_losses
 from brickdnn.training.compat import MAX_SEGMENTATION_SIDE
 from brickdnn.training.config import (
     SEGMENTATION_LOSSES,
+    TASK_SELECT_METRICS,
     ConfigError,
     classical_max_rows,
     segmentation_memory_bytes,
 )
-from brickdnn.training.estimate import Estimate, estimate_training
+from brickdnn.training.datasets import list_image_files
+from brickdnn.training.estimate import STARTUP_CPU_SECONDS, Estimate, estimate_training
+from brickdnn.training.groups import describe_groups
 from brickdnn.training.job import graph_family, search_config
-from brickdnn.training.segmentation import MAX_PAIRS, MAX_SEGMENTATION_CLASSES, class_colors
+from brickdnn.training.segmentation import (
+    MAX_PAIRS,
+    MAX_SEGMENTATION_CLASSES,
+    class_colors,
+    find_pairs,
+)
 from brickdnn.training.state import (
     LOG_FILE,
     PREVIEW_DIR,
@@ -210,6 +219,10 @@ TRIAL_KEYS = (
 )
 # Segmentation runs add these (other runs do not have the keys).
 SEGMENTATION_METRIC_KEYS = ("val_iou", "val_dice", "val_pixel_accuracy")
+# The main metrics of a segmentation: without the background. Only with a background
+# (plan.segmentation.background); otherwise val_iou and val_dice are the main ones.
+FOREGROUND_METRIC_KEYS = ("val_fg_iou", "val_fg_dice")
+FOREGROUND_TEST_KEYS = {"test_fg_iou": "fg_iou", "test_fg_dice": "fg_dice"}
 SEGMENTATION_TEST_KEYS = {
     "test_iou": "iou",
     "test_dice": "dice",
@@ -483,6 +496,8 @@ def capabilities(user=None) -> dict[str, Any]:
         # The losses of neural networks per task (the first one is its default) and their
         # settings, see brickdnn.training.losses.
         "losses": training_losses.capabilities(),
+        # What can decide which epoch is the best (config select_by), per task.
+        "select_by": {task: list(names) for task, names in TASK_SELECT_METRICS.items()},
         "max_upload_mb": settings.TRAINING_MAX_UPLOAD_MB,
         # The processor cores one training may use at once (budgets.training_cores): a minute
         # of training is up to this many CPU minutes.
@@ -660,10 +675,33 @@ def resolve_dataset(user, ref: Any) -> ResolvedDataset:
         if not path.exists():
             raise TrainingInputError("The files of this dataset are missing. Upload it again.")
         touch(dataset)
-        info = DatasetInfo.from_dict(dataset.info)
+        info = _with_groups(dataset, path)
         summary = {"kind": "upload", "id": dataset.pk, "name": dataset.name}
         return ResolvedDataset(info, path, dataset, summary)
     raise TrainingInputError("Unknown dataset type. Use 'random', 'builtin' or 'upload'.")
+
+
+def _with_groups(dataset: Dataset, path: Path) -> DatasetInfo:
+    """The description of an uploaded dataset. Image datasets of older versions do not say
+    whether their file names give groups (brickdnn.training.groups): it is looked up once and
+    stored. Runs that were split at random before say so themselves."""
+    info = DatasetInfo.from_dict(dataset.info)
+    if info.kind not in ("images", "segmentation") or info.groups is not None:
+        return info
+    try:
+        labels = None
+        if info.kind == "segmentation":
+            stems = [pair.image.stem for pair in find_pairs(path).pairs]
+        else:
+            classes = list_image_files(path / (info.subdir or ""))
+            stems = [file.stem for files in classes.values() for file in files]
+            labels = [name for name, files in classes.items() for _ in files]
+    except (OSError, DatasetError):
+        return info  # the training explains what is wrong with the files
+    info.groups = describe_groups(stems, labels) or {}
+    dataset.info = {**dataset.info, "groups": info.groups}
+    dataset.save(update_fields=["info"])
+    return info
 
 
 def parse_config(config: Any) -> TrainingConfig | None:
@@ -689,6 +727,59 @@ def parse_tuning(tuning: Any, graph: Any = None) -> TuningConfig | None:
         raise TrainingInputError(str(exc)) from None
 
 
+# The speed factor: how many of the latest runs it looks at, the CPU time a run must have used
+# to say something about it, how many runs outweigh the general rate, its limits, and how long
+# it is remembered.
+SPEED_RUNS = 30
+SPEED_MIN_CPU_SECONDS = 10.0
+SPEED_PRIOR_RUNS = 5
+SPEED_LIMITS = (0.25, 4.0)
+SPEED_CACHE_KEY = "brickdnn:training:speed"
+SPEED_CACHE_SECONDS = 600
+
+
+def _speed_ratio(run: TrainingRun) -> float | None:
+    """The CPU time a finished run used, compared with the general estimate for the epochs
+    it really trained (early stopping ends some sooner)."""
+    try:
+        share = min(1.0, run.epochs_done / int(run.config["epochs"]))
+        general = run.estimated_cpu_seconds / run.estimate_factor
+    except (KeyError, TypeError, ValueError, ZeroDivisionError):
+        return None
+    fixed = min(general, STARTUP_CPU_SECONDS)
+    expected = fixed + (general - fixed) * share
+    return run.cpu_seconds / expected if share > 0 and expected > 0 else None
+
+
+def speed_factor() -> float:
+    """How many times the general estimate a neural network needs on this server (its CPUs
+    are faster or slower than those the rates in estimate.py were measured on): the median of
+    the latest runs, closer to 1 with only a few of them."""
+    cached = cache.get(SPEED_CACHE_KEY)
+    if cached is not None:
+        return cached
+    runs = (
+        TrainingRun.objects.filter(
+            status="completed",
+            kind="training",
+            tuning__isnull=True,
+            estimate_factor__isnull=False,
+            estimated_cpu_seconds__isnull=False,
+            cpu_seconds__gte=SPEED_MIN_CPU_SECONDS,
+        )
+        .order_by("-finished_at")
+        .only("cpu_seconds", "estimated_cpu_seconds", "estimate_factor", "epochs_done", "config")
+    )[:SPEED_RUNS]
+    ratios = [ratio for run in runs if (ratio := _speed_ratio(run)) is not None]
+    factor = 1.0
+    if ratios:
+        weight = len(ratios) / (len(ratios) + SPEED_PRIOR_RUNS)
+        low, high = SPEED_LIMITS
+        factor = min(high, max(low, statistics.median(ratios) ** weight))
+    cache.set(SPEED_CACHE_KEY, factor, SPEED_CACHE_SECONDS)
+    return factor
+
+
 def estimate_run(
     graph: Any,
     dataset: ResolvedDataset,
@@ -696,7 +787,8 @@ def estimate_run(
     plan: dict[str, Any] | None,
     search: TuningConfig | None = None,
 ) -> Estimate | None:
-    """The estimated CPU time of a run (None if it cannot be estimated)."""
+    """The estimated CPU time of a run (None if it cannot be estimated), for a neural
+    network at the speed of this server."""
     analysis = graph if isinstance(graph, Analysis) else analyze(graph)
     trials = search.trials if search is not None else 1
     folds = None
@@ -704,9 +796,14 @@ def estimate_run(
         folds = classical_tuning.search_folds(search, dataset.info, config or TrainingConfig())
     neural = search is not None and search.searches_neural
     try:
-        return estimate_training(
+        estimate = estimate_training(
             analysis, dataset.info, config, plan, trials, folds, neural_trials=neural
         )
+        if estimate is not None and analysis.family == "neural":
+            factor = speed_factor()
+            estimate = estimate.scaled(factor)
+            estimate.details["speed_factor"] = round(factor, 3)
+        return estimate
     except Exception:  # an estimate must never break a check or a start
         logger.exception("Could not estimate the CPU time of a training")
         return None
@@ -945,6 +1042,7 @@ def start_run(
             connection=actor.connection,
             cpu_limit_seconds=limit.seconds,
             estimated_cpu_seconds=estimate.cpu_seconds if estimate is not None else None,
+            estimate_factor=estimate.details.get("speed_factor") if estimate is not None else None,
             **fields,
         )
 
@@ -1187,6 +1285,12 @@ def _timestamp(value: Any) -> datetime | None:
     return None
 
 
+def has_background(run: TrainingRun) -> bool:
+    """Whether a segmentation run leaves the background out of its main metrics."""
+    plan = run.plan.get("segmentation") if isinstance(run.plan, dict) else None
+    return isinstance(plan, dict) and plan.get("background") is not None
+
+
 def _apply_state(run: TrainingRun, state: dict[str, Any]) -> None:
     """Copy the interesting parts of state.json into ``run`` (not saved)."""
     if state.get("status") in STATUSES:
@@ -1212,10 +1316,12 @@ def _apply_state(run: TrainingRun, state: dict[str, Any]) -> None:
             **{key: test.get(name) for key, name in TEST_KEYS.items()},
         }
         if state.get("task") == "segmentation":
-            run.metrics.update({key: entry.get(key) for key in SEGMENTATION_METRIC_KEYS})
-            run.metrics.update(
-                {key: test.get(name) for key, name in SEGMENTATION_TEST_KEYS.items()}
-            )
+            validated, tested = SEGMENTATION_METRIC_KEYS, SEGMENTATION_TEST_KEYS
+            if has_background(run):
+                validated = (*FOREGROUND_METRIC_KEYS, *validated)
+                tested = {**FOREGROUND_TEST_KEYS, **tested}
+            run.metrics.update({key: entry.get(key) for key in validated})
+            run.metrics.update({key: test.get(name) for key, name in tested.items()})
     elif isinstance(history, list):
         run.epochs_done = 0  # a new trial of a search has started
     classical = state.get("classical")
@@ -1251,6 +1357,8 @@ def _apply_state(run: TrainingRun, state: dict[str, Any]) -> None:
         run.best_trial = {key: best.get(key) for key in TRIAL_KEYS} if best else None
         if best and "val_iou" in best:  # segmentation
             run.best_trial["val_iou"] = best.get("val_iou")
+            if has_background(run):
+                run.best_trial["val_fg_iou"] = best.get("val_fg_iou")
     run.has_weights = bool(state.get("weights")) and _weights_file(run).is_file()
     total = state.get("total_params")
     if isinstance(total, int) and not isinstance(total, bool):

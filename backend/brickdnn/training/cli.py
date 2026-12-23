@@ -40,7 +40,7 @@ from typing import Any, TextIO
 from .. import EXAMPLES, analyze, get_example
 from . import sklearn_installed, torch_installed
 from .compat import check_compatibility
-from .config import DEVICES, OPTIMIZERS, ConfigError, TrainingConfig
+from .config import DEVICES, OPTIMIZERS, SELECT_METRICS, ConfigError, TrainingConfig
 from .datasets import (
     BUILTIN_DATASETS,
     DEFAULT_DATA_ROOT,
@@ -52,6 +52,7 @@ from .datasets import (
     inspect_image_folder,
     random_info,
 )
+from .groups import SPLIT_BY
 from .job import TrainingJob
 from .losses import LOSSES
 from .objectives import DEFAULT_METRIC, METRICS, metric_error
@@ -251,10 +252,10 @@ class ConsoleReporter(Reporter):
             line += f"  val rmse {entry['val_rmse']:.4g}"
         if entry.get("val_r2") is not None:
             line += f"  val R² {entry['val_r2']:.3f}"
-        if entry.get("val_iou") is not None:
-            line += f"  val IoU {entry['val_iou']:.1%}"
-        if entry.get("val_dice") is not None:
-            line += f"  val Dice {entry['val_dice']:.1%}"
+        if entry.get("val_fg_iou") is not None:
+            line += f"  val IoU {entry['val_fg_iou']:.1%}"
+        if entry.get("val_fg_dice") is not None:
+            line += f"  val Dice {entry['val_fg_dice']:.1%}"
         if entry.get("val_pixel_accuracy") is not None:
             line += f"  val pixel acc {entry['val_pixel_accuracy']:.1%}"
         self._print(line + f"  ({entry['seconds']:.1f}s)")
@@ -298,11 +299,13 @@ class ConsoleReporter(Reporter):
         accuracy = any(t.get("val_accuracy") is not None for t in self._trials)
         rmse = any(t.get("val_rmse") is not None for t in self._trials)
         r2 = not accuracy and any(t.get("val_r2") is not None for t in self._trials)
-        iou = any(t.get("val_iou") is not None for t in self._trials)
+        iou = any(t.get("val_fg_iou") is not None for t in self._trials)
         columns += ["val acc"] if accuracy else ["val rmse"] if rmse else []
         columns += ["val R²"] if r2 else []
         columns += ["val IoU"] if iou else []
-        scored = metric not in (DEFAULT_METRIC, "accuracy", "rmse") and not (metric == "r2" and r2)
+        scored = metric not in (DEFAULT_METRIC, "accuracy", "rmse", "iou") and not (
+            metric == "r2" and r2
+        )
         columns += [metric_label(metric)] if scored else []
         maximize = METRICS[metric].maximize
 
@@ -329,7 +332,7 @@ class ConsoleReporter(Reporter):
                 if r2:
                     cells.append(_number(trial.get("val_r2"), ".3f"))
                 if iou:
-                    cells.append(_number(trial.get("val_iou"), ".1%"))
+                    cells.append(_number(trial.get("val_fg_iou"), ".1%"))
                 if scored:
                     cells.append(format_metric(metric, trial.get("score")))
             rows.append(cells)
@@ -352,10 +355,10 @@ class ConsoleReporter(Reporter):
             line += f", rmse {result['rmse']:.4g}"
         if result.get("r2") is not None:
             line += f", R² {result['r2']:.3f}"
-        if result.get("iou") is not None:
-            line += f", mean IoU {result['iou']:.1%}"
-        if result.get("dice") is not None:
-            line += f", Dice {result['dice']:.1%}"
+        if result.get("fg_iou") is not None:
+            line += f", IoU {result['fg_iou']:.1%}"
+        if result.get("fg_dice") is not None:
+            line += f", Dice {result['fg_dice']:.1%}"
         if result.get("pixel_accuracy") is not None:
             line += f", pixel accuracy {result['pixel_accuracy']:.1%}"
         self._print(line)
@@ -542,14 +545,29 @@ def build_parser() -> argparse.ArgumentParser:
         "--patience",
         type=int,
         metavar="N",
-        help="stop early when the validation loss has not improved for N epochs (default: off)",
+        help="stop early when the validation loss (or --select-by) has not improved for N "
+        "epochs (default: off)",
     )
     parser.add_argument(
         "--restore-best",
         action=argparse.BooleanOptionalAction,
         default=None,
         help="keep (test and save) the weights of the epoch with the lowest validation loss "
-        "instead of those of the last epoch (default: on)",
+        "(or the best --select-by) instead of those of the last epoch (default: on)",
+    )
+    parser.add_argument(
+        "--select-by",
+        choices=SELECT_METRICS,
+        help="what decides which epoch is the best: loss (default), or a metric of the "
+        "validation data: classification: accuracy, balanced_accuracy, macro_f1; regression: "
+        "rmse, r2; segmentation: iou, dice (without the background)",
+    )
+    parser.add_argument(
+        "--split-by",
+        choices=SPLIT_BY,
+        help="images of a folder or ZIP file: auto (default) keeps images together whose file "
+        "names start with the same group (patient01__frame001.png), groups requires them, "
+        "random ignores them",
     )
     parser.add_argument(
         "--loss",
@@ -797,6 +815,8 @@ def main(argv: list[str] | None = None) -> int:
                 "seed": args.seed,
                 "patience": args.patience,
                 "restore_best": args.restore_best,
+                "select_by": args.select_by,
+                "split_by": args.split_by,
                 "loss": args.loss,
                 "class_weights": parse_class_weights(args.class_weights),
                 "focal_gamma": args.focal_gamma,

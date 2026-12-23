@@ -7,14 +7,16 @@ training rows. The default is the loss (of a neural network the loss it trains w
 losses.py: by default the cross-entropy of the predicted probabilities, i.e. the log loss,
 or the mean squared error of the standardised target), which is lower for better models.
 Losses of different kinds are not comparable, so a network's search over losses is ranked
-by another metric. The other metrics need a single class output (classification) or a
-single value output (regression), like the final evaluation (see evaluation.py), and their
-direction follows from the metric: accuracy, balanced accuracy, macro F1, ROC AUC, PR AUC
-and R² are maximised, RMSE and MAE minimised. ROC AUC and PR AUC need two classes.
+by another metric. The other metrics need a single class output (classification), a single
+value output (regression), like the final evaluation (see evaluation.py), or a class for
+every pixel (segmentation: IoU and Dice, the means over the classes without the background,
+see segmetrics.py), and their direction follows from the metric: accuracy, balanced
+accuracy, macro F1, ROC AUC, PR AUC, R², IoU and Dice are maximised, RMSE and MAE minimised.
+ROC AUC and PR AUC need two classes.
 
-Within a neural network's trial, the kept epoch is still the one with the lowest
-validation loss (early stopping and *Keep the best weights* work as before); the metric
-only ranks the trials.
+The metric only ranks the trials. Which epoch of a trial is kept (and when early stopping
+ends it) is decided by the training setting ``select_by``: the validation loss by default,
+or one of these metrics that is measured after every epoch (config.TASK_SELECT_METRICS).
 """
 
 from __future__ import annotations
@@ -23,7 +25,7 @@ import math
 from dataclasses import dataclass
 from typing import Any
 
-from .config import ConfigError
+from .config import TASK_SELECT_METRICS, ConfigError
 
 
 @dataclass(frozen=True)
@@ -31,7 +33,7 @@ class Metric:
     name: str
     label: str  # "ROC AUC", in sentences and table headers
     maximize: bool
-    task: str | None  # classification | regression | None (any task)
+    task: str | None  # classification | regression | segmentation | None (any task)
     binary: bool = False  # needs exactly two classes
     percent: bool = False  # shown as a percentage
 
@@ -58,6 +60,8 @@ METRICS: dict[str, Metric] = {
         Metric("rmse", "RMSE", False, "regression"),
         Metric("mae", "MAE", False, "regression"),
         Metric("r2", "R²", True, "regression"),
+        Metric("iou", "IoU", True, "segmentation", percent=True),
+        Metric("dice", "Dice", True, "segmentation", percent=True),
     )
 }
 # Metrics that the history of a neural network already has for every epoch (no extra pass).
@@ -66,6 +70,14 @@ HISTORY_KEYS = {
     "accuracy": "val_accuracy",
     "rmse": "val_rmse",
     "r2": "val_r2",
+    "iou": "val_fg_iou",
+    "dice": "val_fg_dice",
+}
+# Metrics that can decide which epoch was the best: the history has them if they do.
+SELECT_KEYS = {
+    **HISTORY_KEYS,
+    "balanced_accuracy": "val_balanced_accuracy",
+    "macro_f1": "val_macro_f1",
 }
 
 
@@ -89,8 +101,8 @@ def label(name: str) -> str:
 
 
 def evaluation_task(plan: Any) -> str | None:
-    """``classification`` or ``regression`` if the run has a single class output or a single
-    value (the runs with a final evaluation), otherwise None (segmentation, several outputs).
+    """``classification``, ``regression`` or ``segmentation`` if the run has a single class
+    output, a single value or a class for every pixel, otherwise None (several outputs).
     ``plan``: a :class:`~.compat.TrainingPlan` or its dict."""
     targets = plan.get("targets") if isinstance(plan, dict) else getattr(plan, "targets", None)
     if not isinstance(targets, list) or len(targets) != 1 or not isinstance(targets[0], dict):
@@ -100,6 +112,8 @@ def evaluation_task(plan: Any) -> str | None:
         return "classification"
     if target.get("kind") == "value" and math.prod(target.get("shape") or [1]) == 1:
         return "regression"
+    if target.get("kind") == "mask":
+        return "segmentation"
     return None
 
 
@@ -130,10 +144,15 @@ def metric_error(name: str, plan: Any) -> str | None:
     if metric.binary and task == "classification":
         why = f"needs two classes, this data has {_num_classes(plan)}"
     elif task is None:
-        why = "needs a network with a single class or value output (not a segmentation)"
+        why = "needs a network with a single output (a class, a value or a mask)"
     else:
         why = f"is for {metric.task}, and this is a {task}"
     return f"The objective metric {metric.label} {why}. Possible: {possible}."
+
+
+def selectable(plan: Any) -> tuple[str, ...]:
+    """What can decide which epoch of a training on ``plan`` was the best (``select_by``)."""
+    return TASK_SELECT_METRICS.get(evaluation_task(plan) or "", (DEFAULT_METRIC,))
 
 
 def better(value: float | None, best: float | None, name: str) -> bool:
@@ -146,9 +165,11 @@ def better(value: float | None, best: float | None, name: str) -> bool:
     return value > best if METRICS[name].maximize else value < best
 
 
-def history_value(name: str, entry: dict[str, Any]) -> float | None:
+def history_value(
+    name: str, entry: dict[str, Any], keys: dict[str, str] = HISTORY_KEYS
+) -> float | None:
     """The metric from a history entry of a neural network (None if it is not there)."""
-    key = HISTORY_KEYS.get(name)
+    key = keys.get(name)
     value = entry.get(key) if key is not None else None
     return float(value) if isinstance(value, (int, float)) and math.isfinite(value) else None
 

@@ -392,6 +392,7 @@ METRICS = {
         ("r2", "r_squared", "R²"),
     ],
     "segmentation": [
+        ("fg_iou", "mean_iou", "IoU without the background"),
         ("iou", "mean_iou", "Mean IoU"),
         ("dice", "dice", "Dice"),
         ("pixel_accuracy", "accuracy", "Pixel accuracy"),
@@ -415,6 +416,7 @@ def results(run: TrainingRun, bundle: Bundle) -> tuple[str | None, dict[str, dic
         segmentation = (
             state.get("segmentation") if isinstance(state.get("segmentation"), dict) else {}
         )
+        whole = segmentation.get("background") is None  # no background: only the mean IoU
         for key, split in (("validation", "val"), ("test", "test")):
             values = segmentation.get(key)
             if isinstance(values, dict):
@@ -422,6 +424,7 @@ def results(run: TrainingRun, bundle: Bundle) -> tuple[str | None, dict[str, dic
                     name: number
                     for name, _, _ in METRICS["segmentation"]
                     if (number := _number(values.get(name))) is not None
+                    and not (name == "fg_iou" and whole)
                 }
         return task, {k: v for k, v in found.items() if v}
     evaluation = state.get("evaluation") if isinstance(state.get("evaluation"), dict) else None

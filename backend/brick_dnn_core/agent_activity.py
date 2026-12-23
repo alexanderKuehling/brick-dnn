@@ -79,6 +79,8 @@ METRIC_WORDS = {
     "rmse": "RMSE",
     "mae": "MAE",
     "r2": "R²",
+    "iou": "IoU",
+    "dice": "Dice",
 }
 
 
@@ -501,11 +503,13 @@ def training_data(user, ref: Any) -> tuple[dict[str, Any] | None, str]:
 # one, otherwise the validation result.
 HEADLINE_METRICS = (
     ("test_accuracy", "test accuracy"),
+    ("test_fg_iou", "test IoU without the background"),
     ("test_iou", "test mean IoU"),
     ("test_r2", "test R²"),
     ("test_rmse", "test RMSE"),
     ("test_loss", "test loss"),
     ("val_accuracy", "validation accuracy"),
+    ("val_fg_iou", "validation IoU without the background"),
     ("val_iou", "validation mean IoU"),
     ("val_r2", "validation R²"),
     ("val_rmse", "validation RMSE"),

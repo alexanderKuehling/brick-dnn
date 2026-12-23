@@ -32,10 +32,16 @@ from brickdnn.training import predict as predict_module  # noqa: E402
 from brickdnn.training import state as st  # noqa: E402
 from brickdnn.training.engine import Reporter, TrainingJob, train  # noqa: E402
 from brickdnn.training.previews import PREVIEW_SAMPLES, PREVIEW_SIDE, save_previews  # noqa: E402
-from brickdnn.training.segmentation import IGNORE_INDEX, class_colors, rgb  # noqa: E402
+from brickdnn.training.segmentation import (  # noqa: E402
+    IGNORE_INDEX,
+    background_index,
+    class_colors,
+    rgb,
+)
 from brickdnn.training.segmetrics import (  # noqa: E402
     SegmentationLoss,
     SegmentationMetrics,
+    class_metric,
     confusion,
     confusion_metrics,
     predicted_classes,
@@ -173,10 +179,67 @@ def test_classes_that_do_not_occur_are_left_out_of_the_means():
     assert empty == {
         "iou": None,
         "dice": None,
+        "fg_iou": None,
+        "fg_dice": None,
         "pixel_accuracy": None,
         "class_iou": [None, None, None],
         "class_dice": [None, None, None],
     }
+
+
+def test_the_main_metrics_leave_out_the_background():
+    """A mask that is almost all background: predicting only that looks good with it."""
+    truth = torch.zeros((1, 100), dtype=torch.long)
+    truth[0, :4] = 1
+    nothing = confusion_metrics(confusion(truth, torch.zeros_like(truth), 2), background=0)
+    assert nothing["pixel_accuracy"] == pytest.approx(0.96)
+    assert nothing["iou"] == pytest.approx(0.48)  # (0.96 + 0) / 2
+    assert nothing["fg_iou"] == 0.0 and nothing["fg_dice"] == 0.0
+    half = torch.zeros_like(truth)
+    half[0, :2] = 1
+    metrics = confusion_metrics(confusion(truth, half, 2), background=0)
+    assert metrics["fg_iou"] == pytest.approx(0.5) and metrics["fg_dice"] == pytest.approx(2 / 3)
+    assert metrics["fg_iou"] == metrics["class_iou"][1]
+    # Without a background, both are the mean over all classes.
+    every = confusion_metrics(confusion(truth, half, 2))
+    assert every["fg_iou"] == every["iou"] == metrics["iou"]
+    assert every["fg_dice"] == every["dice"]
+    # More classes: the mean over the others that occur. Only background: nothing to measure.
+    three = confusion_metrics(
+        confusion(torch.tensor([[0, 1, 2, 2]]), torch.tensor([[0, 1, 2, 0]]), 4), 0
+    )
+    assert three["fg_iou"] == pytest.approx((1.0 + 0.5) / 2)
+    empty = confusion_metrics(
+        confusion(torch.zeros((1, 4)).long(), torch.zeros((1, 4)).long(), 2), 0
+    )
+    assert empty["iou"] == 1.0 and empty["fg_iou"] is None and empty["fg_dice"] is None
+
+
+@pytest.mark.parametrize(
+    "names, expected",
+    [
+        (["background", "cell", "nucleus"], 0),
+        (["Hintergrund", "Zelle", "Kern"], 0),
+        (["black", "white"], 0),
+        (["road", "sky", "tree"], None),
+        ([], None),
+        (None, None),
+    ],
+)
+def test_which_class_is_the_background(names, expected):
+    assert background_index(names) == expected
+
+
+def test_class_metrics_match_the_final_evaluation():
+    from brickdnn.training.evaluation import classification_metrics
+
+    generator = torch.Generator().manual_seed(1)
+    matrix = torch.randint(0, 20, (5, 5), generator=generator)
+    matrix[3] = 0  # a class without rows
+    expected = classification_metrics(matrix.numpy())
+    for name in ("balanced_accuracy", "macro_f1"):
+        assert class_metric(matrix, name) == pytest.approx(expected[name])
+    assert class_metric(torch.zeros((2, 2)), "macro_f1") is None
 
 
 def reference_metrics(truth: np.ndarray, predicted: np.ndarray, classes: int) -> dict:
@@ -461,14 +524,17 @@ def test_training_on_shapes_beats_chance_clearly(tmp_path):
         "val_loss": kept["val_loss"],
         "val_accuracy": None,
         "val_iou": kept["val_iou"],
+        "val_fg_iou": kept["val_fg_iou"],
     }
     test = result.test
     assert test["accuracy"] is None and test["rmse"] is None and test["r2"] is None
     assert test["iou"] > CHANCE_IOU + 0.2 and test["pixel_accuracy"] > 0.9
     assert len(test["class_iou"]) == len(test["class_dice"]) == 4
     assert test["class_iou"][0] > 0.9  # the background
-    assert f"alidation mean IoU {kept['val_iou'] * 100:.1f}%" in result.message
-    assert f"test mean IoU {test['iou'] * 100:.1f}%" in result.message
+    # The background is easy: with it, the result looks better than it is.
+    assert kept["val_fg_iou"] < kept["val_iou"] and test["fg_iou"] < test["iou"]
+    assert f"alidation IoU without the background {kept['val_fg_iou'] * 100:.1f}%" in result.message
+    assert f"test IoU without the background {test['fg_iou'] * 100:.1f}%" in result.message
     assert reporter.events[-3:] == ["test_end", "segmentation_end", "finish"]
 
     details = reporter.segmentation
@@ -683,6 +749,87 @@ def test_early_stopping_and_no_previews_without_a_folder():
     assert reporter.segmentation["validation"]["epoch"] == reporter.kept["weights_epoch"]
 
 
+def test_the_best_epoch_can_be_chosen_by_the_iou(tmp_path, monkeypatch):
+    """The epoch with the best value of ``select_by`` is kept, whatever its loss; an epoch
+    without a value never wins."""
+    from brickdnn.training import engine
+
+    job = shapes_job(epochs=4, select_by="iou")
+    measured = iter([(0.5, 0.2), (0.4, None), (0.9, 0.6), (0.3, 0.5)])
+    original = engine._Run._evaluate
+
+    def evaluate(self, *args, **kwargs):
+        result = original(self, *args, **kwargs)
+        if result is not None and (values := next(measured, None)) is not None:
+            result["loss"], result["fg_iou"] = values
+        return result
+
+    monkeypatch.setattr(engine._Run, "_evaluate", evaluate)
+    result = train(job, Recorder(), tmp_path / "weights.pt")
+    assert result.status == "completed", result.message
+    assert result.weights_epoch == 3
+    assert result.best["epoch"] == 3 and result.best["val_loss"] == 0.9
+    assert result.best["select_by"] == "iou" and result.best["value"] == 0.6
+    assert "(best validation IoU)" in result.message
+
+
+def test_early_stopping_follows_the_chosen_metric(tmp_path):
+    reporter = Recorder()
+    job = shapes_job(epochs=30, patience=1, learning_rate=0.05, select_by="dice")
+    result = train(job, reporter, tmp_path / "weights.pt")
+    assert result.status == "completed" and result.stopped_early
+    values = [e["val_fg_dice"] or 0.0 for e in result.history]
+    assert values[result.weights_epoch - 1] == max(values)
+    assert any("the validation Dice has not improved" in line for line in reporter.logs)
+
+
+# --------------------------------------------------------------------------- #
+# Splits by groups
+# --------------------------------------------------------------------------- #
+
+
+def video_files(videos: int = 6, frames: int = 5) -> dict:
+    """The frames of some videos, named ``video1__frame01.png``."""
+    renamed = {}
+    for path, content in dataset_files(videos * frames, masks="binary", classes=2).items():
+        folder, name = path.split("/")
+        index = int(name.split(".")[0])
+        renamed[f"{folder}/video{index // frames}__frame{index % frames:02d}.png"] = content
+    return renamed
+
+
+def test_the_images_of_a_group_stay_together(tmp_path):
+    write_files(tmp_path / "data", video_files())
+    job = folder_job(tmp_path / "data", flat_net(classes=1), epochs=1, test_split=0.2)
+    assert job.dataset.groups == {
+        "count": 6,
+        "largest": 5,
+        "single": 0,
+        "examples": ["video0", "video1", "video2"],
+    }
+    reporter = Recorder()
+    result = train(job, reporter, tmp_path / "weights.pt")
+    assert result.status == "completed", result.message
+    split = reporter.info["preprocessing"]["split"]
+    assert split["source"] == "groups" and sum(split["counts"]) == 30
+    assert sum(split["groups"]) == 6 and all(split["groups"])  # no video in two parts
+    assert all(count == 5 * groups for count, groups in zip(*list(split.values())[1:], strict=True))
+    assert any(line.startswith("Split by the groups in the file names") for line in reporter.logs)
+
+    pairs, _ = segdata.folder_pairs(job.dataset, tmp_path / "data")
+    parts = segdata.folder_split(
+        pairs, job.dataset, job.config, torch.Generator().manual_seed(3), True
+    )[:3]
+    videos = [{pairs[i].image.stem.split("__")[0] for i in part.tolist()} for part in parts]
+    assert not (videos[0] & videos[1] or videos[0] & videos[2] or videos[1] & videos[2])
+
+    # At random, the frames of a video are spread over the parts.
+    job.config.split_by = "random"
+    mixed = Recorder()
+    assert train(job, mixed).status == "completed"
+    assert "split" not in mixed.info["preprocessing"]
+
+
 def test_batch_that_does_not_fit_fails_with_the_reason(monkeypatch):
     monkeypatch.setenv("BRICKDNN_SEGMENTATION_MEMORY_MB", "16")
     result = train(shapes_job(batch_size=64), Recorder())
@@ -719,7 +866,8 @@ def test_search_ranks_trials_and_previews_the_best(tmp_path, monkeypatch):
     assert best["params"]["learning_rate"] == 0.01  # the other one barely learns in 2 epochs
     assert reporter.segmentation["validation"]["iou"] == best["val_iou"]
     assert reporter.segmentation["previews"]["epoch"] == best["weights_epoch"]
-    assert "(2 failed)" in result.message and "validation mean IoU" in result.message
+    assert "(2 failed)" in result.message
+    assert "validation IoU without the background" in result.message
     assert (tmp_path / "previews" / "index.json").is_file()
 
 
@@ -745,7 +893,14 @@ def test_runner_reports_a_segmentation_in_the_state(tmp_path):
     assert state["status"] == "completed", state["message"]
     assert state["task"] == "segmentation" and state["num_classes"] == 4
     assert [e["epoch"] for e in state["history"]] == [1, 2]
-    assert set(state["history"][0]) >= {"val_iou", "val_dice", "val_pixel_accuracy"}
+    assert set(state["history"][0]) >= {
+        "val_fg_iou",
+        "val_fg_dice",
+        "val_iou",
+        "val_dice",
+        "val_pixel_accuracy",
+    }
+    assert state["segmentation"]["background"] == 0
     assert state["best"]["val_iou"] is not None
     assert state["test"]["iou"] is not None and len(state["test"]["class_iou"]) == 4
     assert state["segmentation"]["previews"]["count"] == PREVIEW_SAMPLES
@@ -1045,7 +1200,7 @@ def test_cli_trains_on_shapes_and_prints_the_metrics(tmp_path, capsys):
     assert "val IoU" in lines[0] and "val Dice" in lines[0] and "val pixel acc" in lines[0]
     assert "val acc " not in lines[0]
     test_line = next(line for line in out.splitlines() if line.startswith("Test:"))
-    assert "mean IoU" in test_line and "Dice" in test_line and "pixel accuracy" in test_line
+    assert "IoU" in test_line and "Dice" in test_line and "pixel accuracy" in test_line
     assert "IoU per class (of the kept weights):" in out
     table = out[out.index("IoU per class") :].splitlines()
     assert table[1].split() == ["class", "val", "test"]

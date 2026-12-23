@@ -409,6 +409,8 @@ def _better_metrics(plan: Any) -> str:
             if num_classes == 2
             else ("balanced_accuracy, macro_f1 or accuracy")
         )
+    if tasks == ["segmentation"]:
+        return "iou or dice"
     return "a metric of the task"
 
 
