@@ -1022,7 +1022,7 @@ describe('DataPage', () => {
     expect(await screen.findByText('Prepare data for training')).toBeInTheDocument();
     expect(
       screen.getByRole('link', {
-        name: 'Build and train a model on a built-in dataset such as MNIST in the editor.',
+        name: 'Build and train a network on a sample dataset such as MNIST in the editor.',
       })
     ).toHaveAttribute('href', '/app');
   });

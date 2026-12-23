@@ -99,7 +99,7 @@ export function PrepSidebar(props: PrepSidebarProps) {
           {error && (
             <Alert icon={<StatusGlyph kind="failed" />} color="red" mx="sm">
               <Text size="xs">{error}</Text>
-              <Button size="compact-xs" variant="default" mt={6} onClick={props.onRetry}>
+              <Button size="compact-sm" variant="default" mt={6} onClick={props.onRetry}>
                 {i18n.t('ui.data.PrepSidebar.tryAgain')}
               </Button>
             </Alert>
@@ -164,7 +164,7 @@ function GuestSidebar(props: PrepSidebarProps) {
         {error && (
           <Alert icon={<StatusGlyph kind="failed" />} color="red" mx="sm">
             <Text size="xs">{error}</Text>
-            <Button size="compact-xs" variant="default" mt={6} onClick={props.onRetry}>
+            <Button size="compact-sm" variant="default" mt={6} onClick={props.onRetry}>
               {i18n.t('ui.data.PrepSidebar.tryAgain')}
             </Button>
           </Alert>

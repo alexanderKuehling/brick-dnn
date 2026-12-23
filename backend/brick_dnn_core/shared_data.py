@@ -15,7 +15,7 @@ from typing import Any
 
 from django.db.models import Q, QuerySet
 
-from .models import DataPrep, Dataset, LabelSet, Project, TrainingRun
+from .models import DataPrep, Dataset, DataSource, LabelSet, Project, TrainingRun
 
 
 def _projects(user) -> QuerySet[Project]:
@@ -49,6 +49,13 @@ def visible_datasets(user) -> QuerySet[Dataset]:
 def visible_preps(user) -> QuerySet[DataPrep]:
     project_ids = _projects(user).values("pk")
     return DataPrep.objects.filter(Q(owner=user) | Q(projects__in=project_ids)).distinct()
+
+
+def visible_sources(user) -> QuerySet[DataSource]:
+    """Your own data sources and the sources of the preparations shared with you (read only).
+    Join and append steps of a shared preparation read only these (data_service._Sources)."""
+    used = visible_preps(user).values("source")
+    return DataSource.objects.filter(Q(owner=user) | Q(pk__in=used))
 
 
 # --------------------------------------------------------------------------- #

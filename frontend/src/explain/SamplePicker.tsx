@@ -154,7 +154,7 @@ export function ImageSamplePicker({
         {format && (
           <Group gap={6}>
             <Button
-              size="compact-xs"
+              size="compact-sm"
               variant="default"
               leftSection={<IconBrush size={14} />}
               onClick={() => setDrawing((open) => !open)}
@@ -164,7 +164,7 @@ export function ImageSamplePicker({
             <FileButton onChange={(file) => void upload(file)} accept="image/*">
               {(props) => (
                 <Button
-                  size="compact-xs"
+                  size="compact-sm"
                   variant="default"
                   leftSection={<IconUpload size={14} />}
                   {...props}
@@ -376,7 +376,7 @@ export function TabularSamplePicker({ samples, loading, error, picked, onPick }:
         </Text>
         {samples && (
           <Button
-            size="compact-xs"
+            size="compact-sm"
             variant="default"
             leftSection={<IconPencil size={14} />}
             onClick={startEditing}

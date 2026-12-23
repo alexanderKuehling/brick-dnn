@@ -68,7 +68,7 @@ export function ApprovalRuleEditor({ rule, label, onSave }: ApprovalRuleEditorPr
         <Popover.Target>
           <Button
             variant="subtle"
-            size="compact-xs"
+            size="compact-sm"
             leftSection={<IconShieldCheck size={14} />}
             onClick={() => (opened ? setOpened(false) : open())}
             aria-label={i18n.t('ui.approvals.ApprovalRuleEditor.changeWhatMayDoWithout', { label })}
@@ -129,7 +129,7 @@ export function ApprovalRuleEditor({ rule, label, onSave }: ApprovalRuleEditorPr
                 </Text>
               )}
               <Group justify="flex-end">
-                <Button type="submit" size="xs" loading={busy}>
+                <Button type="submit" size="sm" loading={busy}>
                   {i18n.t('ui.approvals.ApprovalRuleEditor.save')}
                 </Button>
               </Group>

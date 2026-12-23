@@ -6,6 +6,35 @@
 - **An app page that was open during an update no longer shows an error when it opens another
   step.** It reloads instead, as intended, rather than failing for a moment with „Cannot read
   properties of undefined“.
+- **Approvals can no longer be skipped by writing an id differently.** An AI agent whose token
+  or app needs approval for deleting could call e.g. `delete_dataset` with the id written with
+  leading zeros (`"000000000000000005"`): the approval check did not recognise it and the
+  dataset was deleted right away. Approval checks and tools now read ids with the same parser
+  (the digits 0–9 only, at most 19 of them, a positive 64-bit number; „²“ or „٥“ are not
+  ids), and a call whose approval check cannot tell what it is about is refused instead of
+  running without approval. The checks of weights links and Hugging Face uploads look at the
+  run as up to date as the tool does.
+- **Members of a project read only the data sources shared with them.** In a preview of a
+  shared data preparation, a viewer or editor could add a join or append step with the id of
+  another data source of its owner and see its rows, although that source was not shared with
+  them. Join and append steps now read, for members, only sources they can open themselves
+  (their own and those of preparations shared with them): in previews, row analyses,
+  downloads and exports. Editors can no longer save such a step or make such a source the one
+  the preparation reads; a step the owner saved stays as it is, but stops at that step for
+  members if its source is not shared with them.
+- **The first requests to the data page no longer fail on a threaded server.** Two at once
+  could import the data preparation steps from two threads and end in a `_DeadlockError` (500)
+  in `manage.py runserver` and Daphne; the web server's entry points now import them before the
+  first request.
+- **The agent activity and approval requests in German.** What an assistant did („Netz „X“
+  (#3) gespeichert, jetzt Version 4“), why a request needs approval, what it exposes and what
+  came of it are shown in the language of the app. The server stores them in English and
+  translates them when the page asks, so older entries are German too; assistants keep
+  getting English.
+- **The lines under the steps of a preparation in German** („Grenzen 1,2 … 3,4 · 16
+  Ausreißer“, „vorher …“, „3 von 8 Kategorien behalten“), with German numbers; feature selection
+  says whole sentences („12 Merkmale geprüft, 2 davon mit einer Varianz von höchstens 0,01
+  entfernt“) and balancing „5 Kopien von Zeilen aus 2 Klassen hinzugefügt“.
 - **German without English bits.** The inspector says „8×8 Pixel“ and „Eingabepixel“ instead
   of „8×8 pixels“ and „Eingabe-pixels“; the importance of the features „Validierungsgenauigkeit
   74,8 %“ instead of „Validierung accuracy 74.8 %“ (with the numbers in German); the result of
@@ -53,6 +82,13 @@
   "The prediction failed: PredictionError:".
 
 ### Added
+- **The canvas moves with the hand.** A dragged layer hangs a little in the hand and settles
+  when let go, as does a layer added from the palette. While a connection is drawn, the ports it
+  fits light up and the others step back (their tooltip says why); a new connection draws
+  itself from source to target and the target's shape fades in. In the tour *How data flows*
+  and while a training of the network runs, dots travel along the connections; they stand
+  still while the canvas is moved. With *reduce motion* in the system nothing moves: the same
+  connections are drawn in the accent instead.
 - **An editor made for phones.** Below tablet width the layers stand one below the other in the
   order data flows through them, each as wide as the screen with its output shape on the right
   of its name; a connection to the next layer is a short line, and skip connections (U-Net,
@@ -286,6 +322,18 @@
 - **The hero picture of the website shows "Train" at 1280 px.** The editor is photographed in a
   window of 1280 px and the picture is at most 50rem wide beside the headline: it still runs
   out over the right edge, but no longer cuts off the editor's *Train* button on laptops.
+- **Buttons in two sizes less.** No button is extra small (`xs`, `compact-xs`) any more: they
+  are `sm` in cards, forms and dialogs, and `compact-sm` where a small button stands in a line
+  of text (*Try again* in error notes, *Show all*, the rows of the data analysis, the fields of
+  a preparation step). They are a little larger and easier to hit.
+- **Plans from one source.** The website and the app describe a plan's card with the same
+  words in English and German (`src/billing/planCard.ts`, the app's texts), and the plans of
+  brickdnn.com are kept in one place (`src/billing/planData.ts`). Each card now says how many
+  trainings like the small CNN on MNIST its compute holds per month (≈ 40 on Free). Prices
+  and limits are unchanged.
+- **The words of the glossary everywhere.** The training panel offers „Mitgeliefert“ / *Samples*
+  and „Ihre Datensätze“ / *Your datasets*; texts say sample datasets instead of built-in
+  ones; the inspector's title is *Network* („Netz“) instead of *Model*.
 - **One look everywhere before the launch.** The last leftovers of the old look are gone: no
   more `light` buttons for actions (they are secondary buttons now, errors' *Try again*
   included; the drop and remove actions of the data analysis are red text buttons), no tinted

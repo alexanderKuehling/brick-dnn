@@ -294,11 +294,11 @@ export const experiments: Messages<typeof en> = {
     intro:
       'Trainieren Sie das exportierte Skript auf Ihrem Laptop oder einem GPU-Server: Seine Kurven erscheinen auf der Seite „Trainings“ neben den Trainings von hier, markiert mit „anderswo trainiert“.',
     step1:
-      'Exportieren Sie das Netz mit „.py exportieren“ (in der Code-Ansicht ist „An Brick DNN protokollieren“ standardmäßig an). Sein Training meldet die Einstellungen und die Ergebnisse: Verlust und Metriken jeder Epoche eines neuronalen Netzes (eine CSV-Datei oder ein eingebauter Textdatensatz) mit den Testergebnissen, die Validierungswerte eines klassischen Modells oder Ensembles und beides bei einem hybriden Netz.',
+      'Exportieren Sie das Netz mit „.py exportieren“ (in der Code-Ansicht ist „An Brick DNN protokollieren“ standardmäßig an). Sein Training meldet die Einstellungen und die Ergebnisse: Verlust und Metriken jeder Epoche eines neuronalen Netzes (eine CSV-Datei oder ein mitgelieferter Textdatensatz) mit den Testergebnissen, die Validierungswerte eines klassischen Modells oder Ensembles und beides bei einem hybriden Netz.',
     step2:
       'Erstellen Sie unten einen Token dafür; ein Token, der nur Trainings protokollieren darf, genügt. Der Token steht nie im Skript: Setzen Sie ihn in der Umgebung.',
     step3:
-      'Trainieren Sie wie gewohnt. Ohne BRICKDNN_TOKEN sendet das Skript nichts und läuft offline mit denselben Ergebnissen; ein Netzwerkfehler hält das Training nie an.',
+      'Trainieren Sie wie gewohnt. Ohne BRICKDNN_TOKEN sendet das Skript nichts und läuft offline mit denselben Ergebnissen; ein Verbindungsfehler hält das Training nie an.',
     copyCommands: 'Befehle kopieren',
     ownLoop: 'In einer eigenen Trainingsschleife tut der Client des Pakets brickdnn dasselbe:',
     copyPython: 'Python-Code kopieren',

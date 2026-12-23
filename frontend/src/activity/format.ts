@@ -80,16 +80,16 @@ export function summaryParts(summary: string, targets: AgentTarget[]): SummaryPa
     if (!target.name) {
       continue;
     }
-    const quoted = `“${target.name}”`;
     let found = false;
     parts = parts.flatMap((part) => {
       if (found || typeof part !== 'string') {
         return [part];
       }
-      const index = part.indexOf(quoted);
-      if (index < 0) {
+      const quoted = quotations(target.name!).find((text) => part.includes(text));
+      if (quoted === undefined) {
         return [part];
       }
+      const index = part.indexOf(quoted);
       found = true;
       // The quotes belong to the link, so that a line never breaks between them and the name.
       const before = part.slice(0, index);
@@ -100,9 +100,19 @@ export function summaryParts(summary: string, targets: AgentTarget[]): SummaryPa
   return parts;
 }
 
+/**
+ * A name in quotes as the summary may have it: English “…”, or German „…“ (the server
+ * translates the summary for the German app, brick_dnn_core/activity_texts.py).
+ */
+function quotations(name: string): string[] {
+  return [`“${name}”`, `„${name}“`];
+}
+
 /** Targets the summary does not name (shown as links next to it). */
 export function unnamedTargets(summary: string, targets: AgentTarget[]): AgentTarget[] {
-  return targets.filter((target) => target.name && !summary.includes(`“${target.name}”`));
+  return targets.filter(
+    (target) => target.name && !quotations(target.name).some((text) => summary.includes(text))
+  );
 }
 
 /** Consecutive entries shown as one row: e.g. an assistant checking a training every second. */

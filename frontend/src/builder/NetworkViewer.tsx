@@ -198,7 +198,7 @@ function Viewer({ doc, tips }: NetworkViewerProps) {
                 <Button
                   variant="subtle"
                   color="gray"
-                  size="xs"
+                  size="sm"
                   radius="sm"
                   leftSection={<IconAdjustmentsHorizontal size={14} />}
                   onClick={inspector.open}

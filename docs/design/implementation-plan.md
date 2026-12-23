@@ -53,7 +53,7 @@ das Arbeitsmaterial des Konzepts (dort in der Einleitung). Stand `origin/main` `
 | 12a | Gast-Demo: Leiste und Beispiele ohne Konto ✅ | M | **Vor** | 9, 10, 12 |
 | 13 | Training als Wizard (Wireframe 10) ✅ | M–L | Nach | 6, 9 |
 | 14 | Bewegung, Ablauf ✅ | M | Nach | 9, 10 |
-| 15 | Fläche in Bewegung | M | Nach | 2 |
+| 15 | Fläche in Bewegung ✅ | M | Nach | 2 |
 | 16 | Telefon-Editor (Wireframe 12) ✅ | M–L | Nach | 2 |
 | 17 | Preise aus einer Quelle (Wireframe 13), Wording-Rest (Wireframe 11) | M | Nach | 8 |
 
@@ -944,22 +944,29 @@ kein Zugriff auf fremde Daten (Tests); `axe-smoke` als Gast und angemeldet ohne 
 
 ### Aus der Durchsicht (Schritt 12)
 
-- **Agenten-Aktivität und Freigaben auf Deutsch.** Der Server schreibt ihre Sätze englisch und
+- ✅ **Agenten-Aktivität und Freigaben auf Deutsch.** Der Server schreibt ihre Sätze englisch und
   speichert sie („Listed the training runs“, „Generated code for a network of 7 layers
   (PyTorch)“, „The estimated CPU time … is above the 15 CPU min …“;
   `brick_dnn_core/agent_activity.py`, `approvals.py`). Übersetzen heißt Vorlagen je Werkzeug
-  (wie `messages.py`) oder Schlüssel mit Werten speichern. Mit Schritt 17.
-- **Zeilen unter den Schritten der Aufbereitung** (`details[].text`: „bounds 1.2 … 3.4 · 16
+  (wie `messages.py`) oder Schlüssel mit Werten speichern. Mit Schritt 17. Erledigt mit
+  Vorlagen: `brick_dnn_core/activity_texts.py` übersetzt die gespeicherten Sätze beim Lesen
+  (Objekte mit ihrem Fall, Zahlen, Status; deutsche Phrasen enden mit dem Verb, „erledigt“
+  mit dem Partizip), auch ältere Einträge; Agenten und der Export bleiben englisch.
+- ✅ **Zeilen unter den Schritten der Aufbereitung** (`details[].text`: „bounds 1.2 … 3.4 · 16
   outliers“, „was …“, „kept 3 of 8 categories“, „12 quantiles, median …“; zwölf Stellen in
   `brickdnn/data/steps`) und die übrigen holprigen Zusammenfassungen („{0} von {1} entfernt
-  {2}“, „{1} von Zeilen von {2} hinzugefügt“). Mit Schritt 17.
+  {2}“, „{1} von Zeilen von {2} hinzugefügt“). Mit Schritt 17. Erledigt: `details[].text`
+  Teil für Teil (`messages.DETAIL_TEMPLATES`), die Merkmalsauswahl schreibt ganze Sätze je
+  Verfahren („12 Merkmale geprüft, 2 davon … entfernt“), Oversampling „{1} von Zeilen aus {2}
+  hinzugefügt“.
 - ✅ **Gäste: „Registrieren“ gefüllt im Kopf** neben der Hauptaktion der Seite (Editor
   „Trainieren“, Anmelden, Registrieren, 404, geteilte Seiten): zwei gefüllte Buttons je Ansicht.
   Eine Entscheidung (Werbung für das Konto oder Regel 4.1), keine Korrektur. Erledigt:
   „Registrieren“ ist für Gäste Sekundär (umrandet), auf dem Desktop und auf dem Telefon
   (Wireframe 1.1, 1.2, 1.5, 4.1; unten unter „Was Alexander entschieden hat“).
-- **Button-Größen:** `xs` und `compact-xs` stehen noch an vielen Stellen (Wireframe 4.1: nur
-  `md`, `sm`, `compact-sm`).
+- ✅ **Button-Größen:** `xs` und `compact-xs` stehen noch an vielen Stellen (Wireframe 4.1: nur
+  `md`, `sm`, `compact-sm`). Erledigt: 87 Stellen, `xs` → `sm`, `compact-xs` → `compact-sm`
+  (auch neben Text in Zeilen und Notizen, als Abweichung in Wireframe 4.1 notiert).
 - **Leistung des Editors:** Lighthouse mobil 47 auf `/app` (FCP 6 s bei gedrosseltem Netz
   ohne Kompression), weil der Editor ein JavaScript-Bündel von 1,3 MB (390 KB gzip) lädt. Teilen
   (Diagramme, Erklärungen, Daten-Seite als eigene Chunks) ist mehr als ein schneller Gewinn.
@@ -975,10 +982,12 @@ kein Zugriff auf fremde Daten (Tests); `axe-smoke` als Gast und angemeldet ohne 
   schwankte auf der ausgelasteten Maschine mit der Blockierzeit (auch die Landing ohne
   JavaScript fiel zeitweise auf 78), sie taugt hier nicht zum Vergleich. Was bleibt: React DOM,
   Mantine und React Flow (zusammen gut 1 MB) und Sentry (160 KB) im ersten Chunk.
-- **Entwicklungsserver:** zwei gleichzeitige erste Anfragen an `/api/data/steps/` können in
+- ✅ **Entwicklungsserver:** zwei gleichzeitige erste Anfragen an `/api/data/steps/` können in
   `manage.py runserver` (Threads) beim Import von `brickdnn.data.steps` eine
   `_DeadlockError` (500) auslösen; gunicorn (Produktion, synchrone Worker) nicht. Einmal
-  gesehen, nicht geändert.
+  gesehen. Erledigt: `wsgi.py` und `asgi.py` laden die Schritte und die Aufbereitung vor der
+  ersten Anfrage (`brick_dnn_site/preload.py`, `tests/test_preload.py`); Daphnes Threads
+  betraf es ebenso. Verwaltungsbefehle laden sie weiter erst bei Bedarf.
 
 ### 13 · Training als Wizard (Wireframe-Schritt 10)
 
@@ -1063,6 +1072,29 @@ Tour und während eines Trainings (Konzept 7.3, 7.5). Akzeptanz: höchstens 12 a
 Verbindungen; Animationen pausieren beim Ziehen/Zoomen; 60 Bilder/s im Beispiel „U-Net“ auf einem
 Mittelklasse-Telefon (DevTools, 4-fache Drosselung als Näherung).
 
+✅ erledigt (dieser PR; Wireframe 5.7). Umgesetzt und anders als oben:
+
+- Greifen und Absetzen auf der Fläche (Klasse `dragging` von React Flow), eine neue Schicht setzt
+  sich ebenso; das Vorschaubild aus der Palette hängt wie eine gegriffene Schicht. Ports beim
+  Verbinden über `useConnection` je Knoten (passend: Hof und 135 %, unpassend 40 %, Grund als
+  Tooltip); die Linie beim Ziehen gestrichelt in Akzent.
+- Die Verbindungen zeichnet eine eigene Kante (`MotionEdge`, statt React Flows `smoothstep`,
+  derselbe Pfad); eine neue zeichnet sich per Web Animations (`stroke-dashoffset`, 320 ms), die
+  Form im Ziel blendet ein.
+- Datenfluss: ein Punkt je Verbindung, keine SVG-Animation, sondern ein Element in React Flows
+  Ebene für Beschriftungen, bewegt per `transform` mit Keyframes entlang des Pfads (24 Punkte):
+  läuft auf dem Compositor. In der Tour die Verbindungen in den aktuellen Schritt (beim Input
+  die aus ihm heraus), während ein Training läuft die ersten zwölf Verbindungen des Netzes.
+  Beim Ziehen, Zoomen und Verschieben stehen die Punkte (`setCanvasMoving`).
+- Gemessen (Playwright, Chrome, 4-fache CPU-Drosselung, U-Net): Tour mit Datenfluss 60 Bilder/s,
+  kein langer Frame, Desktop und Telefon; die Punkte stehen beim Verschieben und laufen danach
+  weiter. Während eines Trainings (12 Punkte) 42–50 Bilder/s, aber mit denselben langen Frames
+  (400–800 ms) wie ohne Punkte (vorher, Schritt 16: 49–58 Bilder/s): das Neuzeichnen des
+  Editors bei jedem Abruf des Fortschritts, nicht die Punkte (ohne Punkte, reduzierte Bewegung,
+  dieselben Werte; Stil und Layout je Frame 0 ms). Auf der ausgelasteten Maschine gemessen.
+- Nicht umgesetzt: Einfügemarke bzw. Hof am Zielknoten beim Ziehen aus der Palette (Ablegen
+  verbindet nicht), „Verbindung löschen blendet aus“.
+
 ### 16 · Telefon-Editor (Wireframe-Schritt 12)
 
 Senkrechtes Auto-Layout unter `sm`, Knoten in voller Breite, Bottom-Sheets für Palette und
@@ -1078,10 +1110,19 @@ Eigenschaften, Aktionsleiste (Bild `17`, vierter Screen).
 - `.py exportieren` bleibt als Symbol in der Werkzeugleiste (Ziel der Einführung), statt im ⋯.
 - Desktop und Tablet (ab `sm`) unverändert (pixelgleich auf den Bildern).
 
-### 17 · Preise aus einer Quelle (Wireframe-Schritt 13), Wording-Rest (Schritt 11)
+### 17 · Preise aus einer Quelle (Wireframe-Schritt 13), Wording-Rest (Schritt 11) ✅
 
 Eine Preis-Komponente bzw. ein Datensatz für EN und DE; „≈ N Trainings wie …“ je Tarif; die
 offenen Glossar-Punkte aus dem Wireframe (Schritt 11).
+
+**Umgesetzt** (vor dem Launch, auf Wunsch von Alexander): `src/billing/planData.ts` hält die
+Tarife von brickdnn.com (vorher in `landing/site.ts`, das sie weiter anbietet);
+`src/billing/planCard.ts` sagt, was eine Tarif-Karte enthält, für die App (`planLines`) und die
+Website (Karten von `/pricing` und `/de/preise/`, beim Build) mit den Texten der App. Jede
+Karte nennt „≈ N Trainings wie das kleine CNN auf MNIST pro Monat“ (`REFERENCE_TRAINING`, 1,5
+CPU-Minuten, auf zwei Stellen abgerundet: Free ≈ 40, Starter ≈ 480, Plus ≈ 1.600, Pro ≈
+4.800). Preise, Grenzen und Paddle-IDs unverändert; Vorab-HTML von `/pricing` und CSP geprüft.
+Glossar: siehe Wireframe, Migrationsplan Schritt 11.
 
 ### L · Daten kennzeichnen (Labeling-Konzept, L1–L13 und Phase E)
 

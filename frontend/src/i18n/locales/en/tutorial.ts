@@ -18,7 +18,7 @@ export const tutorial = {
     },
     data: {
       title: 'Where the data comes from',
-      body: 'Under “Data” you find built-in datasets such as MNIST, or upload your own CSV file or images and prepare them. For this tour we use MNIST: nothing to upload.',
+      body: 'Under “Data” you find sample datasets such as MNIST, or upload your own CSV file or images and prepare them. For this tour we use MNIST: nothing to upload.',
     },
     example: {
       title: 'A network on the canvas',
@@ -41,7 +41,7 @@ export const tutorial = {
       title: 'Train it',
       body: 'Click “Train” to open the training panel.',
       open: 'Open training',
-      pick: 'Pick the built-in MNIST dataset, then press “Train (demo)”.',
+      pick: 'Pick the sample dataset MNIST, then press “Train (demo)”.',
       running:
         'The demo run plays back: loss and accuracy are drawn epoch by epoch. The line under the name shows the processor cores and the time.',
       done: 'Done! Next: what the result tells you.',
@@ -73,7 +73,7 @@ export const tutorial = {
     note: 'A recorded training of this small CNN is played back. Nothing is computed, it does not count towards your CPU minutes and is not saved in your runs.',
     dataset: 'Data',
     random: 'Random test data',
-    mnist: 'MNIST (built-in): handwritten digits, 28×28',
+    mnist: 'MNIST (sample dataset): handwritten digits, 28×28',
     upload: 'Your own data (CSV, images)',
     uploadHint: 'Upload it under “Data”.',
     settings: '{{epochs}} epochs · batch size {{batch}} · Adam',

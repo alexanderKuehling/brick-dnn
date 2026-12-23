@@ -65,7 +65,7 @@ export function UploadProgress({
             : formatBytesOf(sent, total)}
         </Text>
         {onCancel && !processing && (
-          <Button variant="subtle" color="gray" size="compact-xs" onClick={onCancel}>
+          <Button variant="subtle" color="gray" size="compact-sm" onClick={onCancel}>
             {i18n.t('ui.components.UploadProgress.cancelUpload')}
           </Button>
         )}

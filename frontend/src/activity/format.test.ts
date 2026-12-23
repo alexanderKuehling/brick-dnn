@@ -76,6 +76,13 @@ test('summaryParts marks the names of what was touched', () => {
     ' to “A”',
   ]);
   expect(unnamedTargets('Stopped training “GP 1”', targets)).toEqual([targets[1]]);
+  // German summaries quote with „…“ (the server translates them).
+  expect(summaryParts('Training „GP 1“ gestoppt', targets)).toEqual([
+    'Training ',
+    { target: targets[0], text: '„GP 1“' },
+    ' gestoppt',
+  ]);
+  expect(unnamedTargets('Training „GP 1“ gestoppt', targets)).toEqual([targets[1]]);
 });
 
 test('groupEntries groups runs of the same read', () => {

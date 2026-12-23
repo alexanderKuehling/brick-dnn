@@ -237,7 +237,7 @@ export function ThresholdAnalysis({
             {suggestions.map((item) => (
               <Button
                 key={item.label}
-                size="compact-xs"
+                size="compact-sm"
                 variant="light"
                 onClick={() => pick(item.value)}
                 aria-label={i18n.t('ui.training.ThresholdAnalysis.threshold2', {
@@ -315,7 +315,7 @@ export function ThresholdAnalysis({
           </Text>
           {onSave && (
             <Button
-              size="xs"
+              size="sm"
               variant="default"
               leftSection={<IconCheck size={14} />}
               disabled={exact}

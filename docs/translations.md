@@ -121,6 +121,17 @@ Django's gettext with `LOCALE_PATHS = backend/locale`:
   matched only in `fix.label`) and what the training queue stores with a run; a test fails
   when such an entry is no longer in the source. The MCP server stays English; a message
   that matches no template stays English;
+- `brick_dnn_core/activity_texts.py`: the agent activity and the approval requests. The
+  server stores what an assistant did as English sentences (*Saved network “X” (#3), now
+  version 4*); the activity page and the approvals of the web app get them translated:
+  the module knows every sentence the describers build as a template with typed placeholders
+  (an object such as *network “X” (#3)* with its German case, a count, a status, what came of
+  it), matches the stored sentence and puts the translated values into the German template
+  (*Netz „X“ (#3) gespeichert, jetzt Version 4*), so older entries are translated too. German
+  phrases end with their verb; a summary of something done uses its participle
+  (`PARTICIPLES`). Context `agent activity` in `django.po`, objects with their case
+  (`agent activity (dative)`). Agents (`get_approval`) and the account export keep English;
+  a sentence that matches no template shows as it is;
 - `brick_dnn_core/notices.py`: every e-mail is written inside
   `translation.override(<recipient's language>)`;
 - `backend/locale/de/LC_MESSAGES/django.po`: the German texts; `django.mo` next to it is
@@ -200,16 +211,16 @@ Still English in the German app:
   words such as the name of a split or a task inside a sentence, and decimal numbers outside
   the metrics of a run (*skewness 3.6*);
 - results of preparation steps and a few readiness messages that are built from several
-  clauses (e.g. the summary of an encoding step). Filling missing values and splitting dates
+  clauses (e.g. the summary of an encoding step; the lines under a step are translated part
+  by part, `DETAIL_TEMPLATES` in `messages.py`, and feature selection writes one sentence per
+  method). Filling missing values and splitting dates
   write one whole sentence per case instead (`FILLED` in `data/steps/missing.py`, the date
   parts as a list that `messages.DATE_PARTS` translates part by part): the way for the others;
-- the summaries of the agent activity (*Saved network “X” (#3), now version 4*): they are
-  stored as English sentences;
 - messages of the package outside the translated modules: reading and importing files
   (`brickdnn/data/io.py`, `readers.py`), frozen datasets, training data loading and
   estimates, predictions of a file, and the explanation and inference modules; the Django
-  side's own messages of billing, budgets, approvals, sharing and the training service
-  (`training_service.py`, `data_service.py`) beyond the account and sign-up;
+  side's own messages of billing, budgets, approvals (what agents are told), sharing and the
+  training service (`training_service.py`, `data_service.py`) beyond the account and sign-up;
 - a few composed sentences in the frontend whose parts come from separate texts read in
   German word order but are put together in English order (e.g. lists of counts);
 - the test e-mail of `manage.py send_test_email` (for the operator).

@@ -23,7 +23,7 @@ from urllib.parse import urlsplit
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.files.uploadedfile import SimpleUploadedFile
-from django.db.models import Q, RestrictedError
+from django.db.models import RestrictedError
 from django.http import HttpResponse
 from rest_framework import permissions, serializers
 from rest_framework.exceptions import ParseError
@@ -60,6 +60,7 @@ from .agent_activity import record_tool_call
 from .api_tokens import uses_api_token
 from .hub_client import HubError, HubToken, InvalidToken
 from .hub_client import wrap as wrap_token
+from .ids import parse_id
 from .models import ApiToken, DataPrep, DataSource, Project, TrainingRun
 from .oauth import McpAuthentication, site_url
 from .parsers import SafeJSONParser
@@ -86,6 +87,7 @@ from .shared_data import (
     visible_datasets,
     visible_preps,
     visible_runs,
+    visible_sources,
 )
 
 logger = logging.getLogger(__name__)
@@ -359,12 +361,7 @@ class Tool:
 
 
 def _int_id(args: dict[str, Any], what: str) -> int:
-    value = args.get("id")
-    if isinstance(value, str) and value.isdigit():
-        value = int(value)
-    if not isinstance(value, int) or isinstance(value, bool):
-        raise ToolError(f"'id' must be the number of {what}.")
-    return value
+    return _data_id(args, "id", what)
 
 
 def _project(request: Request, args: dict[str, Any]) -> Project:
@@ -589,7 +586,7 @@ def upload_dataset(request: Request, args: dict[str, Any]) -> Any:
     project = None
     if args.get("project_id") is not None:
         project_id = args["project_id"]
-        if isinstance(project_id, bool) or not isinstance(project_id, int):
+        if not isinstance(project_id, int) or parse_id(project_id) is None:
             raise ToolError("'project_id' must be the number of a project.")
         project = editable_projects(request.user).filter(pk=project_id).first()
         if project is None:
@@ -663,23 +660,16 @@ def _check_text(args: dict[str, Any]) -> None:
 
 
 def _data_id(args: dict[str, Any], key: str, what: str) -> int:
-    value = args.get(key)
-    if isinstance(value, str) and value.isdigit():
-        value = int(value)
-    if not isinstance(value, int) or isinstance(value, bool):
+    # The same parser as the approval gates (approvals.py): they must find the same object.
+    number = parse_id(args.get(key))
+    if number is None:
         raise ToolError(f"'{key}' must be the number of {what}.")
-    return value
+    return number
 
 
 def _data_source(request: Request, args: dict[str, Any]) -> DataSource:
     """One of the user's sources or the source of a preparation shared with them."""
-    user = request.user
-    used = visible_preps(user).values("source")
-    source = (
-        DataSource.objects.filter(Q(owner=user) | Q(pk__in=used))
-        .filter(pk=_data_id(args, "id", "a data source"))
-        .first()
-    )
+    source = visible_sources(request.user).filter(pk=_data_id(args, "id", "a data source")).first()
     if source is None:
         raise ToolError("No such data source. list_data_sources shows the user's data sources.")
     return source
@@ -709,7 +699,7 @@ def _sharing_project(request: Request, args: dict[str, Any]) -> Project | None:
     if args.get("project_id") is None:
         return None
     project_id = args["project_id"]
-    if isinstance(project_id, bool) or not isinstance(project_id, int):
+    if not isinstance(project_id, int) or parse_id(project_id) is None:
         raise ToolError("'project_id' must be the number of a project.")
     project = editable_projects(request.user).filter(pk=project_id).first()
     if project is None:
@@ -726,7 +716,7 @@ def _quick_check(request: Request, prep: DataPrep) -> dict[str, Any]:
     if not ScopedRateThrottle().allow_request(request, _DataScope()):
         return {"skipped": "Too many previews recently; call preview_data_prep later."}
     try:
-        result = data.preview(prep, {"sample_rows": data.MIN_SAMPLE_ROWS})
+        result = data.preview(prep, {"sample_rows": data.MIN_SAMPLE_ROWS}, user=request.user)
     except data.DataInputError as exc:
         return {"error": str(exc)}
     return data_answers.preview_view(result, detail=False)
@@ -960,7 +950,7 @@ def preview_data_prep(request: Request, args: dict[str, Any]) -> Any:
     if not ScopedRateThrottle().allow_request(request, _DataScope()):
         raise ToolError("Too many previews were made recently. Try again later.")
     with _data_errors():
-        result = data.preview(prep, body)
+        result = data.preview(prep, body, user=request.user)
     if (message := data_answers.unknown_columns(columns, result)) is not None:
         raise ToolError(message)
     view = data_answers.preview_view(
@@ -986,7 +976,7 @@ def get_data_prep_script(request: Request, args: dict[str, Any]) -> Any:
     if not ScopedRateThrottle().allow_request(request, _DataScope()):
         raise ToolError("Too many downloads were made recently. Try again later.")
     with _data_errors():
-        file = data.download(prep, fmt)
+        file = data.download(prep, fmt, user=request.user)
     if fmt == "csv":
         with file.handle:
             text = data_answers.csv_text(file.handle, min(max_rows, data_answers.MAX_CSV_ROWS))
@@ -1067,7 +1057,7 @@ def apply_readiness_fix(request: Request, args: dict[str, Any]) -> Any:
         raise ToolError("Too many previews were made recently. Try again later.")
     # The readiness of the saved preparation, as the web app shows it.
     with _data_errors():
-        result = data.preview(prep, {"sample_rows": data.MIN_SAMPLE_ROWS})
+        result = data.preview(prep, {"sample_rows": data.MIN_SAMPLE_ROWS}, user=request.user)
     readiness = result["readiness"]
     fixes = data_answers.fixes_of(readiness)
     if wanted.strip() == "all":  # "Fix all": the fixes of all errors
@@ -1136,7 +1126,11 @@ def export_training_dataset(request: Request, args: dict[str, Any]) -> Any:
 
     try:
         result = data.export_or_reuse(
-            prep, args.get("name"), force=bool(force), before_new=count_new_dataset
+            prep,
+            args.get("name"),
+            user=request.user,
+            force=bool(force),
+            before_new=count_new_dataset,
         )
     except data.DataInputError as exc:
         message = str(exc)

@@ -2,13 +2,24 @@
 
 from __future__ import annotations
 
+import json
+
 import pytest
 from django.contrib.auth import get_user_model
 from rest_framework.test import APIClient
 
 from brick_dnn_core.models import DataPrep, Dataset, Project, ProjectMember, TrainingRun
 
-from .test_data_api import churn_csv, create_prep, data_dirs, export, import_csv  # noqa: F401
+from .test_data_api import (  # noqa: F401
+    churn_csv,
+    create_prep,
+    data_dirs,
+    export,
+    import_csv,
+    preview,
+    regions_csv,
+    step,
+)
 from .test_training_api import DEMO_GRAPH, QUICK, RANDOM, training_dir  # noqa: F401
 
 pytestmark = pytest.mark.django_db
@@ -162,3 +173,78 @@ def test_share_data_in_a_project(team, bobs_data):
     assert ada.delete(f"/api/projects/{project.pk}/data/prep/{prep['id']}/").status_code == 204
     assert cy.get(url).status_code == 404
     assert DataPrep.objects.filter(pk=prep["id"]).exists()
+
+
+# --------------------------------------------------------------------------- #
+# The owner's other data sources (join and append steps)
+# --------------------------------------------------------------------------- #
+
+
+def secret_csv(rows: int = 40) -> bytes:
+    lines = ["customer,code"] + [f"{i + 1},classified-{i}" for i in range(rows)]
+    return ("\n".join(lines) + "\n").encode()
+
+
+def combine(kind: str, source_id) -> dict:
+    if kind == "append":
+        return step("c1", "append", source=source_id, add_source_column=True)
+    return step(
+        "c1", "join", source=source_id, how="left", left_on=["customer"], right_on=["customer"]
+    )
+
+
+def test_members_only_read_the_sources_shared_with_them(team, bobs_data):
+    project, users = team
+    _, prep, _ = bobs_data
+    bob, ada, cy = (client_for(users[n]) for n in ("bob", "ada", "cy"))
+    assert share(bob, project, "prep", prep["id"]).status_code == 201
+    secret = import_csv(bob, "hidden.csv", secret_csv()).data
+    url = f"/api/data/preps/{prep['id']}/"
+
+    for member in (ada, cy):  # editor and viewer of the preparation
+        assert member.get(f"/api/data/sources/{secret['id']}/").status_code == 404
+        for kind in ("join", "append"):
+            response = preview(member, prep["id"], steps=[combine(kind, secret["id"])])
+            assert response.status_code == 200, response.data
+            assert response.data["steps"][0]["status"] == "error"
+            assert "classified" not in json.dumps(response.data, default=str)
+            rows = member.post(
+                f"{url}rows/", {"steps": [combine(kind, secret["id"])]}, format="json"
+            )
+            assert "classified" not in json.dumps(rows.data, default=str)
+    for kind in ("join", "append"):  # the owner reads them as before
+        response = preview(bob, prep["id"], steps=[combine(kind, secret["id"])])
+        assert response.data["steps"][0]["status"] == "ok", response.data["steps"]
+        assert "classified" in json.dumps(response.data, default=str)
+
+    # An editor cannot save such a step (it would be read whenever someone previews or
+    # exports it) nor make such a source the one the preparation reads.
+    response = ada.patch(url, {"steps": [combine("join", secret["id"])]}, format="json")
+    assert response.status_code == 400, response.data
+    assert ada.patch(url, {"source": secret["id"]}, format="json").status_code == 400
+    saved = DataPrep.objects.get(pk=prep["id"])
+    assert saved.steps == [] and saved.source_id != secret["id"]
+
+    # Saved by the owner: the members run it without that source, the owner with it.
+    joined = combine("join", secret["id"])
+    assert bob.patch(url, {"steps": [joined]}, format="json").status_code == 200
+    for member in (ada, cy):
+        response = preview(member, prep["id"])
+        assert response.data["steps"][0]["status"] == "error"
+        assert "classified" not in json.dumps(response.data, default=str)
+        response = member.get(f"{url}download/?format=csv")
+        assert response.status_code == 400
+    response = export(ada, prep["id"], force=True)
+    assert response.status_code == 400, response.data
+    assert "classified" in json.dumps(preview(bob, prep["id"]).data, default=str)
+    # The editor still changes the other steps and keeps the owner's step as it is.
+    steps = [joined, step("d1", "drop_columns", columns=["age"])]
+    assert ada.patch(url, {"steps": steps}, format="json").status_code == 200
+
+    # A source shared with them through another preparation can be joined.
+    regions = import_csv(bob, "regions.csv", regions_csv()).data
+    other = create_prep(bob, regions["id"], name="Regions").data
+    assert share(bob, project, "prep", other["id"]).status_code == 201
+    for member in (ada, cy):
+        response = preview(member, prep["id"], steps=[combine("join", regions["id"])])
+        assert response.data["steps"][0]["status"] == "ok", response.data["steps"]

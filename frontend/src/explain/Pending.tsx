@@ -21,7 +21,7 @@ export function Pending<T>({
         <Stack gap={6} align="flex-start">
           <Text size="sm">{result.error}</Text>
           <Button
-            size="compact-xs"
+            size="compact-sm"
             variant="default"
             leftSection={<IconRefresh size={14} />}
             onClick={result.retry}

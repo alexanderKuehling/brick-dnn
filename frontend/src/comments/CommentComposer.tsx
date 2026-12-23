@@ -93,11 +93,11 @@ export function CommentComposer({
       />
       <Group justify="flex-end" gap="xs" mt={6}>
         {onCancel && (
-          <Button variant="subtle" color="gray" size="xs" onClick={onCancel}>
+          <Button variant="subtle" color="gray" size="sm" onClick={onCancel}>
             {i18n.t('ui.comments.CommentComposer.cancel')}
           </Button>
         )}
-        <Button type="submit" size="xs" loading={sending} disabled={empty}>
+        <Button type="submit" size="sm" loading={sending} disabled={empty}>
           {submitLabel}
         </Button>
       </Group>

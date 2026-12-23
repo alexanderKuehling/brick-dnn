@@ -136,14 +136,6 @@ export const pricingEn: PricingPageContent = {
       price: euro(plan.price),
       per: 'per month',
       yearly: plan.pricePerYear !== null ? `or ${euro(plan.pricePerYear)} per year` : null,
-      facts: [
-        `${cpuHours(plan.cpuHoursPerMonth)} of compute per month`,
-        `${plan.storageGb} GB of storage`,
-        `Up to ${cpuTime(plan.cpuMinutesPerRun)} per training`,
-        plan.concurrentTrainings === 1
-          ? 'One training at a time'
-          : `${plan.concurrentTrainings} trainings at a time`,
-      ],
       pass:
         plan.key === SEMESTER_PASS.plan
           ? `Or once: ${euro(SEMESTER_PASS.price)} for ${SEMESTER_PASS.months} months, without a subscription.`

@@ -83,6 +83,43 @@ def association(
     return None, None
 
 
+def _selection_summary(
+    method: str, params: dict[str, Any], drop: list[str], features: list[str], target: str | None
+) -> str:
+    """What the step did, as one whole sentence per method and outcome (so that the web app
+    translates it as a whole, brick_dnn_core/messages.py)."""
+    n = len(drop)
+    of = plural(len(features), "feature")
+    names = name_list(drop)
+    if method == "variance":
+        value = fmt_number(params["min_variance"])
+        if drop:
+            return f"Dropped {n} of {of} with a variance of at most {value}: {names}."
+        return f"Kept all {of}: no feature has a variance of at most {value}."
+    if method == "missing":
+        share = fmt_share(params["max_missing"], 1)
+        if drop:
+            return (
+                f"Dropped {n} of {of} missing in more than {share} of the training rows: {names}."
+            )
+        return f"Kept all {of}: no feature is missing in more than {share} of the training rows."
+    if method == "correlation":
+        value = fmt_number(params["max_correlation"])
+        if drop:
+            return f"Dropped {n} of {of} correlated with another feature at |r| > {value}: {names}."
+        return f"Kept all {of}: no pair of features has |r| > {value}."
+    if method == "no_partner":
+        value = fmt_number(params["min_partner"])
+        measure = "|ρ|" if params["partner_method"] == "spearman" else "|r|"
+        if drop:
+            return f"Dropped {n} of {of} without a partner at {measure} ≥ {value}: {names}."
+        return f"Kept all {of}: every number feature has a partner at {measure} ≥ {value}."
+    value = fmt_number(params["min_association"])
+    if drop:
+        return f"Dropped {n} of {of} with an association below {value} with '{target}': {names}."
+    return f"Kept all {of}: all have an association of at least {value} with '{target}'."
+
+
 def _training_frame(table: Table, columns: list[str], seed: int) -> pd.DataFrame:
     frame = table.df.loc[table.train_mask(), columns].reset_index(drop=True)
     if len(frame) > MAX_ROWS:
@@ -227,8 +264,6 @@ class FeatureSelectionStep(Step):
         dropped: dict[str, str] = {}
         warnings: list[str] = []
         if method == "variance":
-            summary_rule = f"with a variance of at most {fmt_number(params['min_variance'])}"
-            none_text = f"no feature has a variance of at most {fmt_number(params['min_variance'])}"
             frame = _training_frame(table, features, ctx.seed)
             for column in features:
                 series = frame[column]
@@ -242,8 +277,6 @@ class FeatureSelectionStep(Step):
                     dropped[column] = "a single value"
         elif method == "missing":
             limit = params["max_missing"]
-            summary_rule = f"missing in more than {fmt_share(limit, 1)} of the training rows"
-            none_text = f"no feature is {summary_rule}"
             frame = table.df.loc[table.train_mask(), features]
             for column in features:
                 share = float(frame[column].isna().mean()) if len(frame) else 0.0
@@ -251,8 +284,6 @@ class FeatureSelectionStep(Step):
                     dropped[column] = f"{fmt_share(share, 1)} missing"
         elif method == "correlation":
             limit = params["max_correlation"]
-            summary_rule = f"correlated with another feature at |r| > {fmt_number(limit)}"
-            none_text = f"no pair of features has |r| > {fmt_number(limit)}"
             numeric = [c for c in features if table.kinds[c] in NUMBERS]
             columns = numeric + ([target] if target else [])
             frame = _training_frame(table, columns, ctx.seed)
@@ -260,15 +291,11 @@ class FeatureSelectionStep(Step):
         elif method == "no_partner":
             limit = params["min_partner"]
             measure = "|ρ|" if params["partner_method"] == "spearman" else "|r|"
-            summary_rule = f"without a partner at {measure} ≥ {fmt_number(limit)}"
-            none_text = f"every number feature has a partner at {measure} ≥ {fmt_number(limit)}"
             dropped, warning = _without_partner(table, target, params, measure)
             if warning:
                 warnings.append(warning)
         else:
             limit = params["min_association"]
-            summary_rule = f"with an association below {fmt_number(limit)} with '{target}'"
-            none_text = f"all have an association of at least {fmt_number(limit)} with '{target}'"
             frame = _training_frame(table, [*features, target], ctx.seed)
             for column in features:
                 value, measure = association(frame, table.kinds, column, target, task)
@@ -280,13 +307,7 @@ class FeatureSelectionStep(Step):
 
         drop = [c for c in features if c in dropped]
         details = [{"column": c, "text": dropped[c]} for c in drop]
-        if drop:
-            summary = (
-                f"Dropped {len(drop)} of {plural(len(features), 'feature')} {summary_rule}: "
-                f"{name_list(drop)}."
-            )
-        else:
-            summary = f"Kept all {plural(len(features), 'feature')}: {none_text}."
+        summary = _selection_summary(method, params, drop, features, target)
         return StepResult(table.drop(drop), summary, details, {"drop": drop}, warnings)
 
     def to_pandas(

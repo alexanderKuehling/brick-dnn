@@ -524,9 +524,15 @@ class DataPrepSerializer(serializers.ModelSerializer):
         request = self.context.get("request")
         user = getattr(request, "user", None)
         if user is not None and user.is_authenticated:
-            # Editors of a shared preparation choose among the owner's sources.
+            # Editors of a shared preparation choose among the owner's sources shared with
+            # them.
             owner = self.instance.owner if isinstance(self.instance, DataPrep) else user
-            fields["source"].queryset = DataSource.objects.filter(owner=owner)
+            sources = DataSource.objects.filter(owner=owner)
+            if owner.pk != user.pk:
+                from .shared_data import visible_sources
+
+                sources = sources.filter(pk__in=visible_sources(user).values("pk"))
+            fields["source"].queryset = sources
         return fields
 
     def to_representation(self, instance):
@@ -544,10 +550,14 @@ class DataPrepSerializer(serializers.ModelSerializer):
     def validate_steps(self, value):
         from . import data_service
 
+        request = self.context.get("request")
         try:
-            return data_service.clean_steps(value)
+            steps = data_service.clean_steps(value)
+            if isinstance(self.instance, DataPrep) and request is not None:
+                data_service.check_step_sources(self.instance, steps, request.user)
         except data_service.DataInputError as exc:
             raise serializers.ValidationError(str(exc)) from None
+        return steps
 
     def validate_settings(self, value):
         from . import data_service

@@ -1550,36 +1550,36 @@ msgid "A request may hold at most %(kb)d KB: send fewer points at a time."
 msgstr ""
 "Eine Anfrage darf höchstens %(kb)d KB enthalten: Senden Sie weniger Punkte auf einmal."
 
-#: brick_dnn_core/training_service.py:1867
+#: brick_dnn_core/training_service.py:1866
 msgid ""
 "This run has no trained weights (it was stopped before the training started)."
 msgstr ""
 "Dieses Training hat keine trainierten Gewichte (es wurde gestoppt, bevor es begann)."
 
-#: brick_dnn_core/training_service.py:1848
+#: brick_dnn_core/training_service.py:1847
 msgid ""
 "This run was trained elsewhere and logged its curves here: its weights stayed where it ran."
 msgstr ""
 "Dieses Training lief anderswo und hat nur seine Kurven hier protokolliert: Seine Gewichte sind dort geblieben, wo es lief."
 
-#: brick_dnn_core/training_service.py:1853
+#: brick_dnn_core/training_service.py:1852
 msgid ""
 "An ensemble has no weights of its own: it predicts with its members. Their runs have the weights, explanations and code."
 msgstr ""
 "Ein Ensemble hat keine eigenen Gewichte: Es sagt mit seinen Mitgliedern vorher. Deren Trainings haben die Gewichte, Erklärungen und den Code."
 
-#: brick_dnn_core/training_service.py:1858
+#: brick_dnn_core/training_service.py:1857
 msgid "This run still waits in the queue: it has not trained anything yet."
 msgstr ""
 "Dieses Training wartet noch in der Warteschlange: Es hat noch nichts gelernt."
 
-#: brick_dnn_core/training_service.py:1860
+#: brick_dnn_core/training_service.py:1859
 msgid ""
 "This run is still %(status)s: its weights are saved when it finishes or is stopped."
 msgstr ""
 "Dieses Training ist noch nicht fertig (%(status)s): Seine Gewichte werden gespeichert, wenn es endet oder gestoppt wird."
 
-#: brick_dnn_core/training_service.py:1864
+#: brick_dnn_core/training_service.py:1863
 msgid "This run failed before it saved weights: %(message)s"
 msgstr ""
 "Dieses Training ist fehlgeschlagen, bevor es Gewichte gespeichert hat: %(message)s"
@@ -8491,13 +8491,60 @@ msgstr "Wert: Der erste Wert darf nicht größer als der zweite sein."
 
 #: brickdnn
 msgctxt "brickdnn"
-msgid "Dropped {0} of {1} {2}: {3}."
-msgstr "{0} von {1} entfernt {2}: {3}."
+msgid "Kept all {0}: all have an association of at least {1} with '{2}'."
+msgstr ""
+"{0} behalten: Alle haben einen Zusammenhang von mindestens {1} mit '{2}'."
 
 #: brickdnn
 msgctxt "brickdnn"
-msgid "Kept all {0}: {1}."
-msgstr "Alle {0} behalten: {1}."
+msgid "Kept all {0}: no feature has a variance of at most {1}."
+msgstr "{0} behalten: Kein Merkmal hat eine Varianz von höchstens {1}."
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid ""
+"Kept all {0}: no feature is missing in more than {1} of the training rows."
+msgstr "{0} behalten: Kein Merkmal fehlt in mehr als {1} der Trainingszeilen."
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "Kept all {0}: no pair of features has |r| > {1}."
+msgstr "{0} behalten: Kein Paar von Merkmalen hat |r| > {1}."
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "Kept all {0}: every number feature has a partner at {1} ≥ {2}."
+msgstr "{0} behalten: Jedes Zahlen-Merkmal hat einen Partner mit {1} ≥ {2}."
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "Dropped {0} of {1} with an association below {2} with '{3}': {4}."
+msgstr ""
+"{1} geprüft, {0} davon mit einem Zusammenhang unter {2} mit '{3}' entfernt: {4}."
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "Dropped {0} of {1} with a variance of at most {2}: {3}."
+msgstr ""
+"{1} geprüft, {0} davon mit einer Varianz von höchstens {2} entfernt: {3}."
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid ""
+"Dropped {0} of {1} missing in more than {2} of the training rows: {3}."
+msgstr ""
+"{1} geprüft, {0} davon entfernt, die in mehr als {2} der Trainingszeilen fehlen: {3}."
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "Dropped {0} of {1} correlated with another feature at |r| > {2}: {3}."
+msgstr ""
+"{1} geprüft, {0} davon entfernt, die mit einem anderen Merkmal mit |r| > {2} korrelieren: {3}."
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "Dropped {0} of {1} without a partner at {2} ≥ {3}: {4}."
+msgstr "{1} geprüft, {0} davon ohne Partner mit {2} ≥ {3} entfernt: {4}."
 
 #: brickdnn
 msgctxt "brickdnn"
@@ -8540,7 +8587,7 @@ msgctxt "brickdnn"
 msgid ""
 "Oversampled the training rows to {0} per class: added {1} of rows of {2}."
 msgstr ""
-"Trainingszeilen auf {0} pro Klasse überabgetastet (Oversampling): {1} von Zeilen von {2} hinzugefügt."
+"Trainingszeilen auf {0} je Klasse aufgefüllt (Oversampling): {1} von Zeilen aus {2} hinzugefügt."
 
 #: brickdnn
 msgctxt "brickdnn"
@@ -9554,6 +9601,226 @@ msgstr "Zeitstempel"
 
 #: brickdnn
 msgctxt "brickdnn"
+msgid "was {0}"
+msgstr "vorher {0}"
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "{0} → {1}"
+msgstr "{0} → {1}"
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "{0} → {1}, {2} became missing"
+msgstr "{0} → {1}, {2} jetzt fehlend"
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "{0} → {1} (format {2})"
+msgstr "{0} → {1} (Format {2})"
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "{0} → {1}, {2} became missing (format {3})"
+msgstr "{0} → {1}, {2} jetzt fehlend (Format {3})"
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "{0} replaced"
+msgstr "{0} ersetzt"
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "parts taken: {0}"
+msgstr "übernommene Teile: {0}"
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "parts taken: {0} and {1} more"
+msgstr "übernommene Teile: {0} und {1} weitere"
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "'{0}': {1}, {2}"
+msgstr "'{0}': {1}, {2}"
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "{0}, their parts are missing too"
+msgstr "{0}, deren Teile fehlen ebenfalls"
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "{0} of {1}, the rest in '{2}'"
+msgstr "{0} von {1}, der Rest in '{2}'"
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "{0}, '{1}' dropped"
+msgstr "{0}, '{1}' entfernt"
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "{0} of {1}, the rest in '{2}', '{3}' dropped"
+msgstr "{0} von {1}, der Rest in '{2}', '{3}' entfernt"
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "{0} with unseen categories"
+msgstr "{0} mit unbekannten Kategorien"
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "kept {0} of {1}"
+msgstr "{0} von {1} behalten"
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "{0} … {1}"
+msgstr "{0} … {1}"
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "{0} … {1}, {2} missing"
+msgstr "{0} … {1}, {2} fehlend"
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "{0} missing"
+msgstr "{0} fehlend"
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "all missing"
+msgstr "alle fehlend"
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "mean {0}"
+msgstr "Mittelwert {0}"
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "median {0}"
+msgstr "Median {0}"
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "most frequent {0}"
+msgstr "häufigster Wert {0}"
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "value {0}"
+msgstr "Wert {0}"
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "compared on {0} with {1} training rows"
+msgstr "verglichen über {0} mit {1} Trainingszeilen"
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "compared on {0} with {1} sampled training rows"
+msgstr "verglichen über {0} mit {1} zufällig gewählten Trainingszeilen"
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "bounds {0} … {1}"
+msgstr "Grenzen {0} … {1}"
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "{0} clipped"
+msgstr "{0} begrenzt"
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "constant"
+msgstr "konstant"
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "variance {0}"
+msgstr "Varianz {0}"
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "a single value"
+msgstr "ein einziger Wert"
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "{0} {1}"
+msgstr "{0} {1}"
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "{0} {1} with '{2}'"
+msgstr "{0} {1} mit '{2}'"
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "|r| = {0} with '{1}'"
+msgstr "|r| = {0} mit '{1}'"
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "{0}: {1} → {2} rows"
+msgstr "{0}: {1} → {2} Zeilen"
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "mean {0}, std {1}"
+msgstr "Mittelwert {0}, Standardabweichung {1}"
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "min {0}, max {1}"
+msgstr "Minimum {0}, Maximum {1}"
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "median {0}, IQR {1}"
+msgstr "Median {0}, IQR {1}"
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "max |x| {0}"
+msgstr "größtes |x| {0}"
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "numbers"
+msgstr "Zahlen"
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "true/false"
+msgstr "wahr/falsch"
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "dates"
+msgstr "Datumsangaben"
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "categories"
+msgstr "Kategorien"
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "text"
+msgstr "Text"
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "Cramér's V"
+msgstr "Cramérs V"
+
+#: brickdnn
+msgctxt "brickdnn"
 msgid "row"
 msgid_plural "rows"
 msgstr[0] "Zeile"
@@ -9782,3 +10049,1482 @@ msgid "confirmed target value"
 msgid_plural "confirmed target values"
 msgstr[0] "bestätigter Zielwert"
 msgstr[1] "bestätigte Zielwerte"
+
+#: agent activity
+msgctxt "agent activity (accusative)"
+msgid "network {name} (#{number})"
+msgstr "Netz {name} (#{number})"
+
+#: agent activity
+msgctxt "agent activity (accusative)"
+msgid "training {name} (#{number})"
+msgstr "Training {name} (#{number})"
+
+#: agent activity
+msgctxt "agent activity (accusative)"
+msgid "dataset {name} (#{number})"
+msgstr "Datensatz {name} (#{number})"
+
+#: agent activity
+msgctxt "agent activity (accusative)"
+msgid "data file {name} (#{number})"
+msgstr "Tabelle {name} (#{number})"
+
+#: agent activity
+msgctxt "agent activity (accusative)"
+msgid "data preparation {name} (#{number})"
+msgstr "Aufbereitung {name} (#{number})"
+
+#: agent activity
+msgctxt "agent activity (accusative)"
+msgid "network {name}"
+msgstr "Netz {name}"
+
+#: agent activity
+msgctxt "agent activity (accusative)"
+msgid "training {name}"
+msgstr "Training {name}"
+
+#: agent activity
+msgctxt "agent activity (accusative)"
+msgid "dataset {name}"
+msgstr "Datensatz {name}"
+
+#: agent activity
+msgctxt "agent activity (accusative)"
+msgid "data file {name}"
+msgstr "Tabelle {name}"
+
+#: agent activity
+msgctxt "agent activity (accusative)"
+msgid "data preparation {name}"
+msgstr "Aufbereitung {name}"
+
+#: agent activity
+msgctxt "agent activity (accusative)"
+msgid "ensemble {name}"
+msgstr "Ensemble {name}"
+
+#: agent activity
+msgctxt "agent activity (accusative)"
+msgid "network #{number}"
+msgstr "Netz #{number}"
+
+#: agent activity
+msgctxt "agent activity (accusative)"
+msgid "dataset #{number}"
+msgstr "Datensatz #{number}"
+
+#: agent activity
+msgctxt "agent activity (accusative)"
+msgid "data file #{number}"
+msgstr "Tabelle #{number}"
+
+#: agent activity
+msgctxt "agent activity (accusative)"
+msgid "data preparation #{number}"
+msgstr "Aufbereitung #{number}"
+
+#: agent activity
+msgctxt "agent activity (accusative)"
+msgid "approval request #{number}"
+msgstr "Freigabe-Anfrage #{number}"
+
+#: agent activity
+msgctxt "agent activity (accusative)"
+msgid "the built-in dataset {name}"
+msgstr "den mitgelieferten Datensatz {name}"
+
+#: agent activity
+msgctxt "agent activity (accusative)"
+msgid "a network of {count}"
+msgstr "ein Netz aus {count}"
+
+#: agent activity
+msgctxt "agent activity (accusative)"
+msgid "a network"
+msgstr "ein Netz"
+
+#: agent activity
+msgctxt "agent activity (accusative)"
+msgid "a training run"
+msgstr "ein Training"
+
+#: agent activity
+msgctxt "agent activity (accusative)"
+msgid "a training"
+msgstr "ein Training"
+
+#: agent activity
+msgctxt "agent activity (accusative)"
+msgid "a dataset"
+msgstr "einen Datensatz"
+
+#: agent activity
+msgctxt "agent activity (accusative)"
+msgid "a data file from a link"
+msgstr "eine Tabelle aus einem Link"
+
+#: agent activity
+msgctxt "agent activity (accusative)"
+msgid "a data file"
+msgstr "eine Tabelle"
+
+#: agent activity
+msgctxt "agent activity (accusative)"
+msgid "a data preparation"
+msgstr "eine Aufbereitung"
+
+#: agent activity
+msgctxt "agent activity (accusative)"
+msgid "an ensemble"
+msgstr "ein Ensemble"
+
+#: agent activity
+msgctxt "agent activity (accusative)"
+msgid "an uploaded dataset"
+msgstr "einen hochgeladenen Datensatz"
+
+#: agent activity
+msgctxt "agent activity (accusative)"
+msgid "a built-in dataset"
+msgstr "einen mitgelieferten Datensatz"
+
+#: agent activity
+msgctxt "agent activity (accusative)"
+msgid "random demo data"
+msgstr "Zufallsdaten"
+
+#: agent activity
+msgctxt "agent activity (accusative)"
+msgid "an approval request"
+msgstr "eine Freigabe-Anfrage"
+
+#: agent activity
+msgctxt "agent activity (dative)"
+msgid "network {name} (#{number})"
+msgstr "Netz {name} (#{number})"
+
+#: agent activity
+msgctxt "agent activity (dative)"
+msgid "training {name} (#{number})"
+msgstr "Training {name} (#{number})"
+
+#: agent activity
+msgctxt "agent activity (dative)"
+msgid "dataset {name} (#{number})"
+msgstr "Datensatz {name} (#{number})"
+
+#: agent activity
+msgctxt "agent activity (dative)"
+msgid "data file {name} (#{number})"
+msgstr "Tabelle {name} (#{number})"
+
+#: agent activity
+msgctxt "agent activity (dative)"
+msgid "data preparation {name} (#{number})"
+msgstr "Aufbereitung {name} (#{number})"
+
+#: agent activity
+msgctxt "agent activity (dative)"
+msgid "network {name}"
+msgstr "Netz {name}"
+
+#: agent activity
+msgctxt "agent activity (dative)"
+msgid "training {name}"
+msgstr "Training {name}"
+
+#: agent activity
+msgctxt "agent activity (dative)"
+msgid "dataset {name}"
+msgstr "Datensatz {name}"
+
+#: agent activity
+msgctxt "agent activity (dative)"
+msgid "data file {name}"
+msgstr "Tabelle {name}"
+
+#: agent activity
+msgctxt "agent activity (dative)"
+msgid "data preparation {name}"
+msgstr "Aufbereitung {name}"
+
+#: agent activity
+msgctxt "agent activity (dative)"
+msgid "ensemble {name}"
+msgstr "Ensemble {name}"
+
+#: agent activity
+msgctxt "agent activity (dative)"
+msgid "network #{number}"
+msgstr "Netz #{number}"
+
+#: agent activity
+msgctxt "agent activity (dative)"
+msgid "dataset #{number}"
+msgstr "Datensatz #{number}"
+
+#: agent activity
+msgctxt "agent activity (dative)"
+msgid "data file #{number}"
+msgstr "Tabelle #{number}"
+
+#: agent activity
+msgctxt "agent activity (dative)"
+msgid "data preparation #{number}"
+msgstr "Aufbereitung #{number}"
+
+#: agent activity
+msgctxt "agent activity (dative)"
+msgid "approval request #{number}"
+msgstr "Freigabe-Anfrage #{number}"
+
+#: agent activity
+msgctxt "agent activity (dative)"
+msgid "the built-in dataset {name}"
+msgstr "dem mitgelieferten Datensatz {name}"
+
+#: agent activity
+msgctxt "agent activity (dative)"
+msgid "a network of {count}"
+msgstr "einem Netz aus {count}"
+
+#: agent activity
+msgctxt "agent activity (dative)"
+msgid "a network"
+msgstr "einem Netz"
+
+#: agent activity
+msgctxt "agent activity (dative)"
+msgid "a training run"
+msgstr "einem Training"
+
+#: agent activity
+msgctxt "agent activity (dative)"
+msgid "a training"
+msgstr "einem Training"
+
+#: agent activity
+msgctxt "agent activity (dative)"
+msgid "a dataset"
+msgstr "einem Datensatz"
+
+#: agent activity
+msgctxt "agent activity (dative)"
+msgid "a data file from a link"
+msgstr "einer Tabelle aus einem Link"
+
+#: agent activity
+msgctxt "agent activity (dative)"
+msgid "a data file"
+msgstr "einer Tabelle"
+
+#: agent activity
+msgctxt "agent activity (dative)"
+msgid "a data preparation"
+msgstr "einer Aufbereitung"
+
+#: agent activity
+msgctxt "agent activity (dative)"
+msgid "an ensemble"
+msgstr "einem Ensemble"
+
+#: agent activity
+msgctxt "agent activity (dative)"
+msgid "an uploaded dataset"
+msgstr "einem hochgeladenen Datensatz"
+
+#: agent activity
+msgctxt "agent activity (dative)"
+msgid "a built-in dataset"
+msgstr "einem mitgelieferten Datensatz"
+
+#: agent activity
+msgctxt "agent activity (dative)"
+msgid "random demo data"
+msgstr "Zufallsdaten"
+
+#: agent activity
+msgctxt "agent activity (dative)"
+msgid "an approval request"
+msgstr "einer Freigabe-Anfrage"
+
+#: agent activity
+msgctxt "agent activity (nominative)"
+msgid "network {name} (#{number})"
+msgstr "Netz {name} (#{number})"
+
+#: agent activity
+msgctxt "agent activity (nominative)"
+msgid "training {name} (#{number})"
+msgstr "Training {name} (#{number})"
+
+#: agent activity
+msgctxt "agent activity (nominative)"
+msgid "dataset {name} (#{number})"
+msgstr "Datensatz {name} (#{number})"
+
+#: agent activity
+msgctxt "agent activity (nominative)"
+msgid "data file {name} (#{number})"
+msgstr "Tabelle {name} (#{number})"
+
+#: agent activity
+msgctxt "agent activity (nominative)"
+msgid "data preparation {name} (#{number})"
+msgstr "Aufbereitung {name} (#{number})"
+
+#: agent activity
+msgctxt "agent activity (nominative)"
+msgid "network {name}"
+msgstr "Netz {name}"
+
+#: agent activity
+msgctxt "agent activity (nominative)"
+msgid "training {name}"
+msgstr "Training {name}"
+
+#: agent activity
+msgctxt "agent activity (nominative)"
+msgid "dataset {name}"
+msgstr "Datensatz {name}"
+
+#: agent activity
+msgctxt "agent activity (nominative)"
+msgid "data file {name}"
+msgstr "Tabelle {name}"
+
+#: agent activity
+msgctxt "agent activity (nominative)"
+msgid "data preparation {name}"
+msgstr "Aufbereitung {name}"
+
+#: agent activity
+msgctxt "agent activity (nominative)"
+msgid "ensemble {name}"
+msgstr "Ensemble {name}"
+
+#: agent activity
+msgctxt "agent activity (nominative)"
+msgid "network #{number}"
+msgstr "Netz #{number}"
+
+#: agent activity
+msgctxt "agent activity (nominative)"
+msgid "dataset #{number}"
+msgstr "Datensatz #{number}"
+
+#: agent activity
+msgctxt "agent activity (nominative)"
+msgid "data file #{number}"
+msgstr "Tabelle #{number}"
+
+#: agent activity
+msgctxt "agent activity (nominative)"
+msgid "data preparation #{number}"
+msgstr "Aufbereitung #{number}"
+
+#: agent activity
+msgctxt "agent activity (nominative)"
+msgid "approval request #{number}"
+msgstr "Freigabe-Anfrage #{number}"
+
+#: agent activity
+msgctxt "agent activity (nominative)"
+msgid "the built-in dataset {name}"
+msgstr "der mitgelieferte Datensatz {name}"
+
+#: agent activity
+msgctxt "agent activity (nominative)"
+msgid "a network of {count}"
+msgstr "ein Netz aus {count}"
+
+#: agent activity
+msgctxt "agent activity (nominative)"
+msgid "a network"
+msgstr "ein Netz"
+
+#: agent activity
+msgctxt "agent activity (nominative)"
+msgid "a training run"
+msgstr "ein Training"
+
+#: agent activity
+msgctxt "agent activity (nominative)"
+msgid "a training"
+msgstr "ein Training"
+
+#: agent activity
+msgctxt "agent activity (nominative)"
+msgid "a dataset"
+msgstr "ein Datensatz"
+
+#: agent activity
+msgctxt "agent activity (nominative)"
+msgid "a data file from a link"
+msgstr "eine Tabelle aus einem Link"
+
+#: agent activity
+msgctxt "agent activity (nominative)"
+msgid "a data file"
+msgstr "eine Tabelle"
+
+#: agent activity
+msgctxt "agent activity (nominative)"
+msgid "a data preparation"
+msgstr "eine Aufbereitung"
+
+#: agent activity
+msgctxt "agent activity (nominative)"
+msgid "an ensemble"
+msgstr "ein Ensemble"
+
+#: agent activity
+msgctxt "agent activity (nominative)"
+msgid "an uploaded dataset"
+msgstr "ein hochgeladener Datensatz"
+
+#: agent activity
+msgctxt "agent activity (nominative)"
+msgid "a built-in dataset"
+msgstr "ein mitgelieferter Datensatz"
+
+#: agent activity
+msgctxt "agent activity (nominative)"
+msgid "random demo data"
+msgstr "Zufallsdaten"
+
+#: agent activity
+msgctxt "agent activity (nominative)"
+msgid "an approval request"
+msgstr "eine Freigabe-Anfrage"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "look up the layer types"
+msgstr "die Schichttypen nachschlagen"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "look up the example networks"
+msgstr "die Beispiel-Netze nachschlagen"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "analyze {obj}"
+msgstr "{obj} analysieren"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "generate code for {obj}"
+msgstr "Code für {obj} erzeugen"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "list the saved networks"
+msgstr "die gespeicherten Netze auflisten"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "open {obj}"
+msgstr "{obj} öffnen"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "create {obj} with {count}"
+msgstr "{obj} mit {count} anlegen"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "create {obj}"
+msgstr "{obj} anlegen"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "save {obj} with {count}"
+msgstr "{obj} mit {count} speichern"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "save {obj}"
+msgstr "{obj} speichern"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "delete {obj}"
+msgstr "{obj} löschen"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "look up the training options and datasets"
+msgstr "die Trainingsoptionen und Datensätze nachschlagen"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "upload {obj} in {dat}"
+msgstr "{obj} in {dat} hochladen"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "upload {obj}"
+msgstr "{obj} hochladen"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "check {obj} against {dat}"
+msgstr "{obj} mit {dat} prüfen"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "start {obj} on {dat} in {dat2}"
+msgstr "{obj} mit {dat} in {dat2} starten"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "start {obj} on {dat}"
+msgstr "{obj} mit {dat} starten"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "list the training runs"
+msgstr "die Trainings auflisten"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "check {obj}"
+msgstr "{obj} abfragen"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "stop {obj}"
+msgstr "{obj} stoppen"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "get a download link for the weights of {dat}"
+msgstr "einen Download-Link für die Gewichte von {dat} abrufen"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "publish {obj} to Hugging Face as a private model repository {name}"
+msgstr ""
+"{obj} auf Hugging Face als privates Modell-Repository {name} veröffentlichen"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "publish {obj} to Hugging Face as a public model repository {name}"
+msgstr ""
+"{obj} auf Hugging Face als öffentliches Modell-Repository {name} veröffentlichen"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "publish {obj} to Hugging Face"
+msgstr "{obj} auf Hugging Face veröffentlichen"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "predict {count} with {dat}"
+msgstr "{count} mit {dat} vorhersagen"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "predict samples with {dat}"
+msgstr "Eingaben mit {dat} vorhersagen"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "set the decision threshold of {dat} to {decimal}"
+msgstr "die Entscheidungsschwelle von {dat} auf {decimal} setzen"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "set the decision threshold of {dat}"
+msgstr "die Entscheidungsschwelle von {dat} setzen"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "combine {count} into {dat}"
+msgstr "{count} zu {dat} kombinieren"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "list its approval requests"
+msgstr "die eigenen Freigabe-Anfragen auflisten"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "call an unknown tool {name}"
+msgstr "das unbekannte Werkzeug {name} aufrufen"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "look at {obj}"
+msgstr "{obj} ansehen"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "create an upload link for {name}, shared in {dat}"
+msgstr "einen Upload-Link für {name} (geteilt in {dat}) anlegen"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "create an upload link for {text}"
+msgstr "einen Upload-Link für {text} anlegen"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "create an upload link"
+msgstr "einen Upload-Link anlegen"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "list its data files"
+msgstr "die eigenen Tabellen auflisten"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "import {obj}"
+msgstr "{obj} importieren"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "list its data preparations"
+msgstr "die eigenen Aufbereitungen auflisten"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "look up the data preparation steps"
+msgstr "die Schritte der Aufbereitung nachschlagen"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "preview {dat}"
+msgstr "die Vorschau von {dat} ansehen"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "get the script of {dat}"
+msgstr "das Skript von {dat} abrufen"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "change {obj}"
+msgstr "{obj} ändern"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "apply a suggested fix to {obj}"
+msgstr "eine vorgeschlagene Korrektur auf {obj} anwenden"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "reuse the unchanged training dataset of {dat}"
+msgstr "den unveränderten Trainingsdatensatz von {dat} wiederverwenden"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "create a training dataset from {dat}"
+msgstr "einen Trainingsdatensatz aus {dat} erstellen"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "look up its usage and budget"
+msgstr "den eigenen Verbrauch und das Budget nachschlagen"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "share {obj} in {dat}"
+msgstr "{obj} in {dat} teilen"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "get the validation samples of {dat}"
+msgstr "die Validierungsbeispiele von {dat} abrufen"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "get a saliency map and Grad-CAM of {dat}"
+msgstr "eine Saliency-Map und Grad-CAM von {dat} abrufen"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "get feature attributions of {dat}"
+msgstr "die Merkmalsbeiträge von {dat} abrufen"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "get the permutation importance of {dat}"
+msgstr "die Permutation Importance von {dat} abrufen"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "get the decision boundary of {dat}"
+msgstr "die Entscheidungsgrenze von {dat} abrufen"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "get an explanation of {dat}"
+msgstr "eine Erklärung von {dat} abrufen"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "get the layer activations of {dat}"
+msgstr "die Aktivierungen der Schichten von {dat} abrufen"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "look at how {dat} can be explained"
+msgstr "die Erklärungsmöglichkeiten von {dat} ansehen"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "log a run from elsewhere"
+msgstr "ein Training von außerhalb protokollieren"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "update {obj}"
+msgstr "{obj} aktualisieren"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "log points of {dat}"
+msgstr "Messpunkte von {dat} protokollieren"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "finish {obj}"
+msgstr "{obj} abschließen"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "list the datasets"
+msgstr "die Datensätze auflisten"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "download the weights of {dat}"
+msgstr "die Gewichte von {dat} herunterladen"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "look at what publishing {dat} would upload"
+msgstr "den Inhalt einer Veröffentlichung von {dat} ansehen"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "list the files of a dataset on Hugging Face"
+msgstr "die Dateien eines Datensatzes auf Hugging Face auflisten"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "change the weights of {dat}"
+msgstr "die Gewichte von {dat} ändern"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "predict a file with {dat}"
+msgstr "eine Datei mit {dat} vorhersagen"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "download a predicted file of {dat}"
+msgstr "eine vorhergesagte Datei von {dat} herunterladen"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "discard a predicted file of {dat}"
+msgstr "eine vorhergesagte Datei von {dat} verwerfen"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "look at the predicted masks of {dat}"
+msgstr "die vorhergesagten Masken von {dat} ansehen"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "open a predicted mask of {dat}"
+msgstr "eine vorhergesagte Maske von {dat} öffnen"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "list the data files"
+msgstr "die Tabellen auflisten"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "rename {obj}"
+msgstr "{obj} umbenennen"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "list the data preparations"
+msgstr "die Aufbereitungen auflisten"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "export {obj} as a training dataset"
+msgstr "{obj} als Trainingsdatensatz exportieren"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "download {obj}"
+msgstr "{obj} herunterladen"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "duplicate {obj}"
+msgstr "{obj} duplizieren"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "list the members of {dat}"
+msgstr "die Mitglieder von {dat} auflisten"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "invite someone to {dat}"
+msgstr "jemanden zu {dat} einladen"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "change a member's role in {dat}"
+msgstr "die Rolle eines Mitglieds in {dat} ändern"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "remove a member from {dat}"
+msgstr "ein Mitglied aus {dat} entfernen"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "change the share link of {dat}"
+msgstr "den Link zum Teilen von {dat} ändern"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "list the data shared in {dat}"
+msgstr "die in {dat} geteilten Daten auflisten"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "share data in {dat}"
+msgstr "Daten in {dat} teilen"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "stop sharing data in {dat}"
+msgstr "das Teilen von Daten in {dat} beenden"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "open the history of {dat}"
+msgstr "die Versionen von {dat} öffnen"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "name a version of {dat}"
+msgstr "eine Version von {dat} benennen"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "open a version of {dat}"
+msgstr "eine Version von {dat} öffnen"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "rename a version of {dat}"
+msgstr "eine Version von {dat} umbenennen"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "restore a version of {dat}"
+msgstr "eine Version von {dat} wiederherstellen"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "read the comments on {dat}"
+msgstr "die Kommentare zu {dat} lesen"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "comment on {obj}"
+msgstr "{obj} kommentieren"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "change a comment on {dat}"
+msgstr "einen Kommentar zu {dat} ändern"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "delete a comment on {dat}"
+msgstr "einen Kommentar zu {dat} löschen"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "look up the data preparation options"
+msgstr "die Optionen der Aufbereitung nachschlagen"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "read the account details"
+msgstr "die Kontodaten lesen"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "check the server status"
+msgstr "den Status des Servers prüfen"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "read the API index"
+msgstr "die Übersicht der API lesen"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "open a network shared by link"
+msgstr "ein per Link geteiltes Netz öffnen"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "duplicate a network shared by link"
+msgstr "ein per Link geteiltes Netz duplizieren"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "read the list of legal pages"
+msgstr "die Liste der rechtlichen Seiten lesen"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "read a legal page"
+msgstr "eine rechtliche Seite lesen"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "call {text} {text2}"
+msgstr "{text} {text2} aufrufen"
+
+#: agent activity
+msgctxt "agent activity"
+msgid ": valid"
+msgstr ": gültig"
+
+#: agent activity
+msgctxt "agent activity"
+msgid ", {number} parameters"
+msgstr ", {number} Parameter"
+
+#: agent activity
+msgctxt "agent activity"
+msgid ": it fits"
+msgstr ": passt"
+
+#: agent activity
+msgctxt "agent activity"
+msgid ": {count}"
+msgstr ": {count}"
+
+#: agent activity
+msgctxt "agent activity"
+msgid " ({word})"
+msgstr " ({word})"
+
+#: agent activity
+msgctxt "agent activity"
+msgid " ({code})"
+msgstr " ({code})"
+
+#: agent activity
+msgctxt "agent activity"
+msgid ", now version {number}"
+msgstr ", jetzt Version {number}"
+
+#: agent activity
+msgctxt "agent activity"
+msgid ", hyperparameter search with {count}"
+msgstr ", Suche mit {count}"
+
+#: agent activity
+msgctxt "agent activity"
+msgid " by {word}"
+msgstr " nach {word}"
+
+#: agent activity
+msgctxt "agent activity"
+msgid ", position {number} in the queue"
+msgstr ", Platz {number} in der Warteschlange"
+
+#: agent activity
+msgctxt "agent activity"
+msgid ", trial {number} of {number2}"
+msgstr ", Versuch {number} von {number2}"
+
+#: agent activity
+msgctxt "agent activity"
+msgid ", epoch {number} of {number2}"
+msgstr ", Epoche {number} von {number2}"
+
+#: agent activity
+msgctxt "agent activity"
+msgid ", {word} {value}"
+msgstr ", {word} {value}"
+
+#: agent activity
+msgctxt "agent activity"
+msgid ": {word}"
+msgstr ": {word}"
+
+#: agent activity
+msgctxt "agent activity"
+msgid ", {count}"
+msgstr ", {count}"
+
+#: agent activity
+msgctxt "agent activity"
+msgid " as {name}"
+msgstr " als {name}"
+
+#: agent activity
+msgctxt "agent activity"
+msgid ": {size}, {count}, {count2}"
+msgstr ": {size}, {count}, {count2}"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "Could not {phrase}"
+msgstr "Fehlgeschlagen: {phrase}"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "Listed {count}"
+msgstr "{count} aufgelistet"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "Queued {obj} on {dat} in {dat2}"
+msgstr "{obj} mit {dat} in {dat2} in die Warteschlange gestellt"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "Queued {obj} on {dat}"
+msgstr "{obj} mit {dat} in die Warteschlange gestellt"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "Queued {obj} of {count}"
+msgstr "{obj} aus {count} in die Warteschlange gestellt"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "Called {text}"
+msgstr "{text} aufgerufen"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "Asked for approval to {phrase} (request #{number})"
+msgstr "Um Freigabe gebeten: {phrase} (Anfrage #{number})"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "Denied: {phrase} (request #{number})"
+msgstr "Abgelehnt: {phrase} (Anfrage #{number})"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "Allowed {agent} to {phrase} once, approved by you (request #{number})"
+msgstr ""
+"{agent} einmal erlaubt: {phrase}, von Ihnen freigegeben (Anfrage #{number})"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "{plain}, approved by you (request #{number})"
+msgstr "{plain}, von Ihnen freigegeben (Anfrage #{number})"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "{plain}; to {phrase} it asked for approval (request #{number})"
+msgstr "{plain}; um Freigabe gebeten für: {phrase} (Anfrage #{number})"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "{plain} (request #{number})"
+msgstr "{plain} (Anfrage #{number})"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "The CPU time of this training cannot be estimated."
+msgstr "Die CPU-Zeit dieses Trainings lässt sich nicht schätzen."
+
+#: agent activity
+msgctxt "agent activity"
+msgid "Every training needs approval (estimated {minutes})."
+msgstr "Jedes Training braucht eine Freigabe (geschätzt {minutes})."
+
+#: agent activity
+msgctxt "agent activity"
+msgid ""
+"The estimated CPU time ({minutes}, roughly {minutes2} to {minutes3}) is above the {minutes4} that trainings may use without approval."
+msgstr ""
+"Die geschätzte CPU-Zeit ({minutes}, etwa {minutes2} bis {minutes3}) liegt über den {minutes4}, die Trainings ohne Freigabe nutzen dürfen."
+
+#: agent activity
+msgctxt "agent activity"
+msgid "Links that work without logging in need approval."
+msgstr "Links, die ohne Anmeldung funktionieren, brauchen eine Freigabe."
+
+#: agent activity
+msgctxt "agent activity"
+msgid "Sharing in a project needs approval."
+msgstr "Teilen in einem Netz braucht eine Freigabe."
+
+#: agent activity
+msgctxt "agent activity"
+msgid "Publishing to Hugging Face needs approval."
+msgstr "Veröffentlichen auf Hugging Face braucht eine Freigabe."
+
+#: agent activity
+msgctxt "agent activity"
+msgid "Deleting needs approval."
+msgstr "Löschen braucht eine Freigabe."
+
+#: agent activity
+msgctxt "agent activity"
+msgid "Deleting cannot be undone."
+msgstr "Löschen lässt sich nicht rückgängig machen."
+
+#: agent activity
+msgctxt "agent activity"
+msgid ""
+"A link to the trained weights of {dat} that works without logging in for {number} minutes after you approve: anyone who gets the link can download them."
+msgstr ""
+"Ein Link zu den trainierten Gewichten von {dat}, der nach Ihrer Freigabe {number} Minuten lang ohne Anmeldung funktioniert: Wer den Link bekommt, kann sie herunterladen."
+
+#: agent activity
+msgctxt "agent activity"
+msgid "The people in {dat} ({people}) can then see {obj} and train on it."
+msgstr ""
+"Die Personen in {dat} ({people}) sehen dann {obj} und können damit trainieren."
+
+#: agent activity
+msgctxt "agent activity"
+msgid ""
+"The people in {dat} ({people}) can then see {obj}, its steps and the data file it prepares; the editors of the network can change it."
+msgstr ""
+"Die Personen in {dat} ({people}) sehen dann {obj}, ihre Schritte und die Tabelle, die sie aufbereitet; wer das Netz bearbeiten darf, kann sie ändern."
+
+#: agent activity
+msgctxt "agent activity"
+msgid ""
+"A one-time link that uploads a file without logging in, valid for {number} minutes after you approve. The dataset it creates is shared in {dat}: the people in it ({people}) can see it and train on it."
+msgstr ""
+"Ein einmaliger Link, der eine Datei ohne Anmeldung hochlädt, gültig für {number} Minuten nach Ihrer Freigabe. Der Datensatz, den er anlegt, wird in {dat} geteilt: Die Personen darin ({people}) sehen ihn und können damit trainieren."
+
+#: agent activity
+msgctxt "agent activity"
+msgid ""
+"The trained model of {dat}, its generated script, the network, its preprocessing and a model card with its results are uploaded to Hugging Face (USA) into a private repository {name} (licence {text}): only the Hugging Face account (and the members of its organization) can see them. Once you approve, the agent may do this once within {number} hours with its own Hugging Face access token, which Brick DNN never stores."
+msgstr ""
+"Das trainierte Modell von {dat}, sein erzeugtes Skript, das Netz, seine Vorverarbeitung und eine Modellkarte mit seinen Ergebnissen werden auf Hugging Face (USA) in das private Repository {name} hochgeladen (Lizenz {text}): Nur das Hugging-Face-Konto (und die Mitglieder seiner Organisation) sehen sie. Nach Ihrer Freigabe darf der Agent das einmal innerhalb von {number} Stunden mit seinem eigenen Zugriffstoken für Hugging Face tun, das Brick DNN nie speichert."
+
+#: agent activity
+msgctxt "agent activity"
+msgid ""
+"The trained model of {dat}, its generated script, the network, its preprocessing and a model card with its results are uploaded to Hugging Face (USA) into a public repository {name} (licence {text}): anyone can see and download them. Once you approve, the agent may do this once within {number} hours with its own Hugging Face access token, which Brick DNN never stores."
+msgstr ""
+"Das trainierte Modell von {dat}, sein erzeugtes Skript, das Netz, seine Vorverarbeitung und eine Modellkarte mit seinen Ergebnissen werden auf Hugging Face (USA) in das öffentliche Repository {name} hochgeladen (Lizenz {text}): Alle können sie sehen und herunterladen. Nach Ihrer Freigabe darf der Agent das einmal innerhalb von {number} Stunden mit seinem eigenen Zugriffstoken für Hugging Face tun, das Brick DNN nie speichert."
+
+#: agent activity
+msgctxt "agent activity"
+msgid "{count} ({agent}), {count2}"
+msgstr "{count} ({agent}), {count2}"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "{count}, {count2}"
+msgstr "{count}, {count2}"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "queued"
+msgstr "in der Warteschlange"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "running"
+msgstr "läuft"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "completed"
+msgstr "abgeschlossen"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "stopped"
+msgstr "gestoppt"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "failed"
+msgstr "fehlgeschlagen"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "cancelled"
+msgstr "abgebrochen"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "pending"
+msgstr "wartet"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "approved"
+msgstr "freigegeben"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "denied"
+msgstr "abgelehnt"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "expired"
+msgstr "abgelaufen"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "executed"
+msgstr "ausgeführt"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "average"
+msgstr "Mittelwert"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "stacking"
+msgstr "Stacking"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "accuracy"
+msgstr "Genauigkeit"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "balanced accuracy"
+msgstr "balancierte Genauigkeit"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "macro F1"
+msgstr "Makro-F1"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "ROC AUC"
+msgstr "ROC AUC"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "PR AUC"
+msgstr "PR AUC"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "RMSE"
+msgstr "RMSE"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "MAE"
+msgstr "MAE"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "R²"
+msgstr "R²"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "test accuracy"
+msgstr "Testgenauigkeit"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "test mean IoU"
+msgstr "mittlere Test-IoU"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "test R²"
+msgstr "Test-R²"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "test RMSE"
+msgstr "Test-RMSE"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "test loss"
+msgstr "Testverlust"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "validation accuracy"
+msgstr "Validierungsgenauigkeit"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "validation mean IoU"
+msgstr "mittlere Validierungs-IoU"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "validation R²"
+msgstr "Validierungs-R²"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "validation RMSE"
+msgstr "Validierungs-RMSE"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "validation loss"
+msgstr "Validierungsverlust"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "training accuracy (optimistic)"
+msgstr "Trainingsgenauigkeit (optimistisch)"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "training loss (optimistic)"
+msgstr "Trainingsverlust (optimistisch)"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "nobody else yet, but anyone added later"
+msgstr "noch niemand sonst, aber alle, die später dazukommen"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "{count} now and anyone added later"
+msgstr "jetzt {count} und alle, die später dazukommen"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "{decimal} CPU min"
+msgstr "{decimal} CPU-Min."
+
+#: agent activity
+msgctxt "agent activity"
+msgid "an unknown number of CPU minutes"
+msgstr "eine unbekannte Zahl von CPU-Minuten"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "layer"
+msgid_plural "layers"
+msgstr[0] "Schicht"
+msgstr[1] "Schichten"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "connection"
+msgid_plural "connections"
+msgstr[0] "Verbindung"
+msgstr[1] "Verbindungen"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "line"
+msgid_plural "lines"
+msgstr[0] "Zeile"
+msgstr[1] "Zeilen"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "column"
+msgid_plural "columns"
+msgstr[0] "Spalte"
+msgstr[1] "Spalten"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "sample"
+msgid_plural "samples"
+msgstr[0] "Eingabe"
+msgstr[1] "Eingaben"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "image"
+msgid_plural "images"
+msgstr[0] "Bild"
+msgstr[1] "Bilder"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "error"
+msgid_plural "errors"
+msgstr[0] "Fehler"
+msgstr[1] "Fehler"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "problem"
+msgid_plural "problems"
+msgstr[0] "Problem"
+msgstr[1] "Probleme"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "epoch"
+msgid_plural "epochs"
+msgstr[0] "Epoche"
+msgstr[1] "Epochen"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "trial"
+msgid_plural "trials"
+msgstr[0] "Versuch"
+msgstr[1] "Versuchen"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "run"
+msgid_plural "runs"
+msgstr[0] "Training"
+msgstr[1] "Trainings"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "saved network"
+msgid_plural "saved networks"
+msgstr[0] "gespeichertes Netz"
+msgstr[1] "gespeicherte Netze"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "training run"
+msgid_plural "training runs"
+msgstr[0] "Training"
+msgstr[1] "Trainings"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "other person"
+msgid_plural "other people"
+msgstr[0] "weitere Person"
+msgstr[1] "weitere Personen"

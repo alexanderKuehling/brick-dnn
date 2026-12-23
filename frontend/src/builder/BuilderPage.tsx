@@ -83,6 +83,7 @@ import { BuilderContext, groupIssues, type BuilderContextValue } from './Builder
 import { ConflictDialog, type ConflictChoice } from './ConflictDialog';
 import { downloadText } from './download';
 import { loadDraft, saveDraft, type Draft } from './draft';
+import { markAdded, markDrawn, MAX_FLOWING, setCanvasMoving } from './edgeMotion';
 import {
   CROWDED_NODES,
   EDGE_DEFAULTS,
@@ -98,6 +99,7 @@ import {
   autoLayout,
   copySelection,
   createNode,
+  edgeId,
   freePosition,
   fromDocument,
   LAYER_SPACING_X,
@@ -227,6 +229,8 @@ function Builder() {
   const [paletteOpened, palette] = useDisclosure(false);
   const [inspectorOpened, inspector] = useDisclosure(false);
   const [fitRequest, setFitRequest] = useState(0);
+  // The layer the tour "How data flows" is at (its connections show the data flowing).
+  const [tourStep, setTourStep] = useState<string | null>(null);
   const [guideOpened, setGuideOpened] = useState(false);
   // The first-steps tutorial opened again with "?" (signed in; src/tutorial).
   const [replaying, setReplaying] = useState(false);
@@ -746,10 +750,14 @@ function Builder() {
       }
       const node = { ...createNode(spec, position), selected: true };
       setNodes((current) => [...current.map((n) => ({ ...n, selected: false })), node]);
+      // The new layer settles into place, its connection draws itself (edgeMotion.ts).
+      markAdded(node.id);
       if (anchor && appends) {
         setEdges((current) => [...current, makeEdge(anchor.id, node.id)]);
+        markDrawn(edgeId(anchor.id, node.id));
       } else if (anchor && feeds) {
         setEdges((current) => [...current, makeEdge(node.id, anchor.id)]);
+        markDrawn(edgeId(node.id, anchor.id));
       }
       palette.close();
       if (anchor && appends) {
@@ -1037,6 +1045,8 @@ function Builder() {
         }
         return [...next, makeEdge(source, target)];
       });
+      // The new connection draws itself from the source to the target (MotionEdge.tsx).
+      markDrawn(edgeId(source, target));
       const name = (id: string) =>
         layerName(
           nodes.find((n) => n.id === id),
@@ -1561,8 +1571,28 @@ function Builder() {
   );
   const labelledNodes = useLabelledNodes(live.displayNodes, specs, context.errorsByNode);
   const labelledEdges = useLabelledEdges(displayEdges, nodes, specs);
+  // Data flows (design concept 7.3): into the tour's layer (out of it for the Input), or along
+  // every connection while a training of this network runs; at most twelve at a time.
+  const trainingFlows = trainingState.kind === 'running' && trainingState.run.status === 'running';
+  const flowKey = tourStep ? `tour:${tourStep}` : trainingFlows ? 'training' : '';
+  const flowingEdges = useMemo(() => {
+    if (!flowKey) {
+      return labelledEdges;
+    }
+    let chosen = tourStep
+      ? labelledEdges.filter((edge) => edge.target === tourStep)
+      : labelledEdges;
+    if (tourStep && chosen.length === 0) {
+      chosen = labelledEdges.filter((edge) => edge.source === tourStep);
+    }
+    const ids = new Set(chosen.slice(0, MAX_FLOWING).map((edge) => edge.id));
+    return labelledEdges.map((edge) =>
+      ids.has(edge.id) ? { ...edge, data: { ...edge.data, flowing: true } } : edge
+    );
+    // `flowKey` stands for the tour's step and the training.
+  }, [labelledEdges, flowKey]);
   const canvasWidth = useWidth(canvasRef, hasCanvas);
-  const phoneCanvas = usePhoneCanvas(phone, labelledNodes, labelledEdges, canvasWidth);
+  const phoneCanvas = usePhoneCanvas(phone, labelledNodes, flowingEdges, canvasWidth);
   const { nodes: canvasNodes, edges: canvasEdges, layout: phoneLayout } = phoneCanvas;
   phoneLayoutRef.current = phoneLayout;
   useEffect(() => {
@@ -1674,6 +1704,11 @@ function Builder() {
               onConnect={readOnly ? undefined : onConnect}
               isValidConnection={isValidConnection}
               onConnectEnd={readOnly ? undefined : onConnectEnd}
+              // While the hand moves the canvas or a layer, the data flow stands still.
+              onMoveStart={() => setCanvasMoving(true)}
+              onMoveEnd={() => setCanvasMoving(false)}
+              onNodeDragStart={() => setCanvasMoving(true)}
+              onNodeDragStop={() => setCanvasMoving(false)}
               nodesDraggable={!readOnly && !phone}
               nodesConnectable={!readOnly}
               defaultEdgeOptions={EDGE_DEFAULTS}
@@ -1724,7 +1759,13 @@ function Builder() {
                 onRestored={(restored) => !live.isTracking() && loadProject(restored)}
               />
               {/* For learners: step a sample through the network (src/explain). */}
-              <DataFlowTour analysis={analysis} specs={specs} links={edges} focusNode={focusNode} />
+              <DataFlowTour
+                analysis={analysis}
+                specs={specs}
+                links={edges}
+                focusNode={focusNode}
+                onStep={setTourStep}
+              />
               {nodes.length === 0 && !readOnly && (
                 <Panel position="top-center">
                   <EmptyCanvas examples={examples} onLoadExample={loadExample} />

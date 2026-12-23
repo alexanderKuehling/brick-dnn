@@ -165,7 +165,7 @@ zuerst gezeichnet:
 | `/runs` | `/runs` | Schritt ④ als Liste, mit Filter `?network=`. |
 | – | `/runs/:id` | **neu**: Ergebnisseite eines Trainings (seit Atelier-Schritt 10; der Abschnitt des Registers steht in `?tab=`). |
 | `/account`, `/tokens`, `/activity` | `/settings`, `/settings/agents`, `/settings/activity` | eine Einstellungsseite mit Abschnitts-Navigation, Redirects behalten (mit Query und Fragment). ✅ Jeder Abschnitt hat eine Adresse: `/settings/profile`, `security`, `plan`, `agents`, `activity`, `data`, `delete`; `/settings` zeigt auf breiten Bildschirmen das Profil, auf dem Telefon die Liste. |
-| `/pricing` (EN, App) + `/de/preise/` (Landing) | eine Quelle | siehe Migrationsplan Schritt 9. |
+| `/pricing` (EN, App) + `/de/preise/` (Landing) | eine Quelle | ✅ eine Datenquelle und eine Karten-Logik (Migrationsplan Schritt 13). |
 
 `/data`, `/runs` und `/runs/:id` sind seit der Gast-Demo (1.5) auch ohne Konto offen; sie zeigen
 Gästen die Beispiele des Servers.
@@ -751,6 +751,13 @@ mit Spinner und „Epoche 4/30“, solange ein Training läuft, auf jeder Seite 
   Sekundär-Buttons, „Freigeben“ mit grünem Haken; keine gefüllten Buttons je Zeile.
 - **Größen**: `md` in Seitenköpfen, Werkzeug- und Aktionsleisten, `sm` in Karten, Formularen und
   Dialogen, `compact-sm` nur in Tabellenzeilen. `xs`/`compact-xs` entfallen.
+  ✅ Umgesetzt (nach der Durchsicht): kein Button hat mehr `xs` oder `compact-xs`. Aus `xs`
+  wurde `sm` (Kommentare, Teilen, Versionen, Budget, Konto, Tour …). Abweichung: aus
+  `compact-xs` wurde `compact-sm`, nicht `sm`, auch außerhalb von Tabellenzeilen, nämlich
+  überall, wo ein kleiner Button in einer Zeile mit Text steht: „Erneut versuchen“ in
+  Fehler-Notizen, „Alle anzeigen“ und „Zurücksetzen“ unter Listen, die Zeilen der
+  Datenanalyse, die Felder eines Aufbereitungs-Schritts, Budget und Freigabe-Regel neben ihrem
+  Satz, „Vergleichen“ im Verlauf. Ein `sm`-Button (36 px) würde diese Zeilen aufreißen.
 - **Symbol-Buttons** (`ActionIcon`): nur für Allgemeinbekanntes (Schließen, ⋯, Zoom, Kopieren),
   immer mit Tooltip und `aria-label`.
 - **Lila (`grape`) entfällt** als Aktionsfarbe. „Erklären“ wird eine normale Sekundär-Aktion.
@@ -1128,6 +1135,10 @@ Werte aus dem Konzept (3.8, 7). Eine Quelle: `src/motion.ts` (Zahlen für Mantin
 | Erfolg (`StatusGlyph`) | „läuft“ → „fertig“: der Bogen schließt sich vom letzten Stand zum Ring (0,6 × 520 ms), dann zeichnet sich der Haken (0,4 × 520 ms) |
 | Kennzahl (`CountUp`) | die Hauptkennzahl der Ergebnisseite zählt beim ersten Erscheinen von 0 auf den Wert (520 ms, im Format der Sprache) |
 | Inhalt nach Skeletten (`.bd-stagger`) | Karten und Zeilen steigen 8 px und blenden ein, 200 ms, 40 ms Abstand (`--bd-stagger`), höchstens sechs Stufen; was ein Klick aufklappt (`data-detail`), kommt ohne Wartezeit |
+| Schicht greifen (Fläche) | die gezogene Schicht hängt in der Hand: `scale(1.03) rotate(-1.2deg)`, Schatten 4, 120 ms; losgelassen setzt sie sich in 200 ms; eine neu hinzugefügte setzt sich ebenso; das Vorschaubild aus der Palette hängt wie sie |
+| Port beim Verbinden | die Linie gestrichelt in Akzent; passende Ports bekommen einen Hof und wachsen auf 135 %, unpassende 40 % Deckkraft, der Grund im Tooltip, 120 ms |
+| Neue Verbindung | zeichnet sich von der Quelle zum Ziel (`stroke-dashoffset`, 320 ms); die Form im Ziel blendet ein (200 ms) |
+| Datenfluss (Tour, laufendes Training) | ein Punkt (5 px, Akzent) wandert auf den Verbindungen in den Schritt der Tour bzw. auf bis zu zwölf Verbindungen, solange ein Training läuft; 900 ms je Runde, per `transform` (läuft ohne den Haupt-Thread); steht, solange die Fläche gezogen, gezoomt oder eine Schicht gezogen wird |
 
 Regeln: Nur `transform` und `opacity` bewegen sich; Ausnahmen sind Farbe und Schatten beim
 Zustandswechsel von Buttons und Zeilen (120 ms), der dünne Fortschrittsbogen
@@ -1137,7 +1148,15 @@ Nichts federt; endlos läuft nur der Lade-Ring. Ein Dialog oder Drawer, der erst
 geladen oder eingehängt wird, öffnet mit `useOpenedAfterMount`, damit er auch beim ersten Mal
 hereinkommt. Mit `prefers-reduced-motion: reduce` erscheinen Panels, Dialoge, Menüs und Toasts
 sofort (Mantine: `respectReducedMotion`, sonst die globale Regel), Buttons und Karten wechseln nur
-Farbe und Schatten, Strich und Bogen springen, der Lade-Ring steht.
+Farbe und Schatten, Strich und Bogen springen, der Lade-Ring steht. Auf der Fläche folgt die
+gezogene Schicht der Hand ohne Drehung, neue Verbindungen und Schichten stehen sofort da, und
+statt wandernder Punkte sind die Verbindungen, auf denen Daten fließen, in Akzent gezeichnet
+(dieselbe Information ohne Bewegung).
+
+Ausnahmen der Fläche (Konzept 7.3): die Linie, die sich zeichnet (`stroke-dashoffset`), und der
+Schatten 4 der gezogenen Schicht (springt). „Ziel beim Ziehen“ aus der Palette (Einfügemarke,
+Hof am Zielknoten) gibt es nicht: Ablegen setzt die Schicht frei auf die Fläche, ohne sie zu
+verbinden; „Verbindung löschen blendet aus“ auch nicht (React Flow nimmt sie sofort weg).
 
 Ausnahmen von „nur transform und opacity“ seit Schritt 14 zusätzlich: der Ring und der Haken
 des Erfolgs (`stroke-dashoffset`, dünne Pfade von 16 px). Die Schritt-Links starten die View
@@ -1147,7 +1166,7 @@ Wizard, Erfolg (Ring und Haken ohne Wartezeit), Kennzahl und Staffel sofort; die
 der View Transitions haben dafür eine eigene Regel, damit ein Browser ohne sie die globale Regel
 nicht mit verwirft.
 
-Später: die Fläche (Umsetzungsplan, Schritt 15).
+✅ Die Fläche (Umsetzungsplan, Schritt 15).
 
 ---
 
@@ -1311,18 +1330,36 @@ aufnehmen, wo Bilder betroffen sind). Reihenfolge nach Wirkung pro Aufwand.
     (EN, mit Schritt 9; Test auf „Builder“). Offen: „Eingebaut“ → „Mitgelieferte Datensätze“, „Ihre Daten“ → „Ihre
     Datensätze“, Panel-Titel „Modell“ → „Netz“, „Label“ → „Zielspalte“, „Datenquelle“, die
     übrigen Schritt-Zusammenfassungen und der Rest der verbotenen Wörter im Test.
+    ✅ Mit Umsetzungsplan Schritt 17: „Mitgelieferte Datensätze“ (EN „Sample datasets“; seit Schritt 13 der Titel der
+    Auswahl-Karte im Trainings-Panel, kein kurzes Register „Mitgeliefert“ mehr) und „mitgelieferte Datensätze“ in allen Texten
+    statt „eingebaut“/„built-in“, „Ihre Datensätze“ statt „Ihre Daten“ im Register (der Abschnitt
+    „Ihre Daten“ der Einstellungen bleibt: er meint alle Daten des Kontos), „Trainingsdaten“
+    statt „Datenquelle“ als Name der Auswahl, Panel-Titel „Netz“/„Network“ statt „Modell“;
+    „Label“ für die Zielspalte kommt in den Texten nicht mehr vor. Der Test meldet jetzt auch
+    „Netzwerk“, „eingebaut“, „Datenquelle“ (DE) und „built-in“, „data source“ (EN). Die
+    Schritt-Zusammenfassungen und Zeilen unter den Schritten stehen im Zweig der Server-Texte.
     Mit der Durchsicht (Atelier-Schritt 12): das Ergebnis von „Ausreißer behandeln“ (Regel,
     Anteil, Zahlen), die Aufgabe in der Prüfung des Trainings („Klassifikation: 18 Merkmale → 2
     Klassen“, ohne Dativ-Falle), der Inspektor („8×8 Pixel“), die Permutation Importance, die
     Verbindung „Merkmale“ eines Hybrid-Netzes und die Werte einer Suche („keine“, „0,0604“) auf
-    Deutsch. Weiter offen: die Zeilen unter den Schritten („bounds … · 16 outliers“), die
-    Aktivität der Agenten und die Texte der Freigaben (Server-Sätze, nur Englisch).
+    Deutsch. ✅ Nach der Durchsicht auch die Zeilen unter den Schritten („Grenzen 1,2 … 3,4 ·
+    16 Ausreißer“), die Sätze der Merkmalsauswahl, die Aktivität der Agenten und die Texte der
+    Freigaben (Vorlagen in `messages.py` und `activity_texts.py`).
 12. **PR „Telefon-Editor“**: senkrechtes Auto-Layout unter `sm`, Mindestzoom, Bottom-Sheets.
     ✅ erledigt (Atelier-Schritt 16, siehe 2.3 Telefon): Schichten untereinander in voller
     Breite, Klammern für Skip-Verbindungen, Mindestzoom 100 %, Palette und Eigenschaften als
     Sheets, Aktionsleiste „+ · Eigenschaften · Trainieren“.
 13. **PR „Preise aus einer Quelle“**: eine Preis-Komponente für EN und DE; „≈ N Trainings wie …“ pro
     Tarif. Landing folgt der Design-Wahl der App.
+    ✅ erledigt (Umsetzungsplan Schritt 17): die Tarife als Daten an einer Stelle
+    (`src/billing/planData.ts`, die Website liest sie über `landing/site.ts`, der Server dieselben
+    Werte aus `settings.env`, ein Test vergleicht); was eine Tarif-Karte enthält, sagt
+    `src/billing/planCard.ts` für die App und für `/pricing` und `/de/preise/` mit den Texten der
+    App (`plans` in `locales/<lang>/plans.ts`), EN und DE aus einer Quelle; jede Karte nennt
+    „≈ N Trainings wie das kleine CNN auf MNIST pro Monat“ (das Beispiel braucht etwa 1,5
+    CPU-Minuten). Preise, Grenzen und Paddle-IDs sind unverändert. Abweichung: die Vergleichs-
+    tabelle und die Texte unter den Karten der Website bleiben eigene Seiteninhalte je Sprache
+    (`landing/content/pricing.*.ts`), mit den Zahlen aus derselben Quelle.
 14. **PR „Dunkler Modus“**: dezente Alerts und Auswahlen, Primär `brick-5`.
     Teilweise erledigt (Konzept „Atelier“, Schritt 1): Primär `brick-5`, Tinte statt Grau, ruhigere
     Status-Farben (`DARK_INK`), Auswahl-Fläche `#23223f`. ✅ Alerts als Notizen ohne Fläche

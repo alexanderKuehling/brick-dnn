@@ -7,6 +7,7 @@ ask for."""
 from __future__ import annotations
 
 import json
+import uuid
 from datetime import timedelta
 
 import pytest
@@ -559,6 +560,90 @@ def test_deleting_waits_when_switched_on(ada, web, finished, settings, tmp_path)
     assert answer["result"]["deleted"] is True
     entry = log(ada, requests["delete_project"]["id"])[-1]
     assert entry.summary.startswith(f"Deleted network “Old” (#{project.pk})")
+
+
+# --------------------------------------------------------------------------- #
+# Ids spelled in other ways: a gate reads an id exactly as its tool does
+# --------------------------------------------------------------------------- #
+
+
+def same_id(number: int) -> list[str]:
+    """``number`` as text with leading zeros (also 18 and 19 characters long)."""
+    return [str(number).zfill(18), str(number).zfill(19), f"0{number}"]
+
+
+def not_an_id(number: int) -> list:
+    """Values that are not ids, e.g. digits other than 0-9 (str.isdigit() accepts them,
+    int() reads some of them)."""
+    text = str(number)
+    return [
+        text.translate(str.maketrans("0123456789", "٠١٢٣٤٥٦٧٨٩")),  # Arabic-Indic
+        text.translate(str.maketrans("0123456789", "０１２３４５６７８９")),  # full width
+        f"{text}²",
+        "²",
+        str(number).zfill(20),
+        "9" * 5000,
+        2**63,
+        0,
+        -number,
+        True,
+    ]
+
+
+def test_deleting_waits_for_every_spelling_of_an_id(ada, web, settings, tmp_path, training_dir):
+    settings.DATA_PREP_DIR = tmp_path / "prepare"
+    settings.DATA_PREP_ENABLED = True
+    client, _ = agent(ada, approvals.Rule(deleting=True))
+    project = Project.objects.create(owner=ada, name="Old", graph={}, updated_by=ada)
+    dataset_id = ok(client, "upload_dataset", name="Iris", csv=IRIS)["dataset"]["id"]
+    source = ok(client, "import_data", name="Sales", content="a,b\n1,2\n3,4\n")["source"]
+    unused = ok(client, "import_data", name="Unused", content="a,b\n1,2\n3,4\n")["source"]
+    prep = ok(client, "create_data_prep", source_id=source["id"])["preparation"]
+    items = {
+        "delete_project": (Project, project.pk),
+        "delete_dataset": (Dataset, dataset_id),
+        "delete_data_source": (DataSource, unused["id"]),
+        "delete_data_prep": (DataPrep, prep["id"]),
+    }
+    for tool, (model, pk) in items.items():
+        for spelling in same_id(pk):
+            request = waiting(client, tool, id=spelling)
+            assert ApprovalRequest.objects.get(pk=request["id"]).arguments == {"id": pk}
+        assert waiting(client, tool, id=pk)["id"] == request["id"]  # one request for all
+        for value in not_an_id(pk):
+            text = error_of(client, tool, id=value)
+            assert "'id' must be the number of" in text, (tool, value, text)
+        assert model.objects.filter(pk=pk).exists(), tool
+    assert ApprovalRequest.objects.count() == len(items)
+
+
+def test_runs_wait_for_every_spelling_of_their_id(ada, web, finished, settings):
+    settings.PUBLIC_URL = ""
+    client, _ = agent(ada, approvals.Rule(publishing=True, deleting=True))
+    run = uuid.UUID(finished["id"])
+    for tool in ("get_weights_download", "delete_training_run"):
+        first = waiting(client, tool, id=finished["id"])
+        for spelling in (str(run).upper(), run.hex, f"{{{run}}}", run.urn, run.int):
+            assert waiting(client, tool, id=spelling)["id"] == first["id"], (tool, spelling)
+        for value in ("٥" * 32, "²", "x", 2**200):
+            assert "No such training run" in error_of(client, tool, id=value), (tool, value)
+    assert TrainingRun.objects.filter(pk=run).exists()
+    assert ApprovalRequest.objects.count() == 2
+
+
+def test_sharing_in_a_project_spelled_otherwise_is_refused(ada, web, team, training_dir):
+    client, _ = agent(ada, approvals.Rule(publishing=True))
+    for value in [*same_id(team.pk), *not_an_id(team.pk)]:
+        for tool, arguments in (
+            ("upload_dataset", {"name": "Iris", "csv": IRIS}),
+            ("create_upload_link", {"purpose": "training_dataset", "filename": "iris.csv"}),
+        ):
+            text = error_of(client, tool, project_id=value, **arguments)
+            assert "'project_id' must be the number of a project" in text, (tool, value, text)
+    assert not Dataset.objects.exists()
+    assert not ApprovalRequest.objects.exists()
+    link = {"purpose": "training_dataset", "filename": "iris.csv", "project_id": team.pk}
+    waiting(client, "create_upload_link", **link)
 
 
 # --------------------------------------------------------------------------- #

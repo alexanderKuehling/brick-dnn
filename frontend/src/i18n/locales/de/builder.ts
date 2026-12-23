@@ -58,7 +58,7 @@ export const builder: Messages<typeof en> = {
     trainNeedsFixes_other: '{{count}} Probleme beheben',
     trainChooseData: 'Dann Daten wählen',
     trainChooseDataTooltip:
-      'Öffnet das Trainingspanel: Wählen Sie dort einen eingebauten Datensatz oder Ihre eigenen Daten aus „Daten“ (Strg+Enter)',
+      'Öffnet das Trainingspanel: Wählen Sie dort einen mitgelieferten oder einen eigenen Datensatz aus „Daten“ (Strg+Enter)',
   },
   palette: {
     search: 'Schichten suchen',
@@ -215,7 +215,7 @@ export const builder: Messages<typeof en> = {
     trainingData: 'Trainingsdaten „{{name}}“',
     setFromDataset: 'Aus dem Datensatz übernehmen',
     graph: 'Graph',
-    model: 'Modell',
+    model: 'Netz',
     emptyCanvas:
       'Die Arbeitsfläche ist leer. Beginnen Sie mit einer <b>Input</b>-Schicht aus der Palette oder laden Sie ein Beispiel.',
     validLead: 'Bereit.',
@@ -275,7 +275,7 @@ export const builder: Messages<typeof en> = {
     },
     train: {
       title: 'Trainieren',
-      body: 'Klicken Sie auf Trainieren: Ein eingebauter Datensatz, der zum Netz passt, etwa MNIST, ist schon gewählt (oder wählen Sie Ihre eigene CSV-Datei). Dann verfolgen Sie Verlust und Genauigkeit live; dafür brauchen Sie ein Konto. Der ?-Button zeigt diese Einführung erneut.',
+      body: 'Klicken Sie auf Trainieren: Ein mitgelieferter Datensatz, der zum Netz passt, etwa MNIST, ist schon gewählt (oder wählen Sie Ihre eigene CSV-Datei). Dann verfolgen Sie Verlust und Genauigkeit live; dafür brauchen Sie ein Konto. Der ?-Button zeigt diese Einführung erneut.',
     },
   },
   empty: {
