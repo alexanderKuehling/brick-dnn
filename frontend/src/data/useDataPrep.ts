@@ -105,6 +105,8 @@ export interface DataPrepController {
   discard: () => void;
   /** Record a training dataset exported from the preparation. */
   addDataset: (dataset: { id: number; name: string; created_at: string }) => void;
+  /** A training dataset was deleted: it is no longer one of the preparation's. */
+  removeDataset: (id: number) => void;
 }
 
 interface Options {
@@ -560,6 +562,14 @@ export function useDataPrep(prepId: number | null, options: Options = {}): DataP
       ),
     []
   );
+  const removeDataset = useCallback(
+    (id: number) =>
+      setPrep(
+        (current) =>
+          current && { ...current, datasets: current.datasets.filter((d) => d.id !== id) }
+      ),
+    []
+  );
 
   return {
     prep,
@@ -590,6 +600,7 @@ export function useDataPrep(prepId: number | null, options: Options = {}): DataP
     retrySave,
     discard,
     addDataset,
+    removeDataset,
   };
 }
 

@@ -3,6 +3,7 @@ import {
   api,
   ApiError,
   type DataPrep,
+  type Dataset,
   type DataSource,
   type DataStatus,
   type StepCatalog,
@@ -23,6 +24,9 @@ export interface DataResources {
   /** The user's preparations; null until loaded (or when logged out). */
   preps: DataPrep[] | null;
   listsError: string | null;
+  /** The training datasets of the user and the ones shared with them; null until loaded. */
+  datasets: Dataset[] | null;
+  datasetsError: string | null;
   /** Load whatever failed again (status, catalog, lists). */
   retry: () => void;
   /** Add a table, or replace it if it is listed. */
@@ -31,6 +35,9 @@ export interface DataResources {
   /** Add a preparation (at the top), or replace it in place if it is listed. */
   putPrep: (prep: DataPrep) => void;
   dropPrep: (id: number) => void;
+  /** Add a training dataset (at the top), or replace it in place if it is listed. */
+  putDataset: (dataset: Dataset) => void;
+  dropDataset: (id: number) => void;
 }
 
 function put<T extends { id: number }>(list: T[] | null, item: T): T[] {
@@ -42,9 +49,9 @@ function put<T extends { id: number }>(list: T[] | null, item: T): T[] {
 
 /**
  * Everything the Data page needs besides the open preparation: server capabilities, the step
- * catalog, and the user's tables and preparations. Lists are only loaded when the server
- * supports data preparation: the user's own, or for a visitor without an account (`examples`)
- * the examples of the guest demo.
+ * catalog, and the user's tables, preparations and training datasets. Lists are only loaded
+ * when the server supports data preparation: the user's own, or for a visitor without an account
+ * (`examples`) the examples of the guest demo (tables and preparations only).
  */
 export function useDataResources(loggedIn: boolean, examples = false): DataResources {
   const [status, setStatus] = useState<DataStatus | null>(null);
@@ -59,9 +66,13 @@ export function useDataResources(loggedIn: boolean, examples = false): DataResou
   const [preps, setPreps] = useState<DataPrep[] | null>(null);
   const [listsError, setListsError] = useState<string | null>(null);
   const [listsRequest, setListsRequest] = useState(0);
+  const [datasets, setDatasets] = useState<Dataset[] | null>(null);
+  const [datasetsError, setDatasetsError] = useState<string | null>(null);
+  const [datasetsRequest, setDatasetsRequest] = useState(0);
   // Bumped by every local change of the lists: a list request that started before it would
   // undo the change, so its response is replaced by a new request.
   const version = useRef(0);
+  const datasetsVersion = useRef(0);
 
   const available = Boolean(status?.available);
   const active = (loggedIn || examples) && available;
@@ -134,6 +145,37 @@ export function useDataResources(loggedIn: boolean, examples = false): DataResou
     return () => controller.abort();
   }, [active, loggedIn, listsRequest]);
 
+  // On its own: the preparations work without the list of the training datasets.
+  const listDatasets = loggedIn && available;
+  useEffect(() => {
+    datasetsVersion.current += 1;
+    setDatasetsError(null);
+    if (!listDatasets) {
+      setDatasets(null);
+      return undefined;
+    }
+    const controller = new AbortController();
+    const started = datasetsVersion.current;
+    api.training.datasets
+      .list(controller.signal)
+      .then((list) => {
+        if (controller.signal.aborted) {
+          return;
+        }
+        if (datasetsVersion.current !== started) {
+          setDatasetsRequest((n) => n + 1);
+          return;
+        }
+        setDatasets(list);
+      })
+      .catch((error: Error) => {
+        if (!controller.signal.aborted) {
+          setDatasetsError(error.message);
+        }
+      });
+    return () => controller.abort();
+  }, [listDatasets, datasetsRequest]);
+
   const reloadStatus = useCallback(() => setStatusRequest((n) => n + 1), []);
   const retry = useCallback(() => {
     if (statusError) {
@@ -145,7 +187,10 @@ export function useDataResources(loggedIn: boolean, examples = false): DataResou
     if (listsError) {
       setListsRequest((n) => n + 1);
     }
-  }, [statusError, catalogError, listsError]);
+    if (datasetsError) {
+      setDatasetsRequest((n) => n + 1);
+    }
+  }, [statusError, catalogError, listsError, datasetsError]);
 
   const putSource = useCallback((source: DataSource) => {
     version.current += 1;
@@ -163,6 +208,14 @@ export function useDataResources(loggedIn: boolean, examples = false): DataResou
     version.current += 1;
     setPreps((list) => list?.filter((prep) => prep.id !== id) ?? null);
   }, []);
+  const putDataset = useCallback((dataset: Dataset) => {
+    datasetsVersion.current += 1;
+    setDatasets((list) => put(list, dataset));
+  }, []);
+  const dropDataset = useCallback((id: number) => {
+    datasetsVersion.current += 1;
+    setDatasets((list) => list?.filter((dataset) => dataset.id !== id) ?? null);
+  }, []);
 
   return {
     status,
@@ -173,10 +226,14 @@ export function useDataResources(loggedIn: boolean, examples = false): DataResou
     sources,
     preps,
     listsError,
+    datasets,
+    datasetsError,
     retry,
     putSource,
     dropSource,
     putPrep,
     dropPrep,
+    putDataset,
+    dropDataset,
   };
 }

@@ -329,6 +329,7 @@ function Workspace({ resources, status, guest = false }: WorkspaceProps) {
   const prepId = parseId(params.prepId);
   const invalidId = params.prepId !== undefined && prepId === null;
   const { catalog, preps, sources, putPrep, dropPrep, putSource, dropSource } = resources;
+  const { putDataset, dropDataset } = resources;
   const prep = useDataPrep(prepId, { catalog, onSaved: putPrep, examples: guest });
 
   const [drawerOpened, drawer] = useDisclosure(false);
@@ -727,6 +728,7 @@ function Workspace({ resources, status, guest = false }: WorkspaceProps) {
       }
       // A reused dataset is listed already (where it was, by its date).
       if (!dataset.reused) {
+        putDataset(dataset);
         prep.addDataset(dataset);
         if (loaded) {
           const listed = preps?.find((p) => p.id === loaded.id) ?? loaded;
@@ -862,6 +864,16 @@ function Workspace({ resources, status, guest = false }: WorkspaceProps) {
     }
   };
 
+  const datasetDeleted = (id: number) => {
+    dropDataset(id);
+    prep.removeDataset(id);
+    for (const listed of preps ?? []) {
+      if (listed.datasets.some((dataset) => dataset.id === id)) {
+        putPrep({ ...listed, datasets: listed.datasets.filter((dataset) => dataset.id !== id) });
+      }
+    }
+  };
+
   // ---------------------------------------------------------------- render
   const sidebar = (
     <PrepSidebar
@@ -882,6 +894,10 @@ function Workspace({ resources, status, guest = false }: WorkspaceProps) {
       onSharePrep={setSharingPrep}
       onSourceRenamed={sourceRenamed}
       onSourceDeleted={dropSource}
+      datasets={resources.datasets}
+      datasetsError={resources.datasetsError}
+      onTrainDataset={trainWith}
+      onDatasetDeleted={datasetDeleted}
     />
   );
 

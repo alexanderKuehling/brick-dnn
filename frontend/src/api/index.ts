@@ -949,7 +949,7 @@ const serverApi = {
           signal,
         }),
       /**
-       * Turn the saved preparation into a training dataset (it appears under "Your data").
+       * Turn the saved preparation into a training dataset (it appears under "Your datasets").
        * If nothing changed since one was made from it, that one comes back (`reused`);
        * `force` makes a new one all the same.
        */

@@ -116,7 +116,7 @@ Locally the URL is `http://localhost:8000/api/mcp/` (`make backend`) or
 | `delete_project`        | full   | yes         | Delete a network (owner only)                                   |
 | `get_training_options`  | read   |             | Whether training is available, the training queue (worker online, slots, running, waiting), datasets (summaries), default settings, losses per task, search, upload limit |
 | `get_dataset`           | read   |             | One dataset: rows, task, classes and its columns, a page at a time |
-| `upload_dataset`        | full   |             | Store a small CSV file (sent as text) as a training dataset     |
+| `upload_dataset`        | full   |             | Store a small CSV file (sent as text) as a training dataset, ready to train |
 | `create_upload_link`    | full   |             | One-time link to upload a local file with curl (data source or training dataset) |
 | `delete_dataset`        | full   | yes         | Delete one of your own datasets                                 |
 | `get_approval`          | read   |             | The state of a request that waits for the user's approval, and its result ([Approvals](#approvals)) |
@@ -427,6 +427,9 @@ all columns but the last, the target in the last one (see [training.md](training
 stored and checked exactly like an upload in the web app and returned like
 `get_training_options` lists datasets, plus `reference` (`{"kind": "upload", "id": …}`) to
 train on it. With `project_id` (a project you own or edit) it is shared there right away.
+The web app lists it under *Your datasets*, in the Data tab and in the training panel. Such a
+dataset is finished: to view, analyse or prepare its rows in the Data tab, the assistant takes
+`import_data` instead, which stores the file as an imported table.
 CSV text can have up to `BRICKDNN_MCP_UPLOAD_MB` (default 5 MB, at most
 `BRICKDNN_MAX_UPLOAD_MB`); the MCP endpoint accepts requests of about twice that size, while
 other JSON requests stay limited to 1 MB. The bundled nginx lets requests to `/api/mcp` through

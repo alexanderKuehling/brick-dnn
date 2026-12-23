@@ -345,6 +345,9 @@ function Builder() {
     }
     const { dataset, run } = state;
     if (typeof dataset === 'number') {
+      // On a first visit the canvas is still empty: it gets a network for this data
+      // (useDatasetFit), not the first example, which would bring its own dataset.
+      seeded.current = true;
       setTrainingSource((current) => ({ ...current, tab: 'upload', upload: dataset }));
       reloadDatasets();
     }

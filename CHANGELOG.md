@@ -3,6 +3,9 @@
 ## Unreleased
 
 ### Fixed
+- **"Train with this data" keeps your data when no network is open yet.** On a first visit, the
+  first example came onto the canvas and MNIST was selected instead. Now your dataset stays
+  selected and the canvas gets a small network that fits it.
 - **The script of a segmentation network trains now.** The exported code had a model but no
   training loop, without saying so. It now trains on a folder of images and masks, keeps groups
   of images together, prints the IoU and Dice without the background, keeps the best epoch and
@@ -109,6 +112,9 @@
 - **AI agents start a training without sending the network again:** `like_run` repeats a run
   with other settings, `project_id` trains a saved network, and `get_weights_download` leaves out
   the code with `include_code: false`. An approval shows and keeps what will run.
+- **The Data step lists your training datasets** (*Your datasets*, below the imported tables):
+  made from a preparation, uploaded, sent by an AI agent, or shared with you. Train with one or
+  delete it there. Agents are told to use `import_data` for data you want to see and prepare.
 - **More German in the training:** wrong settings, class weights, losses that do not fit, and the
   split by groups in the log.
 - **Images of one patient or video stay together.** File names like `patient01__frame001.png` name
