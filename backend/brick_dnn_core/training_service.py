@@ -132,6 +132,7 @@ from brickdnn.training.tuning import (
 from . import budgets
 from . import training_queue as queue
 from .budgets import Actor
+from .ids import parse_id
 from .models import Dataset, TrainingRun
 from .retention import touch
 from .serializers import validate_graph_document
@@ -644,10 +645,8 @@ def resolve_dataset(user, ref: Any) -> ResolvedDataset:
         summary = {"kind": "builtin", "id": dataset_id, "name": info.name}
         return ResolvedDataset(info, None, None, summary)
     if kind == "upload":
-        dataset_id = ref.get("id")
-        if isinstance(dataset_id, str) and dataset_id.isdigit():
-            dataset_id = int(dataset_id)
-        if not isinstance(dataset_id, int) or isinstance(dataset_id, bool):
+        dataset_id = parse_id(ref.get("id"))
+        if dataset_id is None:
             raise TrainingInputError("Choose one of your uploaded datasets.")
         from .shared_data import visible_datasets
 
@@ -971,7 +970,7 @@ def run_project(user, project_id: Any):
         return None
     from .shared_data import editable_projects
 
-    if isinstance(project_id, bool) or not isinstance(project_id, int):
+    if not isinstance(project_id, int) or parse_id(project_id) is None:
         raise TrainingInputError("'project' must be the id of a project.")
     project = editable_projects(user).filter(pk=project_id).first()
     if project is None:

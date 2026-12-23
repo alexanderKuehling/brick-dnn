@@ -25,6 +25,12 @@ export const DURATION = {
   t4: 520,
 } as const;
 
+/** Content after skeletons comes in one after the other, this far apart (at most six). */
+export const STAGGER = 40;
+
+/** A dot of the data flow along one connection of the canvas (design concept 7.3). */
+export const FLOW_DOT_MS = 900;
+
 /** Leaving takes 0.7 of the time of coming, to the nearest 10 ms (200 → 140, 320 → 220). */
 export function exitDuration(duration: number): number {
   return Math.round((duration * 0.7) / 10) * 10;
@@ -48,6 +54,7 @@ export const MOTION_VARIABLES: Record<string, string> = {
   '--bd-t2': `${DURATION.t2}ms`,
   '--bd-t3': `${DURATION.t3}ms`,
   '--bd-t4': `${DURATION.t4}ms`,
+  '--bd-stagger': `${STAGGER}ms`,
 };
 
 /** A transition as Mantine takes it: the styles in and out (not one of its named ones). */

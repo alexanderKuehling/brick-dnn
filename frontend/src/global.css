@@ -438,6 +438,14 @@ body {
   stroke-linecap: round;
 }
 
+/* A connection being drawn: dashed in the accent until it is made (design concept 7.3). */
+.react-flow__connection-path {
+  stroke: var(--app-focus-ring);
+  stroke-dasharray: 5 4;
+  stroke-linecap: round;
+  stroke-width: 2;
+}
+
 /* Hovered or selected: the selection's colour (special connections keep theirs), wider. */
 .react-flow__edge:hover .react-flow__edge-path,
 .react-flow__edge.selected .react-flow__edge-path {
@@ -706,6 +714,120 @@ body {
 }
 
 /*
+ * Content after skeletons (design concept 7.3, wireframe 4.3): the cards or rows of a list come
+ * in one after the other, 8 px up and fading in (200 ms each, 40 ms apart, at most six steps;
+ * the rest come with the sixth). On a list that is shown once its data has arrived, so it runs
+ * when the skeletons give way; rows that arrive later come in the same way.
+ */
+.bd-stagger > * {
+  animation: bd-rise var(--bd-t2) var(--bd-ease) both;
+}
+
+.bd-stagger > :nth-child(2) {
+  animation-delay: var(--bd-stagger);
+}
+
+.bd-stagger > :nth-child(3) {
+  animation-delay: calc(var(--bd-stagger) * 2);
+}
+
+.bd-stagger > :nth-child(4) {
+  animation-delay: calc(var(--bd-stagger) * 3);
+}
+
+.bd-stagger > :nth-child(5) {
+  animation-delay: calc(var(--bd-stagger) * 4);
+}
+
+.bd-stagger > :nth-child(n + 6) {
+  animation-delay: calc(var(--bd-stagger) * 5);
+}
+
+/* What a click opens in such a list (the trials of a search) comes at once. */
+.bd-stagger > [data-detail] {
+  animation-delay: 0s;
+}
+
+@keyframes bd-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+/*
+ * Changing the step of the way (Data · Network · Training · Results; components/flow/
+ * pageTransition.ts, design concept 7.2): a view transition of the main region only. The old
+ * page fades out 12 px against the way (140 ms, leaving), the new one comes 12 px from the way
+ * (200 ms); going back mirrors it. The header stays, so the step bar's marker glides as it
+ * does on every change of step (Flow.module.css). Without view transitions the new page only
+ * comes in (pageTransition.ts).
+ */
+.mantine-AppShell-main {
+  view-transition-name: bd-page;
+}
+
+/*
+ * The header and the steps at the bottom of phones (Flow.module.css) are captured on their own,
+ * so that they stay above the moving page: content scrolled under them must not show through
+ * while it moves. They do not fade.
+ */
+.mantine-AppShell-header {
+  view-transition-name: bd-header;
+}
+
+/* The rest of the app does not fade: it is the live page. */
+::view-transition-old(root),
+::view-transition-old(bd-header),
+::view-transition-old(bd-steps) {
+  display: none;
+}
+
+::view-transition-new(root),
+::view-transition-new(bd-header),
+::view-transition-new(bd-steps) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+::view-transition-group(bd-header),
+::view-transition-group(bd-steps) {
+  z-index: 1;
+  animation: none;
+}
+
+::view-transition-group(bd-page) {
+  animation-duration: var(--bd-t2);
+}
+
+::view-transition-old(bd-page) {
+  animation: bd-page-out calc(var(--bd-t2) * 0.7) var(--bd-ease-in) both;
+}
+
+::view-transition-new(bd-page) {
+  animation: bd-page-in var(--bd-t2) var(--bd-ease) both;
+}
+
+@keyframes bd-page-out {
+  to {
+    opacity: 0;
+    transform: translateX(var(--bd-page-out, -12px));
+  }
+}
+
+@keyframes bd-page-in {
+  from {
+    opacity: 0;
+    transform: translateX(var(--bd-page-in, 12px));
+  }
+}
+
+:root[data-flow-direction='back'] {
+  --bd-page-out: 12px;
+  --bd-page-in: -12px;
+}
+
+/*
  * Less motion when the system asks for it (WCAG 2.3.3): no animations and transitions; what
  * would move appears or changes at once (Mantine's transitions too: `respectReducedMotion`).
  * What would only move (a button's rise, a card's lift) is left out above; the loading ring
@@ -719,5 +841,20 @@ body {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+
+  /*
+   * The pseudo-elements of view transitions in a rule of their own: a browser without view
+   * transitions drops a rule whose selector it does not know, and with it the rule above.
+   */
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation-duration: 0.01ms !important;
+  }
+
+  /* Without the wait of the later ones, too. */
+  .bd-stagger > * {
+    animation: none;
   }
 }

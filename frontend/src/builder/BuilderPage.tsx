@@ -5,6 +5,7 @@ import {
   Controls,
   MiniMap,
   Panel,
+  PanOnScrollMode,
   ReactFlow,
   ReactFlowProvider,
   useEdgesState,
@@ -54,6 +55,7 @@ import {
   type EditorActions,
   type NetworkCheck,
 } from '@/components/flow';
+import { usePhone } from '@/components/layout/usePhone';
 import { DataFlowTour } from '@/explain/DataFlowTour';
 import { i18n, Trans, useTranslation } from '@/i18n';
 import { useLiveBuilder } from '@/live/useLiveBuilder';
@@ -81,9 +83,11 @@ import { BuilderContext, groupIssues, type BuilderContextValue } from './Builder
 import { ConflictDialog, type ConflictChoice } from './ConflictDialog';
 import { downloadText } from './download';
 import { loadDraft, saveDraft, type Draft } from './draft';
+import { markAdded, markDrawn, MAX_FLOWING, setCanvasMoving } from './edgeMotion';
 import {
   CROWDED_NODES,
   EDGE_DEFAULTS,
+  edgeTypes,
   makeEdge,
   MINIMAP_NODE_RADIUS,
   miniMapColor,
@@ -95,6 +99,7 @@ import {
   autoLayout,
   copySelection,
   createNode,
+  edgeId,
   freePosition,
   fromDocument,
   LAYER_SPACING_X,
@@ -120,12 +125,14 @@ import {
   OnboardingGuide,
 } from './Onboarding';
 import { Palette } from './Palette';
+import type { PhoneLayout } from './phoneLayout';
 import type { Point } from './pointerDrag';
 import { Toolbar } from './Toolbar';
-import { TrainBar, trainState } from './TrainButton';
+import { PhoneActionBar, trainState } from './TrainButton';
 import { useAnalysis } from './useAnalysis';
 import { useCatalog } from './useCatalog';
 import { openProjectOf, useOpenProject, type OpenProject } from './useOpenProject';
+import { usePhoneCanvas, useWidth } from './usePhoneCanvas';
 import editorClasses from './Builder.module.css';
 
 // The syntax highlighter is large, so the code preview is loaded on first use.
@@ -174,6 +181,8 @@ function Builder() {
   const colorScheme = useComputedColorScheme('light');
   const wideScreen = useMediaQuery(`(min-width: ${theme.breakpoints.lg})`);
   const mediumScreen = useMediaQuery(`(min-width: ${theme.breakpoints.md})`);
+  // Phones: the layers one below the other, sheets and an action bar (phoneLayout.ts).
+  const phone = usePhone();
   // Without animated zooming when the system asks for less motion.
   const reduceMotion = useReducedMotion();
   // What an action changed, for screen readers (a polite live region).
@@ -220,11 +229,17 @@ function Builder() {
   const [paletteOpened, palette] = useDisclosure(false);
   const [inspectorOpened, inspector] = useDisclosure(false);
   const [fitRequest, setFitRequest] = useState(0);
+  // The layer the tour "How data flows" is at (its connections show the data flowing).
+  const [tourStep, setTourStep] = useState<string | null>(null);
   const [guideOpened, setGuideOpened] = useState(false);
   // The first-steps tutorial opened again with "?" (signed in; src/tutorial).
   const [replaying, setReplaying] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
   const canvasRef = useRef<HTMLDivElement>(null);
+  // Phones: where the layers are shown (set below, read by the callbacks before it).
+  const phoneLayoutRef = useRef<PhoneLayout | null>(null);
+  // Phones: a layer to scroll into view once the layout has placed it (a new layer).
+  const pendingReveal = useRef<string | null>(null);
   // Guards against double saves and against a save finishing after another network was loaded.
   const savingRef = useRef(false);
   const documentGeneration = useRef(0);
@@ -460,11 +475,24 @@ function Builder() {
       return undefined;
     }
     const timer = window.setTimeout(
-      () => flow.fitView({ padding: 0.15, maxZoom: 1, duration: reduceMotion ? 0 : 300 }),
+      () =>
+        // Phones: the list from its top, at full size.
+        phone
+          ? flow.setViewport({ x: 0, y: 0, zoom: 1 }, { duration: reduceMotion ? 0 : 300 })
+          : flow.fitView({ padding: 0.15, maxZoom: 1, duration: reduceMotion ? 0 : 300 }),
       60
     );
     return () => window.clearTimeout(timer);
-  }, [fitRequest, flow, reduceMotion]);
+  }, [fitRequest, flow, reduceMotion, phone]);
+
+  // Turning a tablet or resizing a window across the phone width: the other layout, fitted.
+  const wasPhone = useRef(phone);
+  useEffect(() => {
+    if (wasPhone.current !== phone) {
+      wasPhone.current = phone;
+      setFitRequest((n) => n + 1);
+    }
+  }, [phone]);
 
   /** Replace the canvas. `source` is the saved project it shows (null: a new network). */
   const loadDocument = useCallback(
@@ -722,10 +750,14 @@ function Builder() {
       }
       const node = { ...createNode(spec, position), selected: true };
       setNodes((current) => [...current.map((n) => ({ ...n, selected: false })), node]);
+      // The new layer settles into place, its connection draws itself (edgeMotion.ts).
+      markAdded(node.id);
       if (anchor && appends) {
         setEdges((current) => [...current, makeEdge(anchor.id, node.id)]);
+        markDrawn(edgeId(anchor.id, node.id));
       } else if (anchor && feeds) {
         setEdges((current) => [...current, makeEdge(node.id, anchor.id)]);
+        markDrawn(edgeId(node.id, anchor.id));
       }
       palette.close();
       if (anchor && appends) {
@@ -740,9 +772,12 @@ function Builder() {
         announce(i18n.t('a11y.live.added', { name: spec.label }));
       }
 
-      // Keep the new layer in view when it was appended outside the visible area.
+      // Keep the new layer in view when it was appended outside the visible area (phones:
+      // once the layout has placed it).
       const rect = canvasRef.current?.getBoundingClientRect();
-      if (!dropPosition && rect) {
+      if (phoneLayoutRef.current) {
+        pendingReveal.current = node.id;
+      } else if (!dropPosition && rect) {
         const topLeft = flow.flowToScreenPosition(position);
         const bottomRight = flow.flowToScreenPosition({ x: position.x + 220, y: position.y + 90 });
         const visible =
@@ -947,6 +982,27 @@ function Builder() {
     startNetwork,
   });
 
+  /** Phones: scroll the list so that layer `id` is in view (unless it is); false: not placed. */
+  const revealOnPhone = useCallback(
+    (id: string, always = false): boolean => {
+      const position = phoneLayoutRef.current?.positions.get(id);
+      const canvas = canvasRef.current;
+      if (!position || !canvas) {
+        return false;
+      }
+      const height = flow.getInternalNode(id)?.measured.height ?? 64;
+      const { x, y, zoom } = flow.getViewport();
+      const top = -y / zoom;
+      const bottom = top + canvas.clientHeight / zoom;
+      if (always || position.y < top || position.y + height > bottom) {
+        const centre = -(position.y + height / 2) * zoom + canvas.clientHeight / 2;
+        void flow.setViewport({ x, y: centre, zoom }, { duration: reduceMotion ? 0 : 300 });
+      }
+      return true;
+    },
+    [flow, reduceMotion]
+  );
+
   const focusNode = useCallback(
     (id: string) => {
       const node = nodes.find((n) => n.id === id);
@@ -954,15 +1010,17 @@ function Builder() {
         return;
       }
       selectOnly(id);
-      flow.setCenter(node.position.x + 110, node.position.y + 45, {
-        zoom: Math.max(flow.getZoom(), 1),
-        duration: reduceMotion ? 0 : 400,
-      });
+      if (!revealOnPhone(id, true)) {
+        flow.setCenter(node.position.x + 110, node.position.y + 45, {
+          zoom: Math.max(flow.getZoom(), 1),
+          duration: reduceMotion ? 0 : 400,
+        });
+      }
       inspector.close();
       // Keyboard users go on from the layer (the list they came from may be gone).
       focusLayer(id);
     },
-    [nodes, flow, selectOnly, inspector, reduceMotion]
+    [nodes, flow, selectOnly, inspector, reduceMotion, revealOnPhone]
   );
 
   const onConnect = useCallback(
@@ -987,6 +1045,8 @@ function Builder() {
         }
         return [...next, makeEdge(source, target)];
       });
+      // The new connection draws itself from the source to the target (MotionEdge.tsx).
+      markDrawn(edgeId(source, target));
       const name = (id: string) =>
         layerName(
           nodes.find((n) => n.id === id),
@@ -1509,8 +1569,37 @@ function Builder() {
       disconnectLayers,
     ]
   );
-  const canvasNodes = useLabelledNodes(live.displayNodes, specs, context.errorsByNode);
-  const canvasEdges = useLabelledEdges(displayEdges, nodes, specs);
+  const labelledNodes = useLabelledNodes(live.displayNodes, specs, context.errorsByNode);
+  const labelledEdges = useLabelledEdges(displayEdges, nodes, specs);
+  // Data flows (design concept 7.3): into the tour's layer (out of it for the Input), or along
+  // every connection while a training of this network runs; at most twelve at a time.
+  const trainingFlows = trainingState.kind === 'running' && trainingState.run.status === 'running';
+  const flowKey = tourStep ? `tour:${tourStep}` : trainingFlows ? 'training' : '';
+  const flowingEdges = useMemo(() => {
+    if (!flowKey) {
+      return labelledEdges;
+    }
+    let chosen = tourStep
+      ? labelledEdges.filter((edge) => edge.target === tourStep)
+      : labelledEdges;
+    if (tourStep && chosen.length === 0) {
+      chosen = labelledEdges.filter((edge) => edge.source === tourStep);
+    }
+    const ids = new Set(chosen.slice(0, MAX_FLOWING).map((edge) => edge.id));
+    return labelledEdges.map((edge) =>
+      ids.has(edge.id) ? { ...edge, data: { ...edge.data, flowing: true } } : edge
+    );
+    // `flowKey` stands for the tour's step and the training.
+  }, [labelledEdges, flowKey]);
+  const canvasWidth = useWidth(canvasRef, hasCanvas);
+  const phoneCanvas = usePhoneCanvas(phone, labelledNodes, flowingEdges, canvasWidth);
+  const { nodes: canvasNodes, edges: canvasEdges, layout: phoneLayout } = phoneCanvas;
+  phoneLayoutRef.current = phoneLayout;
+  useEffect(() => {
+    if (pendingReveal.current && revealOnPhone(pendingReveal.current)) {
+      pendingReveal.current = null;
+    }
+  }, [phoneLayout, revealOnPhone]);
   const canvasLabels = useCanvasLabels(readOnly);
 
   if (!catalog) {
@@ -1606,6 +1695,7 @@ function Builder() {
               nodes={canvasNodes}
               edges={canvasEdges}
               nodeTypes={nodeTypes}
+              edgeTypes={edgeTypes}
               aria-label={t('a11y.canvas.label')}
               ariaLabelConfig={canvasLabels}
               onDelete={onCanvasDelete}
@@ -1614,18 +1704,43 @@ function Builder() {
               onConnect={readOnly ? undefined : onConnect}
               isValidConnection={isValidConnection}
               onConnectEnd={readOnly ? undefined : onConnectEnd}
-              nodesDraggable={!readOnly}
+              // While the hand moves the canvas or a layer, the data flow stands still.
+              onMoveStart={() => setCanvasMoving(true)}
+              onMoveEnd={() => setCanvasMoving(false)}
+              onNodeDragStart={() => setCanvasMoving(true)}
+              onNodeDragStop={() => setCanvasMoving(false)}
+              nodesDraggable={!readOnly && !phone}
               nodesConnectable={!readOnly}
               defaultEdgeOptions={EDGE_DEFAULTS}
               deleteKeyCode={readOnly ? null : ['Backspace', 'Delete']}
               colorMode={colorScheme}
-              minZoom={0.15}
-              maxZoom={2}
-              fitView
-              fitViewOptions={{ padding: 0.15, maxZoom: 1 }}
+              {...(phoneLayout
+                ? {
+                    // Phones: the list scrolls up and down at full size (fonts of at least
+                    // 12 px); pinching zooms in, never out.
+                    minZoom: 1,
+                    maxZoom: 2,
+                    panOnScroll: true,
+                    panOnScrollMode: PanOnScrollMode.Vertical,
+                    zoomOnDoubleClick: false,
+                    defaultViewport: { x: 0, y: 0, zoom: 1 },
+                    translateExtent: [
+                      [0, 0],
+                      [
+                        Math.max(canvasWidth, phoneLayout.laneX(0)),
+                        Math.max(phoneLayout.height, canvasRef.current?.clientHeight ?? 0),
+                      ],
+                    ],
+                  }
+                : {
+                    minZoom: 0.15,
+                    maxZoom: 2,
+                    fitView: true,
+                    fitViewOptions: { padding: 0.15, maxZoom: 1 },
+                  })}
             >
               <Background gap={20} />
-              <Controls showInteractive={!readOnly} />
+              {!phone && <Controls showInteractive={!readOnly} />}
               {mediumScreen && (
                 <MiniMap
                   pannable
@@ -1644,7 +1759,13 @@ function Builder() {
                 onRestored={(restored) => !live.isTracking() && loadProject(restored)}
               />
               {/* For learners: step a sample through the network (src/explain). */}
-              <DataFlowTour analysis={analysis} specs={specs} links={edges} focusNode={focusNode} />
+              <DataFlowTour
+                analysis={analysis}
+                specs={specs}
+                links={edges}
+                focusNode={focusNode}
+                onStep={setTourStep}
+              />
               {nodes.length === 0 && !readOnly && (
                 <Panel position="top-center">
                   <EmptyCanvas examples={examples} onLoadExample={loadExample} />
@@ -1652,7 +1773,17 @@ function Builder() {
               )}
             </ReactFlow>
           </Box>
-          {!readOnly && <TrainBar state={trainingState} onClick={training.open} />}
+          {phone && (
+            <PhoneActionBar
+              state={trainingState}
+              onTrain={training.open}
+              onAddLayer={palette.open}
+              onShowProperties={inspector.open}
+              layersOpen={paletteOpened}
+              propertiesOpen={inspectorOpened}
+              readOnly={readOnly}
+            />
+          )}
         </Box>
 
         <Box
@@ -1669,17 +1800,33 @@ function Builder() {
           opened={paletteOpened}
           onClose={palette.close}
           title={t('builder.toolbar.layers')}
-          size={280}
+          // Phones: a sheet from below (docs/design/wireframe.md 2.3).
+          position={phone ? 'bottom' : 'left'}
+          size={phone ? '80%' : 280}
+          classNames={phone ? { header: editorClasses.sheetHeader } : undefined}
         >
-          <Box h="calc(100dvh - 90px - env(safe-area-inset-bottom))">{paletteView}</Box>
+          <Box
+            h={
+              phone
+                ? 'calc(80dvh - 90px - env(safe-area-inset-bottom))'
+                : 'calc(100dvh - 90px - env(safe-area-inset-bottom))'
+            }
+          >
+            {paletteView}
+          </Box>
         </Drawer>
       )}
       <Drawer
         opened={inspectorOpened && !wideScreen}
         onClose={inspector.close}
-        position="right"
+        position={phone ? 'bottom' : 'right'}
         title={t('builder.page.properties')}
-        size={340}
+        size={phone ? 'auto' : 340}
+        classNames={
+          phone
+            ? { header: editorClasses.sheetHeader, content: editorClasses.sheetAuto }
+            : undefined
+        }
       >
         {inspectorView}
       </Drawer>

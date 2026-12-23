@@ -44,7 +44,9 @@ Schritt führt.
   Tastenkürzel · Kontakt · Rechtliches (Impressum, Datenschutz, AGB, Barrierefreiheit) · Quellcode
   auf GitHub ↗.
 - **Konto (A)▾** (siehe 1.3).
-- Gäste sehen statt (A)▾: `Anmelden` (Sekundär) und `Kostenlos registrieren` (Primär).
+- Gäste sehen statt (A)▾: `Anmelden` (Tertiär) und `Registrieren` (Sekundär, umrandet): die
+  Hauptaktion der Seite bleibt der eine gefüllte Button der Ansicht (4.1; Entscheidung von
+  Alexander, Dezember 2026; zuerst war „Kostenlos registrieren“ gefüllt gezeichnet).
 
 **Umgesetzt (Atelier-Schritt 9, `src/components/flow/`):**
 
@@ -105,7 +107,8 @@ Schritt führt.
   Sekundär-Aktion mit Symbol und ⋯). `PageShell` hält unten Platz für sie frei. Hat eine Seite
   ihre Hauptaktion im `PageHeader`, wandert sie auf dem Telefon von selbst hierher.
 - Kein ☰-Menü mehr: Seiten sind die vier Schritte unten, alles andere steckt im Konto-Menü.
-- Gäste: oben rechts `Registrieren` statt (A); unten dieselbe Navigation mit der Gast-Demo (1.5).
+- Gäste: oben rechts `Registrieren` (Sekundär, umrandet) statt (A); unten dieselbe Navigation mit
+  der Gast-Demo (1.5).
 - Sprache und Design liegen im Konto-Menü (Gäste: im Hilfe-Abschnitt des Menüs ⋯).
 - ✅ Umgesetzt (Atelier-Schritt 9): Kopf mit Logo-Zeichen, Umschalter, „?“ und Konto (Gäste
   „Registrieren“, Anmelden im „?“); unten `BottomSteps` (56 px plus Home-Leiste, Symbol 20 px,
@@ -179,7 +182,8 @@ Trainings und alles, was Rechenzeit oder Speicher kostet, brauchen ein Konto.
   wie ungespeicherte Netze ihre Trainings finden), sonst `/runs`. Ohne Arbeitsstand im Browser
   zählt das Netz, das der Editor beim ersten Besuch öffnet (Small CNN, MNIST). Rechts „?“
   (mit Sprache und Design), `Anmelden`, `Registrieren`; auf dem Telefon nur `Registrieren`
-  (Entscheidung 15.6). Den Netz-Umschalter haben Gäste weiter nur im Editor.
+  (Entscheidung 15.6). `Registrieren` ist Sekundär (umrandet), damit jede Ansicht genau eine
+  gefüllte Hauptaktion hat (4.1). Den Netz-Umschalter haben Gäste weiter nur im Editor.
 - **Notiz** auf jeder Ansicht der Demo (4.7, `GuestNote`): Zeichen „Hinweis“, Leitwort „Sie sehen
   Beispiele.“, Satz „Melden Sie sich an, um eigene Daten hochzuladen, zu trainieren und
   Ergebnisse zu behalten.“, Link „Kostenloses Konto erstellen“ (zurück auf dieselbe Seite). Im
@@ -474,6 +478,36 @@ Telefon:
 └──────────────────────────────┘
 ```
 
+✅ Umgesetzt (Atelier-Schritt 16, Migrationsschritt 12):
+
+- **Auto-Layout** (`builder/phoneLayout.ts`): unter `sm` stehen die Schichten in der Reihenfolge,
+  in der die Daten fließen (eine Kette bleibt zusammen, sonst die Reihenfolge des Netzes),
+  12 px vom Rand, 16 px Abstand, so breit wie die Fläche. Die Positionen gelten nur fürs Zeigen:
+  das Netz behält das Layout breiter Bildschirme, und das wird gespeichert.
+- **Knoten** (`VerticalLayerNode`): die Form als Chip rechts im Kopf, die Parameter rechts neben
+  der Zusammenfassung, nichts unter 12 px. Eingänge oben, Ausgang unten; die Ports erscheinen
+  am gewählten Knoten, beim Hover und während eine Verbindung gezogen wird (sonst ist die Linie
+  zwischen zwei Schichten die Verbindung).
+- **Verbindungen** (`PhoneEdge`): zur nächsten Schicht eine kurze Linie ohne Pfeil; jede andere
+  (Skip-Verbindung, zweiter Eingang eines Merge, Zweige) als Klammer in einer Spur rechts, aus
+  der rechten Seite der Quelle in die rechte Seite des Ziels, mit Pfeil. Überlappende Klammern
+  bekommen eigene Spuren (die inneren näher an den Knoten, höchstens fünf); die Knoten werden
+  dafür schmaler.
+- **Fläche**: scrollt senkrecht, Zoom mindestens 100 % (Zusammenziehen vergrößert nur); keine
+  Zoom-Insel, keine Minimap. Eine neue Schicht und ein Schritt der Tour werden ins Bild gescrollt.
+- **Aktionsleiste** unter der Fläche, über der unteren Navigation (`PhoneActionBar`): `[+]`
+  „Schicht hinzufügen“ und `[⚙]` „Eigenschaften anzeigen“ als Symbol-Buttons, „Trainieren“ füllt
+  den Rest. Wer nur ansehen darf, hat dort nur „Eigenschaften“.
+- **Bottom-Sheets** für Palette (80 % hoch; Antippen fügt die Schicht hinter der gewählten an)
+  und Eigenschaften (so hoch wie der Inhalt, höchstens 85 %), mit Griff 36 × 4 px.
+- **Werkzeugleiste**: Status, ⋯ und `.py exportieren` als Symbol; Schichten- und
+  Eigenschaften-Button sind in die Aktionsleiste gewandert.
+
+Abweichungen: `.py exportieren` bleibt als Symbol in der Leiste statt im ⋯ (die Einführung zeigt
+dort auf „Code“). Die Aktionsleiste ist ein Teil der Editor-Seite (ein Element unter der Fläche
+im Aussehen der schwebenden `ActionBar`), damit die Fläche über ihr endet und nichts verdeckt.
+Klammern für Verbindungen, die Schichten überspringen, zeigt das Bild oben nicht.
+
 ### 2.4 Ablauf / Wizard (Training starten)
 
 Heute ist das ein langes Formular im Drawer. Ziel: drei Schritte im selben Panel, mit festem
@@ -611,7 +645,8 @@ mit Spinner und „Epoche 4/30“, solange ein Training läuft, auf jeder Seite 
 
 ### 4.1 Buttons
 - **Primär** (`variant="filled"`, Farbe `brick`): genau einer pro Ansicht bzw. pro Dialog. Immer
-  mit Text, Verb zuerst („Training starten“, nicht „Start“).
+  mit Text, Verb zuerst („Training starten“, nicht „Start“). Der Kopf zählt mit: „Registrieren“
+  der Gäste ist Sekundär.
 - **Sekundär** (`variant="default"`): weitere Aktionen in Kopf- und Aktionsleisten.
 - **Tertiär** (`variant="subtle"`): Links-artige Aktionen in Karten und Tabellen („Alle
   anzeigen“, „Zurücksetzen“).
@@ -628,6 +663,13 @@ mit Spinner und „Epoche 4/30“, solange ein Training läuft, auf jeder Seite 
   Sekundär-Buttons, „Freigeben“ mit grünem Haken; keine gefüllten Buttons je Zeile.
 - **Größen**: `md` in Seitenköpfen, Werkzeug- und Aktionsleisten, `sm` in Karten, Formularen und
   Dialogen, `compact-sm` nur in Tabellenzeilen. `xs`/`compact-xs` entfallen.
+  ✅ Umgesetzt (nach der Durchsicht): kein Button hat mehr `xs` oder `compact-xs`. Aus `xs`
+  wurde `sm` (Kommentare, Teilen, Versionen, Budget, Konto, Tour …). Abweichung: aus
+  `compact-xs` wurde `compact-sm`, nicht `sm`, auch außerhalb von Tabellenzeilen, nämlich
+  überall, wo ein kleiner Button in einer Zeile mit Text steht: „Erneut versuchen“ in
+  Fehler-Notizen, „Alle anzeigen“ und „Zurücksetzen“ unter Listen, die Zeilen der
+  Datenanalyse, die Felder eines Aufbereitungs-Schritts, Budget und Freigabe-Regel neben ihrem
+  Satz, „Vergleichen“ im Verlauf. Ein `sm`-Button (36 px) würde diese Zeilen aufreißen.
 - **Symbol-Buttons** (`ActionIcon`): nur für Allgemeinbekanntes (Schließen, ⋯, Zoom, Kopieren),
   immer mit Tooltip und `aria-label`.
 - **Lila (`grape`) entfällt** als Aktionsfarbe. „Erklären“ wird eine normale Sekundär-Aktion.
@@ -981,6 +1023,7 @@ Werte aus dem Konzept (3.8, 7). Eine Quelle: `src/motion.ts` (Zahlen für Mantin
 | `--bd-t2` | 200 ms | Menü, Popover, Dialog, Toast, Register-Strich, Segment, Hebung einer Karte |
 | `--bd-t3` | 320 ms | Drawer, Sheet, Fortschrittsbogen je Epoche |
 | `--bd-t4` | 520 ms | Erfolg, Kennzahl zählt hoch (Schritt 14) |
+| `--bd-stagger` | 40 ms | Abstand der Karten und Zeilen nach Skeletten (Schritt 14) |
 | `--bd-ease` | `cubic-bezier(0.22, 0.8, 0.24, 1)` | alles, was erscheint oder antwortet |
 | `--bd-ease-in` | `cubic-bezier(0.5, 0, 0.9, 0.4)` | schließen, verlassen; Dauer × 0,7 (`exitDuration`: 200 → 140, 320 → 220) |
 | `--bd-ease-inout` | `cubic-bezier(0.6, 0, 0.2, 1)` | bewegen: Register-Strich, Daumen des Segments |
@@ -999,6 +1042,15 @@ Werte aus dem Konzept (3.8, 7). Eine Quelle: `src/motion.ts` (Zahlen für Mantin
 | Register (`RegisterList`) | der Strich gleitet zum neuen Abschnitt (nur `transform`), der Abschnitt blendet ein |
 | Fortschrittsbogen (`StatusGlyph`) | wächst je Epoche, 320 ms |
 | Marke der Schritt-Leiste | gleitet zum Schritt der neuen Seite (`transform`, ihre Breite folgt der des Schritts), 320 ms `--bd-ease-inout`; erscheint und geht per Einblendung |
+| Schritt wechseln (Atelier-Schritt 14) | View Transition nur des Hauptbereichs: alte Seite 140 ms hinaus (−12 px gegen den Weg, `--bd-ease-in`), neue 200 ms herein (12 px aus der Richtung des Wegs); zurück gespiegelt (`data-flow-direction` an `<html>`). Kopf und untere Schritte (Telefon) sind eigene Gruppen über der Seite und stehen. Ohne View Transitions blendet nur die neue Seite ein |
+| Wizard vor/zurück | der neue Schritt gleitet 16 px aus der Richtung des Wegs und blendet ein (200 ms); die Linien im Stepper füllen sich von links (`scaleX`, 200 ms) |
+| Erfolg (`StatusGlyph`) | „läuft“ → „fertig“: der Bogen schließt sich vom letzten Stand zum Ring (0,6 × 520 ms), dann zeichnet sich der Haken (0,4 × 520 ms) |
+| Kennzahl (`CountUp`) | die Hauptkennzahl der Ergebnisseite zählt beim ersten Erscheinen von 0 auf den Wert (520 ms, im Format der Sprache) |
+| Inhalt nach Skeletten (`.bd-stagger`) | Karten und Zeilen steigen 8 px und blenden ein, 200 ms, 40 ms Abstand (`--bd-stagger`), höchstens sechs Stufen; was ein Klick aufklappt (`data-detail`), kommt ohne Wartezeit |
+| Schicht greifen (Fläche) | die gezogene Schicht hängt in der Hand: `scale(1.03) rotate(-1.2deg)`, Schatten 4, 120 ms; losgelassen setzt sie sich in 200 ms; eine neu hinzugefügte setzt sich ebenso; das Vorschaubild aus der Palette hängt wie sie |
+| Port beim Verbinden | die Linie gestrichelt in Akzent; passende Ports bekommen einen Hof und wachsen auf 135 %, unpassende 40 % Deckkraft, der Grund im Tooltip, 120 ms |
+| Neue Verbindung | zeichnet sich von der Quelle zum Ziel (`stroke-dashoffset`, 320 ms); die Form im Ziel blendet ein (200 ms) |
+| Datenfluss (Tour, laufendes Training) | ein Punkt (5 px, Akzent) wandert auf den Verbindungen in den Schritt der Tour bzw. auf bis zu zwölf Verbindungen, solange ein Training läuft; 900 ms je Runde, per `transform` (läuft ohne den Haupt-Thread); steht, solange die Fläche gezogen, gezoomt oder eine Schicht gezogen wird |
 
 Regeln: Nur `transform` und `opacity` bewegen sich; Ausnahmen sind Farbe und Schatten beim
 Zustandswechsel von Buttons und Zeilen (120 ms), der dünne Fortschrittsbogen
@@ -1008,10 +1060,25 @@ Nichts federt; endlos läuft nur der Lade-Ring. Ein Dialog oder Drawer, der erst
 geladen oder eingehängt wird, öffnet mit `useOpenedAfterMount`, damit er auch beim ersten Mal
 hereinkommt. Mit `prefers-reduced-motion: reduce` erscheinen Panels, Dialoge, Menüs und Toasts
 sofort (Mantine: `respectReducedMotion`, sonst die globale Regel), Buttons und Karten wechseln nur
-Farbe und Schatten, Strich und Bogen springen, der Lade-Ring steht.
+Farbe und Schatten, Strich und Bogen springen, der Lade-Ring steht. Auf der Fläche folgt die
+gezogene Schicht der Hand ohne Drehung, neue Verbindungen und Schichten stehen sofort da, und
+statt wandernder Punkte sind die Verbindungen, auf denen Daten fließen, in Akzent gezeichnet
+(dieselbe Information ohne Bewegung).
 
-Später: der Seitenwechsel mit View Transitions, Wizard, Erfolg, Kennzahl, Skelette
-(Umsetzungsplan, Schritt 14) und die Fläche (Schritt 15).
+Ausnahmen der Fläche (Konzept 7.3): die Linie, die sich zeichnet (`stroke-dashoffset`), und der
+Schatten 4 der gezogenen Schicht (springt). „Ziel beim Ziehen“ aus der Palette (Einfügemarke,
+Hof am Zielknoten) gibt es nicht: Ablegen setzt die Schicht frei auf die Fläche, ohne sie zu
+verbinden; „Verbindung löschen blendet aus“ auch nicht (React Flow nimmt sie sofort weg).
+
+Ausnahmen von „nur transform und opacity“ seit Schritt 14 zusätzlich: der Ring und der Haken
+des Erfolgs (`stroke-dashoffset`, dünne Pfade von 16 px). Die Schritt-Links starten die View
+Transition selbst (`components/flow/pageTransition.ts`), weil `BrowserRouter` `<Link
+viewTransition>` übergeht. Mit `prefers-reduced-motion: reduce` stehen auch View Transitions,
+Wizard, Erfolg (Ring und Haken ohne Wartezeit), Kennzahl und Staffel sofort; die Pseudo-Elemente
+der View Transitions haben dafür eine eigene Regel, damit ein Browser ohne sie die globale Regel
+nicht mit verwirft.
+
+✅ Die Fläche (Umsetzungsplan, Schritt 15).
 
 ---
 
@@ -1128,14 +1195,14 @@ aufnehmen, wo Bilder betroffen sind). Reihenfolge nach Wirkung pro Aufwand.
    das Training läuft als Hauptaktion, danach neben „Alle Trainings“), ebenso die Nachricht
    „Training fertig“ und die Zeilen in `/runs`. „Erklären“ ist dabei eine normale Sekundär-Aktion
    geworden (4.1, kein Lila mehr). Offen: die Agenten-Aktivität öffnet ein Training noch im Panel
-   (mit Schritt 6), die Kurven noch ohne Fläche und Marke „Beste Epoche“, die Kennzahl zählt noch
-   nicht hoch (Umsetzungsplan Schritt 14), Ensembles ohne Register.
+   (mit Schritt 6), die Kurven noch ohne Fläche und Marke „Beste Epoche“, Ensembles ohne
+   Register. ✅ Die Kennzahl zählt hoch (Atelier-Schritt 14).
 9. **PR „Schritt-Leiste“**: Daten · Netz · Training · Ergebnisse im App-Kopf mit Status. Netz-Umschalter
    am Netznamen. Untere Navigation auf dem Telefon. „Builder“ → „Editor“ (EN).
    ✅ erledigt (Atelier-Schritt 9, siehe 1.1, 1.2, 2.3): Leiste mit gleitender Marke, Umschalter
    (im Editor der Name als Feld), untere Navigation, „?“-Menü mit „Preise“ für Gäste, Speichern
    als Status, „Editor“ in EN (Test auf „Builder“ in beiden Sprachen). Offen: Tastenkürzel im
-   „?“, der Seitenwechsel mit View Transitions (Umsetzungsplan, Schritt 14).
+   „?“. ✅ Der Seitenwechsel mit View Transitions (Atelier-Schritt 14, siehe 5.7).
     **Gast-Demo** (nach Schritt 9, vor dem Launch; siehe 1.5): ✅ erledigt. Gäste sehen die
     Schritt-Leiste und die untere Navigation mit den Beispielen des Servers: die Beispiel-Tabelle
     mit Aufbereitung in Daten, im Training-Panel die Einrichtung mit „Anmelden, um zu
@@ -1171,6 +1238,9 @@ aufnehmen, wo Bilder betroffen sind). Reihenfolge nach Wirkung pro Aufwand.
     16 Ausreißer“), die Sätze der Merkmalsauswahl, die Aktivität der Agenten und die Texte der
     Freigaben (Vorlagen in `messages.py` und `activity_texts.py`).
 12. **PR „Telefon-Editor“**: senkrechtes Auto-Layout unter `sm`, Mindestzoom, Bottom-Sheets.
+    ✅ erledigt (Atelier-Schritt 16, siehe 2.3 Telefon): Schichten untereinander in voller
+    Breite, Klammern für Skip-Verbindungen, Mindestzoom 100 %, Palette und Eigenschaften als
+    Sheets, Aktionsleiste „+ · Eigenschaften · Trainieren“.
 13. **PR „Preise aus einer Quelle“**: eine Preis-Komponente für EN und DE; „≈ N Trainings wie …“ pro
     Tarif. Landing folgt der Design-Wahl der App.
 14. **PR „Dunkler Modus“**: dezente Alerts und Auswahlen, Primär `brick-5`.

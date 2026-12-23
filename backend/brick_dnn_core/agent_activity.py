@@ -50,6 +50,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from .api_tokens import MCP_URL_NAMES, READ_ONLY_POSTS, IsLoggedInUser
+from .ids import parse_id
 from .models import AgentAction, ApiToken, OAuthConnection
 
 logger = logging.getLogger(__name__)
@@ -380,11 +381,7 @@ def past_tense(phrase: str) -> str:
 
 def valid_id(value: Any) -> int | None:
     """A database id from an argument (agents may send "12" or nonsense)."""
-    if isinstance(value, str) and value.isdigit() and len(value) < 18:
-        value = int(value)
-    if isinstance(value, int) and not isinstance(value, bool) and 0 < value < 2**63:
-        return value
-    return None
+    return parse_id(value)
 
 
 def target(kind: str, object_id: Any, name: Any = None) -> dict[str, Any]:

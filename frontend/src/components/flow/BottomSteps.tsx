@@ -12,6 +12,7 @@ import { Link } from 'react-router-dom';
 import { VisuallyHidden } from '@mantine/core';
 import { StatusGlyph } from '@/components/status';
 import { useTranslation } from '@/i18n';
+import { useStepNavigation } from './pageTransition';
 import { stepClick } from './StepBar';
 import { useStepText } from './stepText';
 import type { FlowStatus, FlowStep, StepKey } from './useFlowStatus';
@@ -52,6 +53,8 @@ function Mark({ step }: { step: FlowStep }) {
 export function BottomSteps({ flow }: { flow: FlowStatus }) {
   const { t } = useTranslation();
   const text = useStepText();
+  const go = useStepNavigation();
+  const activeIndex = flow.steps.findIndex((step) => step.key === flow.active);
 
   // Room for it at the bottom of every page (global.css), while it is there.
   useEffect(() => {
@@ -62,7 +65,7 @@ export function BottomSteps({ flow }: { flow: FlowStatus }) {
 
   return (
     <nav aria-label={t('nav.steps.label')} className={classes.bottom}>
-      {flow.steps.map((step) => {
+      {flow.steps.map((step, index) => {
         const here = flow.active === step.key;
         const words = text(step);
         return (
@@ -73,7 +76,12 @@ export function BottomSteps({ flow }: { flow: FlowStatus }) {
             className={classes.bottomStep}
             data-here={here || undefined}
             aria-current={here ? 'step' : undefined}
-            onClick={stepClick(step.key, flow.editor)}
+            onClick={go(
+              step.to,
+              step.linkState,
+              index < activeIndex ? 'back' : 'forward',
+              stepClick(step.key, flow.editor)
+            )}
             data-tour={step.key === 'data' ? 'nav-data-phone' : undefined}
           >
             <span className={classes.bottomIcon} aria-hidden>

@@ -241,7 +241,7 @@ export function PipelineEditor({
                   })}
                 </span>
               </Text>
-              <Button size="compact-xs" variant="subtle" onClick={() => onUptoChange(null)}>
+              <Button size="compact-sm" variant="subtle" onClick={() => onUptoChange(null)}>
                 {i18n.t('ui.data.PipelineEditor.showAllSteps')}
               </Button>
             </Group>
@@ -257,7 +257,7 @@ export function PipelineEditor({
                 })}
               </Text>
               <Button
-                size="compact-xs"
+                size="compact-sm"
                 variant="subtle"
                 leftSection={<IconArrowBackUp size={14} />}
                 onClick={undo}

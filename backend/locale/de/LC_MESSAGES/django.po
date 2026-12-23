@@ -639,36 +639,36 @@ msgid "A request may hold at most %(kb)d KB: send fewer points at a time."
 msgstr ""
 "Eine Anfrage darf höchstens %(kb)d KB enthalten: Senden Sie weniger Punkte auf einmal."
 
-#: brick_dnn_core/training_service.py:1867
+#: brick_dnn_core/training_service.py:1866
 msgid ""
 "This run has no trained weights (it was stopped before the training started)."
 msgstr ""
 "Dieses Training hat keine trainierten Gewichte (es wurde gestoppt, bevor es begann)."
 
-#: brick_dnn_core/training_service.py:1848
+#: brick_dnn_core/training_service.py:1847
 msgid ""
 "This run was trained elsewhere and logged its curves here: its weights stayed where it ran."
 msgstr ""
 "Dieses Training lief anderswo und hat nur seine Kurven hier protokolliert: Seine Gewichte sind dort geblieben, wo es lief."
 
-#: brick_dnn_core/training_service.py:1853
+#: brick_dnn_core/training_service.py:1852
 msgid ""
 "An ensemble has no weights of its own: it predicts with its members. Their runs have the weights, explanations and code."
 msgstr ""
 "Ein Ensemble hat keine eigenen Gewichte: Es sagt mit seinen Mitgliedern vorher. Deren Trainings haben die Gewichte, Erklärungen und den Code."
 
-#: brick_dnn_core/training_service.py:1858
+#: brick_dnn_core/training_service.py:1857
 msgid "This run still waits in the queue: it has not trained anything yet."
 msgstr ""
 "Dieses Training wartet noch in der Warteschlange: Es hat noch nichts gelernt."
 
-#: brick_dnn_core/training_service.py:1860
+#: brick_dnn_core/training_service.py:1859
 msgid ""
 "This run is still %(status)s: its weights are saved when it finishes or is stopped."
 msgstr ""
 "Dieses Training ist noch nicht fertig (%(status)s): Seine Gewichte werden gespeichert, wenn es endet oder gestoppt wird."
 
-#: brick_dnn_core/training_service.py:1864
+#: brick_dnn_core/training_service.py:1863
 msgid "This run failed before it saved weights: %(message)s"
 msgstr ""
 "Dieses Training ist fehlgeschlagen, bevor es Gewichte gespeichert hat: %(message)s"

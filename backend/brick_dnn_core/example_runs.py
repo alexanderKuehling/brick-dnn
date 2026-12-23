@@ -241,7 +241,7 @@ def ensure_table(user, log: Callable[[str], None]) -> Dataset | None:
             steps=data.clean_steps(PREP_STEPS),
             settings=data.clean_settings(PREP_SETTINGS),
         )
-    return data.export_or_reuse(prep, PREP_NAME).dataset
+    return data.export_or_reuse(prep, PREP_NAME, user=user).dataset
 
 
 def _graph(spec: ExampleSpec, dataset_ref: dict[str, Any], user) -> dict[str, Any]:

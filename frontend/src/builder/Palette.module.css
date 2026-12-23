@@ -96,8 +96,15 @@
   cursor: default;
 }
 
-/* What follows the pointer while a layer is dragged out of the list. */
+/*
+ * What follows the pointer while a layer is dragged out of the list: it hangs in the hand like
+ * a layer picked up on the canvas (3 % bigger, turned 1.2°, the fourth level of depth; design
+ * concept 7.3); with less motion it is straight. `rotate` and `scale` add to the `transform`
+ * that moves it (pointerDrag.ts).
+ */
 .ghost {
+  rotate: -1.2deg;
+  scale: 1.03;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -105,10 +112,17 @@
   border: 1px solid var(--bd-line);
   border-radius: var(--mantine-radius-sm);
   background: var(--bd-raised);
-  box-shadow: var(--bd-e3);
+  box-shadow: var(--bd-e4);
   color: var(--mantine-color-text);
   font-family: var(--mantine-font-family);
   font-size: 13.5px;
   font-weight: 500;
   white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ghost {
+    rotate: none;
+    scale: none;
+  }
 }

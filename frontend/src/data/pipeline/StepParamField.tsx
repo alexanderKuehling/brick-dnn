@@ -373,7 +373,7 @@ function ColumnsField({
       <Group gap={4} wrap="wrap">
         {newMatches.length > 0 && (
           <Button
-            size="compact-xs"
+            size="compact-sm"
             variant="default"
             // keep the search (the field would clear it when it loses the focus)
             onMouseDown={(event) => event.preventDefault()}
@@ -389,7 +389,7 @@ function ColumnsField({
           </Button>
         )}
         <Button
-          size="compact-xs"
+          size="compact-sm"
           variant="subtle"
           aria-expanded={pasting}
           onClick={() => {
@@ -400,7 +400,7 @@ function ColumnsField({
           {i18n.t('ui.data.StepParamField.pasteAList')}
         </Button>
         {selected.length > 0 && (
-          <Button size="compact-xs" variant="subtle" color="gray" onClick={() => onChange([])}>
+          <Button size="compact-sm" variant="subtle" color="gray" onClick={() => onChange([])}>
             {i18n.t('ui.data.StepParamField.clear', { length: formatCount(selected.length) })}
           </Button>
         )}
@@ -421,7 +421,7 @@ function ColumnsField({
           />
           <Group gap={4}>
             <Button
-              size="compact-xs"
+              size="compact-sm"
               disabled={!pasted.trim()}
               onClick={() => {
                 const { found, unknown } = parseColumnList(pasted, allowed);
@@ -449,7 +449,7 @@ function ColumnsField({
               {i18n.t('ui.data.StepParamField.addTheseColumns')}
             </Button>
             <Button
-              size="compact-xs"
+              size="compact-sm"
               variant="subtle"
               color="gray"
               onClick={() => {
