@@ -122,7 +122,7 @@ export function HistoryView({
     return (
       <Alert icon={<StatusGlyph kind="failed" />} color="red">
         {error}{' '}
-        <Button size="compact-xs" variant="default" onClick={onRetry}>
+        <Button size="compact-sm" variant="default" onClick={onRetry}>
           {i18n.t('ui.training.HistoryView.tryAgain')}
         </Button>
       </Alert>
@@ -206,11 +206,11 @@ export function HistoryView({
           {/* The buttons keep their labels; the sentence beside them wraps. */}
           {selecting ? (
             <Group gap={4} wrap="nowrap" style={{ flexShrink: 0 }}>
-              <Button size="compact-xs" variant="subtle" color="gray" onClick={stopSelecting}>
+              <Button size="compact-sm" variant="subtle" color="gray" onClick={stopSelecting}>
                 {i18n.t('ui.training.HistoryView.cancel')}
               </Button>
               <Button
-                size="compact-xs"
+                size="compact-sm"
                 leftSection={<IconStack2 size={14} />}
                 disabled={problem !== null}
                 onClick={() => setCombining(true)}
@@ -220,7 +220,7 @@ export function HistoryView({
             </Group>
           ) : (
             <Button
-              size="compact-xs"
+              size="compact-sm"
               variant="default"
               leftSection={<IconStack2 size={14} />}
               onClick={() => setSelecting(true)}

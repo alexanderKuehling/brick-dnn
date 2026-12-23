@@ -164,6 +164,8 @@ export function SetupView({
   const [startError, setStartError] = useState<StartError | null>(null);
   const headingId = useId();
   const [step, setStep] = useState<WizardStep>('data');
+  // Where the last change of step went: the new step slides in from there (none at first).
+  const [direction, setDirection] = useState<'forward' | 'back' | null>(null);
   // The steps the user has opened: a step gets its check once it was seen and is complete.
   const [visited, setVisited] = useState<Set<WizardStep>>(() => new Set(['data']));
   // The first step's question takes the focus only after a change of step (on opening the
@@ -402,7 +404,7 @@ export function SetupView({
       setStarting(false);
     }
     // Why it did not start is said in the last step ("Start now" starts from the first).
-    setStep('review');
+    goTo('review');
   };
 
   // The three steps (wireframe 2.4): each is complete when what it asks for is usable; a
@@ -414,7 +416,12 @@ export function SetupView({
     key === 'data' || (dataReady && (key === 'settings' || settingsValid));
   const stepIndex = WIZARD_STEPS.indexOf(step);
   const goTo = (next: WizardStep) => {
+    if (next === step) {
+      return;
+    }
     setVisited((seen) => new Set(seen).add(next));
+    // The new step comes from the direction of the way (concept 7.2, Wizard.module.css).
+    setDirection(WIZARD_STEPS.indexOf(next) > stepIndex ? 'forward' : 'back');
     setStep(next);
   };
   const next = WIZARD_STEPS[stepIndex + 1] as WizardStep | undefined;
@@ -484,7 +491,7 @@ export function SetupView({
         onStep={goTo}
       />
 
-      <div className={wizard.content} key={step}>
+      <div className={wizard.content} key={step} data-direction={direction ?? undefined}>
         {step === 'data' && (
           <>
             {guest && <GuestNote withLink={!guest.onRegister} />}

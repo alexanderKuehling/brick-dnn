@@ -50,6 +50,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from .api_tokens import MCP_URL_NAMES, READ_ONLY_POSTS, IsLoggedInUser
+from .ids import parse_id
 from .models import AgentAction, ApiToken, OAuthConnection
 
 logger = logging.getLogger(__name__)
@@ -380,11 +381,7 @@ def past_tense(phrase: str) -> str:
 
 def valid_id(value: Any) -> int | None:
     """A database id from an argument (agents may send "12" or nonsense)."""
-    if isinstance(value, str) and value.isdigit() and len(value) < 18:
-        value = int(value)
-    if isinstance(value, int) and not isinstance(value, bool) and 0 < value < 2**63:
-        return value
-    return None
+    return parse_id(value)
 
 
 def target(kind: str, object_id: Any, name: Any = None) -> dict[str, Any]:
@@ -1097,7 +1094,12 @@ TOOL_DESCRIPTIONS.update(
 
 def _route_kind(route: str) -> str | None:
     return next(
-        (kind for prefix, kind in ROUTE_KINDS.items() if route.startswith(f"{prefix}-")), None
+        (
+            kind
+            for prefix, kind in ROUTE_KINDS.items()
+            if route == prefix or route.startswith(f"{prefix}-")
+        ),
+        None,
     )
 
 
@@ -1607,11 +1609,13 @@ class AgentActivityView(APIView):
         if before is not None:
             entries = entries.filter(id__lt=before)
         page = list(entries.order_by("-id")[: limit + 1])
+        from . import activity_texts as texts
         from .approvals import pending_for
 
         return Response(
             {
-                "results": [entry_data(entry) for entry in page[:limit]],
+                # The sentences in the request's language (activity_texts.py).
+                "results": [texts.entry(entry_data(entry)) for entry in page[:limit]],
                 "has_more": len(page) > limit,
                 "latest_id": latest,
                 "retention_days": settings.AGENT_LOG_DAYS,

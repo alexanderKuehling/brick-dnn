@@ -170,7 +170,7 @@ function Explanations({ run }: { run: RunDetail }) {
           {i18n.t('ui.explain.RunExplanations.cannotCheckWhichExplanationsWork', { error })}
         </Text>
         <Button
-          size="compact-xs"
+          size="compact-sm"
           variant="default"
           leftSection={<IconRefresh size={14} />}
           onClick={() => setAttempt((n) => n + 1)}
@@ -320,7 +320,7 @@ function OpenFull({ tab, onClick }: { tab?: ExplainTab; onClick: () => void }) {
   return (
     <Button
       variant="subtle"
-      size="compact-xs"
+      size="compact-sm"
       rightSection={<IconArrowUpRight size={14} />}
       onClick={onClick}
       aria-label={
@@ -393,7 +393,7 @@ function ImportanceBlock({
               <Button
                 variant="subtle"
                 color="gray"
-                size="compact-xs"
+                size="compact-sm"
                 onClick={() => setAll((open) => !open)}
                 aria-expanded={all}
               >

@@ -148,6 +148,8 @@ interface DataFlowTourProps {
   specs: Record<string, LayerSpec>;
   links: Link[];
   focusNode: (id: string) => void;
+  /** The layer the tour is at (null: closed), for the canvas to show the data flowing. */
+  onStep?: (id: string | null) => void;
 }
 
 /**
@@ -155,7 +157,7 @@ interface DataFlowTourProps {
  * network brick by brick, with the shape before and after and what each brick computes.
  * Shown on the canvas; selecting a step centres its brick. Needs no server.
  */
-export function DataFlowTour({ analysis, specs, links, focusNode }: DataFlowTourProps) {
+export function DataFlowTour({ analysis, specs, links, focusNode, onStep }: DataFlowTourProps) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const [index, setIndex] = useState(0);
@@ -180,6 +182,13 @@ export function DataFlowTour({ analysis, specs, links, focusNode }: DataFlowTour
     return () => window.clearTimeout(timer);
   }, [playing, index, steps.length]);
 
+  const shownStep = open && steps.length >= 2 ? (current?.id ?? null) : null;
+  useEffect(() => {
+    onStep?.(shownStep);
+  }, [shownStep, onStep]);
+  // Closed with the editor: no step any more.
+  useEffect(() => () => onStep?.(null), [onStep]);
+
   useEffect(() => {
     if (open && current) {
       focusNode(current.id);
@@ -195,7 +204,7 @@ export function DataFlowTour({ analysis, specs, links, focusNode }: DataFlowTour
       <Panel position="bottom-center" className={flowClasses.island}>
         <Tooltip label={t('builder.flow.tooltip')}>
           <Button
-            size="xs"
+            size="sm"
             variant="subtle"
             color="gray"
             radius="sm"

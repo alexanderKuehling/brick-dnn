@@ -248,7 +248,7 @@ function CollabButtons({ store, panel, openCount }: CollabButtonsProps) {
     // Phones show the icons only (and the number of open threads).
     <div className={`${flowClasses.island} ${classes.buttons}`}>
       <Button
-        size="xs"
+        size="sm"
         variant={panel === 'history' ? 'light' : 'subtle'}
         color={panel === 'history' ? undefined : 'gray'}
         radius="sm"
@@ -263,7 +263,7 @@ function CollabButtons({ store, panel, openCount }: CollabButtonsProps) {
         </Box>
       </Button>
       <Button
-        size="xs"
+        size="sm"
         variant={panel === 'comments' ? 'light' : 'subtle'}
         color={panel === 'comments' ? undefined : 'gray'}
         radius="sm"

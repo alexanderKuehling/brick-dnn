@@ -6,11 +6,20 @@ import { i18n } from '@/i18n';
 import { categoryColor } from '@/theme';
 import { edgeId, type LayerFlowNode, type LayerNodeData } from './graph';
 import { inputSlots, isFeatureEdge, outputKind, slotFor } from './kinds';
-import { LayerNode } from './LayerNode';
+import { LayerNode, VerticalLayerNode } from './LayerNode';
+import { FlowEdge } from './MotionEdge';
+import { PhoneEdge } from './PhoneEdge';
 import classes from './Flow.module.css';
 
 /** The builder and read-only views (share links) draw layers and connections alike. */
-export const nodeTypes = { layer: LayerNode };
+export const nodeTypes = { layer: LayerNode, vertical: VerticalLayerNode };
+
+/**
+ * The connections of the editor: smoothstep with soft bends (in place of React Flow's own, so
+ * that a new one draws itself and data can flow along it: MotionEdge.tsx), and on phones the
+ * lines and brackets of the phone layout (phoneLayout.ts).
+ */
+export const edgeTypes = { smoothstep: FlowEdge, phone: PhoneEdge };
 
 /**
  * Connections keep the right angles of the rows (smoothstep), with soft bends instead of

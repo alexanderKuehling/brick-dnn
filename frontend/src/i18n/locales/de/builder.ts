@@ -47,6 +47,7 @@ export const builder: Messages<typeof en> = {
     exportTooltip: '.py exportieren: das {{library}}-Skript herunterladen',
     download: 'Das {{library}}-Skript herunterladen',
     showProperties: 'Eigenschaften anzeigen',
+    addLayer: 'Schicht hinzufügen',
     trainTooltip: 'Dieses Netz auf dem Server trainieren (Strg+Enter)',
     trainingRun: 'Training „{{name}}“: {{progress}}',
     trainingPercent: 'Training … {{percent}}',
