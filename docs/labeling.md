@@ -63,8 +63,10 @@ the labels into the target column. Settings: `label_set` (the id), `use` (`confi
 2. Suggestions are off by default; their threshold is a setting of the step.
 3. A suggestion never replaces a confirmed label (new suggestions only replace old ones).
 
-The step reads labels of the preparation's owner only. Its label set's version is part of the
-export's fingerprint: new labels make a new dataset, unchanged ones reuse the last.
+The step reads only the label set of its own preparation's rows (of the preparation's owner):
+not another set's id, also not in a preview by a member of a project the preparation is shared
+in. Its label set's version is part of the export's fingerprint: new labels make a new
+dataset, unchanged ones reuse the last.
 
 ## Labeling images
 
@@ -76,10 +78,21 @@ images are open. A training dataset of class folders can be opened as a label se
 
 Every upload is checked before anything is kept: no absolute paths or `..`, no links, only
 image files, at most 20,000 images, a limit on the unpacked size and on how much an entry may
-grow when it is unpacked (zip bombs), and Pillow's limit of pixels per image (decompression
-bombs; 40 million). Each image is turned upright and written anew **without its metadata**
-(EXIF: place, device, time): JPEG as JPEG (quality 92), every other format as PNG. A thumbnail
-with a longest side of 256 px is made at the same time.
+grow when it is unpacked (zip bombs), and a limit of pixels per image (decompression bombs):
+**16 megapixels**. JPEG photos up to 64 megapixels are read at a half or a quarter of their
+size, which costs little memory, and stored within 16 megapixels; other formats above 16
+megapixels are refused. Images for masks are stored at most 4,096 pixels a side. Each image is
+turned upright and written anew **without its metadata** (EXIF: place, device, time): JPEG as
+JPEG (quality 92), every other format as PNG. A thumbnail with a longest side of 256 px is made
+at the same time.
+
+**Large uploads.** The ZIP file is opened once. One request works on the images for at most
+`BRICKDNN_LABEL_UPLOAD_SECONDS` (120; the web server stops a request after 300): what is left
+is reported (`added.remaining`), the app says so in a notice, and uploading the same file again
+adds the rest (images already in the set are skipped). What was stored is counted also when an
+image fails. The upload itself may be `BRICKDNN_MAX_UPLOAD_MB` (500). The daily clean-up
+(`purge_old_data`) removes work folders of interrupted uploads and label sets whose upload never
+finished (after six hours).
 
 The view `/data/labels/:id` uses the editor template: on the left the name, the counts per
 state as filters, the order (*uncertain first* or *file name*) and *Single | Grid*; in the
@@ -95,8 +108,9 @@ with its reason („Label 3 more per class“) until every labeled class has 5 c
 
 Images, thumbnails and masks are only served through short-lived signed links
 (`/api/labeling/sets/<id>/file/?item=&size=thumb|image|mask&sig=`, valid 30 minutes) bound to
-the label set and the user who listed them; they stop working when that user no longer owns
-the set. They come from the app's own address, so nothing changes in its security headers.
+the label set, the user who listed them and the one image: a link opens that image, its
+thumbnail and its mask, nothing else, and stops working when that user can no longer see the
+set. They come from the app's own address, so nothing changes in its security headers.
 
 **The training dataset.** *Train with this data* makes a `Dataset` of kind `images` whose
 folder holds `labels.csv` (`path, class, source, state, split`) over the images of the set,
@@ -108,7 +122,10 @@ a dataset uses its images, the label set cannot be deleted.
 ## Labels in and out
 
 Brick DNN does not run a labeling tool of its own next to it; it reads and writes their
-formats. Every label set has **Export ▾**:
+formats. Every label set has **Export ▾**. The ZIP downloads (class folders, images and masks)
+are made once per version of the labels and kept for a day (`labelsets/.downloads/`), images
+stored without compressing them again; one download holds at most
+`BRICKDNN_LABEL_DOWNLOAD_MAX_MB` (2,048).
 
 | Format | What | Direction |
 |---|---|---|
@@ -120,14 +137,16 @@ needs the columns `item` and `value` (`path`, `file` or `key` and `label` or `cl
 understood too; `confidence` if there is one; comma, semicolon or tab). Labels come in with
 the source *import*: **as suggestions** by default, which never replace a confirmed label, or
 **as confirmed** labels, which replace the labels of the same items (e.g. a download of the
-same set). Values that are no class yet become classes; rows naming no item of the set, or
-without a value, are counted and skipped. API tokens can import suggestions only.
+same set). Values that are no class yet become classes (for the owner; editors of a shared set
+import values of its classes only); rows naming no item of the set, or without a value, are
+counted and skipped. API tokens can import suggestions only. A file may have 50 MB.
 
 ## Practice set
 
 *Data → Images → + → Create a practice set* makes 300 images of the built-in Shapes with one
 shape each (square, circle or triangle) and those three classes, without labels. The server
-generates them: they take none of the account's storage. Labeling 40 of them, training a small
+generates them; they count as the account's storage like any images (about 3 MB), and an
+account has at most two practice sets. Labeling 40 of them, training a small
 CNN, getting suggestions (phase B) and confirming them shows the whole loop in ten minutes.
 
 ## Guide: labeling data (Labeling)
@@ -164,11 +183,21 @@ training learned from with that training chosen (only when there are open items)
 - **The queue.** Suggestions run as a *label job*. With a training worker the job waits until
   a worker has a free slot **and no training waits**: the lowest priority of the queue. Without
   a worker the web server starts `manage.py run_label_job <id>` in a process of its own at the
-  lowest CPU priority (`nice 19`). A job may use `BRICKDNN_LABEL_JOB_CPU_MINUTES` (30) of CPU
-  time. Its CPU time counts as a prediction of whoever started it (web app, token or app).
+  lowest CPU priority (`nice 19`), at most `BRICKDNN_LABEL_JOB_PROCESSES` (2) at a time.
+  One job per account at a time (`BRICKDNN_LABEL_JOBS_PER_ACCOUNT`, 1). The job's process is
+  the first the kernel stops when memory runs out (`oom_score_adj` 1000, like trainings) and has
+  an address-space limit (`BRICKDNN_LABEL_JOB_MEMORY_MB`, 6,144; PyTorch alone maps about 4 GB).
+- **CPU time.** A job may use `BRICKDNN_LABEL_JOB_CPU_MINUTES` (30), never more than one
+  training of the plan may use, nor more than is left of a budget after what active trainings
+  and jobs reserve; it reserves its own limit in turn, like a training. Its CPU time counts as a
+  prediction of whoever started it (web app, token or app), also when the limit stops it (the
+  job ends as failed and is billed; a process that is killed anyway is billed by the worker with
+  what the kernel measured). Only the owner of the set sees which trainings can suggest.
 - **Limits.** At most `label_suggest_items` items per run (Free 2,000, Starter 20,000, Plus
-  100,000, Pro 200,000 on brickdnn.com); the dialog asks for that many by default. Nothing
-  starts while a compute budget is used up.
+  100,000, Pro 200,000 on brickdnn.com); the dialog asks for that many by default; spreading
+  labels (phase C) follows the same limit. Nothing starts while a compute budget is used up.
+  Started with an API token over REST, suggestions and jobs are refused above the token's
+  approval limit for trainings (the REST API cannot ask; MCP's `suggest_labels` asks).
 - **Rules.** Suggestions never replace a confirmed label; a new run replaces old suggestions.
   Each suggestion names its training, and whether that training learned from suggestions
   itself (rule 4 of the concept).
@@ -195,8 +224,11 @@ labels and 3,400 suggestions*.
 An AI assistant connected over MCP can read label sets and items, **propose** labels and get
 suggestions from a training; **confirming always needs the user's approval** (category
 *Labeling* / „Kennzeichnen“), also for tokens and apps without an approval rule. See
-[mcp.md](mcp.md#labeling). Table rows, and thumbnails of images when the assistant asks for
-them, go to the assistant's provider.
+[mcp.md](mcp.md#labeling). The approval lists the suggestions it confirms with their classes,
+and once approved confirms only those that are still unchanged. The tools find the user's own
+label sets and those shared with the user, with what the role allows (see *Labeling together*).
+Table rows, and thumbnails of images when the assistant asks for them, go to the assistant's
+provider.
 
 ## Label Studio
 
@@ -275,15 +307,21 @@ they are owner or editor. Members of the project see it, with its images, labels
 them; **editors label** it (labels, masks, imports, accepting suggestions, rules, second
 opinions); **viewers** only look. What costs storage or compute or changes the set as a whole
 stays with the owner: adding images, classes and the name, suggestions and the other jobs,
-training datasets, sharing, assigning and deleting. Others find nothing (404). The number of
-people follows the plan's collaborators of projects, as for networks. MCP tools only see the
-user's own label sets.
+training datasets, sharing, assigning and deleting. Editors label with the classes there are: a
+new value, an import or rules with values that are no class, or masks of unknown classes are
+refused for them. Others find nothing (404). The number of people follows the plan's
+collaborators of projects, as for networks. MCP tools find shared sets too and follow the same
+roles. The owner takes a set out of any project it is in, the project's owner too (the
+network's *Shared data* lists it); when a member leaves a project or becomes a viewer there,
+their own sets leave it and items given to people who can no longer label a set go back. The
+team panel and its switches are for wider screens; phones view and label.
 
 - **Assigning.** The owner gives open items (no confirmed label, not skipped, not given yet)
   to the owner or an editor, in the set's order (*Give open items to*, how many). The dialog
   lists per person what was given and how much of it is done; *Given to me* filters the view.
   Taking a set out of a project takes the items back from people who are no longer in one.
-- **Second opinion.** In the image view, *Second opinion* shows the items with a confirmed
+- **Second opinion.** In the image view, and for table rows under *Label faster ▾*, *Second
+  opinion* shows the items with a confirmed
   label that someone else set and the user has not judged, without their label: the class
   chosen is stored as a second opinion (`LabelReview`), the label stays as it is. Nobody gives
   a second opinion on their own labels.
@@ -331,15 +369,22 @@ already a mask to train on.
   (instances with polygons; RLE masks are counted and skipped), or a **Label Studio** export
   with `polygonlabels` (points in percent) or `brushlabels` (Label Studio's bit-packed RLE).
   Images are matched by their path, or by their file name after a folder or Label Studio's
-  upload prefix. Classes that are new to the set are added. Later shapes paint over earlier
-  ones; what no shape covers stays open. Suggested masks never replace confirmed ones.
+  upload prefix. Classes that are new to the set are added (by the owner). Later shapes paint
+  over earlier ones; what no shape covers stays open. Suggested masks never replace confirmed
+  ones. A brush always has the size of the image in the set (whatever the file says) and at
+  most 1,000,000 runs; a polygon at most 10,000 points, a file 500,000 points and the masks of
+  4 gigapixels of images; a file with more is refused before anything is written.
+- **Merging two classes** rewrites the masks for at most two minutes per request; with more
+  masks the class stays and the answer says to merge again, which goes on where it stopped.
 - **Export → Label Studio (JSON)**: every image as a task, each class of a mask as a brush
-  (confirmed masks as annotations, suggestions as predictions).
+  (confirmed masks as annotations, suggestions as predictions); at most 32 MB of brushes per
+  file, otherwise the ZIP below.
 - **Export → Images and masks (ZIP)**: `images/`, `masks/` and `classes.txt` of the images
   with a confirmed mask, numbered (`files.csv` lists which image is which): the folder layout
   of a segmentation dataset, for other tools or to train elsewhere.
 
-Masks count as the account's storage like the images.
+Masks count as the account's storage like the images, and are checked against it before they
+are written. The classes panel counts, per class, the masks that hold it.
 
 ### The mask editor (L12)
 
@@ -357,8 +402,9 @@ and no layers, on purpose (concept 5.5). The masks are sent as class ids, one by
   click recomputes the region, which is painted with the chosen class (one undo step per
   object; Enter starts the next). The server finds the region with a watershed from the clicks
   on the colour gradient of the image (SciPy's `watershed_ift`, the image border counting as
-  outside; `POST sets/<id>/click-mask/`), in well under a second for 1024 × 1024 pixels and
-  without any model.
+  outside; `POST sets/<id>/click-mask/`), on the image made at most 1,024 pixels a side, in
+  well under a second and without any model; the region comes back at that size and the editor
+  scales it to the mask.
 
   **Decision.** No larger worker is coming, so no segmentation model: SAM 2 "tiny" (39 million
   parameters) needs too much memory and CPU time next to a training, and smaller interactive
@@ -421,8 +467,8 @@ confirm them). Shapes: `frontend/src/api/types.ts`, section "Labeling".
 | POST | `sets/<id>/export/` | The training dataset of the labeled images (`reused` when nothing changed) |
 | GET | `sets/<id>/download/?format=csv\|folders\|label-studio\|masks` | The labels as CSV, or the confirmed images in class folders (ZIP) |
 | POST | `sets/<id>/import/` | A CSV file of labels, a Label Studio export, or for masks a COCO or Label Studio file (multipart `file`, `state` `suggested` or `confirmed`): counts of what was imported and skipped |
-| POST | `sets/` `{practice: true}` | The practice set (300 shapes, no storage) |
-| GET / POST | `sets/<id>/suggest/` | GET: the trainings that can suggest, the estimate (items, plan limit, CPU minutes) and the latest jobs; POST `{run_id, limit?}`: queue suggestions (202 with the job) |
+| POST | `sets/` `{practice: true}` | The practice set (300 shapes; at most two per account) |
+| GET / POST | `sets/<id>/suggest/` | Owner only. GET: the trainings that can suggest, the estimate (items, plan limit, CPU minutes) and the latest jobs; POST `{run_id, limit?}`: queue suggestions (202 with the job) |
 | POST | `sets/<id>/jobs/` | `{kind: "groups" | "errors" | "semi", count?, run_id?, method?, embedding?}` (`embedding`: `auto`, `pixels` or `pretrained`): queue work of phase C (202 with the job) |
 | GET / PUT | `sets/<id>/rules/` | Tables: the rules and what they would do; PUT `{rules, apply?}` checks and keeps them, with `apply` also writes their suggestions |
 | GET | `sets/<id>/insights/` | What the newest groups and search for wrong labels found: `{groups: {job, embedding, summary: [{group, size, confirmed, majority, majority_share}]}, errors: {checked, flagged: [{item, label, model, probability, own}], conflicts, count}}` |
@@ -432,7 +478,7 @@ confirm them). Shapes: `frontend/src/api/types.ts`, section "Labeling".
 | POST | `sets/<id>/assign/` | `{username, count}` or `{username, items}`; `{username: null, items}` takes them back (owner) |
 | POST | `sets/<id>/review/` | `{item, value}`: a second opinion on a confirmed label of someone else (editors; people only) |
 | GET | `sets/<id>/items/?assigned=me` | Only the items given to me; `review=pending`: those waiting for my second opinion |
-| POST | `sets/<id>/click-mask/` | `{item, points: [{x, y, positive}]}`: the region a few clicks mean, `{width, height, data}` (one byte per pixel, 1 inside); nothing is saved |
+| POST | `sets/<id>/click-mask/` | `{item, points: [{x, y, positive}]}`: the region a few clicks mean, `{width, height, data}` (one byte per pixel, 1 inside) at most 1,024 pixels a side; nothing is saved |
 | GET / PUT | `sets/<id>/mask/` | Masks: GET `?item=` the mask as `{width, height, data}` (class ids, one byte per pixel, base64; `data` null without one); PUT `{item, width, height, data}` saves it as confirmed (people only) |
 | GET | `jobs/<id>/` | A job of the user's label sets: `queued`, `running`, `completed` (with `result`) or `failed` (with `message`) |
 | POST | `sets/<id>/accept/` | `{min_confidence, value?, dry_run?}`: confirm the suggestions from a confidence on (people only) |
@@ -440,4 +486,7 @@ confirm them). Shapes: `frontend/src/api/types.ts`, section "Labeling".
 | GET | `sets/<id>/file/?item=&size=&sig=` | An image, thumbnail or mask behind a signed link (no login; the listing hands them out) |
 | PUT | `sets/<id>/labels/` | `{labels: [{item, action, value?}]}`, up to 500: `set` (confirmed), `confirm` (accept the suggestion), `skip`, `clear`, `restore` (undo: `{label}` as it was). Answers with the new counts. People only |
 
-Errors are `{"detail"}` with 400 (invalid), 404 (not yours or gone) or 409 (in use).
+Errors are `{"detail"}` with 400 (invalid), 403 (your role does not allow it), 404 (not yours or
+gone) or 409 (in use), in the language of the request (`Accept-Language`: English or German).
+Uploads of images and imports go through nginx with 512 MB and 52 MB (`frontend/nginx.conf`):
+raise those together with `BRICKDNN_MAX_UPLOAD_MB`.

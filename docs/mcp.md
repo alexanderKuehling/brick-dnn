@@ -627,18 +627,27 @@ proposes, a person confirms.**
 
 | Tool | Access | Approval | What it does |
 |---|---|---|---|
-| `list_label_sets` | read | – | The user's label sets with their counts |
+| `list_label_sets` | read | – | The user's label sets and those shared with the user in a project, with their counts, the user's `role` and the `owner` |
 | `get_label_set` | read | – | Classes, the notes on the classes (`guidelines`: read them first), counts |
 | `get_label_items` | read | – | A page of items: table rows with their cells (at most 50), or images; `images: true` adds at most 8 thumbnails (256 px, base64 JPEG). The rows and images go to the assistant's provider |
-| `propose_labels` | full | no | Up to 500 suggestions `[{item, value, confidence?, note?}]` with the source *assistant*; never over a confirmed label |
+| `propose_labels` | full | no | Up to 500 suggestions `[{item, value, confidence?, note?}]` with the source *assistant*; never over a confirmed label; values must be classes of the set |
 | `suggest_labels` | full | above the training limit | Suggestions of a finished training (a job in the queue, lowest priority; counts as predictions; at most `label_suggest_items`) |
-| `confirm_labels` | full | **always** (category *labeling*) | Confirm suggestions (`items`, or from `min_confidence`, optionally of one `class`), rename (`rename: {from, to}`) or merge (`merge: {from, into}`) classes |
+| `confirm_labels` | full | **always** (category *labeling*) | Confirm suggestions (`items`, or from `min_confidence` 0.5–1, optionally of one `class`; at most 5,000), rename (`rename: {from, to}`) or merge (`merge: {from, into}`) classes |
 | `export_labeled_dataset` | full | – | A training dataset of labeled images (`include_suggestions`, `min_confidence`); tables go through `export_training_dataset` |
 | `delete_label_set` | full | category *deleting* | Delete a label set (not while a dataset uses it) |
 
 `confirm_labels` waits for the user's approval whatever the token's rule says, and also for
 tokens and apps that have no rule: the call returns `approval_required` and the request shows
-under **Agent activity** as *Confirming labels*. Every call is in the activity log, with counts
+under **Agent activity** as *Confirming labels*. Its arguments are checked first, and the
+request lists what it confirms (*confirm 12 suggestions (good 7, scratch 5) in “Parts”*); once
+approved it confirms exactly those suggestions that are still unchanged (`changed_meanwhile`
+counts the others). A call that would confirm nothing is refused without asking.
+
+**Shared label sets.** The tools find the user's own label sets and those shared with the user
+in a project, with what the user's role there allows: viewers read; editors also propose and
+confirm; renaming and merging classes, `suggest_labels`, `export_labeled_dataset` and
+`delete_label_set` are for the owner. A gate that cannot find the set, or finds a role that
+does not allow the call, refuses it instead of letting it through. Every call is in the activity log, with counts
 instead of contents (e.g. *Proposed labels for label set “Parts” (#4) (3 labels)*).
 
 ## Activity log
@@ -747,8 +756,11 @@ was done), *failed* or *denied*.
 **REST API.** It cannot ask: a request with a personal API token whose rule covers it is
 refused with `403` and a message that points to MCP or the web app. Covered are the trainings
 above the limit (`POST /api/training/runs/`), publishing (`POST /api/projects/<id>/link/`,
-`…/members/`, `…/data/`, and sharing runs with `POST /api/training/comparisons/`) and deleting (`DELETE` of networks, runs, datasets, data files and
-preparations).
+`…/members/`, `…/data/`, sharing runs with `POST /api/training/comparisons/` and sharing a label
+set with `POST /api/labeling/sets/<id>/share/`) and deleting (`DELETE` of networks, runs,
+datasets, data files, preparations and label sets). Suggestions and other jobs of a label set
+(`POST …/suggest/`, `…/jobs/`) are refused above the token's training limit, by their
+estimate.
 
 Requests keep the validated arguments of the call (e.g. the graph and settings of a
 training), never the content of files. Decided and expired requests are deleted 90 days
