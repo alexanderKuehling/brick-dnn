@@ -211,6 +211,10 @@
 - **The hero picture of the website shows "Train" at 1280 px.** The editor is photographed in a
   window of 1280 px and the picture is at most 50rem wide beside the headline: it still runs
   out over the right edge, but no longer cuts off the editor's *Train* button on laptops.
+- **Buttons in two sizes less.** No button is extra small (`xs`, `compact-xs`) any more: they
+  are `sm` in cards, forms and dialogs, and `compact-sm` where a small button stands in a line
+  of text (*Try again* in error notes, *Show all*, the rows of the data analysis, the fields of
+  a preparation step). They are a little larger and easier to hit.
 - **One look everywhere before the launch.** The last leftovers of the old look are gone: no
   more `light` buttons for actions (they are secondary buttons now, errors' *Try again*
   included; the drop and remove actions of the data analysis are red text buttons), no tinted

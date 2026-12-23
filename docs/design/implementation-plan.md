@@ -958,8 +958,9 @@ kein Zugriff auf fremde Daten (Tests); `axe-smoke` als Gast und angemeldet ohne 
   Eine Entscheidung (Werbung für das Konto oder Regel 4.1), keine Korrektur. Erledigt:
   „Registrieren“ ist für Gäste Sekundär (umrandet), auf dem Desktop und auf dem Telefon
   (Wireframe 1.1, 1.2, 1.5, 4.1; unten unter „Was Alexander entschieden hat“).
-- **Button-Größen:** `xs` und `compact-xs` stehen noch an vielen Stellen (Wireframe 4.1: nur
-  `md`, `sm`, `compact-sm`).
+- ✅ **Button-Größen:** `xs` und `compact-xs` stehen noch an vielen Stellen (Wireframe 4.1: nur
+  `md`, `sm`, `compact-sm`). Erledigt: 87 Stellen, `xs` → `sm`, `compact-xs` → `compact-sm`
+  (auch neben Text in Zeilen und Notizen, als Abweichung in Wireframe 4.1 notiert).
 - **Leistung des Editors:** Lighthouse mobil 47 auf `/app` (FCP 6 s bei gedrosseltem Netz
   ohne Kompression), weil der Editor ein JavaScript-Bündel von 1,3 MB (390 KB gzip) lädt. Teilen
   (Diagramme, Erklärungen, Daten-Seite als eigene Chunks) ist mehr als ein schneller Gewinn.

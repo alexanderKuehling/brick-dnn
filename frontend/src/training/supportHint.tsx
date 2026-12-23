@@ -65,7 +65,7 @@ export async function showSupportHintOnce(): Promise<boolean> {
           href={SUPPORT_URL}
           target="_blank"
           rel="noreferrer"
-          size="compact-xs"
+          size="compact-sm"
           variant="default"
           mt={6}
           leftSection={<IconCoffee size={14} />}

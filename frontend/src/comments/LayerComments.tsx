@@ -69,7 +69,7 @@ export function LayerComments({ nodeId }: { nodeId: string }) {
       ) : (
         <Button
           variant="default"
-          size="xs"
+          size="sm"
           leftSection={<IconMessagePlus size={14} />}
           onClick={() => setComposing(true)}
           style={{ alignSelf: 'flex-start' }}

@@ -373,7 +373,7 @@ function DatasetFit({ fit }: { fit: InputFit }) {
         </Text>
         {fit.apply && (
           <Button
-            size="compact-xs"
+            size="compact-sm"
             variant="default"
             leftSection={<IconDatabase size={12} />}
             onClick={fit.apply}

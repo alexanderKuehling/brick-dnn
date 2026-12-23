@@ -663,6 +663,13 @@ mit Spinner und „Epoche 4/30“, solange ein Training läuft, auf jeder Seite 
   Sekundär-Buttons, „Freigeben“ mit grünem Haken; keine gefüllten Buttons je Zeile.
 - **Größen**: `md` in Seitenköpfen, Werkzeug- und Aktionsleisten, `sm` in Karten, Formularen und
   Dialogen, `compact-sm` nur in Tabellenzeilen. `xs`/`compact-xs` entfallen.
+  ✅ Umgesetzt (nach der Durchsicht): kein Button hat mehr `xs` oder `compact-xs`. Aus `xs`
+  wurde `sm` (Kommentare, Teilen, Versionen, Budget, Konto, Tour …). Abweichung: aus
+  `compact-xs` wurde `compact-sm`, nicht `sm`, auch außerhalb von Tabellenzeilen, nämlich
+  überall, wo ein kleiner Button in einer Zeile mit Text steht: „Erneut versuchen“ in
+  Fehler-Notizen, „Alle anzeigen“ und „Zurücksetzen“ unter Listen, die Zeilen der
+  Datenanalyse, die Felder eines Aufbereitungs-Schritts, Budget und Freigabe-Regel neben ihrem
+  Satz, „Vergleichen“ im Verlauf. Ein `sm`-Button (36 px) würde diese Zeilen aufreißen.
 - **Symbol-Buttons** (`ActionIcon`): nur für Allgemeinbekanntes (Schließen, ⋯, Zoom, Kopieren),
   immer mit Tooltip und `aria-label`.
 - **Lila (`grape`) entfällt** als Aktionsfarbe. „Erklären“ wird eine normale Sekundär-Aktion.

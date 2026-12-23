@@ -402,7 +402,7 @@ export function TabularPredict({ runId, form, fileBase, ensemble = false }: Tabu
           />
           <Group gap="xs">
             <Button
-              size="xs"
+              size="sm"
               onClick={() => void predictMany()}
               disabled={busy || !csvText.trim()}
               loading={busy && progress !== null}

@@ -470,12 +470,12 @@ export function RowsView({
           }
           actions={
             <Group gap="xs">
-              <Button size="compact-xs" variant="default" onClick={() => setFilter('atypical')}>
+              <Button size="compact-sm" variant="default" onClick={() => setFilter('atypical')}>
                 {i18n.t('ui.data.RowsView.showThem')}
               </Button>
               {!readOnly && (
                 <Button
-                  size="compact-xs"
+                  size="compact-sm"
                   variant="default"
                   disabled={atypicalCount === 0}
                   onClick={removeAtypical}
@@ -508,12 +508,12 @@ export function RowsView({
           }
           actions={
             <Group gap="xs">
-              <Button size="compact-xs" variant="default" onClick={() => setFilter('twins')}>
+              <Button size="compact-sm" variant="default" onClick={() => setFilter('twins')}>
                 {i18n.t('ui.data.RowsView.showThem')}
               </Button>
               {!readOnly && (
                 <Button
-                  size="compact-xs"
+                  size="compact-sm"
                   variant="default"
                   disabled={twinCount === 0}
                   onClick={findGroups}
@@ -579,7 +579,7 @@ export function RowsView({
           </Text>
           <Group gap="xs" pb={2}>
             <Button
-              size="compact-xs"
+              size="compact-sm"
               variant="default"
               disabled={matching.length === 0}
               onClick={() => setSelected(new Set([...selected, ...matching]))}
@@ -587,7 +587,7 @@ export function RowsView({
               {i18n.t('ui.data.RowsView.selectAllShown', { length: formatCount(matching.length) })}
             </Button>
             <Button
-              size="compact-xs"
+              size="compact-sm"
               variant="default"
               disabled={selected.size === 0}
               onClick={() => setSelected(new Set())}
@@ -596,7 +596,7 @@ export function RowsView({
             </Button>
             {!readOnly && (
               <Button
-                size="compact-xs"
+                size="compact-sm"
                 color="red"
                 variant="subtle"
                 disabled={selected.size === 0}
