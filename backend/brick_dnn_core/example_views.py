@@ -176,28 +176,32 @@ class ExamplePrepViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, Examp
 
     @staticmethod
     def _saved(body) -> dict:
-        """The request without unsaved steps or settings: only the saved preparation runs."""
+        """The request without unsaved steps or settings: only the saved preparation runs (as
+        its owner's, the example account)."""
         body = body if isinstance(body, dict) else {}
         return {key: value for key, value in body.items() if key not in ("steps", "settings")}
 
     @action(detail=True, methods=["post"])
     def preview(self, request: Request, pk=None) -> Response:
         try:
-            return Response(data.preview(self.get_object(), self._saved(request.data)))
+            prep = self.get_object()
+            return Response(data.preview(prep, self._saved(request.data), user=prep.owner))
         except data.DataInputError as exc:
             return _bad_request(exc)
 
     @action(detail=True, methods=["post"])
     def rows(self, request: Request, pk=None) -> Response:
         try:
-            return Response(data.row_analysis(self.get_object(), self._saved(request.data)))
+            prep = self.get_object()
+            return Response(data.row_analysis(prep, self._saved(request.data), user=prep.owner))
         except data.DataInputError as exc:
             return _bad_request(exc)
 
     @action(detail=True, methods=["post"])
     def similar(self, request: Request, pk=None) -> Response:
         try:
-            return Response(data.similar_rows(self.get_object(), self._saved(request.data)))
+            prep = self.get_object()
+            return Response(data.similar_rows(prep, self._saved(request.data), user=prep.owner))
         except data.DataInputError as exc:
             return _bad_request(exc)
 
