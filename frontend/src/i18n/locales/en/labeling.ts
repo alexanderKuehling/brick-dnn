@@ -180,7 +180,8 @@ export const labeling = {
     classes: 'Classes',
     masks: 'Masks',
     rightsTitle: 'Only your own images.',
-    rights: 'Upload only images you may use. Images of people or health data need their consent.',
+    rights:
+      'Upload only images you may use: none in which people are recognisable, and no health data that can be linked to a person, not through the file name either. Anonymised images are allowed.',
     progress: 'Upload progress',
     failed: 'Not uploaded.',
     submit: 'Upload',

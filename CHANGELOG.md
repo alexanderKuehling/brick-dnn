@@ -3,6 +3,10 @@
 ## Unreleased
 
 ### Fixed
+- **The rules for uploaded images are the same everywhere.** Terms, privacy policy and the upload
+  dialogs now say: no images in which people are recognisable and no health data that can be
+  linked to a person; anonymised images are allowed. The privacy policy also says who sees the
+  images of a shared label set, which assistants can read them, and that backups contain them.
 - **"Train with this data" keeps your data when no network is open yet.** On a first visit, the
   first example came onto the canvas and MNIST was selected instead. Now your dataset stays
   selected and the canvas gets a small network that fits it.

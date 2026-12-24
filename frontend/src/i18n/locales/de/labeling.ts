@@ -184,7 +184,7 @@ export const labeling: Messages<typeof en> = {
     masks: 'Masken',
     rightsTitle: 'Nur eigene Bilder.',
     rights:
-      'Laden Sie nur Bilder hoch, die Sie verwenden dürfen. Bilder von Personen oder Gesundheitsdaten brauchen deren Einwilligung.',
+      'Laden Sie nur Bilder hoch, die Sie verwenden dürfen: keine, auf denen Personen erkennbar sind, und keine Gesundheitsdaten, die sich einer Person zuordnen lassen, auch nicht über den Dateinamen. Anonymisierte Aufnahmen sind erlaubt.',
     progress: 'Fortschritt des Uploads',
     failed: 'Nicht hochgeladen.',
     submit: 'Hochladen',
