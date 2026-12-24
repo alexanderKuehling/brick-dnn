@@ -1,6 +1,6 @@
 # Terms of use
 
-Last updated: 23 December 2026
+Last updated: 24 December 2026
 
 > This is a translation; the German version is legally binding.
 
@@ -22,7 +22,7 @@ The basic functions of Brick DNN are free of charge; there may be paid plans for
 
 - Your networks, data and results remain yours. You allow me to store and process them as far as the service requires (e.g. running trainings, showing content to the people you share it with).
 - You only upload content you are allowed to use.
-- **Do not upload personal data of third parties or confidential data.**
+- **Do not upload personal data of third parties or confidential data.** This includes images in which people are recognisable and health data that can be linked to a person, also through the file name. Anonymised data is allowed.
 - Suggestions for labeling your data (from your trainings, rules, imports or an AI assistant) are suggestions: check them before you confirm them.
 - Generated program code may be used freely.
 

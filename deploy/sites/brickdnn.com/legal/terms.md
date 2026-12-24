@@ -1,6 +1,6 @@
 # Nutzungsbedingungen
 
-Stand: 23. Dezember 2026
+Stand: 24. Dezember 2026
 
 ## 1. Anbieter und Geltungsbereich
 
@@ -20,7 +20,7 @@ Brick DNN ist in den Grundfunktionen kostenlos; für mehr Rechenzeit und Speiche
 
 - Ihre Netze, Daten und Ergebnisse gehören weiterhin Ihnen. Sie erlauben mir, sie zu speichern und so zu verarbeiten, wie es für den Dienst nötig ist (z. B. Trainings ausführen, Inhalte den Personen zeigen, mit denen Sie sie teilen).
 - Sie laden nur Inhalte hoch, die Sie verwenden dürfen.
-- **Laden Sie keine personenbezogenen Daten Dritter und keine vertraulichen Daten hoch.**
+- **Laden Sie keine personenbezogenen Daten Dritter und keine vertraulichen Daten hoch.** Dazu gehören Bilder, auf denen Personen erkennbar sind, und Gesundheitsdaten, die sich einer Person zuordnen lassen, auch über den Dateinamen. Anonymisierte Daten sind erlaubt.
 - Vorschläge zum Kennzeichnen Ihrer Daten (aus Ihren Trainings, Regeln, Importen oder von einem KI-Assistenten) sind Vorschläge: Prüfen Sie sie, bevor Sie sie bestätigen.
 - Erzeugter Programmcode darf frei verwendet werden.
 
