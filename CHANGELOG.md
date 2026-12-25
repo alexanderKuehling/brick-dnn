@@ -13,7 +13,8 @@
 - **Suggested masks can be accepted.** *Accept the suggested mask* did nothing, without a message.
 - **Masks have buttons for the next and the previous image.** Only the arrow keys went on, so
   touch screens stayed at the first image. Strokes that are not saved are no longer lost on the
-  way: the page asks first.
+  way: the page asks first. *K* in the mask editor only chooses the click tool; it also went to
+  the previous image.
 - **The labeling page has its name.** The window title and screen readers said „Page not found“;
   now it is the name of the label set.
 - **The note on a stratified split with very small classes is entirely German in German.**

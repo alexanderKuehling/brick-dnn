@@ -252,10 +252,12 @@ export function MaskEditor({
 
   const tellDirty = useRef(onDirtyChange);
   tellDirty.current = onDirtyChange;
+  // An open polygon and a region being looked for are work, too.
+  const busy = dirty || polygon.length > 0 || finding;
   useEffect(() => {
-    tellDirty.current?.(dirty);
+    tellDirty.current?.(busy);
     return () => tellDirty.current?.(false);
-  }, [dirty]);
+  }, [busy]);
 
   // Draw the mask in the class colours over the image.
   useEffect(() => {
@@ -466,7 +468,9 @@ export function MaskEditor({
       className={classes.maskEditor}
       data-view={readOnly ? '' : undefined}
       onKeyDown={onKeyDown}
-      // The editor takes the keys of its tools; ← → and Enter stay the page's.
+      // The editor takes the keys of its tools (K is one); ← → stay the page's, and Enter while
+      // nothing is painted here.
+      data-label-keys={readOnly ? undefined : 'tools'}
       // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
       tabIndex={0}
       role="group"

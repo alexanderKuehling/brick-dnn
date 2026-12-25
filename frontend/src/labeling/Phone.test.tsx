@@ -279,6 +279,38 @@ describe('masks', () => {
     await user.click(screen.getByRole('button', { name: 'Discard and go on' }));
     expect(await screen.findByRole('img', { name: 'b.jpg' })).toBeInTheDocument();
   });
+
+  it('leave K and Enter to the tools while something is painted (wider screens)', async () => {
+    screenIs(false);
+    vi.mocked(api.labeling.sets.items).mockResolvedValue({
+      items: [picture('a.png'), picture('b.png', { state: 'suggested', label: suggested })],
+      total: 2,
+      next_cursor: null,
+      counts: COUNTS,
+      version: 1,
+    });
+    const user = userEvent.setup();
+    showImages();
+    await screen.findByRole('img', { name: /Mask of a\.png/ });
+    await user.click(screen.getByRole('button', { name: 'Next' }));
+    const canvas = await screen.findByRole('img', { name: /Mask of b\.png/ });
+    const editor = screen.getByRole('group', { name: 'Mask editor' });
+    editor.focus();
+    // K is the click tool, not the previous image.
+    await user.keyboard('k');
+    expect(screen.getByRole('radio', { name: /^Click/ })).toBeChecked();
+    expect(screen.getByRole('img', { name: /Mask of b\.png/ })).toBeInTheDocument();
+    // Enter with an open polygon closes it; it does not accept the suggestion over it.
+    await user.keyboard('p');
+    fireEvent.pointerDown(canvas, { clientX: 1, clientY: 1, pointerId: 1 });
+    await user.keyboard('{Enter}');
+    expect(api.labeling.sets.labels).not.toHaveBeenCalled();
+    // Without open work Enter accepts it.
+    await user.keyboard('{Enter}');
+    expect(api.labeling.sets.labels).toHaveBeenLastCalledWith(5, [
+      { item: 'b.png', action: 'confirm' },
+    ]);
+  });
 });
 
 describe('rows of a table', () => {

@@ -91,15 +91,19 @@ export function useLabelShortcuts(
       const onButton =
         event.target instanceof HTMLElement &&
         event.target.closest('button, [role="radio"], [role="checkbox"], a') !== null;
+      // The mask editor has letters of its own: K is a tool there, not the previous item.
+      const letters =
+        singleKeys &&
+        !(event.target instanceof HTMLElement && event.target.closest('[data-label-keys="tools"]'));
       let handler: (() => void) | undefined;
       if (/^[0-9]$/.test(key) && singleKeys && handlers.onClass) {
         const position = key === '0' ? 9 : Number(key) - 1;
         handler = () => handlers.onClass!(position);
       } else if ((key === 'Enter' || key === ' ') && !onButton) {
         handler = handlers.onAccept;
-      } else if (key === 'ArrowRight' || (singleKeys && key.toLowerCase() === 'j')) {
+      } else if (key === 'ArrowRight' || (letters && key.toLowerCase() === 'j')) {
         handler = handlers.onNext;
-      } else if (key === 'ArrowLeft' || (singleKeys && key.toLowerCase() === 'k')) {
+      } else if (key === 'ArrowLeft' || (letters && key.toLowerCase() === 'k')) {
         handler = handlers.onPrevious;
       } else if (singleKeys && key.toLowerCase() === 's' && !event.shiftKey) {
         handler = handlers.onSkip;

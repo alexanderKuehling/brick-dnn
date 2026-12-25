@@ -387,7 +387,8 @@ function Workspace({ initial }: { initial: LabelSet }) {
               }
             },
         onAccept: () => {
-          if (layout === 'single' && current?.label?.state === 'suggested') {
+          // Enter also closes a polygon in the mask editor: it never accepts over open work.
+          if (layout === 'single' && current?.label?.state === 'suggested' && !maskDirty.current) {
             session.confirm();
           }
         },
@@ -397,7 +398,7 @@ function Workspace({ initial }: { initial: LabelSet }) {
         onClear: masks ? undefined : () => session.clear(chosenItems),
         onUndo: masks ? undefined : session.undo,
         onRedo: masks ? undefined : session.redo,
-        onToggleView: () => setLayout((value) => (value === 'single' ? 'grid' : 'single')),
+        onToggleView: leave(() => setLayout((value) => (value === 'single' ? 'grid' : 'single'))),
         onSearch: labelSet.classes.length > 10 ? () => searchRef.current?.focus() : undefined,
         onHelp: () => setHelpOpen(true),
       }),
@@ -562,16 +563,18 @@ function Workspace({ initial }: { initial: LabelSet }) {
     <>
       <FilterList
         value={filter}
-        onChange={(next) => {
-          setFilter(next);
-          viewSheet.close();
-        }}
+        onChange={(next) =>
+          leave(() => {
+            setFilter(next);
+            viewSheet.close();
+          })()
+        }
         counts={session.counts ?? labelSet.counts}
       />
       <Radio.Group
         label={i18n.t('labeling.images.order')}
         value={order}
-        onChange={(value) => setOrder(value as LabelOrder)}
+        onChange={(value) => leave(() => setOrder(value as LabelOrder))()}
         size={phone ? 'md' : 'xs'}
       >
         <Stack gap={phone ? 'sm' : 6} mt={6}>
@@ -586,7 +589,7 @@ function Workspace({ initial }: { initial: LabelSet }) {
       <SegmentedControl
         aria-label={i18n.t('labeling.images.layout')}
         value={layout}
-        onChange={(value) => setLayout(value as Layout)}
+        onChange={(value) => leave(() => setLayout(value as Layout))()}
         data={[
           { value: 'single', label: i18n.t('labeling.images.single') },
           { value: 'grid', label: i18n.t('labeling.images.grid') },
