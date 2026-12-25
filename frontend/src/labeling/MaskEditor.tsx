@@ -1,4 +1,11 @@
-import { useCallback, useEffect, useRef, useState, type PointerEvent } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type HTMLAttributes,
+  type PointerEvent,
+} from 'react';
 import {
   IconArrowBackUp,
   IconBrush,
@@ -139,10 +146,14 @@ function hexColor(color: string): [number, number, number] {
 export interface MaskEditorProps {
   labelSet: LabelSet;
   item: LabelItem;
-  /** Phones only look at masks and accept suggested ones (concept 5.5). */
+  /** Phones only look at masks; suggested ones are accepted in their dock (concept 5.5). */
   readOnly?: boolean;
   onSaved: () => void;
   onAccept: () => void;
+  /** Whether there are strokes that are not saved: the page asks before it goes on. */
+  onDirtyChange?: (dirty: boolean) => void;
+  /** Phones: swiping over the image goes to the next or the previous one. */
+  swipe?: HTMLAttributes<HTMLElement>;
 }
 
 /**
@@ -187,6 +198,8 @@ export function MaskEditor({
   readOnly = false,
   onSaved,
   onAccept,
+  onDirtyChange,
+  swipe,
 }: MaskEditorProps) {
   useTranslation();
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -231,9 +244,18 @@ export function MaskEditor({
         })
       )
       .catch((reason: Error) => reason.name !== 'AbortError' && setError(reason.message));
-    root.current?.focus({ preventScroll: true });
+    if (!readOnly) {
+      root.current?.focus({ preventScroll: true });
+    }
     return () => controller.abort();
-  }, [labelSet.id, item.item]);
+  }, [labelSet.id, item.item, readOnly]);
+
+  const tellDirty = useRef(onDirtyChange);
+  tellDirty.current = onDirtyChange;
+  useEffect(() => {
+    tellDirty.current?.(dirty);
+    return () => tellDirty.current?.(false);
+  }, [dirty]);
 
   // Draw the mask in the class colours over the image.
   useEffect(() => {
@@ -442,6 +464,7 @@ export function MaskEditor({
     <div
       ref={root}
       className={classes.maskEditor}
+      data-view={readOnly ? '' : undefined}
       onKeyDown={onKeyDown}
       // The editor takes the keys of its tools; ← → and Enter stay the page's.
       // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
@@ -488,14 +511,15 @@ export function MaskEditor({
           <Text size="sm">{error}</Text>
         </Alert>
       )}
-      <figure className={classes.figure}>
+      <figure className={classes.figure} {...swipe}>
         <div className={classes.maskStage}>
           <img src={item.image} alt={item.item} className={classes.image} />
           {mask ? (
             <canvas
               ref={canvas}
               className={classes.maskCanvas}
-              data-tool={tool}
+              data-tool={readOnly ? undefined : tool}
+              data-view={readOnly ? '' : undefined}
               aria-label={i18n.t('labeling.masks.canvas', {
                 name: item.item,
                 tool: i18n.t(`labeling.masks.tools.${tool}`),
@@ -514,14 +538,20 @@ export function MaskEditor({
           )}
         </div>
         <figcaption className={classes.caption}>
-          {item.item}
+          {/* Phones have the name above the image. */}
+          {!readOnly && item.item}
           {item.label?.state === 'confirmed' && item.label.has_mask && (
             <>
-              {' · '}
+              {!readOnly && ' · '}
               <StatusGlyph kind="done" size={12} /> {i18n.t('labeling.masks.confirmed')}
             </>
           )}
-          {suggested && <> · {i18n.t('labeling.masks.suggested')}</>}
+          {suggested && (
+            <>
+              {!readOnly && ' · '}
+              {i18n.t('labeling.masks.suggested')}
+            </>
+          )}
         </figcaption>
       </figure>
       {!readOnly && (
@@ -550,7 +580,7 @@ export function MaskEditor({
             />
           </div>
         )}
-        <div>
+        <div className={classes.maskOpacity}>
           <Text size="xs" id="mask-opacity">
             {i18n.t('labeling.masks.opacity')}
           </Text>
@@ -559,13 +589,15 @@ export function MaskEditor({
             min={0}
             max={100}
             value={opacity}
+            size={readOnly ? 'lg' : undefined}
+            thumbSize={readOnly ? 28 : undefined}
             onChange={setOpacity}
             label={(value) => `${value} %`}
           />
         </div>
       </Stack>
       <Group gap="xs" justify="center">
-        {suggested && !dirty && (
+        {!readOnly && suggested && !dirty && (
           <Button variant="default" onClick={onAccept}>
             {i18n.t('labeling.masks.accept')}
           </Button>
@@ -587,11 +619,9 @@ export function MaskEditor({
           </Button>
         )}
       </Group>
-      {!readOnly && (
-        <Text size="xs" c="dimmed" ta="center">
-          {i18n.t('labeling.masks.hint')}
-        </Text>
-      )}
+      <Text size="xs" c="dimmed" ta="center">
+        {i18n.t(readOnly ? 'labeling.masks.viewOnly' : 'labeling.masks.hint')}
+      </Text>
     </div>
   );
 }

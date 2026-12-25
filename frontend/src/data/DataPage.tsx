@@ -6,6 +6,7 @@ import {
   IconPlugConnectedX,
   IconPlus,
   IconTableImport,
+  IconTag,
 } from '@tabler/icons-react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
 import {
@@ -19,6 +20,7 @@ import {
   Group,
   List,
   Loader,
+  Modal,
   SegmentedControl,
   Stack,
   Tabs,
@@ -50,10 +52,12 @@ import {
 import { useAuth } from '@/auth/AuthContext';
 import { downloadBlob } from '@/builder/download';
 import { PAGE_HEIGHT } from '@/components/AppHeader';
+import { usePhone } from '@/components/layout/usePhone';
 import { EDITOR_PATH } from '@/components/RedirectToEditor';
 import { StatusGlyph } from '@/components/status';
 import { RegisterList } from '@/components/theme/RegisterList';
 import { currentLocale, i18n, Trans, useTranslation } from '@/i18n';
+import labelingClasses from '@/labeling/Phone.module.css';
 import { TableLabeling } from '@/labeling/TableLabeling';
 import { ShareInNetworkDialog } from '@/sharing/ShareInNetworkDialog';
 import { formatDate } from '@/training/format';
@@ -1468,6 +1472,7 @@ function RowsPanel({
   onLabelingStarted,
 }: RowsPanelProps) {
   useTranslation();
+  const phone = usePhone();
   const target = prep.settings?.target ?? null;
   const missing = target
     ? (preview.profile.columns.find((column) => column.name === target)?.missing ?? 0)
@@ -1479,6 +1484,48 @@ function RowsPanel({
     return <>{table}</>;
   }
   const shown = rowsView === 'open' ? 'open' : 'all';
+  const labeling = (onClose?: () => void) =>
+    prep.prep &&
+    prep.settings && (
+      <TableLabeling
+        prep={prep.prep}
+        settings={prep.settings}
+        columns={sourceColumns}
+        onStarted={onLabelingStarted}
+        onChanged={prep.retryPreview}
+        trainingUse={trainingUseOf(prep.steps)}
+        onTrainingUseChange={(value) => prep.setSteps(withTrainingUse(prep.steps, value))}
+        onClose={onClose}
+      />
+    );
+  if (phone) {
+    // A phone has no room for the table and a row next to each other: labeling fills the screen.
+    const close = () => onRowsViewChange('all');
+    return (
+      <div className={classes.rowsPanel}>
+        <div className={classes.rowsBar}>
+          <Button
+            variant="default"
+            fullWidth
+            leftSection={<IconTag size={16} />}
+            aria-haspopup="dialog"
+            onClick={() => onRowsViewChange('open')}
+          >
+            {missing !== null && missing > 0
+              ? i18n.t('labeling.phone.labelRowsCount', { count: formatCount(missing) })
+              : i18n.t('labeling.phone.labelRows')}
+          </Button>
+        </div>
+        <div className={classes.rowsBody}>{table}</div>
+        {/* Escape closes the sheets and dialogs over it, one at a time, not this one with them. */}
+        <Modal.Root opened={shown === 'open'} onClose={close} fullScreen closeOnEscape={false}>
+          <Modal.Content aria-label={i18n.t('labeling.table.startTitle')}>
+            <div className={labelingClasses.screen}>{labeling(close)}</div>
+          </Modal.Content>
+        </Modal.Root>
+      </div>
+    );
+  }
   return (
     <div className={classes.rowsPanel}>
       <div className={classes.rowsBar}>
@@ -1499,21 +1546,7 @@ function RowsPanel({
           ]}
         />
       </div>
-      <div className={classes.rowsBody}>
-        {shown === 'open' && prep.prep && prep.settings ? (
-          <TableLabeling
-            prep={prep.prep}
-            settings={prep.settings}
-            columns={sourceColumns}
-            onStarted={onLabelingStarted}
-            onChanged={prep.retryPreview}
-            trainingUse={trainingUseOf(prep.steps)}
-            onTrainingUseChange={(value) => prep.setSteps(withTrainingUse(prep.steps, value))}
-          />
-        ) : (
-          table
-        )}
-      </div>
+      <div className={classes.rowsBody}>{(shown === 'open' && labeling()) || table}</div>
     </div>
   );
 }

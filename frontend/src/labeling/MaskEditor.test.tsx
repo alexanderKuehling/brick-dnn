@@ -122,7 +122,9 @@ it('only shows the mask on phones', async () => {
   );
   await screen.findByRole('img', { name: /Mask of cell_1.png/ });
   expect(screen.queryByRole('button', { name: 'Save mask' })).toBeNull();
-  expect(screen.getByRole('button', { name: 'Accept the suggested mask' })).toBeVisible();
+  // Suggested masks are accepted in the dock of the page (Phone.test.tsx).
+  expect(screen.queryByRole('button', { name: 'Accept the suggested mask' })).toBeNull();
+  expect(screen.getByText(/^Masks are painted on a larger screen/)).toBeVisible();
 });
 
 it('has the click tool for whole objects', async () => {

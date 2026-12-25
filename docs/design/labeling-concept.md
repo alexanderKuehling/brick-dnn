@@ -329,10 +329,15 @@ Telefon 390:
 Auf dem Telefon ist Kennzeichnen mit dem Daumen der eigentliche Anwendungsfall (ein Tipp je
 Bild); Klassen verwalten und Exporte liegen im ⋯.
 
+> **Umgesetzt mit einem Dock:** Klassen, Vorschlag und Navigation liegen fest am unteren Rand, die
+> Hauptaktion steht oben neben ⋯ statt in der `ActionBar`. Es gilt die Telefon-Ansicht in
+> [`wireframe.md`](wireframe.md) („Bilder kennzeichnen“, Punkt „Telefon“).
+
 ### 5.4 Wireframe: Tabellenzeilen kennzeichnen
 
 In der Aufbereitung, Ansicht „Daten“ mit dem Filter „Ohne Zielwert“. Rechts neben der Tabelle
-(Desktop) bzw. als Bottom-Sheet (Telefon) steht die gewählte Zeile als Formular:
+(Desktop) steht die gewählte Zeile als Formular; auf dem Telefon öffnet sie im Vollbild, mit der
+Liste der Zeilen im Bottom-Sheet:
 
 ```
 │ Daten  Analyse  Bereitschaft⁴ │ Filter: [Ohne Zielwert 1.700 ▾]            │ Zeile 412          │

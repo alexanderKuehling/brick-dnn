@@ -6993,9 +6993,9 @@ msgstr ""
 #: brickdnn
 msgctxt "brickdnn"
 msgid ""
-"Stratified split: {0} ({1}) {2} fewer than {3} rows, so not every part contains {4}."
+"Stratified split: {0} classes ({1}) have fewer than {2} rows, so not every part contains them."
 msgstr ""
-"Stratifizierte Aufteilung: {0} ({1}) {2} weniger als {3} Zeilen, daher enthält nicht jeder Teil {4}."
+"Stratifizierte Aufteilung: {0} Klassen ({1}) haben weniger als {2} Zeilen, daher enthält nicht jeder Teil diese Klassen."
 
 #: brickdnn
 msgctxt "brickdnn"
@@ -7053,6 +7053,13 @@ msgid ""
 "Stratified by the most common class of every group: the class shares of the parts are close to each other, not exactly equal."
 msgstr ""
 "Stratifiziert nach der häufigsten Klasse jeder Gruppe: Die Klassenanteile der Teile liegen nah beieinander, sind aber nicht genau gleich."
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid ""
+"Stratified split: 1 class ({0}) has fewer than {1} rows, so not every part contains it."
+msgstr ""
+"Stratifizierte Aufteilung: 1 Klasse ({0}) hat weniger als {1} Zeilen, daher enthält nicht jeder Teil diese Klasse."
 
 #: brickdnn
 msgctxt "brickdnn"
@@ -10509,13 +10516,6 @@ msgstr[1] "konstante"
 
 #: brickdnn
 msgctxt "brickdnn"
-msgid "class"
-msgid_plural "classes"
-msgstr[0] "Klasse"
-msgstr[1] "Klassen"
-
-#: brickdnn
-msgctxt "brickdnn"
 msgid "feature column is"
 msgid_plural "feature columns are"
 msgstr[0] "Merkmalsspalte ist"
@@ -10646,6 +10646,13 @@ msgid "copy"
 msgid_plural "copies"
 msgstr[0] "Kopie"
 msgstr[1] "Kopien"
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "class"
+msgid_plural "classes"
+msgstr[0] "Klasse"
+msgstr[1] "Klassen"
 
 #: brickdnn
 msgctxt "brickdnn"

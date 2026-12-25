@@ -7,6 +7,34 @@
   gap: 6px;
 }
 
+/* The dock of phones: equal columns, or two rows that scroll sideways to the screen's edge. */
+.chips[data-dock='grid'] {
+  display: grid;
+  grid-template-columns: repeat(var(--chip-columns), minmax(0, 1fr));
+}
+
+.chips[data-dock='scroll'] {
+  display: grid;
+  grid-auto-columns: max-content;
+  grid-auto-flow: column;
+  grid-template-rows: repeat(2, auto);
+  margin-inline: -12px;
+  padding: 2px 12px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+}
+
+.chipName {
+  min-width: 0;
+}
+
+.chips[data-dock] .chipName {
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  hyphens: auto;
+  line-height: 1.25;
+}
+
 .chip {
   display: inline-flex;
   align-items: center;
@@ -43,6 +71,11 @@
     min-height: 48px;
     padding-inline: 12px 14px;
   }
+}
+
+/* No number keys on a phone. */
+.chips[data-dock] .key {
+  display: none;
 }
 
 .key {

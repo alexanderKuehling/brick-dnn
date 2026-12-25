@@ -1,4 +1,4 @@
-import { useRef, type KeyboardEvent } from 'react';
+import { useEffect, useRef, type CSSProperties, type KeyboardEvent } from 'react';
 import { UnstyledButton } from '@mantine/core';
 import type { LabelClass } from '@/api';
 import { i18n, useTranslation } from '@/i18n';
@@ -13,6 +13,20 @@ export interface ClassChipsProps {
   /** The accessible name of the group, e.g. the target column. */
   label: string;
   disabled?: boolean;
+  /**
+   * Phones (the dock): the chips in columns of equal width, at places that stay the same from
+   * item to item. `dock` works out how many fit; more than three rows become two that scroll
+   * sideways. A number sets the columns.
+   */
+  columns?: 'dock' | number;
+}
+
+/** The columns of the dock for these names; null: two rows that scroll sideways. */
+export function dockColumns(names: string[]): number | null {
+  const longest = Math.max(0, ...names.map((name) => name.length));
+  const fit = longest <= 3 ? 5 : longest <= 9 ? 3 : 2;
+  const columns = names.length === 4 && fit === 3 ? 2 : Math.min(fit, Math.max(1, names.length));
+  return Math.ceil(names.length / columns) <= 3 ? columns : null;
 }
 
 /**
@@ -27,11 +41,22 @@ export function ClassChips({
   onChoose,
   label,
   disabled = false,
+  columns,
 }: ClassChipsProps) {
   useTranslation();
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
   const selected = list.findIndex((c) => c.name === value);
   const focusable = selected >= 0 ? selected : 0;
+  const fixed = columns === 'dock' ? dockColumns(list.map((entry) => entry.name)) : columns;
+  const scrolls = fixed === null;
+  const shown = list.findIndex((c) => c.name === (value ?? suggested));
+
+  // Two rows that scroll: the chip set or suggested now is in view.
+  useEffect(() => {
+    if (scrolls && shown >= 0) {
+      refs.current[shown]?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    }
+  }, [scrolls, shown]);
 
   const onKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
     const step =
@@ -50,7 +75,13 @@ export function ClassChips({
   };
 
   return (
-    <div role="radiogroup" aria-label={label} className={classes.chips}>
+    <div
+      role="radiogroup"
+      aria-label={label}
+      className={classes.chips}
+      data-dock={columns === undefined ? undefined : scrolls ? 'scroll' : 'grid'}
+      style={fixed ? ({ '--chip-columns': fixed } as CSSProperties) : undefined}
+    >
       {list.map((entry, index) => (
         <UnstyledButton
           key={entry.name}
@@ -78,7 +109,7 @@ export function ClassChips({
             </span>
           )}
           <span className={classes.swatch} style={{ background: entry.color }} aria-hidden />
-          {entry.name}
+          <span className={classes.chipName}>{entry.name}</span>
         </UnstyledButton>
       ))}
     </div>

@@ -64,6 +64,7 @@ export const a11y = {
     authorize: 'Connect an app',
     shared: 'Shared network',
     comparison: 'Shared comparison',
+    labeling: 'Label images',
   },
   charts: {
     noValue: 'no value',

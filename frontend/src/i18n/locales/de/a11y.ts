@@ -59,6 +59,7 @@ export const a11y: Messages<typeof en> = {
     authorize: 'App verbinden',
     shared: 'Geteiltes Netz',
     comparison: 'Geteilter Vergleich',
+    labeling: 'Bilder kennzeichnen',
   },
   charts: {
     noValue: 'kein Wert',

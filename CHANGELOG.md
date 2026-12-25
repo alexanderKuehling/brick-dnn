@@ -2,7 +2,21 @@
 
 ## Unreleased
 
+### Changed
+- **Labeling works with one thumb on phones.** The classes, the suggestion, *Undo*, *Skip* and
+  *Next* stay at the bottom of the screen; the image fills the rest, and swiping goes on. Rows of
+  a table are labeled on the full screen, one at a time; before, their classes were below the
+  visible part of the page. Numbers have a *Set* button, since number keyboards have no Enter.
+  Filter, order, the grid and the switches for labeling together are there on phones, too.
+
 ### Fixed
+- **Suggested masks can be accepted.** *Accept the suggested mask* did nothing, without a message.
+- **Masks have buttons for the next and the previous image.** Only the arrow keys went on, so
+  touch screens stayed at the first image. Strokes that are not saved are no longer lost on the
+  way: the page asks first.
+- **The labeling page has its name.** The window title and screen readers said „Page not found“;
+  now it is the name of the label set.
+- **The note on a stratified split with very small classes is entirely German in German.**
 - **The rules for uploaded images are the same everywhere.** Terms, privacy policy and the upload
   dialogs now say: no images in which people are recognisable and no health data that can be
   linked to a person; anonymised images are allowed. The privacy policy also says who sees the

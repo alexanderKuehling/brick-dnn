@@ -586,11 +586,15 @@ def _split_warnings(table: Table, settings: dict[str, Any], task: str | None) ->
     small = [names[i] for i in np.flatnonzero(counts < need)]
     if not small:
         return []
+    # Two whole sentences, so that each can be translated.
+    if len(small) == 1:
+        return [
+            f"Stratified split: 1 class ({_names(small)}) has fewer than {need} rows, "
+            "so not every part contains it."
+        ]
     return [
-        f"Stratified split: {_count(len(small), 'class', 'classes')} "
-        f"({_names(small)}) {'has' if len(small) == 1 else 'have'} fewer than {need} rows, "
-        "so not every part contains "
-        f"{'it' if len(small) == 1 else 'them'}."
+        f"Stratified split: {len(small)} classes ({_names(small)}) have fewer than {need} rows, "
+        "so not every part contains them."
     ]
 
 

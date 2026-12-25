@@ -15,6 +15,7 @@ import {
 } from '@/api';
 import { useAuth } from '@/auth/AuthContext';
 import { downloadBlob } from '@/builder/download';
+import { PHONE_QUERY } from '@/components/layout/usePhone';
 import { formatDate } from '@/training/format';
 import type { AnalysisPanelProps } from './analysis/AnalysisPanel';
 import { DataPage } from './DataPage';
@@ -1149,6 +1150,32 @@ describe('DataPage', () => {
     expect(row).toHaveAccessibleDescription(
       /^customers\.csv, semicolon-separated · decimal comma · UTF-8 · header row, imported /
     );
+  });
+
+  it('labels rows on the full screen on phones', async () => {
+    vi.mocked(window.matchMedia).mockImplementation(
+      (query: string) =>
+        ({
+          matches: query === PHONE_QUERY,
+          media: query,
+          addListener: vi.fn(),
+          removeListener: vi.fn(),
+          addEventListener: vi.fn(),
+          removeEventListener: vi.fn(),
+        }) as unknown as MediaQueryList
+    );
+    vi.mocked(api.data.preps.get).mockResolvedValue({
+      ...PREP,
+      settings: { ...PREP.settings, target: null },
+    });
+    renderPage();
+    await userEvent.click(await screen.findByRole('button', { name: 'Label rows' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Label rows' });
+    expect(await within(dialog).findByLabelText(/Name of a new target column/)).toBeInTheDocument();
+    // The table stays below, and is there again once labeling is closed.
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Stop labeling' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(screen.getByText('Table of 60 rows')).toBeInTheDocument();
   });
 
   it('shows the steps and the results as tabs on small screens', async () => {

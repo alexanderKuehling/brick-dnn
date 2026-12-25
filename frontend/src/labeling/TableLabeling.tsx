@@ -1,11 +1,18 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   IconArrowBackUp,
   IconArrowForwardUp,
   IconChevronDown,
   IconChevronLeft,
   IconChevronRight,
+  IconDownload,
   IconKeyboard,
+  IconPlus,
+  IconSearch,
+  IconSparkles,
+  IconUpload,
+  IconWand,
+  IconX,
 } from '@tabler/icons-react';
 import {
   ActionIcon,
@@ -40,20 +47,35 @@ import {
   type LabelSet,
   type PrepSettings,
 } from '@/api';
+import { ActionBar, type PageAction } from '@/components/layout';
+import { usePhone } from '@/components/layout/usePhone';
 import { StatusGlyph } from '@/components/status';
 import { i18n, useTranslation } from '@/i18n';
 import { AcceptSuggestions, SuggestionsIntoTraining, type TrainingUse } from './BulkSuggestions';
-import { ClassChips } from './ClassChips';
-import { ExportMenu, ImportLabelsDialog } from './Exchange';
+import { ClassChips, dockColumns } from './ClassChips';
+import { downloadLabels, ExportMenu, ImportLabelsDialog } from './Exchange';
 import { JobNote } from './JobNote';
 import { ErrorSearchPanel, GroupsPanel, RulesEditor, SpreadPanel } from './MorePanels';
 import { countsText, KeysHint, SaveStatus, ShortcutsDialog, SuggestionNote } from './parts';
+import {
+  ClassSheet,
+  PhoneBar,
+  PhoneDock,
+  PhoneNav,
+  PhoneSaveError,
+  PhoneSheet,
+  PhoneSuggestion,
+  PhoneTop,
+  TOUCH,
+} from './PhoneParts';
 import { SuggestDialog } from './SuggestDialog';
 import { TeamDialog } from './TeamDialog';
 import { useLabelJob } from './useLabelJob';
 import { useLabelSession } from './useLabelSession';
 import { useLabelShortcuts, useShortcutSetting } from './useLabelShortcuts';
+import { useSwipe } from './useSwipe';
 import classes from './Labeling.module.css';
+import phoneClasses from './Phone.module.css';
 
 /** Columns shown in the list of rows besides the target (the form shows all). */
 const LIST_COLUMNS = 4;
@@ -70,6 +92,8 @@ export interface TableLabelingProps {
   /** “Suggestions into training”: the settings of the step “Apply labels”. */
   trainingUse?: TrainingUse;
   onTrainingUseChange?: (value: TrainingUse) => void;
+  /** Phones: labeling fills the screen; this closes it. */
+  onClose?: () => void;
 }
 
 /**
@@ -84,6 +108,7 @@ export function TableLabeling({
   onChanged,
   trainingUse,
   onTrainingUseChange,
+  onClose,
 }: TableLabelingProps) {
   useTranslation();
   const [sets, setSets] = useState<LabelSet[] | null>(null);
@@ -104,8 +129,29 @@ export function TableLabeling({
     return () => controller.abort();
   }, [prep.id, reloads]);
 
+  // Phones: also what comes before the rows (loading, starting) can be closed.
+  const framed = (content: ReactNode) =>
+    onClose ? (
+      <div className={phoneClasses.frame}>
+        <div className={phoneClasses.topRow}>
+          <ActionIcon
+            size={TOUCH}
+            variant="subtle"
+            color="gray"
+            aria-label={i18n.t('labeling.phone.close')}
+            onClick={onClose}
+          >
+            <IconX size={20} />
+          </ActionIcon>
+        </div>
+        <Box style={{ flex: 1, minHeight: 0, overflow: 'auto' }}>{content}</Box>
+      </div>
+    ) : (
+      <>{content}</>
+    );
+
   if (error) {
-    return (
+    return framed(
       <Box p="md">
         <Alert
           color="red"
@@ -121,7 +167,7 @@ export function TableLabeling({
     );
   }
   if (sets === null) {
-    return (
+    return framed(
       <Center py={60}>
         <Loader size="sm" />
       </Center>
@@ -129,7 +175,7 @@ export function TableLabeling({
   }
   const current = sets.find((candidate) => candidate.target === settings.target) ?? sets[0] ?? null;
   if (!current) {
-    return (
+    return framed(
       <StartLabeling
         prep={prep}
         settings={settings}
@@ -148,6 +194,7 @@ export function TableLabeling({
       onChanged={onChanged}
       trainingUse={trainingUse}
       onTrainingUseChange={onTrainingUseChange}
+      onClose={onClose}
     />
   );
 }
@@ -254,6 +301,7 @@ function RowLabeling({
   onChanged,
   trainingUse,
   onTrainingUseChange,
+  onClose,
 }: {
   labelSet: LabelSet;
   /** The columns of the table (for rules). */
@@ -261,6 +309,7 @@ function RowLabeling({
   onChanged?: () => void;
   trainingUse?: TrainingUse;
   onTrainingUseChange?: (value: TrainingUse) => void;
+  onClose?: () => void;
 }) {
   const [labelSet, setLabelSet] = useState(initial);
   const refreshSet = useCallback(() => {
@@ -316,6 +365,18 @@ function RowLabeling({
   const [rulesOpen, setRulesOpen] = useState(false);
   const [fasterOpen, setFasterOpen] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
+  // Phones: the sheets with the rows, the suggestions and all classes; typing a new value.
+  const phone = usePhone();
+  const [rowsOpen, setRowsOpen] = useState(false);
+  const [suggestionsOpen, setSuggestionsOpen] = useState(false);
+  const [findOpen, setFindOpen] = useState(false);
+  const [adding, setAdding] = useState(false);
+  const typed = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (adding) {
+      typed.current?.focus();
+    }
+  }, [adding]);
   const [suggestOpen, setSuggestOpen] = useState(() =>
     new URLSearchParams(window.location.search).has('suggest')
   );
@@ -339,6 +400,7 @@ function RowLabeling({
     }
   });
   const current = session.current;
+  const swipe = useSwipe(session.next, session.previous);
   const listRef = useRef<HTMLTableSectionElement>(null);
 
   useEffect(() => {
@@ -440,7 +502,473 @@ function RowLabeling({
   }, [session.items, labelSet.target]);
 
   const filters: LabelFilter[] = ['open', 'suggested', 'confirmed', 'skipped', 'all'];
+  const filterOptions = filters.map((value) => ({
+    value,
+    label: i18n.t(`labeling.states.${value}`),
+  }));
   const hasSuggestions = Object.keys(labelSet.suggested_class_counts).length > 0;
+
+  const suggestionTools = (
+    <Stack gap="md">
+      {isOwner && (
+        <Button
+          size="sm"
+          variant="default"
+          onClick={() => {
+            setSuggestionsOpen(false);
+            setSuggestOpen(true);
+          }}
+          loading={labelJob.active}
+        >
+          {i18n.t('labeling.suggest.action')}
+        </Button>
+      )}
+      {hasSuggestions && (
+        <AcceptSuggestions
+          labelSet={labelSet}
+          onDone={() => {
+            refreshSet();
+            session.reload();
+            onChanged?.();
+          }}
+        />
+      )}
+      {trainingUse && onTrainingUseChange && (
+        <SuggestionsIntoTraining
+          labelSet={labelSet}
+          value={trainingUse}
+          onChange={onTrainingUseChange}
+        />
+      )}
+    </Stack>
+  );
+  const fasterTools = (
+    <Stack gap="md">
+      <Button
+        size="sm"
+        variant="default"
+        onClick={() => {
+          setFasterOpen(false);
+          setRulesOpen(true);
+        }}
+      >
+        {i18n.t('labeling.rules.open')}
+      </Button>
+      <Button
+        size="sm"
+        variant="default"
+        onClick={() => {
+          setFasterOpen(false);
+          setTeamOpen(true);
+        }}
+      >
+        {i18n.t('labeling.team.action')}
+      </Button>
+      {(labelSet.shared_in?.length ?? 0) > 0 && (
+        <Switch
+          size="sm"
+          checked={mine}
+          onChange={(event) => setMine(event.currentTarget.checked)}
+          label={i18n.t('labeling.team.mine')}
+        />
+      )}
+      {(labelSet.shared_in?.length ?? 0) > 0 && canEdit && (
+        <Switch
+          size="sm"
+          checked={reviewing}
+          onChange={(event) => setReviewing(event.currentTarget.checked)}
+          label={i18n.t('labeling.team.secondOpinion')}
+          description={i18n.t('labeling.team.secondOpinionRowsHelp')}
+        />
+      )}
+      <GroupsPanel
+        labelSet={labelSet}
+        onStarted={labelJob.follow}
+        busy={labelJob.active}
+        groups={insights?.groups ?? null}
+        current={group}
+        onShow={setGroup}
+      />
+      {!regression && (
+        <ErrorSearchPanel
+          labelSet={labelSet}
+          onStarted={labelJob.follow}
+          busy={labelJob.active}
+          flagged={insights?.errors?.count ?? null}
+          showing={flagged}
+          onShow={(on) => {
+            setFlagged(on);
+            if (on) {
+              setFilter('all');
+            }
+          }}
+        />
+      )}
+      {!regression && (
+        <SpreadPanel labelSet={labelSet} onStarted={labelJob.follow} busy={labelJob.active} />
+      )}
+    </Stack>
+  );
+  const rowTable = (
+    <table className={classes.rowTable} aria-label={i18n.t('labeling.table.rowList')}>
+      <thead>
+        <tr>
+          <th scope="col">{labelSet.key_column || '#'}</th>
+          {columnNames
+            .filter((name) => name !== labelSet.key_column)
+            .map((name) => (
+              <th key={name} scope="col">
+                {name}
+              </th>
+            ))}
+          <th scope="col">{labelSet.target}</th>
+        </tr>
+      </thead>
+      <tbody ref={listRef}>
+        {session.items.map((entry, position) => (
+          <tr
+            key={entry.item}
+            data-position={position}
+            aria-selected={position === session.index}
+            onClick={() => {
+              session.setIndex(position);
+              setRowsOpen(false);
+            }}
+          >
+            <td>{entry.item}</td>
+            {columnNames
+              .filter((name) => name !== labelSet.key_column)
+              .map((name) => (
+                <td key={name}>{cellText(entry.values?.[name])}</td>
+              ))}
+            <td>
+              {reviewing ? (
+                <span aria-hidden>–</span>
+              ) : (
+                <TargetCell entry={entry} target={labelSet.target} />
+              )}
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+  const dialogs = (
+    <>
+      <Modal
+        opened={rulesOpen}
+        onClose={() => setRulesOpen(false)}
+        title={i18n.t('labeling.rules.title')}
+        size="xl"
+      >
+        <RulesEditor
+          labelSet={labelSet}
+          columns={columns.map((column) => column.name).filter((name) => name !== labelSet.target)}
+          onApplied={() => {
+            session.reload();
+            onChanged?.();
+          }}
+        />
+      </Modal>
+      <TeamDialog
+        opened={teamOpen}
+        onClose={() => setTeamOpen(false)}
+        labelSet={labelSet}
+        onChanged={refreshSet}
+      />
+      <SuggestDialog
+        opened={suggestOpen}
+        onClose={() => setSuggestOpen(false)}
+        labelSet={labelSet}
+        runId={presetRun}
+        onStarted={labelJob.follow}
+      />
+      <ImportLabelsDialog
+        opened={importOpen}
+        onClose={() => setImportOpen(false)}
+        labelSet={labelSet}
+        onImported={() => {
+          session.reload();
+          onChanged?.();
+        }}
+      />
+      <ShortcutsDialog
+        opened={helpOpen}
+        onClose={() => setHelpOpen(false)}
+        singleKeys={singleKeys}
+        onSingleKeysChange={setSingleKeys}
+      />
+    </>
+  );
+
+  // Loading, an error or an empty list, instead of the rows.
+  const listState =
+    session.loading && session.items.length === 0 ? (
+      <Center py={60}>
+        <Loader size="sm" />
+      </Center>
+    ) : session.error ? (
+      <Box p="md">
+        <Alert
+          color="red"
+          icon={<StatusGlyph kind="failed" />}
+          title={i18n.t('labeling.errors.load')}
+        >
+          <Text size="sm">{session.error}</Text>
+          <Button size="sm" variant="default" mt="xs" onClick={session.reload}>
+            {i18n.t('labeling.errors.retry')}
+          </Button>
+        </Alert>
+      </Box>
+    ) : session.items.length === 0 ? (
+      <Box p="md">
+        <Text size="sm" c="dimmed">
+          {filter === 'open' ? i18n.t('labeling.table.allDone') : i18n.t('labeling.table.none')}
+        </Text>
+      </Box>
+    ) : null;
+  const jobNote = labelJob.job && (
+    <JobNote
+      job={labelJob.job}
+      onShow={() => {
+        setFilter('suggested');
+        labelJob.dismiss();
+      }}
+      onClose={labelJob.dismiss}
+    />
+  );
+
+  if (phone) {
+    const label = reviewing ? null : (current?.label ?? null);
+    const value = label?.state === 'confirmed' ? label.value : null;
+    const typing = !regression && (adding || classList.length === 0) && !reviewing;
+    const setTyped = () => {
+      const text = regression ? String(number).trim().replace(',', '.') : newValue.trim();
+      if (!text) {
+        return;
+      }
+      setAdding(false);
+      if (reviewing) {
+        review(text);
+      } else {
+        choose(text);
+      }
+    };
+    const more: PageAction[] = [
+      ...(isOwner || hasSuggestions || trainingUse?.include
+        ? [
+            {
+              label: i18n.t('labeling.bulk.menu'),
+              icon: <IconSparkles size={16} />,
+              onClick: () => setSuggestionsOpen(true),
+            },
+          ]
+        : []),
+      {
+        label: i18n.t('labeling.more.menu'),
+        icon: <IconWand size={16} />,
+        onClick: () => setFasterOpen(true),
+      },
+      {
+        label: i18n.t('labeling.exchange.csv'),
+        icon: <IconDownload size={16} />,
+        onClick: () => void downloadLabels(labelSet, 'csv'),
+      },
+      {
+        label: i18n.t('labeling.exchange.importMenu'),
+        icon: <IconUpload size={16} />,
+        onClick: () => setImportOpen(true),
+      },
+      {
+        label: i18n.t('labeling.nav.redo'),
+        icon: <IconArrowForwardUp size={16} />,
+        onClick: session.redo,
+        disabled: !session.canRedo,
+      },
+    ];
+    return (
+      <div className={phoneClasses.frame} ref={area}>
+        <PhoneTop
+          title={i18n.t('labeling.table.labelsOf', { target: labelSet.target })}
+          counts={session.counts ?? labelSet.counts}
+          save={session.save}
+          onClose={onClose}
+        >
+          <ActionBar className={phoneClasses.actions} more={more} />
+        </PhoneTop>
+        <PhoneBar shown={i18n.t(`labeling.states.${filter}`)} onOpen={() => setRowsOpen(true)}>
+          {current && (
+            <Text component="span" className={phoneClasses.where} truncate>
+              {value !== null && <StatusGlyph kind="done" size={12} />}{' '}
+              {i18n.t('labeling.nav.position', {
+                position: session.index + 1,
+                total: session.total,
+              })}{' '}
+              · {i18n.t('labeling.table.row', { item: current.item })}
+            </Text>
+          )}
+        </PhoneBar>
+        <PhoneSaveError message={session.saveError} />
+        {jobNote}
+        <VisuallyHidden aria-live="polite">{session.announcement}</VisuallyHidden>
+        {listState ??
+          (current && (
+            <>
+              {/* Scrolls on its own: focusable, so that keyboards can scroll it too. */}
+              <section
+                key={current.item}
+                className={phoneClasses.row}
+                aria-label={i18n.t('labeling.table.row', { item: current.item })}
+                // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
+                tabIndex={0}
+                {...swipe}
+              >
+                <dl className={phoneClasses.fields}>
+                  {Object.entries(current.values ?? {})
+                    .filter(([name]) => name !== labelSet.target)
+                    .map(([name, cell]) => (
+                      <div key={name}>
+                        <dt>{name}</dt>
+                        <dd>{cellText(cell)}</dd>
+                      </div>
+                    ))}
+                </dl>
+              </section>
+              <PhoneDock>
+                {label && <PhoneSuggestion label={label} onAccept={() => session.confirm()} />}
+                {regression || typing ? (
+                  <form
+                    className={phoneClasses.entry}
+                    onSubmit={(event) => {
+                      event.preventDefault();
+                      setTyped();
+                    }}
+                  >
+                    {regression ? (
+                      <NumberInput
+                        label={i18n.t('labeling.table.number', { target: labelSet.target })}
+                        value={number}
+                        onChange={setNumber}
+                        decimalSeparator={i18n.language === 'de' ? ',' : '.'}
+                        hideControls
+                        size="md"
+                        style={{ flex: 1 }}
+                      />
+                    ) : (
+                      <TextInput
+                        label={i18n.t('labeling.table.newValue')}
+                        value={newValue}
+                        onChange={(event) => setNewValue(event.currentTarget.value)}
+                        ref={typed}
+                        size="md"
+                        style={{ flex: 1 }}
+                      />
+                    )}
+                    <Button
+                      type="submit"
+                      variant="default"
+                      size="md"
+                      // The keyboard stays open from row to row.
+                      onPointerDown={(event) => event.preventDefault()}
+                      disabled={!(regression ? String(number).trim() : newValue.trim())}
+                    >
+                      {i18n.t('labeling.phone.set')}
+                    </Button>
+                  </form>
+                ) : (
+                  <ClassChips
+                    classes={classList}
+                    value={value}
+                    suggested={label?.state === 'suggested' ? label.value : null}
+                    onChoose={choose}
+                    label={labelSet.target}
+                    columns="dock"
+                  />
+                )}
+                <PhoneNav
+                  onPrevious={session.previous}
+                  onNext={session.next}
+                  onSkip={session.skip}
+                  onUndo={session.undo}
+                  canUndo={session.canUndo}
+                  atStart={session.index === 0}
+                  atEnd={session.index >= session.items.length - 1}
+                >
+                  {!regression && dockColumns(classList.map((entry) => entry.name)) === null && (
+                    <ActionIcon
+                      size={TOUCH}
+                      variant="default"
+                      aria-label={i18n.t('labeling.phone.findClass')}
+                      onClick={() => setFindOpen(true)}
+                    >
+                      <IconSearch size={20} />
+                    </ActionIcon>
+                  )}
+                  {!regression && !reviewing && classList.length > 0 && (
+                    <ActionIcon
+                      size={TOUCH}
+                      variant="default"
+                      aria-label={i18n.t('labeling.table.newValue')}
+                      aria-pressed={adding}
+                      onClick={() => setAdding((open) => !open)}
+                    >
+                      <IconPlus size={20} />
+                    </ActionIcon>
+                  )}
+                </PhoneNav>
+              </PhoneDock>
+            </>
+          ))}
+        <PhoneSheet
+          opened={rowsOpen}
+          onClose={() => setRowsOpen(false)}
+          title={i18n.t('labeling.phone.rowsAndFilter')}
+        >
+          <Stack gap="sm">
+            <Select
+              label={i18n.t('labeling.table.shown')}
+              value={filter}
+              onChange={(next) => next && setFilter(next as LabelFilter)}
+              allowDeselect={false}
+              data={filterOptions}
+            />
+            <div
+              className={phoneClasses.rows}
+              role="region"
+              aria-label={i18n.t('labeling.table.rowList')}
+              // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
+              tabIndex={0}
+            >
+              {rowTable}
+            </div>
+          </Stack>
+        </PhoneSheet>
+        <PhoneSheet
+          opened={suggestionsOpen}
+          onClose={() => setSuggestionsOpen(false)}
+          title={i18n.t('labeling.bulk.menu')}
+        >
+          {suggestionTools}
+        </PhoneSheet>
+        <PhoneSheet
+          opened={fasterOpen}
+          onClose={() => setFasterOpen(false)}
+          title={i18n.t('labeling.more.menu')}
+        >
+          {fasterTools}
+        </PhoneSheet>
+        <ClassSheet
+          opened={findOpen}
+          onClose={() => setFindOpen(false)}
+          list={classList}
+          value={value}
+          onChoose={choose}
+          label={labelSet.target}
+        />
+        {dialogs}
+      </div>
+    );
+  }
 
   return (
     <div
@@ -464,7 +992,7 @@ function RowLabeling({
           value={filter}
           onChange={(value) => value && setFilter(value as LabelFilter)}
           allowDeselect={false}
-          data={filters.map((value) => ({ value, label: i18n.t(`labeling.states.${value}`) }))}
+          data={filterOptions}
         />
         <Group gap={4} ml="auto" wrap="nowrap">
           <SaveStatus state={session.save} error={session.saveError} />
@@ -509,37 +1037,7 @@ function RowLabeling({
                   {i18n.t('labeling.bulk.menu')}
                 </Button>
               </Popover.Target>
-              <Popover.Dropdown>
-                <Stack gap="md">
-                  {isOwner && (
-                    <Button
-                      size="sm"
-                      variant="default"
-                      onClick={() => setSuggestOpen(true)}
-                      loading={labelJob.active}
-                    >
-                      {i18n.t('labeling.suggest.action')}
-                    </Button>
-                  )}
-                  {hasSuggestions && (
-                    <AcceptSuggestions
-                      labelSet={labelSet}
-                      onDone={() => {
-                        refreshSet();
-                        session.reload();
-                        onChanged?.();
-                      }}
-                    />
-                  )}
-                  {trainingUse && onTrainingUseChange && (
-                    <SuggestionsIntoTraining
-                      labelSet={labelSet}
-                      value={trainingUse}
-                      onChange={onTrainingUseChange}
-                    />
-                  )}
-                </Stack>
-              </Popover.Dropdown>
+              <Popover.Dropdown>{suggestionTools}</Popover.Dropdown>
             </Popover>
           )}
           <Popover
@@ -560,77 +1058,7 @@ function RowLabeling({
                 {i18n.t('labeling.more.menu')}
               </Button>
             </Popover.Target>
-            <Popover.Dropdown>
-              <Stack gap="md">
-                <Button
-                  size="sm"
-                  variant="default"
-                  onClick={() => {
-                    setFasterOpen(false);
-                    setRulesOpen(true);
-                  }}
-                >
-                  {i18n.t('labeling.rules.open')}
-                </Button>
-                <Button
-                  size="sm"
-                  variant="default"
-                  onClick={() => {
-                    setFasterOpen(false);
-                    setTeamOpen(true);
-                  }}
-                >
-                  {i18n.t('labeling.team.action')}
-                </Button>
-                {(labelSet.shared_in?.length ?? 0) > 0 && (
-                  <Switch
-                    size="sm"
-                    checked={mine}
-                    onChange={(event) => setMine(event.currentTarget.checked)}
-                    label={i18n.t('labeling.team.mine')}
-                  />
-                )}
-                {(labelSet.shared_in?.length ?? 0) > 0 && canEdit && (
-                  <Switch
-                    size="sm"
-                    checked={reviewing}
-                    onChange={(event) => setReviewing(event.currentTarget.checked)}
-                    label={i18n.t('labeling.team.secondOpinion')}
-                    description={i18n.t('labeling.team.secondOpinionRowsHelp')}
-                  />
-                )}
-                <GroupsPanel
-                  labelSet={labelSet}
-                  onStarted={labelJob.follow}
-                  busy={labelJob.active}
-                  groups={insights?.groups ?? null}
-                  current={group}
-                  onShow={setGroup}
-                />
-                {!regression && (
-                  <ErrorSearchPanel
-                    labelSet={labelSet}
-                    onStarted={labelJob.follow}
-                    busy={labelJob.active}
-                    flagged={insights?.errors?.count ?? null}
-                    showing={flagged}
-                    onShow={(on) => {
-                      setFlagged(on);
-                      if (on) {
-                        setFilter('all');
-                      }
-                    }}
-                  />
-                )}
-                {!regression && (
-                  <SpreadPanel
-                    labelSet={labelSet}
-                    onStarted={labelJob.follow}
-                    busy={labelJob.active}
-                  />
-                )}
-              </Stack>
-            </Popover.Dropdown>
+            <Popover.Dropdown>{fasterTools}</Popover.Dropdown>
           </Popover>
           <ExportMenu labelSet={labelSet} onImport={() => setImportOpen(true)} />
         </Group>
@@ -646,41 +1074,9 @@ function RowLabeling({
           <Text size="sm">{session.saveError}</Text>
         </Alert>
       )}
-      {labelJob.job && (
-        <JobNote
-          job={labelJob.job}
-          onShow={() => {
-            setFilter('suggested');
-            labelJob.dismiss();
-          }}
-          onClose={labelJob.dismiss}
-        />
-      )}
+      {jobNote}
       <VisuallyHidden aria-live="polite">{session.announcement}</VisuallyHidden>
-      {session.loading && session.items.length === 0 ? (
-        <Center py={60}>
-          <Loader size="sm" />
-        </Center>
-      ) : session.error ? (
-        <Box p="md">
-          <Alert
-            color="red"
-            icon={<StatusGlyph kind="failed" />}
-            title={i18n.t('labeling.errors.load')}
-          >
-            <Text size="sm">{session.error}</Text>
-            <Button size="sm" variant="default" mt="xs" onClick={session.reload}>
-              {i18n.t('labeling.errors.retry')}
-            </Button>
-          </Alert>
-        </Box>
-      ) : session.items.length === 0 ? (
-        <Box p="md">
-          <Text size="sm" c="dimmed">
-            {filter === 'open' ? i18n.t('labeling.table.allDone') : i18n.t('labeling.table.none')}
-          </Text>
-        </Box>
-      ) : (
+      {listState ?? (
         <div className={classes.tableWork} style={{ flex: 1 }}>
           {/* Scrolls on its own: focusable, so that keyboards can scroll it too. */}
           <div
@@ -690,45 +1086,7 @@ function RowLabeling({
             // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
             tabIndex={0}
           >
-            <table className={classes.rowTable} aria-label={i18n.t('labeling.table.rowList')}>
-              <thead>
-                <tr>
-                  <th scope="col">{labelSet.key_column || '#'}</th>
-                  {columnNames
-                    .filter((name) => name !== labelSet.key_column)
-                    .map((name) => (
-                      <th key={name} scope="col">
-                        {name}
-                      </th>
-                    ))}
-                  <th scope="col">{labelSet.target}</th>
-                </tr>
-              </thead>
-              <tbody ref={listRef}>
-                {session.items.map((entry, position) => (
-                  <tr
-                    key={entry.item}
-                    data-position={position}
-                    aria-selected={position === session.index}
-                    onClick={() => session.setIndex(position)}
-                  >
-                    <td>{entry.item}</td>
-                    {columnNames
-                      .filter((name) => name !== labelSet.key_column)
-                      .map((name) => (
-                        <td key={name}>{cellText(entry.values?.[name])}</td>
-                      ))}
-                    <td>
-                      {reviewing ? (
-                        <span aria-hidden>–</span>
-                      ) : (
-                        <TargetCell entry={entry} target={labelSet.target} />
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            {rowTable}
           </div>
           {current && (
             <section
@@ -840,49 +1198,7 @@ function RowLabeling({
           )}
         </div>
       )}
-      <Modal
-        opened={rulesOpen}
-        onClose={() => setRulesOpen(false)}
-        title={i18n.t('labeling.rules.title')}
-        size="xl"
-      >
-        <RulesEditor
-          labelSet={labelSet}
-          columns={columns.map((column) => column.name).filter((name) => name !== labelSet.target)}
-          onApplied={() => {
-            session.reload();
-            onChanged?.();
-          }}
-        />
-      </Modal>
-      <TeamDialog
-        opened={teamOpen}
-        onClose={() => setTeamOpen(false)}
-        labelSet={labelSet}
-        onChanged={refreshSet}
-      />
-      <SuggestDialog
-        opened={suggestOpen}
-        onClose={() => setSuggestOpen(false)}
-        labelSet={labelSet}
-        runId={presetRun}
-        onStarted={labelJob.follow}
-      />
-      <ImportLabelsDialog
-        opened={importOpen}
-        onClose={() => setImportOpen(false)}
-        labelSet={labelSet}
-        onImported={() => {
-          session.reload();
-          onChanged?.();
-        }}
-      />
-      <ShortcutsDialog
-        opened={helpOpen}
-        onClose={() => setHelpOpen(false)}
-        singleKeys={singleKeys}
-        onSingleKeysChange={setSingleKeys}
-      />
+      {dialogs}
     </div>
   );
 }
