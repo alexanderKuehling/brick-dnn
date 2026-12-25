@@ -253,7 +253,9 @@ export function useLabelSession(
   const confirm = useCallback(
     (wanted?: string[]) => {
       const chosen = targets(wanted).filter(
-        (entry) => entry.label?.state === 'suggested' && entry.label.value !== null
+        // A suggested mask has no value of its own: its classes are in the pixels.
+        (entry) =>
+          entry.label?.state === 'suggested' && (entry.label.value !== null || entry.label.has_mask)
       );
       const changes = chosen.map((entry) => ({
         item: entry.item,

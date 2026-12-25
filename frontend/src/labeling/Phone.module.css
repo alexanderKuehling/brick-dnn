@@ -1,0 +1,241 @@
+/*
+ * Labeling on phones (docs/design/wireframe.md 2.2): a narrow top, the item in the space that
+ * is left, and a dock with the classes and the navigation at the bottom. The view itself does
+ * not scroll; only a long table row does, between the two.
+ */
+.frame {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  outline: none;
+}
+
+/* The full screen the rows of a table are labeled in. */
+.screen {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  padding-top: env(safe-area-inset-top);
+  background: var(--bd-raised);
+}
+
+.top {
+  flex-shrink: 0;
+}
+
+.topRow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 52px;
+  padding: 4px 8px 4px 12px;
+}
+
+.topText {
+  flex: 1;
+  min-width: 0;
+}
+
+/* The primary action once there is one, and ⋯. */
+.actions {
+  flex-shrink: 0;
+}
+
+.topTitle {
+  overflow: hidden;
+  font-family: inherit;
+  font-weight: 650;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.progress {
+  height: 3px;
+  background: var(--bd-line);
+
+  & span {
+    display: block;
+    height: 100%;
+    background: var(--mantine-color-brick-6);
+    transition: width 160ms ease-out;
+
+    @media (prefers-reduced-motion: reduce) {
+      transition: none;
+    }
+  }
+}
+
+.bar {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 6px;
+  padding-inline: 4px 8px;
+}
+
+.where {
+  flex: 1;
+  min-width: 0;
+  color: var(--bd-text-2);
+  font-size: var(--mantine-font-size-xs);
+  text-align: end;
+}
+
+/* The image: as large as the space between top and dock allows. */
+.stage {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  min-height: 0;
+  margin: 0;
+  padding: 0 12px 8px;
+  touch-action: pan-y pinch-zoom;
+}
+
+.image {
+  display: block;
+  max-width: 100%;
+  max-height: 100%;
+  border: 1px solid var(--bd-line);
+  border-radius: 10px;
+  background: var(--bd-surface);
+  object-fit: contain;
+}
+
+/* A row of a table: every column, long texts in full. */
+.row {
+  flex: 1;
+  min-height: 0;
+  padding: 4px 16px 16px;
+  overflow: auto;
+  outline: none;
+  overscroll-behavior: contain;
+  touch-action: pan-y pinch-zoom;
+
+  &:focus-visible {
+    box-shadow: inset 0 0 0 2px var(--app-focus-ring);
+  }
+}
+
+.fields {
+  margin: 0;
+
+  & > div {
+    display: grid;
+    grid-template-columns: minmax(88px, 34%) minmax(0, 1fr);
+    gap: 12px;
+    padding-block: 9px;
+    border-bottom: 1px solid var(--bd-line);
+  }
+
+  & dt {
+    color: var(--bd-text-2);
+    font-size: var(--mantine-font-size-sm);
+    overflow-wrap: anywhere;
+  }
+
+  & dd {
+    margin: 0;
+    font-size: 16px;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+  }
+}
+
+.dock {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  gap: 8px;
+  padding: 8px 12px;
+  border-top: 1px solid var(--bd-line);
+  background: var(--bd-raised);
+}
+
+/* On the full screen the dock ends above the home indicator. */
+.screen .dock {
+  padding-bottom: calc(8px + env(safe-area-inset-bottom));
+}
+
+.suggestion {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.nav {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.navMiddle {
+  flex: 1;
+  min-width: 0;
+}
+
+.entry {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin: 0;
+  padding: 0;
+  font-size: var(--mantine-font-size-sm);
+  list-style: none;
+
+  & li {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+}
+
+.swatch {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  flex-shrink: 0;
+}
+
+.sheet {
+  height: auto;
+  max-height: 85dvh;
+}
+
+/* The grip of a sheet from below, as in the editor. */
+.sheetHeader {
+  padding-top: 22px;
+
+  &::before {
+    content: '';
+    position: absolute;
+    top: 8px;
+    left: 50%;
+    width: 36px;
+    height: 4px;
+    border-radius: 2px;
+    background: var(--bd-line-strong);
+    transform: translateX(-50%);
+  }
+}
+
+/* The rows of the table in the sheet: high enough for a finger. */
+.rows {
+  max-height: 46dvh;
+  margin-inline: calc(-1 * var(--mantine-spacing-md));
+  overflow: auto;
+  border-block: 1px solid var(--bd-line);
+
+  & td {
+    height: 44px;
+  }
+}

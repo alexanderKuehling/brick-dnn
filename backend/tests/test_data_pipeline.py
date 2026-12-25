@@ -433,6 +433,10 @@ def test_stratify_warning_for_tiny_classes():
         "Stratified split: 2 classes (b, c) have fewer than 3 rows, so not every part contains them."
     ]
     assert run(t, settings={"target": "y", "split": {"stratify": False}}).warnings == []
+    one = run(table({"x": np.arange(30.0), "y": ["a"] * 29 + ["b"]}), settings={"target": "y"})
+    assert one.warnings == [
+        "Stratified split: 1 class (b) has fewer than 3 rows, so not every part contains it."
+    ]
 
 
 def test_invalid_settings_raise():

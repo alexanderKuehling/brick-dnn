@@ -74,6 +74,22 @@ export const labeling: Messages<typeof en> = {
     redo: 'Wiederholen',
     position: '{{position}} von {{total}}',
   },
+  phone: {
+    close: 'Kennzeichnen beenden',
+    viewOf: '{{filter}}: Filter und Ansicht ändern',
+    findClass: 'Klasse suchen',
+    set: 'Setzen',
+    selected_one: '{{count}} Bild ausgewählt',
+    selected_other: '{{count}} Bilder ausgewählt',
+    clearSelection: 'Auswahl aufheben',
+    gridHint: 'Tippen Sie Bilder an, dann eine Klasse.',
+    toGrid: 'Raster zeigen',
+    toSingle: 'Einzeln zeigen',
+    train: 'Trainieren',
+    labelRows: 'Zeilen kennzeichnen',
+    labelRowsCount: 'Zeilen kennzeichnen ({{count}})',
+    rowsAndFilter: 'Zeilen und Filter',
+  },
   announce: {
     set: '{{item}}: {{value}} gesetzt.',
     suggested: '{{item}}: Vorschlag {{value}}.',
@@ -383,6 +399,10 @@ export const labeling: Messages<typeof en> = {
     size: 'Pinselgröße',
     opacity: 'Deckkraft der Maske',
     hint: 'Nicht bemalte Pixel bleiben offen, das Training übergeht sie: Ein paar Striche je Klasse genügen. Polygon: Ecken anklicken, Doppelklick oder Enter schließt es.',
+    unsavedTitle: 'Maske nicht gespeichert',
+    unsavedText:
+      'Was Sie auf diesem Bild gemalt haben, ist noch nicht gespeichert und geht verloren, wenn Sie weitergehen.',
+    discard: 'Verwerfen und weiter',
     viewOnly:
       'Masken malen Sie auf einem größeren Bildschirm; hier können Sie sie ansehen und Vorschläge übernehmen.',
   },

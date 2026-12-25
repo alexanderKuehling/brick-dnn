@@ -7,6 +7,8 @@ import { isSection, sectionLabel } from '@/settings/sections';
 /** The page each address shows, for the window title ("Data · Brick DNN"). */
 const PAGES: [pattern: string, title: (params: Record<string, string | undefined>) => string][] = [
   ['/app', () => i18n.t('nav.builder')],
+  // The page names the window after the label set once it is loaded.
+  ['/data/labels/:id', () => i18n.t('a11y.titles.labeling')],
   ['/data/:prepId?', () => i18n.t('nav.data')],
   ['/networks', () => i18n.t('nav.myNetworks')],
   ['/runs', () => i18n.t('nav.runs')],

@@ -489,8 +489,7 @@ wichtigsten Kürzel. Rechts (330 px): Klassen mit Anzahl (bei Masken: wie viele 
 enthalten; anlegen, ⋯ umbenennen, zusammenlegen, entfernen, solange ungenutzt), der Vorschlag mit Quelle und „Übernehmen“, eingeklappt „Hinweise
 zu den Klassen“. Raster: Vorschaubilder als Liste mit Mehrfachauswahl (Klick, Umschalt+Klick,
 Pfeiltasten und Leertaste), darunter die Chips für die Auswahl. Unter `lg` wird das rechte Panel
-zum Drawer (der Vorschlag steht dann unter dem Bild), unter `sm` sind die Filter ein Auswahlfeld,
-die Chips 48 px hoch und die Hauptaktion in der schwebenden `ActionBar`.
+zum Drawer (der Vorschlag steht dann unter dem Bild). Unter `sm` gilt die Telefon-Ansicht unten.
 
 - Hauptaktion `[▷ Mit diesen Daten trainieren]`; solange es keine zwei Klassen gibt
   `[Klassen anlegen]` (springt zum Feld „Neue Klasse“), danach deaktiviert mit dem Grund
@@ -522,15 +521,18 @@ die Chips 48 px hoch und die Hauptaktion in der schwebenden `ActionBar`.
   Wechsel“, sobald es Gruppen gibt. Über den Tabellenzeilen sammelt das Popover „Schneller
   kennzeichnen ▾“ dieselben Werkzeuge und „Regeln …“ (Modal: je Regel Name, Wert, Bedingungen
   wie *Zeilen filtern*, Treffer und Übereinstimmung; darunter Abdeckung und Widersprüche;
-  Hauptaktion des Modals „… Kennzeichnungen vorschlagen“). Auf dem Telefon gibt es sie nicht (dort nur Ansehen und
-  Kennzeichnen).
+  Hauptaktion des Modals „… Kennzeichnungen vorschlagen“). Auf dem Telefon stehen
+  die Werkzeuge der Tabelle im ⋯ („Schneller kennzeichnen“, ein Bottom-Sheet); für Bilder gibt es
+  sie dort nicht.
 - **Masken** (Phase D, 5.5): In einem Bestand für Masken ist die Einzelansicht der Editor: über
   dem Bild die Werkzeuge (Pinsel, Radierer, Füllen, Polygon als SegmentedControl mit Taste,
   Rückgängig), darunter Bild mit Maske, die Klassen als Chips („Malen mit Klasse“), Pinselgröße
   und Deckkraft, dann „Maske speichern“ (Sekundär; die Hauptaktion der Seite bleibt „Mit diesen
   Daten trainieren“) und bei Vorschlägen „Vorgeschlagene Maske übernehmen“. Phase E fügt das
-  Werkzeug „Klick“ (K) hinzu, mit einer Hinweiszeile unter den Knöpfen. Auf dem Telefon nur
-  Ansehen und Übernehmen.
+  Werkzeug „Klick“ (K) hinzu, mit einer Hinweiszeile unter den Knöpfen. Unter dem Editor
+  stehen ‹ Zurück · Überspringen · Weiter › wie bei Bildern; ist die Maske nicht gespeichert, fragt
+  die Seite vorher nach. Im Raster öffnet ein Klick das Bild. Auf dem Telefon nur Ansehen und
+  Übernehmen.
 - **Gemeinsam kennzeichnen** (Phase E): „Gemeinsam kennzeichnen …“ im ⋯ (Tabellen: im Popover
   „Schneller kennzeichnen ▾“) öffnet ein Modal mit drei Abschnitten: Geteilt in (Projekt wählen,
   „Teilen“), Wer kennzeichnet (Tabelle Person · Zugeteilt · Erledigt; „Zuteilen“), Übereinstimmung
@@ -538,10 +540,46 @@ die Chips 48 px hoch und die Hauptaktion in der schwebenden `ActionBar`.
   Schalter „Mir zugeteilt“ und „Zweite Meinung“ (zeigt die Kennzeichnung nicht). In der Tabelle
   stehen beide Schalter im Popover „Schneller kennzeichnen ▾“; bei „Zweite Meinung“ zeigen weder
   die Zeilenliste noch das Formular den Wert, und „Neuer Wert“ fehlt. „Vorschläge holen“ sehen nur
-  Besitzer. Auf dem Telefon gibt es das Modal und die Schalter nicht (dort nur Ansehen und
-  Kennzeichnen). Im Dialog „Geteilte Daten“ eines Netzes stehen geteilte Bestände als eigene
+  Besitzer. Auf dem Telefon öffnet das Modal aus dem ⋯; die Schalter stehen im
+  Sheet „Ansicht“. Im Dialog „Geteilte Daten“ eines Netzes stehen geteilte Bestände als eigene
   Gruppe „Bestände zum Kennzeichnen“; ihr Besitzer und der Besitzer des Netzes nehmen sie dort
   heraus (geteilt werden sie beim Kennzeichnen).
+- **Telefon** (unter `sm`): Kennzeichnen mit dem Daumen. Die Ansicht scrollt nicht; was man je
+  Eintrag braucht, liegt in einem Dock am unteren Rand, immer an derselben Stelle:
+
+```
+┌──────────────────────────────┐
+│ ▣  Small CNN ▾        ?  (A) │
+├──────────────────────────────┤
+│ Tomatenblätter             ⋯ │  Name; darunter Stand und was zum Training fehlt
+│ 10 von 36 · Noch 2 je Klasse │  ([▷ Trainieren] steht hier, sobald nichts mehr fehlt)
+│━━━━━━━───────────────────────│  Fortschritt, 3 px
+│ Offen ▾   1 von 16 · IMG_1 ⊞ │  Filter und Ansicht (Sheet) · Position · Raster
+│ ┌──────────────────────────┐ │
+│ │           Bild           │ │  der ganze Rest; wischen: weiter / zurück
+│ └──────────────────────────┘ │
+├──────────────────────────────┤
+│ gesund · 62 %   [Übernehmen] │  nur mit Vorschlag
+│ [ ■ gesund   ] [ ■ Mehltau ] │  Klassen, 48 px, in gleich breiten Spalten
+│ [‹] [↶]  Überspringen    [›] │  44 px
+├──────────────────────────────┤
+│ Daten  Netz  Training  Ergeb.│
+└──────────────────────────────┘
+```
+
+  - **Dock** (`PhoneParts.tsx`): Klassen in zwei Spalten, bei kurzen Namen drei bis fünf, ohne
+    Ziffern; mehr als drei Zeilen werden zu zwei, die seitlich scrollen, und eine Lupe öffnet alle
+    Klassen mit Suche. Ohne zwei Klassen steht hier `[Klassen anlegen]`.
+  - **Abweichung von der `ActionBar`:** Die Hauptaktion steht oben neben ⋯ statt in der schwebenden
+    Leiste. Beim Kennzeichnen ist sie die längste Zeit gesperrt und lag über den Klassen; solange
+    etwas fehlt, steht der Grund in der Kopfzeile statt eines gesperrten Buttons.
+  - **Raster:** drei Spalten; antippen wählt aus, dann erscheinen die Klassen im Dock.
+  - **Masken:** ansehen, Deckkraft, Farben mit Namen, „Vorgeschlagene Maske übernehmen“ im Dock.
+  - **Tabellenzeilen:** Über der Tabelle steht `[Zeilen kennzeichnen (112)]`. Es öffnet Vollbild (✕
+    schließt) mit einer Zeile nach der anderen: alle Spalten untereinander, lange Texte ganz, dazu
+    dasselbe Dock. „+“ nimmt einen neuen Wert auf, Zahlen haben den Button „Setzen“ (Zahlentastaturen
+    haben kein Enter). Die Liste der Zeilen liegt mit dem Filter im Sheet, Vorschläge, Werkzeuge,
+    CSV und Import im ⋯.
 - **Große Uploads** (Startfreigabe): Ein Upload von Bildern arbeitet höchstens zwei Minuten; was
   danach übrig ist, sagt eine gelbe Notiz („1.600 Bilder sind noch nicht hinzugefügt …“), die
   stehen bleibt, bis man sie schließt: dieselbe Datei noch einmal hochladen fügt den Rest hinzu.

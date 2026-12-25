@@ -101,10 +101,18 @@ chips with their number keys, *Previous · Skip · Next* and the main keys; on t
 classes with their counts (add, rename, merge, remove an unused one), the suggestion with its
 source, and the notes on the classes (folded; assistants read them too). The grid shows
 thumbnails as a multi-select list: click, Shift+click, or the arrow keys with Space select; a
-number key or a class chip labels the selection. Below `lg` the right panel is a drawer, on a
-phone the filters are a select and the chips 48 px high. The main action is **Train with this
+number key or a class chip labels the selection. Below `lg` the right panel is a drawer; phones
+have a view of their own (below). The main action is **Train with this
 data**; while there are fewer than two classes it is **Add classes**, and it stays disabled
 with its reason („Label 3 more per class“) until every labeled class has 5 confirmed images.
+
+**On phones** the view does not scroll: the classes, the suggestion with *Accept*, *Previous*,
+*Undo*, *Skip* and *Next* are in a dock at the bottom of the screen, the image fills the rest, and
+swiping over it goes to the next or the previous one. The line at the top says what a training
+still needs, and has *Train* once nothing is missing. *Open ▾* opens the filters, the order and
+the switches for labeling together; the button next to it shows the grid. Rows of a table are
+labeled on the full screen, one at a time (*Label rows* over the table), with *Set* for numbers
+and new values.
 
 Images, thumbnails and masks are only served through short-lived signed links
 (`/api/labeling/sets/<id>/file/?item=&size=thumb|image|mask&sig=`, valid 30 minutes) bound to
@@ -314,8 +322,8 @@ refused for them. Others find nothing (404). The number of people follows the pl
 collaborators of projects, as for networks. MCP tools find shared sets too and follow the same
 roles. The owner takes a set out of any project it is in, the project's owner too (the
 network's *Shared data* lists it); when a member leaves a project or becomes a viewer there,
-their own sets leave it and items given to people who can no longer label a set go back. The
-team panel and its switches are for wider screens; phones view and label.
+their own sets leave it and items given to people who can no longer label a set go back. On
+phones the team panel is in ⋯ and its switches are with the filters.
 
 - **Assigning.** The owner gives open items (no confirmed label, not skipped, not given yet)
   to the owner or an editor, in the set's order (*Give open items to*, how many). The dialog
@@ -416,6 +424,7 @@ and no layers, on purpose (concept 5.5). The masks are sent as class ids, one by
 - **Suggestions from a U-Net.** *Get suggestions* with a finished segmentation training of the
   user: its class map, scaled to each image, becomes a suggested mask (classes by name, the
   others stay open); *Accept the suggested mask* confirms it, or paint over it and save.
+  *Previous*, *Skip* and *Next* ask first when the mask has strokes that are not saved.
 - **Training.** *Train with this data* makes a segmentation dataset of the confirmed masks
   (`images/`, `masks/`, `classes.txt`; files are linked, not copied, where the file system
   allows): at least two masks, at most 32 classes. Unchanged masks give the dataset made

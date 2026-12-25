@@ -8,9 +8,12 @@ import {
   IconDots,
   IconDownload,
   IconKeyboard,
+  IconLayoutGrid,
+  IconPhoto,
   IconPhotoPlus,
   IconPlayerPlay,
   IconPlus,
+  IconSearch,
   IconSparkles,
   IconTag,
   IconTrash,
@@ -31,7 +34,6 @@ import {
   Menu,
   Radio,
   SegmentedControl,
-  Select,
   Stack,
   Switch,
   Text,
@@ -57,23 +59,37 @@ import {
 } from '@/api';
 import { PAGE_HEIGHT } from '@/components/AppHeader';
 import { ActionBar, type PageAction } from '@/components/layout';
+import { usePhone } from '@/components/layout/usePhone';
 import { StatusGlyph } from '@/components/status';
-import { i18n, useTranslation } from '@/i18n';
+import { i18n, useLanguage, useTranslation } from '@/i18n';
 import { loadSource, saveSource } from '@/training/settings';
 import { AcceptSuggestions, SuggestionsIntoTraining, type TrainingUse } from './BulkSuggestions';
-import { ClassChips } from './ClassChips';
+import { ClassChips, dockColumns } from './ClassChips';
 import { downloadLabels, ExportMenu, ImportLabelsDialog } from './Exchange';
 import { JobNote } from './JobNote';
 import { MaskEditor } from './MaskEditor';
 import { ErrorSearchPanel, GroupsPanel, SpreadPanel } from './MorePanels';
 import { countsText, KeysHint, SaveStatus, ShortcutsDialog, SuggestionNote } from './parts';
+import {
+  ClassSheet,
+  PhoneBar,
+  PhoneDock,
+  PhoneNav,
+  PhoneSaveError,
+  PhoneSheet,
+  PhoneSuggestion,
+  PhoneTop,
+  TOUCH,
+} from './PhoneParts';
 import { SuggestDialog } from './SuggestDialog';
 import { TeamDialog } from './TeamDialog';
 import { AddImagesDialog } from './UploadImagesDialog';
 import { useLabelJob } from './useLabelJob';
 import { useLabelSession } from './useLabelSession';
 import { useLabelShortcuts, useShortcutSetting } from './useLabelShortcuts';
+import { useSwipe } from './useSwipe';
 import classes from './ImageLabeling.module.css';
+import phoneClasses from './Phone.module.css';
 
 /** Confirmed images per class before a dataset can be made (labeling_images.MIN_PER_CLASS). */
 export const MIN_PER_CLASS = 5;
@@ -178,6 +194,11 @@ function Workspace({ initial }: { initial: LabelSet }) {
   const [mine, setMine] = useState(false);
   const [reviewing, setReviewing] = useState(false);
   const [teamOpen, setTeamOpen] = useState(false);
+  const language = useLanguage();
+  // The window is named after the label set.
+  useEffect(() => {
+    document.title = i18n.t('a11y.titles.format', { page: labelSet.name });
+  }, [labelSet.name, language]);
   const canEdit = (labelSet.role ?? 'owner') !== 'viewer';
   // Suggestions come from the owner's trainings: only the owner gets them.
   const isOwner = (labelSet.role ?? 'owner') === 'owner';
@@ -197,10 +218,12 @@ function Workspace({ initial }: { initial: LabelSet }) {
   const [trainingUse, setTrainingUse] = useState<TrainingUse>({ include: false, percent: 95 });
   const [singleKeys, setSingleKeys] = useShortcutSetting();
   const [classesOpen, classesDrawer] = useDisclosure(false);
+  const [viewOpen, viewSheet] = useDisclosure(false);
+  const [findOpen, findSheet] = useDisclosure(false);
   const wide = useMediaQuery('(min-width: 62em)', true, { getInitialValueInEffect: false });
   // Up to 1408 px "Get suggestions" is an icon with its name as tooltip: the bar keeps room.
   const roomy = useMediaQuery('(min-width: 88em)', true, { getInitialValueInEffect: false });
-  const phone = useMediaQuery('(max-width: 47.99em)', false, { getInitialValueInEffect: false });
+  const phone = usePhone();
   const area = useRef<HTMLDivElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
   const [search, setSearch] = useState('');
@@ -212,6 +235,9 @@ function Workspace({ initial }: { initial: LabelSet }) {
     }
     if (label.state === 'skipped') {
       return i18n.t('labeling.announce.skipped', { item: name });
+    }
+    if (label.value === null) {
+      return `${name}: ${i18n.t('labeling.masks.confirmed')}.`;
     }
     return i18n.t('labeling.announce.set', { item: name, value: label.value });
   }, []);
@@ -228,6 +254,43 @@ function Workspace({ initial }: { initial: LabelSet }) {
   );
   const session = useLabelSession(labelSet, query, describe);
   const current = session.current;
+
+  // The next two images are there before they are shown: going on does not wait for the network.
+  useEffect(() => {
+    if (layout === 'single') {
+      for (const entry of session.items.slice(session.index + 1, session.index + 3)) {
+        if (entry.image) {
+          new Image().src = entry.image;
+        }
+      }
+    }
+  }, [layout, session.items, session.index]);
+
+  // A painted mask that is not saved yet is not lost by going on to another image.
+  const maskDirty = useRef(false);
+  const leave = (go: () => void) => () => {
+    if (!maskDirty.current) {
+      go();
+      return;
+    }
+    modals.openConfirmModal({
+      title: i18n.t('labeling.masks.unsavedTitle'),
+      children: <Text size="sm">{i18n.t('labeling.masks.unsavedText')}</Text>,
+      labels: {
+        confirm: i18n.t('labeling.masks.discard'),
+        cancel: i18n.t('labeling.images.cancel'),
+      },
+      confirmProps: { color: 'red' },
+      onConfirm: () => {
+        maskDirty.current = false;
+        go();
+      },
+    });
+  };
+  const goNext = leave(session.next);
+  const goBack = leave(session.previous);
+  const skip = leave(session.skip);
+  const swipe = useSwipe(goNext, goBack);
 
   // The counts per class follow the labels (for the panel and the readiness of the export).
   const refreshSet = useCallback(() => {
@@ -324,21 +387,22 @@ function Workspace({ initial }: { initial: LabelSet }) {
               }
             },
         onAccept: () => {
-          if (layout === 'single' && current?.label?.state === 'suggested') {
+          // Enter also closes a polygon in the mask editor: it never accepts over open work.
+          if (layout === 'single' && current?.label?.state === 'suggested' && !maskDirty.current) {
             session.confirm();
           }
         },
-        onNext: layout === 'single' ? session.next : undefined,
-        onPrevious: layout === 'single' ? session.previous : undefined,
-        onSkip: layout === 'single' ? session.skip : undefined,
+        onNext: layout === 'single' ? goNext : undefined,
+        onPrevious: layout === 'single' ? goBack : undefined,
+        onSkip: layout === 'single' ? skip : undefined,
         onClear: masks ? undefined : () => session.clear(chosenItems),
         onUndo: masks ? undefined : session.undo,
         onRedo: masks ? undefined : session.redo,
-        onToggleView: () => setLayout((value) => (value === 'single' ? 'grid' : 'single')),
+        onToggleView: leave(() => setLayout((value) => (value === 'single' ? 'grid' : 'single'))),
         onSearch: labelSet.classes.length > 10 ? () => searchRef.current?.focus() : undefined,
         onHelp: () => setHelpOpen(true),
       }),
-      // `choose` reads the same values as the dependencies.
+      // `choose` and `leave` read the same values as the dependencies.
       [labelSet.classes, current, chosenItems, layout, session, masks]
     ),
     singleKeys
@@ -446,10 +510,25 @@ function Workspace({ initial }: { initial: LabelSet }) {
             icon: <IconDownload size={16} />,
             onClick: () => void downloadLabels(labelSet, 'csv'),
           },
-          {
-            label: i18n.t('labeling.exchange.folders'),
-            onClick: () => void downloadLabels(labelSet, 'folders'),
-          },
+          masks
+            ? {
+                label: i18n.t('labeling.exchange.masks'),
+                onClick: () => void downloadLabels(labelSet, 'masks'),
+              }
+            : {
+                label: i18n.t('labeling.exchange.folders'),
+                onClick: () => void downloadLabels(labelSet, 'folders'),
+              },
+          ...(masks
+            ? []
+            : [
+                {
+                  label: i18n.t('labeling.nav.redo'),
+                  icon: <IconArrowForwardUp size={16} />,
+                  onClick: session.redo,
+                  disabled: !session.canRedo,
+                },
+              ]),
         ]
       : []),
     {
@@ -479,6 +558,178 @@ function Workspace({ initial }: { initial: LabelSet }) {
     </Stack>
   );
 
+  // Filter, order and view: in the left panel, on phones in a sheet from below.
+  const viewControls = (
+    <>
+      <FilterList
+        value={filter}
+        onChange={(next) =>
+          leave(() => {
+            setFilter(next);
+            viewSheet.close();
+          })()
+        }
+        counts={session.counts ?? labelSet.counts}
+      />
+      <Radio.Group
+        label={i18n.t('labeling.images.order')}
+        value={order}
+        onChange={(value) => leave(() => setOrder(value as LabelOrder))()}
+        size={phone ? 'md' : 'xs'}
+      >
+        <Stack gap={phone ? 'sm' : 6} mt={6}>
+          <Radio value="uncertain" label={i18n.t('labeling.images.uncertainFirst')} />
+          <Radio value="confidence" label={i18n.t('labeling.images.certainFirst')} />
+          <Radio value="name" label={i18n.t('labeling.images.byName')} />
+          {insights?.groups && (
+            <Radio value="diversity" label={i18n.t('labeling.groups.diversity')} />
+          )}
+        </Stack>
+      </Radio.Group>
+      <SegmentedControl
+        aria-label={i18n.t('labeling.images.layout')}
+        value={layout}
+        onChange={(value) => leave(() => setLayout(value as Layout))()}
+        data={[
+          { value: 'single', label: i18n.t('labeling.images.single') },
+          { value: 'grid', label: i18n.t('labeling.images.grid') },
+        ]}
+        fullWidth
+      />
+      {together && (
+        <Stack gap={6}>
+          <Switch
+            size="sm"
+            checked={mine}
+            onChange={(event) => setMine(event.currentTarget.checked)}
+            label={i18n.t('labeling.team.mine')}
+          />
+          {labelSet.kind === 'images' && canEdit && (
+            <Switch
+              size="sm"
+              checked={reviewing}
+              onChange={(event) => {
+                setReviewing(event.currentTarget.checked);
+                setLayout('single');
+              }}
+              label={i18n.t('labeling.team.secondOpinion')}
+              description={i18n.t('labeling.team.secondOpinionHelp')}
+            />
+          )}
+          {!canEdit && (
+            <Text size="xs" c="dimmed">
+              {i18n.t('labeling.team.viewerNote')}
+            </Text>
+          )}
+        </Stack>
+      )}
+    </>
+  );
+
+  // Phones: the suggestion, the classes and the navigation in a dock at the bottom.
+  const label = reviewing ? null : (current?.label ?? null);
+  const value = label?.state === 'confirmed' ? label.value : null;
+  const selecting = layout === 'grid' && !masks;
+  const manyClasses = dockColumns(labelSet.classes.map((entry) => entry.name)) === null;
+  const dock =
+    labelSet.classes.length < 2 ? (
+      <PhoneDock>
+        <ActionBar primary={primary} />
+      </PhoneDock>
+    ) : session.items.length === 0 || (masks && layout === 'grid') ? null : (
+      <PhoneDock>
+        {selecting && (
+          <Group gap="xs" wrap="nowrap">
+            <Text size="sm" c={selected.size ? undefined : 'dimmed'} style={{ flex: 1 }}>
+              {selected.size
+                ? i18n.t('labeling.phone.selected', { count: selected.size })
+                : i18n.t('labeling.phone.gridHint')}
+            </Text>
+            {selected.size > 0 ? (
+              <Button
+                variant="subtle"
+                size="compact-sm"
+                h={TOUCH}
+                onClick={() => setSelected(new Set())}
+              >
+                {i18n.t('labeling.phone.clearSelection')}
+              </Button>
+            ) : (
+              <ActionIcon
+                size={TOUCH}
+                variant="default"
+                aria-label={i18n.t('labeling.nav.undo')}
+                onClick={session.undo}
+                disabled={!session.canUndo}
+              >
+                <IconArrowBackUp size={20} />
+              </ActionIcon>
+            )}
+          </Group>
+        )}
+        {layout === 'single' && masks && (
+          <>
+            {label?.state === 'suggested' && label.has_mask && (
+              <Button variant="default" h={TOUCH} fullWidth onClick={() => session.confirm()}>
+                {i18n.t('labeling.masks.accept')}
+              </Button>
+            )}
+            <ul className={phoneClasses.legend} aria-label={i18n.t('labeling.images.classes')}>
+              {labelSet.classes.map((entry) => (
+                <li key={entry.name}>
+                  <span
+                    className={phoneClasses.swatch}
+                    style={{ background: entry.color }}
+                    aria-hidden
+                  />
+                  {entry.name}
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+        {layout === 'single' && !masks && label && (
+          <PhoneSuggestion label={label} onAccept={() => session.confirm()} />
+        )}
+        {!masks && (!selecting || selected.size > 0) && (
+          <ClassChips
+            classes={labelSet.classes}
+            value={selecting ? null : value}
+            suggested={!selecting && label?.state === 'suggested' ? label.value : null}
+            onChoose={choose}
+            label={
+              selecting
+                ? i18n.t('labeling.images.classForSelection', { count: selected.size })
+                : i18n.t('labeling.images.classOf', { name: current?.item ?? '' })
+            }
+            columns="dock"
+          />
+        )}
+        {layout === 'single' && (
+          <PhoneNav
+            onPrevious={goBack}
+            onNext={goNext}
+            onSkip={skip}
+            onUndo={masks ? undefined : session.undo}
+            canUndo={session.canUndo}
+            atStart={session.index === 0}
+            atEnd={session.index >= session.total - 1}
+          >
+            {!masks && manyClasses && (
+              <ActionIcon
+                size={TOUCH}
+                variant="default"
+                aria-label={i18n.t('labeling.phone.findClass')}
+                onClick={findSheet.open}
+              >
+                <IconSearch size={20} />
+              </ActionIcon>
+            )}
+          </PhoneNav>
+        )}
+      </PhoneDock>
+    );
+
   return (
     <div className={classes.page} style={{ height: PAGE_HEIGHT }}>
       {!phone && (
@@ -489,63 +740,7 @@ function Workspace({ initial }: { initial: LabelSet }) {
           <Text size="xs" c="dimmed">
             {i18n.t('labeling.images.imageCount', { count: labelSet.n_items })}
           </Text>
-          <FilterList
-            value={filter}
-            onChange={setFilter}
-            counts={session.counts ?? labelSet.counts}
-          />
-          <Radio.Group
-            label={i18n.t('labeling.images.order')}
-            value={order}
-            onChange={(value) => setOrder(value as LabelOrder)}
-            size="xs"
-          >
-            <Stack gap={6} mt={6}>
-              <Radio value="uncertain" label={i18n.t('labeling.images.uncertainFirst')} />
-              <Radio value="confidence" label={i18n.t('labeling.images.certainFirst')} />
-              <Radio value="name" label={i18n.t('labeling.images.byName')} />
-              {insights?.groups && (
-                <Radio value="diversity" label={i18n.t('labeling.groups.diversity')} />
-              )}
-            </Stack>
-          </Radio.Group>
-          <SegmentedControl
-            aria-label={i18n.t('labeling.images.layout')}
-            value={layout}
-            onChange={(value) => setLayout(value as Layout)}
-            data={[
-              { value: 'single', label: i18n.t('labeling.images.single') },
-              { value: 'grid', label: i18n.t('labeling.images.grid') },
-            ]}
-            fullWidth
-          />
-          {together && (
-            <Stack gap={6}>
-              <Switch
-                size="sm"
-                checked={mine}
-                onChange={(event) => setMine(event.currentTarget.checked)}
-                label={i18n.t('labeling.team.mine')}
-              />
-              {labelSet.kind === 'images' && canEdit && (
-                <Switch
-                  size="sm"
-                  checked={reviewing}
-                  onChange={(event) => {
-                    setReviewing(event.currentTarget.checked);
-                    setLayout('single');
-                  }}
-                  label={i18n.t('labeling.team.secondOpinion')}
-                  description={i18n.t('labeling.team.secondOpinionHelp')}
-                />
-              )}
-              {!canEdit && (
-                <Text size="xs" c="dimmed">
-                  {i18n.t('labeling.team.viewerNote')}
-                </Text>
-              )}
-            </Stack>
-          )}
+          {viewControls}
           {labelSet.kind === 'images' && (
             <GroupsPanel
               labelSet={labelSet}
@@ -574,46 +769,98 @@ function Workspace({ initial }: { initial: LabelSet }) {
       )}
 
       <main className={classes.center} aria-label={labelSet.name}>
-        <div className={classes.toolbar}>
-          <Text size="sm" c="dimmed" className={classes.toolbarStatus}>
-            {countsText(session.counts ?? labelSet.counts)}
-          </Text>
-          <Group gap={4} wrap="nowrap">
-            <SaveStatus state={session.save} error={session.saveError} />
-            <Tooltip label={i18n.t('labeling.nav.undo')}>
+        {phone ? (
+          <>
+            <PhoneTop
+              title={labelSet.name}
+              counts={session.counts ?? labelSet.counts}
+              note={labelSet.classes.length >= 2 ? blocked : null}
+              save={session.save}
+            >
+              <ActionBar
+                className={phoneClasses.actions}
+                primary={
+                  blocked === null
+                    ? { ...primary, label: i18n.t('labeling.phone.train') }
+                    : undefined
+                }
+                more={more}
+              />
+            </PhoneTop>
+            <PhoneBar shown={i18n.t(`labeling.states.${filter}`)} onOpen={viewSheet.open}>
+              <Text component="span" className={phoneClasses.where} truncate>
+                {layout === 'grid'
+                  ? i18n.t('labeling.images.imageCount', { count: session.total })
+                  : current && (
+                      <>
+                        {current.label?.state === 'confirmed' && !reviewing && (
+                          <StatusGlyph kind="done" size={12} />
+                        )}{' '}
+                        {i18n.t('labeling.nav.position', {
+                          position: session.index + 1,
+                          total: session.total,
+                        })}{' '}
+                        · {current.item.split('/').at(-1)}
+                      </>
+                    )}
+              </Text>
               <ActionIcon
+                size={TOUCH}
                 variant="subtle"
                 color="gray"
-                aria-label={i18n.t('labeling.nav.undo')}
-                disabled={!session.canUndo}
-                onClick={session.undo}
+                aria-label={i18n.t(
+                  layout === 'grid' ? 'labeling.phone.toSingle' : 'labeling.phone.toGrid'
+                )}
+                onClick={() => {
+                  setSelected(new Set());
+                  setLayout(layout === 'grid' ? 'single' : 'grid');
+                }}
               >
-                <IconArrowBackUp size={18} />
+                {layout === 'grid' ? <IconPhoto size={20} /> : <IconLayoutGrid size={20} />}
               </ActionIcon>
-            </Tooltip>
-            <Tooltip label={i18n.t('labeling.nav.redo')}>
-              <ActionIcon
-                variant="subtle"
-                color="gray"
-                aria-label={i18n.t('labeling.nav.redo')}
-                disabled={!session.canRedo}
-                onClick={session.redo}
-              >
-                <IconArrowForwardUp size={18} />
-              </ActionIcon>
-            </Tooltip>
-            <Tooltip label={i18n.t('labeling.keys.show')}>
-              <ActionIcon
-                variant="subtle"
-                color="gray"
-                aria-label={i18n.t('labeling.keys.show')}
-                onClick={() => setHelpOpen(true)}
-              >
-                <IconKeyboard size={18} />
-              </ActionIcon>
-            </Tooltip>
-          </Group>
-          {!phone && (
+            </PhoneBar>
+            <PhoneSaveError message={session.saveError} />
+          </>
+        ) : (
+          <div className={classes.toolbar}>
+            <Text size="sm" c="dimmed" className={classes.toolbarStatus}>
+              {countsText(session.counts ?? labelSet.counts)}
+            </Text>
+            <Group gap={4} wrap="nowrap">
+              <SaveStatus state={session.save} error={session.saveError} />
+              <Tooltip label={i18n.t('labeling.nav.undo')}>
+                <ActionIcon
+                  variant="subtle"
+                  color="gray"
+                  aria-label={i18n.t('labeling.nav.undo')}
+                  disabled={!session.canUndo}
+                  onClick={session.undo}
+                >
+                  <IconArrowBackUp size={18} />
+                </ActionIcon>
+              </Tooltip>
+              <Tooltip label={i18n.t('labeling.nav.redo')}>
+                <ActionIcon
+                  variant="subtle"
+                  color="gray"
+                  aria-label={i18n.t('labeling.nav.redo')}
+                  disabled={!session.canRedo}
+                  onClick={session.redo}
+                >
+                  <IconArrowForwardUp size={18} />
+                </ActionIcon>
+              </Tooltip>
+              <Tooltip label={i18n.t('labeling.keys.show')}>
+                <ActionIcon
+                  variant="subtle"
+                  color="gray"
+                  aria-label={i18n.t('labeling.keys.show')}
+                  onClick={() => setHelpOpen(true)}
+                >
+                  <IconKeyboard size={18} />
+                </ActionIcon>
+              </Tooltip>
+            </Group>
             <div className={classes.toolbarActions}>
               <Group gap="xs" wrap="nowrap">
                 {labelSet.kind === 'images' &&
@@ -649,26 +896,7 @@ function Workspace({ initial }: { initial: LabelSet }) {
                 </Text>
               )}
             </div>
-          )}
-        </div>
-        {phone && (
-          <Group gap="xs" px="sm" py={6} wrap="nowrap">
-            <Select
-              size="xs"
-              aria-label={i18n.t('labeling.images.filters')}
-              value={filter}
-              onChange={(value) => value && setFilter(value as LabelFilter)}
-              allowDeselect={false}
-              data={FILTERS.map((value) => ({
-                value,
-                label: i18n.t(`labeling.states.${value}`),
-              }))}
-              style={{ flex: 1 }}
-            />
-            <Button size="sm" variant="default" onClick={classesDrawer.open}>
-              {i18n.t('labeling.images.classes')}
-            </Button>
-          </Group>
+          </div>
         )}
 
         {labelJob.job && (
@@ -678,10 +906,11 @@ function Workspace({ initial }: { initial: LabelSet }) {
           ref={area}
           tabIndex={-1}
           className={classes.work}
+          data-fit={phone && layout === 'single' ? '' : undefined}
           aria-label={i18n.t('labeling.images.workArea')}
         >
           <VisuallyHidden aria-live="polite">{session.announcement}</VisuallyHidden>
-          {labelSet.classes.length > 10 && (
+          {!phone && labelSet.classes.length > 10 && (
             <Box px="md" pt="xs">
               <TextInput
                 ref={searchRef}
@@ -726,23 +955,53 @@ function Workspace({ initial }: { initial: LabelSet }) {
             <ImageGrid
               items={session.items}
               selected={selected}
-              onSelect={setSelected}
+              // Masks are painted one by one: the grid is an overview, a click opens the image.
+              onSelect={masks ? () => setLayout('single') : setSelected}
               focus={session.index}
               onFocus={session.setIndex}
               classes={labelSet.classes.map((entry) => entry.name)}
             />
           ) : masks ? (
             current && (
-              <MaskEditor
-                labelSet={labelSet}
-                item={current}
-                readOnly={phone}
-                onSaved={() => {
-                  refreshSet();
-                  session.reload();
-                }}
-                onAccept={() => session.confirm()}
-              />
+              <>
+                <MaskEditor
+                  labelSet={labelSet}
+                  item={current}
+                  readOnly={phone}
+                  onSaved={() => {
+                    refreshSet();
+                    session.reload();
+                  }}
+                  onAccept={() => session.confirm()}
+                  onDirtyChange={(dirty) => {
+                    maskDirty.current = dirty;
+                  }}
+                  swipe={phone ? swipe : undefined}
+                />
+                {!phone && (
+                  <Box pb="md">
+                    <ItemNav
+                      position={session.index}
+                      total={session.total}
+                      onPrevious={goBack}
+                      onSkip={skip}
+                      onNext={goNext}
+                    />
+                  </Box>
+                )}
+              </>
+            )
+          ) : phone ? (
+            current && (
+              <figure className={phoneClasses.stage} {...swipe}>
+                {/* A new element per image: the one before never stands there under a new name. */}
+                <img
+                  key={current.item}
+                  src={current.image}
+                  alt={current.item}
+                  className={phoneClasses.image}
+                />
+              </figure>
             )
           ) : (
             current && (
@@ -753,16 +1012,15 @@ function Workspace({ initial }: { initial: LabelSet }) {
                 total={session.total}
                 labelSet={labelSet}
                 onChoose={choose}
-                onPrevious={session.previous}
-                onNext={session.next}
-                onSkip={session.skip}
-                phone={phone}
+                onPrevious={goBack}
+                onNext={goNext}
+                onSkip={skip}
                 showSuggestion={!wide}
                 onAccept={() => session.confirm()}
               />
             )
           )}
-          {layout === 'grid' && !masks && session.items.length > 0 && (
+          {!phone && layout === 'grid' && !masks && session.items.length > 0 && (
             <Box px="md" pb="md">
               <ClassChips
                 classes={labelSet.classes}
@@ -777,7 +1035,7 @@ function Workspace({ initial }: { initial: LabelSet }) {
             </Box>
           )}
         </div>
-        {phone && <ActionBar primary={primary} more={more} sticky />}
+        {phone && dock}
       </main>
 
       {wide ? (
@@ -791,9 +1049,32 @@ function Workspace({ initial }: { initial: LabelSet }) {
           position={phone ? 'bottom' : 'right'}
           title={i18n.t('labeling.images.classes')}
           size={phone ? '80%' : 360}
+          classNames={phone ? { header: phoneClasses.sheetHeader } : undefined}
         >
           {classesPanel}
         </Drawer>
+      )}
+
+      {phone && (
+        <>
+          <PhoneSheet
+            opened={viewOpen}
+            onClose={viewSheet.close}
+            title={i18n.t('labeling.images.layout')}
+          >
+            <Stack gap="md" pb="xs">
+              {viewControls}
+            </Stack>
+          </PhoneSheet>
+          <ClassSheet
+            opened={findOpen}
+            onClose={findSheet.close}
+            list={labelSet.classes}
+            value={value}
+            onChoose={choose}
+            label={i18n.t('labeling.images.classes')}
+          />
+        </>
       )}
 
       <ShortcutsDialog
@@ -884,7 +1165,6 @@ interface SingleImageProps {
   onNext: () => void;
   onSkip: () => void;
   onAccept: () => void;
-  phone: boolean;
   /** Without the right panel (below lg) the suggestion stands under the image. */
   showSuggestion: boolean;
 }
@@ -899,7 +1179,6 @@ function SingleImage({
   onNext,
   onSkip,
   onAccept,
-  phone,
   showSuggestion,
 }: SingleImageProps) {
   useTranslation();
@@ -927,31 +1206,51 @@ function SingleImage({
         onChoose={onChoose}
         label={i18n.t('labeling.images.classOf', { name })}
       />
-      <Group gap="xs" justify="center">
-        <Button
-          size="sm"
-          variant="subtle"
-          leftSection={<IconChevronLeft size={16} />}
-          onClick={onPrevious}
-          disabled={position === 0}
-        >
-          {i18n.t('labeling.nav.previous')}
-        </Button>
-        <Button size="sm" variant="subtle" onClick={onSkip}>
-          {i18n.t('labeling.nav.skip')}
-        </Button>
-        <Button
-          size="sm"
-          variant="subtle"
-          rightSection={<IconChevronRight size={16} />}
-          onClick={onNext}
-          disabled={position >= total - 1}
-        >
-          {i18n.t('labeling.nav.next')}
-        </Button>
-      </Group>
-      {!phone && <KeysHint />}
+      <ItemNav
+        position={position}
+        total={total}
+        onPrevious={onPrevious}
+        onSkip={onSkip}
+        onNext={onNext}
+      />
+      <KeysHint />
     </div>
+  );
+}
+
+/** Back, skip and next under an image (phones have them in the dock). */
+function ItemNav({
+  position,
+  total,
+  onPrevious,
+  onSkip,
+  onNext,
+}: Pick<SingleImageProps, 'position' | 'total' | 'onPrevious' | 'onSkip' | 'onNext'>) {
+  useTranslation();
+  return (
+    <Group gap="xs" justify="center">
+      <Button
+        size="sm"
+        variant="subtle"
+        leftSection={<IconChevronLeft size={16} />}
+        onClick={onPrevious}
+        disabled={position === 0}
+      >
+        {i18n.t('labeling.nav.previous')}
+      </Button>
+      <Button size="sm" variant="subtle" onClick={onSkip}>
+        {i18n.t('labeling.nav.skip')}
+      </Button>
+      <Button
+        size="sm"
+        variant="subtle"
+        rightSection={<IconChevronRight size={16} />}
+        onClick={onNext}
+        disabled={position >= total - 1}
+      >
+        {i18n.t('labeling.nav.next')}
+      </Button>
+    </Group>
   );
 }
 
