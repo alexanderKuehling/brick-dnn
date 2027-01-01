@@ -402,7 +402,7 @@ def _done(prep: DataPrep, user, options: dict[str, Any]) -> list[str]:
     notes = []
     for step, report in zip(prep.steps, _preview(prep, user)["steps"], strict=False):
         columns = (step.get("params") or {}).get("columns") or []
-        known = columns in ([options["target"]], options["ignore"])
+        known = bool(columns) and columns in ([options["target"]], options["ignore"])
         note = str(report.get("summary") or "").strip().removesuffix(".")
         if known or not note or step["type"] == "formula":
             continue
@@ -463,6 +463,12 @@ def _prepare(job: QuickTraining, request: Request, upload) -> dict[str, Any]:
         new = [{"type": "formula", "params": feature} for feature in options["features"]]
         place = _place(prep, user)
         if place:
+            # Trees cut along the axes; the diagonals let them follow a coast or a border.
+            x, y = (f"`{place[axis]}`" for axis in "xy")
+            new += [
+                {"type": "formula", "params": {"name": name, "expression": expression}}
+                for name, expression in (("diagonal_1", f"{x} + {y}"), ("diagonal_2", f"{x} - {y}"))
+            ]
             new.append({"type": "nearby_rows", "params": place})
         if new:
             steps = data_answers.complete_steps([*prep.steps, *new])

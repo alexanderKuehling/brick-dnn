@@ -16,7 +16,7 @@ import json
 import logging
 import time
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any
 from urllib.parse import urlsplit
 
@@ -97,15 +97,23 @@ logger = logging.getLogger(__name__)
 # Newest first; an unknown version requested by a client is answered with the newest.
 PROTOCOL_VERSIONS = ("2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05")
 
-INSTRUCTIONS = """\
+TABLE_INSTRUCTIONS = """\
 Predicting a column of a local table (CSV, Excel)? Call train_table once, first: it cleans,
 trains, compares, tunes and predicts in one call, by far the cheapest way in tokens.
 
+"""
+INSTRUCTIONS = (
+    TABLE_INSTRUCTIONS
+    + """\
 Everything else, step by step: neural networks from layers ("bricks", a JSON graph that starts
 with an Input layer) and their PyTorch code, classical models, images, segmentation, text, data
 preparation, training, ensembles, explanations. Before the first of these, read get_guide for
 your topic once. If an answer says approval_required, the user decides in the web app: check
 with get_approval, do not repeat the call."""
+)
+# /api/mcp/?tools=tables lists only what a project on a table needs. The names of all tools are
+# part of every request of a conversation, about 1,500 tokens each time.
+TOOL_SETS = {"tables": ("train_table", "get_approval")}
 
 GRAPH_SCHEMA: dict[str, Any] = {
     "type": "object",
@@ -2558,11 +2566,21 @@ def _can_write(request: Request) -> bool:
     return not (isinstance(token, ApiToken) and token.read_only)
 
 
+def _tool_set(request: Request) -> tuple[str, ...] | None:
+    return TOOL_SETS.get(request.query_params.get("tools", ""))
+
+
 def _tools_for(request: Request) -> list[Tool]:
-    return [tool for tool in TOOLS.values() if _can_write(request) or not tool.writes]
+    chosen = _tool_set(request)
+    return [
+        # A short list is there at once: looking tools up first would cost a step.
+        tool if chosen is None else replace(tool, always_load=True)
+        for tool in TOOLS.values()
+        if (_can_write(request) or not tool.writes) and (chosen is None or tool.name in chosen)
+    ]
 
 
-def _initialize(params: dict[str, Any]) -> dict[str, Any]:
+def _initialize(request: Request, params: dict[str, Any]) -> dict[str, Any]:
     requested = params.get("protocolVersion")
     return {
         "protocolVersion": requested if requested in PROTOCOL_VERSIONS else PROTOCOL_VERSIONS[0],
@@ -2572,7 +2590,7 @@ def _initialize(params: dict[str, Any]) -> dict[str, Any]:
             "title": "Brick DNN",
             "version": brickdnn.__version__,
         },
-        "instructions": INSTRUCTIONS,
+        "instructions": TABLE_INSTRUCTIONS.strip() if _tool_set(request) else INSTRUCTIONS,
     }
 
 
@@ -2693,7 +2711,7 @@ def handle_message(request: Request, message: Any) -> dict[str, Any] | None:
         return _error(message_id, -32602, "'params' must be an object.")
     try:
         if method == "initialize":
-            result = _initialize(params)
+            result = _initialize(request, params)
         elif method == "ping":
             result = {}
         elif method == "tools/list":

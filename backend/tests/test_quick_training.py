@@ -26,6 +26,7 @@ from rest_framework.test import APIClient  # noqa: E402
 from brick_dnn_core import approvals, budgets, quick_models, quick_training  # noqa: E402
 from brick_dnn_core.models import (  # noqa: E402
     ApiToken,
+    DataPrep,
     DataSource,
     QuickTraining,
     TrainingRun,
@@ -413,3 +414,41 @@ def test_the_probability_can_stand_next_to_the_label():
     ):
         with pytest.raises(FileError):
             result_of(layout, {**options, **wrong}, "classification", names)
+
+
+def test_a_table_with_coordinates_learns_from_its_neighbours(mcp, real_processes):
+    rng = random.Random(1)
+    lines = ["Longitude,Latitude,price"]
+    for _ in range(250):
+        x, y = rng.uniform(5, 15), rng.uniform(47, 55)
+        lines.append(f"{x:.4f},{y:.4f},{1000 * (x + y) + rng.gauss(0, 50):.0f}")
+    path = asked(mcp, target="price", predict_file="test.csv", boosting_models=1)
+    assert (
+        send(path, "\n".join(lines).encode(), b"Longitude,Latitude\n6,48\n14,54\n").status_code
+        == 200
+    )
+    status, text = report(path)
+    assert status == 200, text
+    assert "the mean of 'price' of the 5, 10, 30 nearest training rows" in text
+    steps = DataPrep.objects.get().steps
+    assert [s["type"] for s in steps][:3] == ["formula", "formula", "nearby_rows"]
+    answer = APIClient().get(f"{path}&get=predictions")
+    rows = list(csv.DictReader(io.StringIO(b"".join(answer.streaming_content).decode())))
+    assert float(rows[0]["price"]) < 60_000 < float(rows[1]["price"])
+
+
+def test_the_lean_address_lists_only_what_a_table_needs(ada, mcp):
+    def listed(client, address="/api/mcp/?tools=tables"):
+        body = {"jsonrpc": "2.0", "id": 1, "method": "tools/list"}
+        return client.post(address, body, format="json").json()["result"]["tools"]
+
+    tools = listed(mcp)
+    assert {tool["name"] for tool in tools} == {"train_table", "get_approval"}
+    assert all(tool["_meta"]["anthropic/alwaysLoad"] for tool in tools)
+    assert len(listed(mcp, "/api/mcp/?tools=unknown")) == len(listed(mcp, "/api/mcp/")) > 40
+    start = {"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}}
+    lean = mcp.post("/api/mcp/?tools=tables", start, format="json").json()["result"]
+    assert "train_table" in lean["instructions"] and "get_guide" not in lean["instructions"]
+    client, token = token_client(ada, "reader")
+    ApiToken.objects.filter(pk=token.pk).update(read_only=True)
+    assert {tool["name"] for tool in listed(client)} == {"get_approval"}
