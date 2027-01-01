@@ -48,6 +48,7 @@ from . import (
     history,
     hub_datasets,
     hub_publish,
+    quick_training,
     raw_predictions,
 )
 from . import data_service as data
@@ -96,6 +97,10 @@ logger = logging.getLogger(__name__)
 PROTOCOL_VERSIONS = ("2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05")
 
 INSTRUCTIONS = """\
+Predicting a column of a local table (CSV, Excel)? Call train_table once, first: it cleans,
+trains, compares, tunes and predicts in a single call and is by far the cheapest way in
+tokens. All other tools are for networks of your own, images, text, or work step by step.
+
 Brick DNN builds neural networks from layers ("bricks") and turns them into PyTorch code.
 A network is a JSON graph: {"version": 1, "nodes": [{"id": "in", "type": "Input",
 "params": {"shape": [784]}}, {"id": "fc", "type": "Linear", "params": {"out_features": 10}}],
@@ -346,9 +351,14 @@ class Tool:
     open_world: bool = False
     # Completes the arguments before anything else sees them (approvals, the activity log).
     prepare: Callable[[Request, dict[str, Any]], dict[str, Any]] | None = None
+    # Clients that load tools only when they are searched for (Claude Code) have this one
+    # right away: for the tool that saves the search and all the others.
+    always_load: bool = False
 
     def to_dict(self) -> dict[str, Any]:
+        meta = {"_meta": {"anthropic/alwaysLoad": True}} if self.always_load else {}
         return {
+            **meta,
             "name": self.name,
             "title": self.title,
             "description": self.description,
@@ -1300,6 +1310,15 @@ def start_training(request: Request, args: dict[str, Any]) -> Any:
     return data
 
 
+def train_table(request: Request, args: dict[str, Any]) -> Any:
+    _require_data()
+    _require_training()
+    try:
+        return quick_training.create(request, args)
+    except quick_training.QuickTrainingError as exc:
+        raise ToolError(str(exc)) from None
+
+
 def get_usage(request: Request, args: dict[str, Any]) -> Any:
     return usage_data(request)
 
@@ -2162,6 +2181,52 @@ TOOLS: dict[str, Tool] = {
                 },
             },
             prepare=training_arguments,
+        ),
+        Tool(
+            "train_table",
+            "Train on a table in one call",
+            "A whole project on a local CSV or Excel table: cleaning, encoding, training, "
+            "comparing, tuning, threshold, ensemble, predictions. Returns one shell command; "
+            "run it once with a timeout of 600000 ms. It uploads, waits, prints a short report "
+            "(all models with metrics, best model, important columns) and writes "
+            "predictions.csv. No need to look at the data or other tools first.",
+            train_table,
+            {
+                "target": {"type": "string", "description": "Column to predict"},
+                "train_file": {"type": "string", "description": "In the current folder"},
+                "predict_file": {"type": "string", "description": "CSV without the target"},
+                "ignore": {
+                    "type": "array",
+                    "items": {"type": "string"},
+                    "description": "Columns that are no features, e.g. ids",
+                },
+                "features": {
+                    "type": "object",
+                    "additionalProperties": {"type": "string"},
+                    "description": 'New columns: {name: formula}, e.g. {"ratio": "a / b"}',
+                },
+                "neural_networks": {"type": "integer", "description": "How many (default 1)"},
+                "boosting_models": {"type": "integer", "description": "How many (default 3)"},
+                "tune_trials": {
+                    "type": "integer",
+                    "description": "Tune the best model (default 0: no)",
+                },
+                "ensemble": {"type": "boolean", "description": "Also combine the best models"},
+                "threshold": {"description": 'Two classes: "best_f1" or a number'},
+                "keep_columns": {
+                    "type": "array",
+                    "items": {"type": "string"},
+                    "description": "predictions.csv: columns to keep (default all)",
+                },
+                "prediction_column": {"type": "string", "description": "Default: the target"},
+                "probability_column": {
+                    "type": "string",
+                    "description": "Two classes: also write the probability of the second",
+                },
+            },
+            ("target",),
+            writes=True,
+            always_load=True,
         ),
         Tool(
             "start_training",

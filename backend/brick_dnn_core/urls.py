@@ -20,6 +20,7 @@ from . import (
     oauth,
     predict_file_views,
     projects,
+    quick_training,
     recovery,
     tracking,
     two_factor,
@@ -188,6 +189,8 @@ urlpatterns = [
     path("mcp/", mcp.McpView.as_view(), name="mcp"),
     path("mcp", mcp.McpView.as_view(), name="mcp-no-slash"),
     # Uploads with a signed one-time link (MCP tool create_upload_link), without logging in.
+    # A whole table project in one call (MCP tool train_table): files in, report out.
+    path("quick-training/", quick_training.QuickTrainingView.as_view(), name="quick-training"),
     path("uploads/", upload_links.UploadLinkView.as_view(), name="upload-link"),
     # OAuth sign-in for MCP clients (the consent page itself is /oauth/authorize in the UI).
     path("oauth/register/", oauth.RegisterClientView.as_view(), name="oauth-register"),

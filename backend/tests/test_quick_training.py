@@ -1,0 +1,408 @@
+"""A whole table project in one call (MCP tool train_table, quick_training.py): the command,
+the link (who it belongs to, one use, expiry), the preparation, real trainings, the report and
+the predictions, and that no limit, budget or approval is skipped."""
+
+# ruff: noqa: F811 (the fixtures are imported from other test modules)
+
+from __future__ import annotations
+
+import csv
+import io
+import random
+import time
+from datetime import timedelta
+from urllib.parse import urlsplit
+
+import pytest
+
+pytest.importorskip("sklearn")
+
+from django.contrib.auth import get_user_model  # noqa: E402
+from django.core.files.uploadedfile import SimpleUploadedFile  # noqa: E402
+from django.core.management import call_command  # noqa: E402
+from django.utils import timezone  # noqa: E402
+from rest_framework.test import APIClient  # noqa: E402
+
+from brick_dnn_core import approvals, budgets, quick_models, quick_training  # noqa: E402
+from brick_dnn_core.models import (  # noqa: E402
+    ApiToken,
+    DataSource,
+    QuickTraining,
+    TrainingRun,
+)
+from brickdnn.training.predict_file import FileError, Layout, result_of  # noqa: E402
+
+from .test_budgets import token_client  # noqa: E402
+from .test_mcp import call  # noqa: E402
+from .test_predict_file import real_processes  # noqa: E402, F401 (a fixture)
+from .test_training_api import training_dir  # noqa: E402, F401 (a fixture)
+
+pytestmark = pytest.mark.django_db
+User = get_user_model()
+
+
+@pytest.fixture(autouse=True)
+def quick(settings, tmp_path, monkeypatch):
+    """Small scikit-learn models only: fast, and there without the boosting libraries."""
+    settings.DATA_PREP_DIR = tmp_path / "prepare"
+    settings.DATA_PREP_ENABLED = True
+    hist = quick_models.LIBRARIES["hist"]
+    monkeypatch.setitem(hist, "params", {"max_iter": 20, "random_state": 0})
+    small = {"learning_rate": 0.1, "max_leaf_nodes": 7}
+    monkeypatch.setattr(
+        quick_models, "BOOSTING", (("hist", small), ("hist", {**small, "max_leaf_nodes": 15}))
+    )
+
+
+@pytest.fixture
+def ada():
+    return User.objects.create_user("ada", password="correct-horse-battery")
+
+
+@pytest.fixture
+def mcp(ada):
+    return token_client(ada, "agent")[0]
+
+
+def customers(n: int = 260, target: bool = True, seed: int = 3) -> bytes:
+    """A table with an id, numbers as text with gaps, categories and a Yes/No target."""
+    rng = random.Random(seed)
+    out = io.StringIO()
+    writer = csv.writer(out)
+    writer.writerow(["id", "months", "contract", "paid", *(["Left"] if target else [])])
+    for i in range(n):
+        months = rng.randint(1, 60)
+        contract = rng.choice(["monthly", "yearly"])
+        left = months < 20 and contract == "monthly" or rng.random() < 0.1
+        paid = " " if i % 41 == 0 else f"{months * 12.5:.1f}"
+        row = [f"C{i:04d}", months, contract, paid]
+        writer.writerow([*row, *(["Yes" if left else "No"] if target else [])])
+    return out.getvalue().encode()
+
+
+def asked(client, **arguments) -> str:
+    """The link in the command of a call."""
+    arguments = {"target": "Left", "neural_networks": 0, "boosting_models": 2, **arguments}
+    result, text = call(client, "train_table", **arguments)
+    assert "isError" not in result, text
+    url = result["structuredContent"]["command"].split('"')[1]
+    parts = urlsplit(url)
+    return f"{parts.path}?{parts.query}"
+
+
+def refused(client, **arguments) -> str:
+    result, text = call(client, "train_table", **{"target": "Left", **arguments})
+    assert result.get("isError") is True, text
+    return text
+
+
+def send(path: str, train: bytes, predict: bytes | None = None):
+    files = {"train": SimpleUploadedFile("train.csv", train)}
+    if predict is not None:
+        files["predict"] = SimpleUploadedFile("test.csv", predict)
+    return APIClient().post(path, files, format="multipart")
+
+
+def report(path: str, seconds: float = 90) -> tuple[int, str]:
+    """Ask like ``curl --retry`` until the work is over."""
+    for _ in range(int(seconds / 0.2)):
+        response = APIClient().get(path)
+        if response.status_code != 503:
+            return response.status_code, response.content.decode()
+        assert response["Retry-After"] == str(quick_training.RETRY_SECONDS)
+        assert response.content == b""  # every byte printed while waiting costs tokens
+        time.sleep(0.2)
+    raise AssertionError("The quick training did not end.")
+
+
+# --------------------------------------------------------------------------- #
+# The whole way
+# --------------------------------------------------------------------------- #
+
+
+def test_one_call_cleans_trains_tunes_and_predicts(ada, mcp, real_processes):
+    path = asked(
+        mcp,
+        predict_file="test.csv",
+        ignore=["id"],
+        features={"per_month": "paid / months"},
+        tune_trials=2,
+        ensemble=True,
+        threshold="best_f1",
+        keep_columns=["id"],
+        probability_column="p",
+        prediction_column="left",
+    )
+    response = send(path, customers(), customers(40, target=False, seed=9))
+    assert response.status_code == 200, response.content
+    status, text = report(path)
+    assert status == 200, text
+    assert "260 rows: 208 train, 52 validation" in text
+    for name in ("HistGradientBoosting tuned | 2 trials", "Ensemble | average of"):
+        assert name in text
+    assert "Decision threshold:" in text
+    assert "Most important columns:" in text
+    assert "contract" in text.split("Most important columns:")[1]
+    assert "Not trained" not in text
+    assert len(text) < 2500  # the assistant reads it again with every later step
+
+    answer = APIClient().get(f"{path}&get=predictions")
+    rows = list(csv.DictReader(io.StringIO(b"".join(answer.streaming_content).decode())))
+    assert len(rows) == 40
+    assert list(rows[0]) == ["id", "p", "left"]
+    assert {row["left"] for row in rows} == {"Yes", "No"}  # the words of the file, not true/false
+    threshold = QuickTraining.objects.get().state["threshold"]
+    assert all((float(r["p"]) >= threshold) == (r["left"] == "Yes") for r in rows)
+
+    # Everything is in the web app, made by this token; the uploaded rows are gone.
+    runs = TrainingRun.objects.filter(owner=ada)
+    assert runs.count() == 4
+    assert {run.api_token.name for run in runs} == {"agent"}
+    assert DataSource.objects.get(owner=ada).name == "train"
+    job = QuickTraining.objects.get()
+    assert not (quick_training.folder(job.pk) / "input").exists()
+    assert job.expires_at < timezone.now() + timedelta(minutes=61)  # the result: an hour
+
+
+def test_a_number_is_predicted_in_its_own_units(mcp, real_processes):
+    lines = ["size,price"] + [f"{i},{1000 * i + 50_000}" for i in range(1, 241)]
+    path = asked(mcp, target="price", predict_file="test.csv", boosting_models=1)
+    assert send(path, "\n".join(lines).encode(), b"size\n30\n200\n").status_code == 200
+    status, text = report(path)
+    assert status == 200, text
+    assert "RMSE" in text
+    answer = APIClient().get(f"{path}&get=predictions")
+    rows = list(csv.DictReader(io.StringIO(b"".join(answer.streaming_content).decode())))
+    assert list(rows[0]) == ["size", "price"]
+    assert 60_000 < float(rows[0]["price"]) < 120_000 < float(rows[1]["price"])
+
+
+# --------------------------------------------------------------------------- #
+# The call
+# --------------------------------------------------------------------------- #
+
+
+@pytest.mark.parametrize(
+    ("arguments", "words"),
+    [
+        ({"target": " "}, "'target' must be"),
+        ({"train_file": 'a";rm -rf x;".csv'}, "'train_file' must be the name"),
+        ({"train_file": "$(id).csv"}, "'train_file' must be the name"),
+        ({"train_file": "train.exe"}, "CSV"),
+        ({"predict_file": "test.xlsx"}, "'predict_file' must be one of"),
+        ({"predict_file": "a;type=x.csv"}, "'predict_file' must be the name"),
+        ({"neural_networks": 0, "boosting_models": 0}, "at least one model"),
+        ({"boosting_models": 99}, "from 0 to 12"),
+        ({"tune_trials": True}, "whole number"),
+        ({"features": ["a / b"]}, "'features' must be an object"),
+        ({"threshold": 1.5}, "'threshold' must be"),
+        ({"ignore": [3]}, "list of column names"),
+    ],
+)
+def test_wrong_options_are_refused(mcp, arguments, words):
+    assert words in refused(mcp, **arguments)
+    assert not QuickTraining.objects.exists()
+
+
+def test_the_command_quotes_the_files_and_keeps_only_a_hash_of_the_key(mcp):
+    result, _ = call(
+        mcp, "train_table", target="Left", train_file="data/my train.csv", predict_file="test.csv"
+    )
+    command = result["structuredContent"]["command"]
+    assert "-F 'train=@my train.csv' -F predict=@test.csv" in command
+    assert command.count("http") == 1  # the address is written once
+    key = command.split("?key=")[1].split('"')[0]
+    job = QuickTraining.objects.get()
+    assert key not in str(job.__dict__)
+    assert job.key_hash == quick_training._hash(key)
+
+
+def test_a_read_only_token_cannot_ask(ada):
+    client, token = token_client(ada, "reader")
+    ApiToken.objects.filter(pk=token.pk).update(read_only=True)
+    assert "read-only" in refused(client)
+
+
+# --------------------------------------------------------------------------- #
+# The link
+# --------------------------------------------------------------------------- #
+
+
+def test_unknown_expired_and_unused_links(mcp):
+    for key in ("", "?key=", "?key=nope"):
+        assert APIClient().get(f"/api/quick-training/{key}").status_code == 403
+        assert send(f"/api/quick-training/{key}", b"a\n1\n").status_code == 403
+    path = asked(mcp)
+    assert APIClient().get(path).status_code == 409  # no files yet
+    QuickTraining.objects.update(expires_at=timezone.now() - timedelta(seconds=1))
+    assert send(path, customers()).status_code == 403
+    assert not DataSource.objects.exists()
+
+
+def test_a_link_ends_with_its_token(ada, real_processes):
+    client, token = token_client(ada, "agent")
+    path = asked(client)
+    ApiToken.objects.filter(pk=token.pk).update(read_only=True)
+    assert send(path, customers()).status_code == 403
+    ApiToken.objects.filter(pk=token.pk).update(
+        read_only=False, expires_at=timezone.now() - timedelta(seconds=1)
+    )
+    assert send(path, customers()).status_code == 403
+    ApiToken.objects.filter(pk=token.pk).update(expires_at=None)
+    User.objects.filter(pk=ada.pk).update(is_active=False)
+    assert send(path, customers()).status_code == 403
+    User.objects.filter(pk=ada.pk).update(is_active=True)
+    token.delete()
+    assert send(path, customers()).status_code == 403
+    assert not QuickTraining.objects.exists()
+    assert not DataSource.objects.exists()
+
+
+def test_the_files_are_taken_once(mcp, real_processes):
+    path = asked(mcp, boosting_models=1, ignore=["id"])
+    assert send(path, customers()).status_code == 200
+    assert send(path, customers()).status_code == 409
+    assert DataSource.objects.count() == 1
+    assert report(path)[0] == 200
+    assert APIClient().get(f"{path}&get=predictions").status_code == 404  # none asked for
+
+
+def test_wrong_files_say_what_is_wrong_and_leave_nothing(mcp, real_processes):
+    path = asked(mcp, target="left", ignore=["id"])
+    response = send(path, customers())
+    assert response.status_code == 422
+    assert "has no column 'left'. It has: id, months, contract, paid, Left." in (
+        response.content.decode()
+    )
+    assert send(path, customers(), customers()).status_code == 400  # no file to predict expected
+    path = asked(mcp, features={"x": "months / nothing"})
+    response = send(path, customers())
+    assert response.status_code == 422
+    assert "features: 'x': " in response.content.decode()
+    assert "nothing" in response.content.decode()
+    assert not DataSource.objects.exists()
+    assert not TrainingRun.objects.exists()
+
+
+def test_old_links_are_deleted_with_their_files(ada, mcp, real_processes):
+    path = asked(mcp, boosting_models=1, predict_file="test.csv")
+    assert send(path, customers(), customers(20, target=False)).status_code == 200
+    job = QuickTraining.objects.get()
+    folder = quick_training.folder(job.pk)
+    assert folder.is_dir()
+    assert quick_training.export_quick_trainings(ada)["quick_trainings"][0]["status"] == "training"
+    assert report(path)[0] == 200
+    QuickTraining.objects.update(expires_at=timezone.now() - timedelta(seconds=1))
+    call_command("purge_old_data")
+    assert not QuickTraining.objects.exists()
+    assert not folder.exists()
+
+
+# --------------------------------------------------------------------------- #
+# Limits
+# --------------------------------------------------------------------------- #
+
+
+def test_a_token_that_always_asks_waits_once_for_the_whole_call(ada, real_processes):
+    client, token = token_client(ada, "agent")
+    approvals.set_rule(ada, approvals.Rule(training_cpu_minutes=0), token=token)
+    result, text = call(client, "train_table", target="Left", neural_networks=0, boosting_models=1)
+    answer = result["structuredContent"]
+    assert answer["approval_required"] is True, text
+    assert not QuickTraining.objects.exists()
+    web = APIClient()
+    web.force_authenticate(ada)
+    approval = answer["approval"]["id"]
+    assert web.post(f"/api/approvals/{approval}/approve/").status_code == 200
+    done = call(client, "get_approval", id=approval)[0]["structuredContent"]
+    url = done["result"]["command"].split('"')[1]
+    path = f"{urlsplit(url).path}?{urlsplit(url).query}"
+    assert send(path, customers()).status_code == 200
+    status, text = report(path)
+    assert (status, "Not trained" in text) == (200, False)
+
+
+def test_trainings_above_the_approval_limit_are_left_out(ada, real_processes):
+    client, token = token_client(ada, "agent")
+    approvals.set_rule(ada, approvals.Rule(training_cpu_minutes=0.000001), token=token)
+    path = asked(client)
+    assert send(path, customers()).status_code == 200
+    status, text = report(path)
+    assert status == 422
+    assert "No training finished." in text
+    assert "above the" in text
+    assert "start_training" in text
+    assert not TrainingRun.objects.exists()
+
+
+def test_a_used_up_budget_stops_it(ada, real_processes, monkeypatch):
+    client, _token = token_client(ada, "agent")
+
+    def nothing_left(actor, *args, **kwargs):
+        assert actor.token.name == "agent"  # the budget of the token counts, not only the user's
+        raise budgets.BudgetError("The budget of this month is used up.")
+
+    monkeypatch.setattr(budgets, "run_limit", nothing_left)
+    path = asked(client)
+    assert send(path, customers()).status_code == 200
+    status, text = report(path)
+    assert status == 422
+    assert "The budget of this month is used up." in text
+
+
+def test_trainings_wait_for_a_free_place(ada, mcp, real_processes, settings):
+    settings.TRAINING_MAX_RUNS = 1
+    path = asked(mcp, ignore=["id"])
+    assert send(path, customers()).status_code == 200
+    assert TrainingRun.objects.count() == 1
+    status, text = report(path)
+    assert status == 200, text
+    assert TrainingRun.objects.filter(status="completed").count() == 2
+
+
+# --------------------------------------------------------------------------- #
+# Parts
+# --------------------------------------------------------------------------- #
+
+
+def test_an_ensemble_takes_the_best_of_every_kind_first():
+    def item(name, kind, family=None):
+        return {"name": name, "kind": kind, "family": family}
+
+    ranked = [
+        item("cat 1", "boosting", "catboost"),
+        item("cat 2", "boosting", "catboost"),
+        item("light", "boosting", "lightgbm"),
+        item("net", "network"),
+    ]
+    names = [m["name"] for m in quick_models.ensemble_members(ranked, 3)]
+    assert names == ["cat 1", "light", "net"]
+
+
+def test_one_hot_columns_count_for_their_source_column():
+    answer = {
+        "features": [
+            {"name": "contract=monthly", "mean": 0.03},
+            {"name": "months", "mean": 0.04},
+            {"name": "contract=yearly", "mean": 0.02},
+            {"name": "noise", "mean": -0.01},
+        ]
+    }
+    columns = ["months", "contract", "noise"]
+    assert quick_models.important_columns(answer, columns, 5) == ["contract", "months"]
+
+
+def test_the_probability_can_stand_next_to_the_label():
+    layout = Layout(["id", "a"], True, False, [("a", 1)], None, None, False)
+    options = {"columns": ["id"], "prediction_column": "left", "probability_column": "p"}
+    result = result_of(layout, options, "classification", ["No", "Yes"])
+    assert result.columns == ["id", "p", "left"]
+    assert (result.output, result.class_at, result.cells) == ("label_and_probability", 1, 2)
+    for wrong, names in (
+        ({"probability_column": "left"}, ["No", "Yes"]),
+        ({"probability_column": "id"}, ["No", "Yes"]),
+        ({}, ["a", "b", "c"]),
+        ({"output": "probability"}, ["No", "Yes"]),
+    ):
+        with pytest.raises(FileError):
+            result_of(layout, {**options, **wrong}, "classification", names)

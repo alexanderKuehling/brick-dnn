@@ -61,6 +61,7 @@ const TOOL_ICONS: Record<string, Icon> = {
   get_training_options: IconAdjustments,
   upload_dataset: IconUpload,
   check_training: IconChecklist,
+  train_table: IconPlayerPlay,
   start_training: IconPlayerPlay,
   list_training_runs: IconList,
   get_training_run: IconChartLine,
