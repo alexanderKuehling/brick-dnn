@@ -7,6 +7,7 @@ boosting models gets three libraries, one that asks for eight also gets other se
 
 from __future__ import annotations
 
+import math
 from typing import Any
 
 from . import training_service as training
@@ -85,7 +86,10 @@ SHORT = {
 
 
 def _settings(values: dict[str, Any]) -> str:
-    return ", ".join(f"{SHORT.get(k, k)} {v:g}" for k, v in values.items())
+    return ", ".join(
+        f"{SHORT.get(k, k)} {v:.3g}" if isinstance(v, float) else f"{SHORT.get(k, k)} {v}"
+        for k, v in values.items()
+    )
 
 
 def _chain(nodes: list[dict[str, Any]]) -> dict[str, Any]:
@@ -220,8 +224,24 @@ def metrics_of(state: dict[str, Any] | None) -> dict[str, Any] | None:
         "roc_auc": auc,
         "best_f1": best.get("f1"),
         "best_f1_threshold": best.get("threshold"),
+        "precision": best.get("precision"),
+        "recall": best.get("recall"),
         **found,
     }
+
+
+def found_settings(state: dict[str, Any]) -> dict[str, Any]:
+    """What only the finished run knows: the settings a search found and the trees kept."""
+    found: dict[str, Any] = {}
+    best = next(
+        (t for t in state.get("trials") or [] if t.get("trial") == state.get("best_trial")), None
+    )
+    if best is not None:
+        found["tuned"] = _settings(best.get("params") or {})
+    trees = (state.get("classical") or {}).get("iterations")
+    if isinstance(trees, int):
+        found["trees"] = trees
+    return found
 
 
 def important_columns(answer: dict[str, Any], columns: list[str], most: int) -> list[str]:
@@ -258,47 +278,106 @@ def _digits(items: list[dict[str, Any]]) -> int:
     return 0 if size >= 1000 else 2 if size >= 10 else 4
 
 
+def _named(item: dict[str, Any]) -> tuple[str, str]:
+    """Name and settings in two columns: ``CatBoost (lr 0.05, depth 6)``."""
+    name, _, inside = item["name"].partition(" (")
+    settings = item["settings"]
+    if item.get("tuned"):
+        settings = f"{item['tuned']} ({settings})"
+    return name, settings or inside.removesuffix(")")
+
+
+def _chosen(state: dict[str, Any], ranked: list[dict[str, Any]], digits: int) -> list[str]:
+    """The choice and why, in the words a report needs."""
+    best = ranked[0]
+    key, label = ("rmse", "RMSE") if state["task"] == "regression" else ("macro_f1", "macro F1")
+    if state["binary"]:
+        key, label, digits = "roc_auc", "ROC AUC", 4
+    elif key == "macro_f1":
+        digits = 4
+    name, settings = _named(best)
+    trees = f", {best['trees']} trees" if best.get("trees") else ""
+    lines = [f"**Chosen: {name}**, the best validation {label}. Settings: {settings}{trees}."]
+    singles = [item for item in ranked if item["kind"] != "ensemble"]
+    combined = next((item for item in ranked if item["kind"] == "ensemble"), None)
+    if combined is not None and singles:
+        one, other = (_value(i["metrics"].get(key), digits) for i in (combined, singles[0]))
+        verdict = "is better" if combined is best else "is not better"
+        lines.append(
+            f"The ensemble {verdict} than the best single model ({label} {one}, "
+            f"{_named(singles[0])[0]} {other})."
+        )
+    metrics = best["metrics"]
+    if state.get("threshold") is not None:
+        text = f"**Threshold: {state['threshold']:.4f}**"
+        best_f1 = metrics.get("best_f1_threshold")
+        if best_f1 is not None and math.isclose(state["threshold"], best_f1, abs_tol=1e-4):
+            text += (
+                f", the best F1 on validation: F1 {_value(metrics['best_f1'], 3)}, precision "
+                f"{_value(metrics['precision'], 3)}, recall {_value(metrics['recall'], 3)}"
+            )
+        lines.append(text + ".")
+    if state.get("important"):
+        lines.append(f"**Most important columns:** {', '.join(state['important'])}.")
+    lines.append(
+        "These rows also chose the model"
+        + (" and the threshold" if state.get("threshold") is not None else "")
+        + ": expect slightly worse results on new data."
+    )
+    return lines
+
+
 def report(job: Any, ranked: list[dict[str, Any]]) -> str:
-    """Markdown with everything a written report about the project needs, and no more."""
-    state = job.state
+    """The report.md of the project: everything about it a reader needs, and no more."""
+    state, options = job.state, job.options
     split = state.get("split") or [0, 0]
-    lines = [
-        f"{state['rows']:,} rows: {split[0]:,} train, {split[1]:,} validation (same split for "
-        "all models; metrics are on validation rows)."
-    ]
-    if state["notes"]:
-        lines.append(f"Prepared: {'; '.join(state['notes'])}.")
+    data = (
+        f"{state['rows']:,} rows: {split[0]:,} to train, {split[1]:,} to validate (same split for "
+        "all models)."
+    )
+    prepared = list(state["notes"])
+    if options["features"]:
+        made = ", ".join(f"{f['name']} = {f['expression']}" for f in options["features"])
+        prepared.append(f"new columns {made}")
+    if options["ignore"]:
+        prepared.append(f"left out {', '.join(options['ignore'])}")
+    if prepared:
+        data += f" Prepared: {'; '.join(prepared)}."
+    digits = _digits(ranked)
     if state["task"] == "regression":
-        digits = _digits(ranked)
         columns = [("RMSE", "rmse", digits), ("MAE", "mae", digits), ("R²", "r2", 4)]
     elif state["binary"]:
         columns = [
             ("ROC AUC", "roc_auc", 4),
-            ("F1 (best threshold)", "best_f1", 4),
-            ("threshold", "best_f1_threshold", 3),
-            ("accuracy (at 0.5)", "accuracy", 4),
+            ("F1*", "best_f1", 4),
+            ("Accuracy", "accuracy", 4),
         ]
     else:
-        columns = [("macro F1", "macro_f1", 4), ("accuracy", "accuracy", 4)]
-    lines += [
+        columns = [("Macro F1", "macro_f1", 4), ("Accuracy", "accuracy", 4)]
+    lines = [
+        f"# Predicting {options['target']}",
         "",
-        "| model | settings | " + " | ".join(label for label, _, _ in columns) + " |",
-        "|---" * (len(columns) + 2) + "|",
+        data,
+        "",
+        # Without spaces around the bars: shorter to read again, and word limits count bars.
+        f"|Model|Settings|{'|'.join(label for label, _, _ in columns)}|",
+        "|-" * (len(columns) + 2) + "|",
     ]
     for item in ranked:
-        cells = [_value(item["metrics"].get(key), digits) for _, key, digits in columns]
-        lines.append(f"| {item['name']} | {item['settings']} | " + " | ".join(cells) + " |")
-    failed = [i for i in state["items"] if i.get("error")]
-    lines += ["", *(f"Not trained: {i['name']}: {i['error']}" for i in failed)]
-    lines.append(f"Used for the predictions: {ranked[0]['name']}.")
-    if state.get("threshold") is not None:
-        lines.append(f"Decision threshold: {state['threshold']:g}.")
-    if state.get("important"):
-        lines.append(f"Most important columns: {', '.join(state['important'])}.")
+        cells = [_value(item["metrics"].get(key), at) for _, key, at in columns]
+        lines.append(f"|{'|'.join([*_named(item), *cells])}|")
+    note = "Metrics on the validation rows."
+    if state["binary"]:
+        note += " \\*At the model's best threshold; accuracy at 0.5."
+    lines += ["", note, ""]
+    lines += [f"Not trained: {i['name']}: {i['error']}" for i in state["items"] if i.get("error")]
+    lines += _chosen(state, ranked, digits)
     done = state.get("predicted")
     if done:
-        text = f"predictions.csv: {done['rows']:,} rows, columns {', '.join(done['columns'])}."
+        text = f"predictions.csv: {done['rows']:,} rows, columns {', '.join(done['columns'])}"
+        if done.get("class_counts"):
+            text += f" ({', '.join(f'{k}: {v:,}' for k, v in done['class_counts'].items())})"
         if done.get("failed"):
-            text += f" {done['failed']:,} rows without a prediction: {done['problems'][0]}"
-        lines.append(text)
-    return "\n".join(lines)
+            text += f"; {done['failed']:,} rows without a prediction: {done['problems'][0]}"
+        lines += ["", text.removesuffix(".") + "."]
+    return "\n".join(lines) + "\n"

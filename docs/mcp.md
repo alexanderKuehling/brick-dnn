@@ -106,6 +106,7 @@ Locally the URL is `http://localhost:8000/api/mcp/` (`make backend`) or
 
 | Tool                    | Access | Destructive | What it does                                                    |
 | ----------------------- | ------ | ----------- | --------------------------------------------------------------- |
+| `get_guide`             | read   |             | How the tools for a topic work together (`networks`, `classical_models`, `hybrid_networks`, `segmentation`, `text`, `tables`, `ensembles`, `limits_and_approvals`, `hugging_face`); the instructions of the server only say what there is, because every step of a conversation carries them |
 | `list_layer_types`      | read   |             | All layer types with one line per parameter (`types`: full specs), kernel bricks and classical models |
 | `list_examples`         | read   |             | Example networks: names and descriptions (`id`: one with its graph) |
 | `analyze_network`       | read   |             | Validate a graph, infer shapes and parameter counts, explain errors |
@@ -376,8 +377,9 @@ Only the names of the files go through the conversation, never their rows.
 ```
 
 The answer has one `command`. It uploads the files with a one-time link, waits without printing
-anything, prints a report (all models with their metrics on the same validation rows, what was
-cleaned, the most important columns, what was left out and why) and writes `predictions.csv`.
+anything, writes `predictions.csv` and a finished `report.md` and prints the report: what was
+cleaned, all models with settings and metrics on the same validation rows, the choice and why,
+the threshold, the most important columns, and what was left out and why.
 
 - **Preparation**: the fixes of the readiness check (numbers stored as text, missing values,
   categories, ids, constant columns), then `features`

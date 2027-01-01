@@ -91,7 +91,9 @@ EARLY_FIXES = ("numbers_as_text", "dates_as_text", "inconsistent_categories")
 # Warnings fixed like errors: such columns only teach a model the rows by heart.
 WARNINGS_FIXED = ("id_like", "constant")
 MAX_FIX_ROUNDS = 12
-TOP_FEATURES = 8
+TOP_FEATURES = 5
+# The report names the columns of a step up to this many.
+NAMED_COLUMNS = 4
 ENSEMBLE_SIZE = 4
 NEW_CALL = "Call train_table again."
 
@@ -258,9 +260,11 @@ def command(url: str, options: dict[str, Any]) -> str:
         files += f" -F {shlex.quote('predict=@' + options['predict_file'])}"
     curl = "curl -sS --fail-with-body"
     steps = [
-        f'U="{url}"; {curl} {files} "$U"',
+        # pipefail: a failed training must not look like a success because tee worked.
+        f'set -o pipefail; U="{url}"; {curl} {files} "$U"',
         # Without -S: curl would print a line for every time it asks again.
-        f'curl -s --fail-with-body --retry 200 --retry-max-time {COMMAND_SECONDS} "$U"',
+        f"curl -s --fail-with-body --retry 200 --retry-max-time {COMMAND_SECONDS} "
+        f'"$U" | tee report.md',
     ]
     if options["predict_file"]:
         steps.append(f'{curl} "$U&get=predictions" -o predictions.csv')
@@ -363,7 +367,7 @@ def _preview(prep: DataPrep, user) -> dict[str, Any]:
     return result
 
 
-def _fix(request: Request, prep: DataPrep, notes: list[str], early: bool) -> DataPrep:
+def _fix(request: Request, prep: DataPrep, early: bool) -> DataPrep:
     """Apply the fixes of the readiness check until nothing is left that it can fix."""
     for _round in range(MAX_FIX_ROUNDS):
         result = _preview(prep, request.user)
@@ -383,8 +387,6 @@ def _fix(request: Request, prep: DataPrep, notes: list[str], early: bool) -> Dat
             if isinstance(fix.get("settings"), dict):
                 base = prep_settings or dict(prep.settings or {})
                 prep_settings = data_answers.settings_from(fix["settings"], base)
-            if fix.get("label") and fix["label"] not in notes:
-                notes.append(fix["label"])
         if len(steps) == len(prep.steps):
             return prep
         changes: dict[str, Any] = {"steps": steps}
@@ -392,6 +394,22 @@ def _fix(request: Request, prep: DataPrep, notes: list[str], early: bool) -> Dat
             changes["settings"] = prep_settings
         prep = _save_prep(request, prep, changes)
     return prep
+
+
+def _done(prep: DataPrep, user, options: dict[str, Any]) -> list[str]:
+    """What the preparation did, in the words of its steps, with the columns if they are few.
+    The report names the formulas and the columns left out itself."""
+    notes = []
+    for step, report in zip(prep.steps, _preview(prep, user)["steps"], strict=False):
+        columns = (step.get("params") or {}).get("columns") or []
+        known = columns in ([options["target"]], options["ignore"])
+        note = str(report.get("summary") or "").strip().removesuffix(".")
+        if known or not note or step["type"] == "formula":
+            continue
+        if 0 < len(columns) <= NAMED_COLUMNS:
+            note += f" ({', '.join(columns)})"
+        notes.append(note)
+    return notes
 
 
 def _place(prep: DataPrep, user) -> dict[str, str] | None:
@@ -441,17 +459,16 @@ def _prepare(job: QuickTraining, request: Request, upload) -> dict[str, Any]:
                 "settings": {"target": target, "task": "auto", "split": SPLIT},
             },
         )
-        notes: list[str] = []
-        prep = _fix(request, prep, notes, early=True)
+        prep = _fix(request, prep, early=True)
         new = [{"type": "formula", "params": feature} for feature in options["features"]]
         place = _place(prep, user)
         if place:
             new.append({"type": "nearby_rows", "params": place})
-            notes.append(f"Mean {target} of the 5, 10 and 30 nearest training rows")
         if new:
             steps = data_answers.complete_steps([*prep.steps, *new])
             prep = _save_prep(request, prep, {"steps": steps})
-        prep = _fix(request, prep, notes, early=False)
+        prep = _fix(request, prep, early=False)
+        notes = _done(prep, user, options)
         dataset = data.export_or_reuse(prep, options["name"], user=user).dataset
     except (data.DataInputError, QuickTrainingError, budgets.BudgetError) as exc:
         # The assistant corrects its call and sends the file again: keep no half-done copy.
@@ -542,7 +559,9 @@ def _work(job: QuickTraining, request: Request) -> bool:
         elif run.status in ACTIVE_STATUSES:
             active = True
         else:
-            item["metrics"] = models.metrics_of(training.state_of(run))
+            run_state = training.state_of(run)
+            item["metrics"] = models.metrics_of(run_state)
+            item.update(models.found_settings(run_state))
             usable = item["kind"] == "ensemble" or training.weights_path(run) is not None
             if item["metrics"] is None or not usable:
                 item["metrics"] = None
@@ -570,7 +589,7 @@ def _next_items(job: QuickTraining, user) -> list[dict[str, Any]]:
         state["combined"] = True
         members = models.ensemble_members(ranked, ENSEMBLE_SIZE)
         if len(members) > 1:
-            names = ", ".join(member["name"] for member in members)
+            names = ", ".join(member["name"].split(" (")[0] for member in members)
             return [
                 {
                     "kind": "ensemble",

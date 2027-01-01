@@ -137,14 +137,19 @@ def test_one_call_cleans_trains_tunes_and_predicts(ada, mcp, real_processes):
     assert response.status_code == 200, response.content
     status, text = report(path)
     assert status == 200, text
-    assert "260 rows: 208 train, 52 validation" in text
-    for name in ("HistGradientBoosting tuned | 2 trials", "Ensemble | average of"):
-        assert name in text
-    assert "Decision threshold:" in text
-    assert "Most important columns:" in text
-    assert "contract" in text.split("Most important columns:")[1]
+    assert text.startswith("# Predicting Left\n\n260 rows: 208 to train, 52 to validate ")
+    assert "Filled 14 missing values in 2 columns with the median (paid, per_month)" in text, text
+    assert "new columns per_month = paid / months; left out id." in text
+    for row in ("HistGradientBoosting tuned|lr 0.", "(2 trials)|", "Ensemble|average of"):
+        assert row in text
+    assert "**Chosen: " in text
+    assert "The ensemble is " in text
+    assert "**Threshold: " in text and ", the best F1 on validation: F1 0." in text
+    assert "contract" in text.split("**Most important columns:**")[1]
+    assert "predictions.csv: 40 rows, columns id, p, left (No: " in text
     assert "Not trained" not in text
-    assert len(text) < 2500  # the assistant reads it again with every later step
+    assert len(text.split()) < 200
+    assert len(text) < 1800  # the assistant reads it again with every later step
 
     answer = APIClient().get(f"{path}&get=predictions")
     rows = list(csv.DictReader(io.StringIO(b"".join(answer.streaming_content).decode())))
@@ -210,6 +215,8 @@ def test_the_command_quotes_the_files_and_keeps_only_a_hash_of_the_key(mcp):
     )
     command = result["structuredContent"]["command"]
     assert "-F 'train=@my train.csv' -F predict=@test.csv" in command
+    assert command.startswith("set -o pipefail; ")  # a failure stays one behind "| tee"
+    assert command.endswith('&get=predictions" -o predictions.csv')
     assert command.count("http") == 1  # the address is written once
     key = command.split("?key=")[1].split('"')[0]
     job = QuickTraining.objects.get()

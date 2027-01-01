@@ -11285,6 +11285,11 @@ msgstr "eine Freigabe-Anfrage"
 
 #: agent activity
 msgctxt "agent activity"
+msgid "read how the tools work"
+msgstr "die Anleitung zu den Werkzeugen nachschlagen"
+
+#: agent activity
+msgctxt "agent activity"
 msgid "look up the layer types"
 msgstr "die Schichttypen nachschlagen"
 

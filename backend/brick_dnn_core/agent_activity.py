@@ -579,6 +579,10 @@ def _listed(result: Any, word: str) -> str | None:
 # One per MCP tool: (user, arguments, result or None if it failed) -> Described.
 
 
+def _get_guide(user, args, result) -> Described:
+    return Described("read how the tools work")
+
+
 def _list_layer_types(user, args, result) -> Described:
     return Described("look up the layer types")
 
@@ -843,6 +847,7 @@ def _list_approvals(user, args, result) -> Described:
 
 
 TOOL_DESCRIPTIONS: dict[str, Callable[[Any, Mapping, Any], Described]] = {
+    "get_guide": _get_guide,
     "list_layer_types": _list_layer_types,
     "list_examples": _list_examples,
     "analyze_network": _analyze_network,

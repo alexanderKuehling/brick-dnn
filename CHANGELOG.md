@@ -5,10 +5,14 @@
 ### Added
 - **AI assistants can do a whole table project in one call.** The new MCP tool `train_table`
   returns one shell command. It uploads the table, cleans and encodes it, trains neural networks
-  and boosting models on the same split, tunes, combines and compares them, prints a short report
-  and writes `predictions.csv`. Before, the same work took about twenty calls, and the assistant
-  read all their answers again with every step, which cost many times more tokens. Budgets, rate
-  limits and approvals hold for every training, and everything is in the web app afterwards.
+  and boosting models on the same split, tunes, combines and compares them and writes
+  `predictions.csv` and a finished `report.md`. Before, the same work took about twenty calls,
+  and the assistant read all their answers again with every step, which cost many times more
+  tokens. Budgets, rate limits and approvals hold for every training, and everything is in the
+  web app afterwards.
+- **The MCP server costs fewer tokens in every conversation.** Its instructions, which are part of
+  every request, are now a few lines. The details are in the new tool `get_guide`, by topic; some
+  assistants cut the long version off and never saw most of it.
 - **Preparation step *Nearby rows*** for data with coordinates: the mean target of the nearest
   training rows, e.g. the price of the 5, 10 and 30 nearest houses. A training row never counts
   as its own neighbour, so no answers leak.

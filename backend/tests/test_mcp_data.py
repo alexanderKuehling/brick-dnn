@@ -162,11 +162,11 @@ def test_data_tools_are_listed_with_their_hints(team):
     assert tools["import_data"]["inputSchema"]["additionalProperties"] is False
     assert tools["apply_readiness_fix"]["inputSchema"]["required"] == ["id", "fix_id"]
 
-    # The instructions describe the flow from a file to a training dataset.
-    instructions = rpc(mcp_client(users["ada"]), "initialize", {}).json()["result"]["instructions"]
+    # The guide describes the flow from a file to a training dataset.
+    guide = call(mcp_client(users["ada"]), "get_guide", topic="tables")[0]["structuredContent"]
     for tool in ("import_data", "create_data_prep", "preview_data_prep", "apply_readiness_fix"):
-        assert tool in instructions
-    assert "export_training_dataset" in instructions
+        assert tool in guide["guide"]
+    assert "export_training_dataset" in guide["guide"]
 
 
 def test_read_only_tokens_only_read_data(team, prep):
