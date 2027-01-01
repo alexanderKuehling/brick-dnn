@@ -72,6 +72,15 @@ export const agentsDe: AgentsPageContent = {
         after: 'Danach in Claude Code <code>/mcp</code> eingeben und im Browser anmelden.',
       },
       {
+        title: 'Claude Code, nur für Tabellen',
+        html: 'Um eine Spalte einer CSV- oder Excel-Datei vorherzusagen, braucht der Agent ein einziges Werkzeug, <code>train_table</code>. Diese Adresse zeigt nur, was dazugehört. So kostet jeder Schritt des Gesprächs weniger Tokens:',
+        snippet: {
+          label: 'Befehl für Claude Code, nur für Tabellen',
+          code: `claude mcp add --transport http brick-dnn "${MCP_URL}?tools=tables"`,
+        },
+        after: `In der Dokumentation (englisch) steht ein <a href="${REPOSITORY_URL}/blob/main/docs/mcp.md#a-section-for-your-claudemd">kurzer Abschnitt für die <code>CLAUDE.md</code></a> Ihres Projekts.`,
+      },
+      {
         title: 'Andere MCP-Clients, mit einem API-Token',
         html: 'Öffnen Sie in Brick DNN das Kontomenü → <strong>API & Agenten</strong> und erstellen Sie ein Token mit vollem Zugriff oder nur Lesen und mit einer Laufzeit. Es wird nur einmal angezeigt. Clients, die entfernte Server mit Headern unterstützen, verwenden:',
         snippet: {
@@ -106,7 +115,7 @@ export const agentsDe: AgentsPageContent = {
       {
         prompt:
           'Hier ist kunden.csv. Sag die Spalte gekuendigt vorher und prüf, ob Gradient Boosting besser ist als ein kleines MLP.',
-        html: 'Er importiert die Datei (<code>import_data</code>, bei größeren Dateien über einen einmaligen Upload-Link), legt eine Datenaufbereitung an, übernimmt die Korrekturen, die ihre Bereitschaftsprüfung vorschlägt, etwa fehlende Werte füllen oder Textspalten kodieren, und exportiert einen Trainingsdatensatz. Dann trainiert er beide Modelle und vergleicht ihre Validierungsergebnisse.',
+        html: 'In Claude Code genügt ein Aufruf von <code>train_table</code>: Er liefert einen Befehl, der die Datei hochlädt, fehlende Werte füllt, Textspalten kodiert, beide Modelle auf derselben Aufteilung trainiert und einen fertigen Bericht schreibt. In der Claude-App geht der Agent dieselben Schritte einzeln, beginnend mit <code>import_data</code>.',
       },
       {
         prompt: 'Veröffentliche das beste Training als privates Repository auf Hugging Face.',

@@ -12,6 +12,14 @@ export function mcpUrl(apiUrl: string): string {
 }
 
 /**
+ * The endpoint that lists only the tool for a project on a table, in quotes for a terminal. The
+ * names of all tools are part of every request of a conversation, so this one costs fewer tokens.
+ */
+export function tablesMcpUrl(url: string): string {
+  return `"${url}?tools=tables"`;
+}
+
+/**
  * Adds the MCP server to Claude Code. Without a token, Claude Code asks you to sign in in the
  * browser (OAuth) when you connect it with /mcp.
  */

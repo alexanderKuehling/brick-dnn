@@ -71,6 +71,15 @@ export const agentsEn: AgentsPageContent = {
         after: 'Then type <code>/mcp</code> in Claude Code and sign in in the browser.',
       },
       {
+        title: 'Claude Code, only for tables',
+        html: 'To predict a column of a CSV or Excel file, the agent needs a single tool, <code>train_table</code>. This address lists only what belongs to it, so every step of the conversation costs fewer tokens:',
+        snippet: {
+          label: 'Command for Claude Code, only for tables',
+          code: `claude mcp add --transport http brick-dnn "${MCP_URL}?tools=tables"`,
+        },
+        after: `The documentation has a <a href="${REPOSITORY_URL}/blob/main/docs/mcp.md#a-section-for-your-claudemd">short section for the <code>CLAUDE.md</code></a> of your project.`,
+      },
+      {
         title: 'Other MCP clients, with an API token',
         html: 'In Brick DNN, open the account menu → <strong>API & agents</strong> and create a token with full access or read only and an expiry. It is shown once. Clients that take remote servers with headers use:',
         snippet: {
@@ -105,7 +114,7 @@ export const agentsEn: AgentsPageContent = {
       {
         prompt:
           'Here is customers.csv. Predict the column churned and tell me whether gradient boosting beats a small MLP.',
-        html: 'It imports the file (<code>import_data</code>, or a one-time upload link for a larger file), sets up a data preparation, applies the fixes its readiness check proposes, such as filling missing values or encoding text columns, and exports a training dataset. Then it trains both models and compares their validation results.',
+        html: 'In Claude Code, one call of <code>train_table</code> does it all: it returns one command that uploads the file, fills missing values, encodes text columns, trains both models on the same split and writes a finished report. In the Claude app, the agent takes the same steps one by one, starting with <code>import_data</code>.',
       },
       {
         prompt: 'Publish the best run to Hugging Face as a private repository.',

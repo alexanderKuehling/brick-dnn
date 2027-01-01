@@ -1905,7 +1905,7 @@ describe.each(LANGS)('the page for AI agents in %s', (lang) => {
   test('the snippets connect to the MCP server of brickdnn.com, as docs/mcp.md says', () => {
     const docs = readFileSync(join(FRONTEND, '..', 'docs', 'mcp.md'), 'utf8');
     const snippets = [...doc.querySelectorAll('pre.snippet.copy')].map((pre) => pre.textContent!);
-    expect(snippets).toHaveLength(3);
+    expect(snippets).toHaveLength(4);
     expect(snippets[0]).toBe('https://brickdnn.com/api/mcp/');
     // The command of the docs, with this site's address.
     expect(snippets[1]).toBe(
@@ -1914,7 +1914,13 @@ describe.each(LANGS)('the page for AI agents in %s', (lang) => {
     expect(docs).toContain(
       'claude mcp add --transport http brick-dnn https://example.com/api/mcp/'
     );
-    expect(JSON.parse(snippets[2]).mcpServers['brick-dnn'].url).toBe(
+    expect(snippets[2]).toBe(
+      'claude mcp add --transport http brick-dnn "https://brickdnn.com/api/mcp/?tools=tables"'
+    );
+    expect(docs).toContain(
+      'claude mcp add --transport http brick-dnn "https://example.com/api/mcp/?tools=tables"'
+    );
+    expect(JSON.parse(snippets[3]).mcpServers['brick-dnn'].url).toBe(
       'https://brickdnn.com/api/mcp/'
     );
     for (const tool of [
@@ -1924,6 +1930,7 @@ describe.each(LANGS)('the page for AI agents in %s', (lang) => {
       'list_training_runs',
       'generate_pytorch_code',
       'publish_to_huggingface',
+      'train_table',
     ]) {
       expect(doc.querySelector('main')!.textContent).toContain(tool);
       expect(docs).toContain(`\`${tool}\``);

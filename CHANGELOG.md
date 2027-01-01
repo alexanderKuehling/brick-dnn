@@ -14,6 +14,7 @@
   every request, are now a few lines. The details are in the new tool `get_guide`, by topic; some
   assistants cut the long version off and never saw most of it. With `/api/mcp/?tools=tables` the
   server lists only the two tools that a project on a table needs.
+  The settings and the page for AI agents show the command for it.
 - **Preparation step *Nearby rows*** for data with coordinates: the mean target of the nearest
   training rows, e.g. the price of the 5, 10 and 30 nearest houses. A training row never counts
   as its own neighbour, so no answers leak.
