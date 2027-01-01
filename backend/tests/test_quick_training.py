@@ -139,6 +139,7 @@ def test_one_call_cleans_trains_tunes_and_predicts(ada, mcp, real_processes):
     status, text = report(path)
     assert status == 200, text
     assert text.startswith("# Predicting Left\n\n260 rows: 208 to train, 52 to validate ")
+    assert "count as empty): paid (7); " in text
     assert "Filled 14 missing values in 2 columns with the median (paid, per_month)" in text, text
     assert "new columns per_month = paid / months; left out id." in text
     for row in ("HistGradientBoosting tuned|lr 0.", "(2 trials)|", "Ensemble|average of"):
@@ -179,9 +180,22 @@ def test_a_value_that_is_missing_where_another_is_zero_is_zero(mcp, real_process
     assert send(path, "\n".join(lines).encode()).status_code == 200
     status, text = report(path)
     assert status == 200, text
+    assert "count as empty): total (10); " in text
     assert "Filled 10 missing values in 1 column with 0 (total)" in text
     assert "total was empty exactly where months is 0" in text
     assert "median" not in text
+
+
+def test_the_report_says_what_is_empty(mcp, real_processes):
+    kinds = ["?", "unknown", *"abababab"]
+    rows = [f"{i % 50},{kinds[i % 10]},{'Yes' if i % 3 else 'No'}" for i in range(200)]
+    lines = ["size,kind,Left", *rows]
+    path = asked(mcp, boosting_models=1)
+    assert send(path, "\n".join(lines).encode()).status_code == 200
+    status, text = report(path)
+    assert status == 200, text
+    assert "empty ('?', '-' and NA count as empty): kind (20); empty text stays a case" in text
+    assert "'unknown' in kind (20) is a category" in text
 
 
 def test_a_number_is_predicted_in_its_own_units(mcp, real_processes):
@@ -224,6 +238,13 @@ def test_wrong_options_are_refused(mcp, arguments, words):
     assert not QuickTraining.objects.exists()
 
 
+@pytest.mark.parametrize(
+    ("sent", "used"), [("best_f1", "best_f1"), ('"best_f1"', "best_f1"), ("0.4", 0.4), (0.4, 0.4)]
+)
+def test_a_threshold_may_come_as_text(sent, used):
+    assert quick_training._threshold(sent) == used
+
+
 def test_the_command_quotes_the_files_and_keeps_only_a_hash_of_the_key(mcp):
     result, _ = call(
         mcp, "train_table", target="Left", train_file="data/my train.csv", predict_file="test.csv"
@@ -231,7 +252,8 @@ def test_the_command_quotes_the_files_and_keeps_only_a_hash_of_the_key(mcp):
     command = result["structuredContent"]["command"]
     assert "-F 'train=@my train.csv' -F predict=@test.csv" in command
     assert command.startswith("set -o pipefail; ")  # a failure stays one behind "| tee"
-    assert command.endswith('&get=predictions" -o predictions.csv')
+    assert '&get=predictions" -o predictions.csv && wc -w report.md' in command
+    assert command.endswith("wc -l predictions.csv && head -n 3 predictions.csv")
     assert command.count("http") == 1  # the address is written once
     key = command.split("?key=")[1].split('"')[0]
     job = QuickTraining.objects.get()
