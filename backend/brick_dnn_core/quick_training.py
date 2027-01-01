@@ -94,8 +94,12 @@ MAX_FIX_ROUNDS = 12
 TOP_FEATURES = 5
 # The report names the columns of a step up to this many.
 NAMED_COLUMNS = 4
+MAX_COUNTED = 6
 # Fewer empty rows than this may match the zeros of another column by chance.
 MIN_ZERO_ROWS = 3
+# What people also write instead of leaving a cell empty; the import takes "?", "-", "NA" ... as
+# empty, but these may be real categories.
+PLACEHOLDERS = ("--", "unknown", "missing", "not available", "unbekannt")
 ENSEMBLE_SIZE = 4
 NEW_CALL = "Call train_table again."
 
@@ -398,6 +402,36 @@ def _fix(request: Request, prep: DataPrep, early: bool) -> DataPrep:
     return prep
 
 
+def _gaps(prep: DataPrep, user, target: str) -> list[str]:
+    """What is empty in the file, or says so in words. Without it, a reader (and an assistant)
+    cannot tell "nothing is missing" from "nobody looked"."""
+    table = data._run(prep, user=user).result.table
+    columns = [c for c in table.columns if c != target]
+    empty = {c: int(table.df[c].isna().sum()) for c in columns}
+    words: dict[str, dict[str, int]] = {}
+    for column in columns:
+        if table.kinds[column] not in ("categorical", "text"):
+            continue
+        values = table.df[column].dropna().astype(str).str.strip()
+        for word, count in values[values.str.lower().isin(PLACEHOLDERS)].value_counts().items():
+            words.setdefault(str(word), {})[column] = int(count)
+    notes = ["no empty values ('?', '-' and NA count as empty)"]
+    if any(empty.values()):
+        notes = [f"empty ('?', '-' and NA count as empty): {_counted(empty)}"]
+        if any(count and table.kinds[c] in ("categorical", "text") for c, count in empty.items()):
+            notes.append("empty text stays a case of its own (none of the categories)")
+    return notes + [f"'{word}' in {_counted(found)} is a category" for word, found in words.items()]
+
+
+def _counted(counts: dict[str, int]) -> str:
+    """``workclass (700), occupation (701)``, the columns with the most first if there are many."""
+    found = [(column, count) for column, count in counts.items() if count]
+    if len(found) > MAX_COUNTED:
+        found.sort(key=lambda item: item[1], reverse=True)
+    text = ", ".join(f"{column} ({count:,})" for column, count in found[:MAX_COUNTED])
+    return text + (f" and {len(found) - MAX_COUNTED} more" if len(found) > MAX_COUNTED else "")
+
+
 def _zeros(prep: DataPrep, user, target: str) -> dict[str, str]:
     """Number columns that are empty exactly where another number is 0, with that number, e.g.
     the total of customers with 0 months. Their value is 0; the median would invent one."""
@@ -478,6 +512,7 @@ def _prepare(job: QuickTraining, request: Request, upload) -> dict[str, Any]:
             },
         )
         prep = _fix(request, prep, early=True)
+        gaps = _gaps(prep, user, target)
         zeros = _zeros(prep, user, target)
         new = [
             {"type": "impute", "params": {"columns": [c], "strategy": "constant", "fill_value": 0}}
@@ -497,7 +532,7 @@ def _prepare(job: QuickTraining, request: Request, upload) -> dict[str, Any]:
             steps = data_answers.complete_steps([*prep.steps, *new])
             prep = _save_prep(request, prep, {"steps": steps})
         prep = _fix(request, prep, early=False)
-        notes = _done(prep, user, options)
+        notes = [*gaps, *_done(prep, user, options)]
         notes += [f"{c} was empty exactly where {zero} is 0" for c, zero in zeros.items()]
         dataset = data.export_or_reuse(prep, options["name"], user=user).dataset
     except (data.DataInputError, QuickTrainingError, budgets.BudgetError) as exc:
