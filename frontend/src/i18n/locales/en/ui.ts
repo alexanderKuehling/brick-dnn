@@ -2475,6 +2475,7 @@ export const ui = {
         'Claude connects to the server over the internet, so this does not work while Brick DNN only runs on your own computer. Use Claude Code there.',
       clientsThatCanSignIn: 'Clients that can sign in with OAuth only need the MCP server URL. ',
       copyCommand: 'Copy command',
+      copyCommandForTables: 'Copy command for tables',
       copyCommandWithToken: 'Copy command with token',
       copyConfiguration: 'Copy configuration',
       copyCurlCommand: 'Copy curl command',
@@ -2484,6 +2485,8 @@ export const ui = {
       inClaudeSettingsConnectorsAdd:
         'In Claude: <0>Settings → Connectors → Add custom connector</0>, and paste the MCP server URL. Claude then asks you to sign in to Brick DNN and allow access — no token needed.',
       mcpServerUrl: 'MCP server URL',
+      onlyTables:
+        'Only tables (CSV, Excel)? Use this address instead. It lists just the tool for them, so every step of the conversation costs fewer tokens:',
       orUseAnApiToken: 'Or use an API token instead of signing in:',
       otherClients: 'Other clients',
       replaceWithOneOfYour:

@@ -4,7 +4,14 @@ import { beforeEach, vi } from 'vitest';
 import { ModalsProvider } from '@mantine/modals';
 import { notifications } from '@mantine/notifications';
 import { api, ApiError, type ApiToken, type NewApiToken, type OAuthConnection } from '@/api';
-import { claudeCodeCommand, curlCommand, isLocalUrl, mcpJsonConfig, mcpUrl } from '@/tokens/setup';
+import {
+  claudeCodeCommand,
+  curlCommand,
+  isLocalUrl,
+  mcpJsonConfig,
+  mcpUrl,
+  tablesMcpUrl,
+} from '@/tokens/setup';
 import { AgentsSettings } from './AgentsSettings';
 
 vi.mock('@/api', async (importOriginal) => {
@@ -119,6 +126,10 @@ describe('setup snippets', () => {
     // Without a token, Claude Code signs in with OAuth.
     expect(claudeCodeCommand(url)).toBe(
       'claude mcp add --transport http brick-dnn https://brick.example.com/api/mcp/'
+    );
+    // In quotes: some shells take the "?" for a file pattern.
+    expect(claudeCodeCommand(tablesMcpUrl(url))).toBe(
+      'claude mcp add --transport http brick-dnn "https://brick.example.com/api/mcp/?tools=tables"'
     );
     expect(JSON.parse(mcpJsonConfig(url, 'T'))).toEqual({
       mcpServers: {

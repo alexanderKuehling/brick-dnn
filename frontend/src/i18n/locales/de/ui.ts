@@ -2542,6 +2542,7 @@ export const ui: Messages<typeof en> = {
       clientsThatCanSignIn:
         'Clients, die sich mit OAuth anmelden können, brauchen nur die URL des MCP-Servers.',
       copyCommand: 'Befehl kopieren',
+      copyCommandForTables: 'Befehl für Tabellen kopieren',
       copyCommandWithToken: 'Befehl mit Token kopieren',
       copyConfiguration: 'Konfiguration kopieren',
       copyCurlCommand: 'curl-Befehl kopieren',
@@ -2551,6 +2552,8 @@ export const ui: Messages<typeof en> = {
       inClaudeSettingsConnectorsAdd:
         'In Claude: <0>Einstellungen → Connectors → Eigenen Connector hinzufügen</0>, und fügen Sie die URL des MCP-Servers ein. Claude bittet Sie dann, sich bei Brick DNN anzumelden und den Zugriff zu erlauben – kein Token nötig.',
       mcpServerUrl: 'URL des MCP-Servers',
+      onlyTables:
+        'Nur Tabellen (CSV, Excel)? Dann nehmen Sie diese Adresse. Sie zeigt nur das Werkzeug dafür, so kostet jeder Schritt des Gesprächs weniger Tokens:',
       orUseAnApiToken: 'Oder verwenden Sie statt der Anmeldung ein API-Token:',
       otherClients: 'Andere Clients',
       replaceWithOneOfYour:

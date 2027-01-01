@@ -399,12 +399,12 @@ the threshold, the most important columns, and what was left out and why.
   right after predicting. Only a hash of the key is stored. It ends with its token.
 - Data, preparation, dataset and runs stay in the account, visible in the web app.
 
-**Only tables?** Connect to `https://<site>/api/mcp/?tools=tables`. The server then lists
+**Only tables?** Connect to `https://example.com/api/mcp/?tools=tables`. The server then lists
 `train_table` and `get_approval` only. The names of all tools are part of every request of a
 conversation (about 1,500 tokens each time), used or not.
 
 ```bash
-claude mcp add --transport http brickdnn "https://<site>/api/mcp/?tools=tables"
+claude mcp add --transport http brick-dnn "https://example.com/api/mcp/?tools=tables"
 ```
 
 ### The training queue

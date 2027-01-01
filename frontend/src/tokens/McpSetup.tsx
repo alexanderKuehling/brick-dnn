@@ -9,6 +9,7 @@ import {
   isLocalUrl,
   mcpJsonConfig,
   mcpUrl,
+  tablesMcpUrl,
   TOKEN_PLACEHOLDER,
 } from './setup';
 import { Snippet } from './Snippet';
@@ -107,6 +108,13 @@ export function McpSetup({ token }: McpSetupProps) {
                 </div>
               </Stack>
             )}
+            <Text size="sm" mt="md" mb={6}>
+              {i18n.t('ui.tokens.McpSetup.onlyTables')}
+            </Text>
+            <Snippet
+              value={claudeCodeCommand(tablesMcpUrl(url), token ? secret : undefined)}
+              copyLabel={i18n.t('ui.tokens.McpSetup.copyCommandForTables')}
+            />
           </Box>
         )}
         {client === 'json' && (
