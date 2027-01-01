@@ -382,7 +382,8 @@ cleaned, all models with settings and metrics on the same validation rows, the c
 the threshold, the most important columns, and what was left out and why.
 
 - **Preparation**: the fixes of the readiness check (numbers stored as text, missing values,
-  categories, ids, constant columns), then `features`
+  categories, ids, constant columns; a number that is empty exactly where another one is 0
+  becomes 0, not the median), then `features`
   ([formulas](data-preparation.md)), and for a number to predict in a table with latitude and
   longitude the step *Nearby rows*. 80 % of the rows train, 20 % validate.
 - **Models**: up to 6 neural networks and 12 boosting models (CatBoost, LightGBM, XGBoost,

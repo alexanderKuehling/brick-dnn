@@ -170,6 +170,20 @@ def test_one_call_cleans_trains_tunes_and_predicts(ada, mcp, real_processes):
     assert job.expires_at < timezone.now() + timedelta(minutes=61)  # the result: an hour
 
 
+def test_a_value_that_is_missing_where_another_is_zero_is_zero(mcp, real_processes):
+    lines = ["months,total,Left"]
+    for i in range(200):
+        months = i % 20
+        lines.append(f"{months},{'' if months == 0 else months * 10},{'Yes' if i % 3 else 'No'}")
+    path = asked(mcp, boosting_models=1)
+    assert send(path, "\n".join(lines).encode()).status_code == 200
+    status, text = report(path)
+    assert status == 200, text
+    assert "Filled 10 missing values in 1 column with 0 (total)" in text
+    assert "total was empty exactly where months is 0" in text
+    assert "median" not in text
+
+
 def test_a_number_is_predicted_in_its_own_units(mcp, real_processes):
     lines = ["size,price"] + [f"{i},{1000 * i + 50_000}" for i in range(1, 241)]
     path = asked(mcp, target="price", predict_file="test.csv", boosting_models=1)

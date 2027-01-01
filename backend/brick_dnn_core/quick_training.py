@@ -94,6 +94,8 @@ MAX_FIX_ROUNDS = 12
 TOP_FEATURES = 5
 # The report names the columns of a step up to this many.
 NAMED_COLUMNS = 4
+# Fewer empty rows than this may match the zeros of another column by chance.
+MIN_ZERO_ROWS = 3
 ENSEMBLE_SIZE = 4
 NEW_CALL = "Call train_table again."
 
@@ -396,6 +398,22 @@ def _fix(request: Request, prep: DataPrep, early: bool) -> DataPrep:
     return prep
 
 
+def _zeros(prep: DataPrep, user, target: str) -> dict[str, str]:
+    """Number columns that are empty exactly where another number is 0, with that number, e.g.
+    the total of customers with 0 months. Their value is 0; the median would invent one."""
+    table = data._run(prep, user=user).result.table
+    numbers = [c for c in table.columns if table.kinds[c] == "numeric" and c != target]
+    zero = {c: (table.df[c] == 0).fillna(False).to_numpy(dtype=bool) for c in numbers}
+    found = {}
+    for column in numbers:
+        missing = table.df[column].isna().to_numpy()
+        if MIN_ZERO_ROWS <= missing.sum() < len(missing):
+            reason = next((c for c in numbers if (zero[c] == missing).all()), None)
+            if reason is not None:
+                found[column] = reason
+    return found
+
+
 def _done(prep: DataPrep, user, options: dict[str, Any]) -> list[str]:
     """What the preparation did, in the words of its steps, with the columns if they are few.
     The report names the formulas and the columns left out itself."""
@@ -460,7 +478,12 @@ def _prepare(job: QuickTraining, request: Request, upload) -> dict[str, Any]:
             },
         )
         prep = _fix(request, prep, early=True)
-        new = [{"type": "formula", "params": feature} for feature in options["features"]]
+        zeros = _zeros(prep, user, target)
+        new = [
+            {"type": "impute", "params": {"columns": [c], "strategy": "constant", "fill_value": 0}}
+            for c in zeros
+        ]
+        new += [{"type": "formula", "params": feature} for feature in options["features"]]
         place = _place(prep, user)
         if place:
             # Trees cut along the axes; the diagonals let them follow a coast or a border.
@@ -475,6 +498,7 @@ def _prepare(job: QuickTraining, request: Request, upload) -> dict[str, Any]:
             prep = _save_prep(request, prep, {"steps": steps})
         prep = _fix(request, prep, early=False)
         notes = _done(prep, user, options)
+        notes += [f"{c} was empty exactly where {zero} is 0" for c, zero in zeros.items()]
         dataset = data.export_or_reuse(prep, options["name"], user=user).dataset
     except (data.DataInputError, QuickTrainingError, budgets.BudgetError) as exc:
         # The assistant corrects its call and sends the file again: keep no half-done copy.
