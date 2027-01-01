@@ -2104,10 +2104,12 @@ TOOLS: dict[str, Tool] = {
             "A whole project on a local CSV or Excel table: cleaning, encoding, training, "
             "comparing, tuning, threshold, ensemble, predictions. Returns one shell command; "
             "run it once with a timeout of 600000 ms. It uploads, waits, writes predictions.csv "
-            "and report.md and prints the report: what was cleaned, all models with settings and "
-            "validation metrics, the chosen one, threshold, important columns. The report is "
-            "complete: add only what the user asked for beyond it. No need to look at the data "
-            "first.",
+            "(one row for every row of predict_file, in the same order) and report.md, and prints "
+            "the report: empty or unreadable values and what became of them, all models with "
+            "settings and validation metrics, the chosen one, threshold, important columns. Both "
+            "files are finished: no need to look through the rows before or after, to compute "
+            "metrics again or to rewrite the report. If the user asked for more than it has, add "
+            "that with one edit.",
             train_table,
             {
                 "target": {"type": "string", "description": "Column to predict"},
@@ -2130,7 +2132,7 @@ TOOLS: dict[str, Tool] = {
                     "description": "Tune the best model (default 0: no)",
                 },
                 "ensemble": {"type": "boolean", "description": "Also combine the best models"},
-                "threshold": {"description": 'Two classes: "best_f1" or a number'},
+                "threshold": {"description": "Two classes: best_f1 or a number"},
                 "keep_columns": {
                     "type": "array",
                     "items": {"type": "string"},

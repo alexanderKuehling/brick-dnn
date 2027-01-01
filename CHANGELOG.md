@@ -9,7 +9,7 @@
   `predictions.csv` and a finished `report.md`. Before, the same work took about twenty calls,
   and the assistant read all their answers again with every step, which cost many times more
   tokens. Budgets, rate limits and approvals hold for every training, and everything is in the
-  web app afterwards.
+  web app afterwards. `docs/mcp.md` has a short section for the `CLAUDE.md` of your project.
 - **The MCP server costs fewer tokens in every conversation.** Its instructions, which are part of
   every request, are now a few lines. The details are in the new tool `get_guide`, by topic; some
   assistants cut the long version off and never saw most of it. With `/api/mcp/?tools=tables` the
