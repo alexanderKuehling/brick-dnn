@@ -377,9 +377,10 @@ Only the names of the files go through the conversation, never their rows.
 ```
 
 The answer has one `command`. It uploads the files with a one-time link, waits without printing
-anything, writes `predictions.csv` and a finished `report.md` and prints the report: what was
-cleaned, all models with settings and metrics on the same validation rows, the choice and why,
-the threshold, the most important columns, and what was left out and why.
+anything, writes `predictions.csv` and a finished `report.md` and prints the report and the first
+predictions. The report says which cells were empty and what was cleaned, all models with settings
+and metrics on the same validation rows, the choice and why, the threshold, the most important
+columns, and what was left out and why.
 
 - **Preparation**: the fixes of the readiness check (numbers stored as text, missing values,
   categories, ids, constant columns; a number that is empty exactly where another one is 0
@@ -406,6 +407,26 @@ conversation (about 1,500 tokens each time), used or not.
 ```bash
 claude mcp add --transport http brickdnn "https://<site>/api/mcp/?tools=tables"
 ```
+
+#### A section for your CLAUDE.md
+
+The description of the tool already tells the assistant not to do work twice: no search through
+the rows, no metrics computed again, no finished report rewritten. For a project that is mostly
+about tables, you can also put it into the `CLAUDE.md` of the project (`AGENTS.md` for other
+assistants), which is part of every conversation:
+
+```md
+## Models on tables
+
+Use the Brick DNN tool `train_table` instead of writing training code.
+
+- Everything in one call: models, tuning, ensemble, threshold, predictions. `head -2` is enough to know the columns; do not print rows or profiles.
+- Run its command once. `report.md` and `predictions.csv` are finished: the report names every empty or unreadable value and what became of it, and there is one prediction per row, in the same order. Do not look through the rows, recompute or rewrite; add what the task also asks for with one edit.
+- Another experiment is another call with other arguments.
+```
+
+Keep it this short: every line is read again with every step. Written as a skill for Claude Code,
+such guidance did not help in our tests, because the assistant never opened it.
 
 ### The training queue
 

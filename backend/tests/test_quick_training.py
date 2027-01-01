@@ -238,6 +238,13 @@ def test_wrong_options_are_refused(mcp, arguments, words):
     assert not QuickTraining.objects.exists()
 
 
+@pytest.mark.parametrize(
+    ("sent", "used"), [("best_f1", "best_f1"), ('"best_f1"', "best_f1"), ("0.4", 0.4), (0.4, 0.4)]
+)
+def test_a_threshold_may_come_as_text(sent, used):
+    assert quick_training._threshold(sent) == used
+
+
 def test_the_command_quotes_the_files_and_keeps_only_a_hash_of_the_key(mcp):
     result, _ = call(
         mcp, "train_table", target="Left", train_file="data/my train.csv", predict_file="test.csv"
@@ -245,7 +252,8 @@ def test_the_command_quotes_the_files_and_keeps_only_a_hash_of_the_key(mcp):
     command = result["structuredContent"]["command"]
     assert "-F 'train=@my train.csv' -F predict=@test.csv" in command
     assert command.startswith("set -o pipefail; ")  # a failure stays one behind "| tee"
-    assert command.endswith('&get=predictions" -o predictions.csv')
+    assert '&get=predictions" -o predictions.csv && wc -w report.md' in command
+    assert command.endswith("wc -l predictions.csv && head -n 3 predictions.csv")
     assert command.count("http") == 1  # the address is written once
     key = command.split("?key=")[1].split('"')[0]
     job = QuickTraining.objects.get()

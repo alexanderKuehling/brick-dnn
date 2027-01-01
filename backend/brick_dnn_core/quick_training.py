@@ -173,6 +173,10 @@ def _features(value: Any) -> list[dict[str, str]]:
 
 
 def _threshold(value: Any) -> str | float | None:
+    if isinstance(value, str):
+        value = value.strip("\"' ")  # assistants also send the text in quotes of its own
+        with contextlib.suppress(ValueError):
+            value = float(value)
     if value is None or value == "best_f1":
         return value
     if isinstance(value, bool) or not isinstance(value, (int, float)) or not 0 < value < 1:
@@ -274,6 +278,8 @@ def command(url: str, options: dict[str, Any]) -> str:
     ]
     if options["predict_file"]:
         steps.append(f'{curl} "$U&get=predictions" -o predictions.csv')
+        # What an assistant would otherwise look up with one more request.
+        steps.append("wc -w report.md && wc -l predictions.csv && head -n 3 predictions.csv")
     return " && ".join(steps)
 
 
