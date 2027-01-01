@@ -14,7 +14,7 @@ from django.conf import settings
 from django.core.management import call_command
 from django.core.management.base import BaseCommand, CommandError
 
-from brick_dnn_core import predict_files
+from brick_dnn_core import predict_files, quick_training
 from brick_dnn_core.retention import purge
 
 
@@ -93,6 +93,8 @@ class Command(BaseCommand):
             call_command("clearsessions")  # expired logins of the Django admin
             # Results of "Predict a file" that nobody downloaded in time (predict_files.py).
             predict_files.remove_expired()
+            # Links of the MCP tool train_table that are over (quick_training.py).
+            quick_training.remove_expired()
         if result.label_sets_warned or result.label_sets_not_warned_yet:
             self.stdout.write(
                 f"{'Would warn' if dry_run else 'Warned'} {result.label_sets_warned} owners of "

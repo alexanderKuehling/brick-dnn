@@ -106,6 +106,7 @@ Locally the URL is `http://localhost:8000/api/mcp/` (`make backend`) or
 
 | Tool                    | Access | Destructive | What it does                                                    |
 | ----------------------- | ------ | ----------- | --------------------------------------------------------------- |
+| `get_guide`             | read   |             | How the tools for a topic work together (`networks`, `classical_models`, `hybrid_networks`, `segmentation`, `text`, `tables`, `ensembles`, `limits_and_approvals`, `hugging_face`); the instructions of the server only say what there is, because every step of a conversation carries them |
 | `list_layer_types`      | read   |             | All layer types with one line per parameter (`types`: full specs), kernel bricks and classical models |
 | `list_examples`         | read   |             | Example networks: names and descriptions (`id`: one with its graph) |
 | `analyze_network`       | read   |             | Validate a graph, infer shapes and parameter counts, explain errors |
@@ -137,6 +138,7 @@ Locally the URL is `http://localhost:8000/api/mcp/` (`make backend`) or
 | `delete_data_prep`      | full   | yes         | Delete a preparation (owner only)                               |
 | `check_training`        | read   |             | Does a network fit a dataset (optionally with the settings)? With `fixes` for the Input and last layer, the estimated CPU time, whether the budgets allow it and how long the run would wait in the queue |
 | `get_usage`             | read   |             | This month's usage, the plan and its limits, what is left (also of your token's or app's budget), when it resets |
+| `train_table`           | full   |             | A whole project on a local table in one call: returns one shell command that uploads, cleans, trains, tunes, compares and writes `predictions.csv` ([One call for a table](#one-call-for-a-table)) |
 | `start_training`        | full   |             | Train in the background (on a server with a training queue the run is `queued` first) |
 | `list_training_runs`    | read   |             | Your training runs, one line each with status and metrics, for regressions RMSE and R², queued ones with their position (`limit`, `status`, `project_id`); runs logged from elsewhere say `ran_elsewhere` |
 | `get_training_run`      | read   |             | One run as a summary (`include`: history, graph, plan, log, trials, preprocessing); a run logged from elsewhere adds `ran_elsewhere` and `reported` (the numbers its script sent) |
@@ -356,6 +358,54 @@ networks, datasets and runs and the ones shared with them, with the same roles, 
 validation as the web app (see "Sharing" in [api.md](api.md#saved-networks-login-required)).
 Destructive tools are marked as such for the client (`destructiveHint`), so it can ask you
 before it uses them.
+
+### One call for a table
+
+An assistant reads the whole conversation again with every step, so many small calls with long
+answers cost far more tokens than the code they save. `train_table` does a project on a table
+(CSV or Excel for training, CSV for the rows to predict) with one call and one shell command.
+Only the names of the files go through the conversation, never their rows.
+
+```json
+{
+  "target": "Churn", "train_file": "train.csv", "predict_file": "test.csv",
+  "ignore": ["customerID"], "features": {"per_month": "TotalCharges / tenure"},
+  "neural_networks": 2, "boosting_models": 4, "tune_trials": 10, "ensemble": true,
+  "threshold": "best_f1", "keep_columns": ["customerID"],
+  "probability_column": "probability", "prediction_column": "churn"
+}
+```
+
+The answer has one `command`. It uploads the files with a one-time link, waits without printing
+anything, writes `predictions.csv` and a finished `report.md` and prints the report: what was
+cleaned, all models with settings and metrics on the same validation rows, the choice and why,
+the threshold, the most important columns, and what was left out and why.
+
+- **Preparation**: the fixes of the readiness check (numbers stored as text, missing values,
+  categories, ids, constant columns; a number that is empty exactly where another one is 0
+  becomes 0, not the median), then `features`
+  ([formulas](data-preparation.md)), and for a number to predict in a table with latitude and
+  longitude the step *Nearby rows*. 80 % of the rows train, 20 % validate.
+- **Models**: up to 6 neural networks and 12 boosting models (CatBoost, LightGBM, XGBoost,
+  scikit-learn) from a fixed list, then a search around the best one (`tune_trials`) and an
+  average of the best of each kind (`ensemble`). The best on the validation rows predicts.
+- **Limits**: every training counts like one of `start_training`: budgets, rate limits, the
+  training queue and [approvals](#approvals). A token that needs approval for every training
+  asks once for the whole call; single trainings above the limit are left out, and the report
+  says so.
+- **The link** belongs to the token or app that asked, takes the files within 30 minutes and
+  once. The report and the predictions stay for an hour (`BRICKDNN_PREDICT_FILE_KEEP_MINUTES`);
+  a project that is never finished is deleted after 24 hours. The file to predict is deleted
+  right after predicting. Only a hash of the key is stored. It ends with its token.
+- Data, preparation, dataset and runs stay in the account, visible in the web app.
+
+**Only tables?** Connect to `https://<site>/api/mcp/?tools=tables`. The server then lists
+`train_table` and `get_approval` only. The names of all tools are part of every request of a
+conversation (about 1,500 tokens each time), used or not.
+
+```bash
+claude mcp add --transport http brickdnn "https://<site>/api/mcp/?tools=tables"
+```
 
 ### The training queue
 

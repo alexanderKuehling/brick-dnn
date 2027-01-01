@@ -51,6 +51,7 @@ def calls():
     """(tool, arguments, result) of every MCP tool, as the describers see them."""
     run = {"id": RUN, "name": "GP 1", "project": 3, "status": "completed", "epochs": 20}
     return [
+        ("get_guide", {"topic": "tables"}, []),
         ("list_layer_types", {}, []),
         ("list_examples", {}, []),
         ("analyze_network", {"graph": GRAPH}, {"valid": True, "total_params": 1234}),

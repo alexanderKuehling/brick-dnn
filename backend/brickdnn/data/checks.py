@@ -333,9 +333,10 @@ def _unit_like(text: pd.Series, weights: np.ndarray) -> bool:
     named = ~prefix.str.strip().str.fullmatch(_UNIT_PREFIX, na=False).to_numpy()
     if weights[named].sum() > (1 - UNIT_SHARE) * total:
         return False
+    # Not "\x00" between the two: pandas compares texts only up to a null character.
     keys = (
         prefix.str.strip().str.casefold()
-        + "\x00"
+        + "\x1f"
         + suffix.str.strip().str.casefold().str.removesuffix("s")
     )
     shares = pd.Series(weights, index=keys.to_numpy()).groupby(level=0).sum()

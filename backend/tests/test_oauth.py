@@ -12,8 +12,9 @@ from urllib.parse import parse_qs, urlencode, urlsplit
 import pytest
 from django.contrib.auth import get_user_model
 from django.utils import timezone
-from rest_framework.test import APIClient
+from rest_framework.test import APIClient, APIRequestFactory
 
+from brick_dnn_core import oauth
 from brick_dnn_core.api_tokens import create_token
 from brick_dnn_core.models import ApiToken, OAuthClient, OAuthCode, OAuthConnection
 
@@ -453,3 +454,18 @@ def test_connections_are_private_and_need_a_website_login(browser, user):
     assert len(browser.get("/api/auth/connections/").data) == 1
     assert browser.delete(f"/api/auth/connections/{theirs.pk}/").status_code == 404
     assert APIClient().get("/api/auth/connections/").status_code == 401
+
+
+@pytest.mark.parametrize(
+    ("resource", "valid"),
+    [
+        (f"{BASE}/api/mcp/?tools=tables", True),
+        (f"{BASE}/api/mcp?tools=tables", True),
+        (f"{BASE}/api/other/?tools=tables", False),
+        ("https://other.example/api/mcp/?tools=tables", False),
+        (f"https://other.example/?{BASE}/api/mcp/", False),
+    ],
+)
+def test_the_lean_address_is_the_same_resource(resource, valid):
+    request = APIRequestFactory().get("/")
+    assert oauth._valid_resource(request, resource) is valid

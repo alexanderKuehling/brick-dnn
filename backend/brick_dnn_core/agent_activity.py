@@ -579,6 +579,10 @@ def _listed(result: Any, word: str) -> str | None:
 # One per MCP tool: (user, arguments, result or None if it failed) -> Described.
 
 
+def _get_guide(user, args, result) -> Described:
+    return Described("read how the tools work")
+
+
 def _list_layer_types(user, args, result) -> Described:
     return Described("look up the layer types")
 
@@ -713,6 +717,13 @@ def _start_training(user, args, result) -> Described:
     return Described(phrase, result=text, targets=targets, done=done)
 
 
+def _train_table(user, args, result) -> Described:
+    name = args.get("train_file") if isinstance(args.get("train_file"), str) else "train.csv"
+    target = args.get("target")
+    what = f" to predict “{clean_text(target, MAX_NAME)}”" if isinstance(target, str) else ""
+    return Described(f"train several models on “{clean_text(name, MAX_NAME)}”{what}")
+
+
 def _list_runs(user, args, result) -> Described:
     return Described("list the training runs", done=_listed(result, "training run"))
 
@@ -836,6 +847,7 @@ def _list_approvals(user, args, result) -> Described:
 
 
 TOOL_DESCRIPTIONS: dict[str, Callable[[Any, Mapping, Any], Described]] = {
+    "get_guide": _get_guide,
     "list_layer_types": _list_layer_types,
     "list_examples": _list_examples,
     "analyze_network": _analyze_network,
@@ -848,6 +860,7 @@ TOOL_DESCRIPTIONS: dict[str, Callable[[Any, Mapping, Any], Described]] = {
     "upload_dataset": _upload_dataset,
     "check_training": _check_training,
     "start_training": _start_training,
+    "train_table": _train_table,
     "list_training_runs": _list_runs,
     "get_training_run": _get_run,
     "stop_training": _stop_training,

@@ -188,6 +188,13 @@ def rule_of(token: ApiToken) -> Rule:
     return Rule.of(row)
 
 
+def rule_for(actor: budgets.Actor) -> Rule:
+    """The rule of the token or app that acts (none in the web app: nothing is asked)."""
+    if actor.token is None and actor.connection is None:
+        return OFF
+    return Rule.of(_rule_row(actor.user, actor.token, actor.connection))
+
+
 def _who(token: ApiToken) -> str:
     return "this app" if token.connection_id is not None else "this API token"
 
@@ -271,14 +278,13 @@ def _gate_project(user, args: dict[str, Any]) -> Project | None:
     return _editable_project(user, project_id)
 
 
-def _training_check(request, args: dict[str, Any]) -> dict[str, Any] | None:
+def _training_check(user, actor, args: dict[str, Any]) -> dict[str, Any] | None:
     """The training check of a start (estimate, budget), or None when the start would be
     refused anyway: then the tool runs and says why."""
     from . import training_service as training
 
     if not settings.TRAINING_ENABLED:
         return None
-    user = request.user
     graph = args.get("graph")
     name = args.get("name")
     if name is not None and (not isinstance(name, str) or len(name.strip()) > 120):
@@ -295,9 +301,7 @@ def _training_check(request, args: dict[str, Any]) -> dict[str, Any] | None:
         result = training.check(graph, dataset, config, search)
         if not result.ok or result.plan is None:
             return None
-        data = training.budget_check(
-            budgets.Actor.of(request), graph, dataset, config, result, search
-        )
+        data = training.budget_check(actor, graph, dataset, config, result, search)
     except training.TrainingInputError:  # invalid input: start_training explains it
         logger.debug("No approval check for an invalid training", exc_info=True)
         return None
@@ -335,13 +339,13 @@ def _minutes(value: Any) -> str:
 def _gate_training(request, args: dict[str, Any], rule: Rule) -> Gate | None:
     if rule.training_cpu_minutes is None:
         return None
-    check = _training_check(request, args)
+    user = request.user
+    check = _training_check(user, budgets.Actor.of(request), args)
     if check is None:
         return None
     needed, reason = _training_needs_approval(rule, check)
     if not needed:
         return None
-    user = request.user
     described = activity.describe_tool(user, "start_training", args, None)
     estimate = check.get("estimate") or None
     if estimate:
@@ -642,6 +646,44 @@ def _gate_delete_prep(request, args: dict[str, Any], rule: Rule) -> Gate | None:
 ALWAYS_ASK = ("confirm_labels",)
 
 
+def training_needs_approval(user, actor: budgets.Actor, args: dict[str, Any]) -> str | None:
+    """Why ``actor`` may not start this training on its own, or None (quick_training.py: the
+    trainings of a train_table call that are estimated above the limit are left out)."""
+    rule = rule_for(actor)
+    if rule.training_cpu_minutes is None:
+        return None
+    check = _training_check(user, actor, args)
+    if check is None:
+        return None
+    needed, reason = _training_needs_approval(rule, check)
+    return reason if needed else None
+
+
+def _gate_train_table(request, args: dict[str, Any], rule: Rule) -> Gate | None:
+    """A token that asks before every training asks once for the whole call. The CPU time is
+    not known before the files are there; with a limit, every training is checked then."""
+    if rule.training_cpu_minutes != 0:
+        return None
+    from . import quick_training
+
+    try:
+        options = quick_training.parse_options(args)
+    except quick_training.QuickTrainingError:
+        return None  # the tool explains it
+    described = activity.describe_tool(request.user, "train_table", args, None)
+    models = options["neural_networks"] + options["boosting_models"]
+    return Gate(
+        "training",
+        "train_table",
+        _plain(args),
+        described.phrase,
+        described.targets,
+        "Every training needs approval. This call starts "
+        f"{models + bool(options['tune_trials']) + options['ensemble']} trainings at once.",
+        {"limit_cpu_minutes": 0},
+    )
+
+
 def _labeling_gate(name: str) -> Callable[[Request, dict[str, Any], Rule], Gate | None]:
     """The gates of the labeling tools live with them (mcp_labeling.py); they fail closed."""
 
@@ -658,6 +700,7 @@ GATES: dict[str, Callable[[Request, dict[str, Any], Rule], Gate | None]] = {
     "suggest_labels": _labeling_gate("suggest_labels"),
     "delete_label_set": _labeling_gate("delete_label_set"),
     "start_training": _gate_training,
+    "train_table": _gate_train_table,
     "get_weights_download": _gate_weights,
     "upload_dataset": _gate_upload,
     "create_data_prep": _gate_prep,
@@ -671,7 +714,7 @@ GATES: dict[str, Callable[[Request, dict[str, Any], Rule], Gate | None]] = {
 }
 # For the docs and the web app: which tools each switch covers.
 GATED_TOOLS = {
-    "training": ["start_training", "suggest_labels"],
+    "training": ["start_training", "train_table", "suggest_labels"],
     "publishing": [
         "get_weights_download",
         "upload_dataset (with project_id)",
@@ -1286,7 +1329,7 @@ def refuse_rest_training(request, data: Any) -> None:
         return
     args = {**data, "project_id": data.get("project")}
     args.pop("project", None)
-    check = _training_check(request, args)
+    check = _training_check(request.user, budgets.Actor.of(request), args)
     if check is None:
         return
     needed, reason = _training_needs_approval(rule, check)

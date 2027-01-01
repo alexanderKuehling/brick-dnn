@@ -1278,6 +1278,7 @@ dataset upload; everyone who can see the run may use it (read-only API tokens to
 | `prediction_column` | `prediction` | the name of the prediction column |
 | `output` | `label` | classifiers: `label` (the class, by the run's decision threshold), `probability` (of `class`) or `probabilities` (one column per class, named like the class) |
 | `class` | the second class of two | whose probability `probability` writes |
+| `probability_column` | | two classes, `output` `label`: also write the probability of `class` into a column of this name, before the label |
 | `input_format` | `auto` | `raw` (the columns of the source table of a data preparation) or `prepared` (the feature columns); `auto` takes what the header fits |
 
 ```bash

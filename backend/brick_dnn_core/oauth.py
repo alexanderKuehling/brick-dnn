@@ -250,7 +250,8 @@ def _with_params(uri: str, params: dict[str, str]) -> str:
 def _valid_resource(request: Request, resource: str) -> bool:
     """RFC 8707: tokens may only be requested for this site's MCP server."""
     base = site_url(request)
-    return resource.rstrip("/") in (base, base + MCP_PATH)
+    # The address may choose the tools (/api/mcp/?tools=tables); it is the same resource.
+    return resource.partition("?")[0].rstrip("/") in (base, base + MCP_PATH)
 
 
 class AuthorizationRequest:

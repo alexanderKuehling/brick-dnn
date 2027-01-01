@@ -16,7 +16,8 @@ same rows in the same order plus the prediction.
      "raw": "/…/prepare" | null,         # the frozen data preparation (brickdnn.data.frozen)
      "input_format": "auto" | "raw" | "prepared",
      "options": {"columns": "all" | ["id"], "prediction_column": "prediction",
-                 "output": "label" | "probability" | "probabilities", "class": "yes" | null},
+                 "output": "label" | "probability" | "probabilities", "class": "yes" | null,
+                 "probability_column": "p" | null},  # next to the label, for two classes
      "max_rows": 1000000}
 
 One model predicts like :func:`.predict.predict`; several are the members of an ensemble of
@@ -293,8 +294,9 @@ class Result:
 
     keep: list[int]
     columns: list[str]  # the header of the result
-    output: str  # "label", "probability", "probabilities" or "value"
-    class_at: int | None  # "probability": of which class
+    # "label", "probability", "probabilities", "label_and_probability" or "value"
+    output: str
+    class_at: int | None  # the class whose probability is written
     cells: int  # prediction cells per row
 
 
@@ -342,6 +344,21 @@ def result_of(layout: Layout, options: Any, task: str, names: list[str] | None) 
                     f"{_listed(list(names))}."
                 )
             class_at = names.index(wanted)
+    beside = options.get("probability_column")
+    if beside not in (None, ""):
+        # The label and, in front of it, the probability of the second class.
+        if output != "label" or names is None or len(names) != 2:
+            raise FileError("'probability_column' is for the labels of a model with two classes.")
+        if not isinstance(beside, str) or not 1 <= len(beside.strip()) <= MAX_COLUMN_NAME:
+            raise FileError(
+                "The name of the probability column must be text of 1 to "
+                f"{MAX_COLUMN_NAME} characters."
+            )
+        added = [" ".join(beside.split()), name]
+        if added[0] == name:
+            raise FileError("The probability column and the prediction column need two names.")
+        output = "label_and_probability"
+        class_at = BINARY_POSITIVE
     twice = [c for c in added if c in kept]
     if twice:
         raise FileError(
@@ -850,7 +867,7 @@ def predict_file(job: dict[str, Any]) -> dict[str, Any]:
                         written = answers
                         if result.output == "label":
                             written = None
-                        elif result.output == "probability":
+                        elif result.class_at is not None:
                             written = answers[:, result.class_at]
                         if (
                             written is not None
@@ -863,6 +880,9 @@ def predict_file(job: dict[str, Any]) -> dict[str, Any]:
                         for k, i in enumerate(rows_ok):
                             if result.output == "label":
                                 cells[i] = [str(names[int(labels[k])])]
+                            elif result.output == "label_and_probability":
+                                label = str(names[int(labels[k])])
+                                cells[i] = [_number_text(written[k], comma), label]
                             elif result.output == "probabilities":
                                 cells[i] = [_number_text(p, comma) for p in answers[k]]
                             else:
@@ -913,7 +933,7 @@ def predict_file(job: dict[str, Any]) -> dict[str, Any]:
     }
     if names:
         summary["class_counts"] = {str(n): int(c) for n, c in zip(names, counts, strict=True)}
-        if result.output == "probability":
+        if result.class_at is not None:
             summary["class"] = names[result.class_at or 0]
     if math.isfinite(low):
         summary["values"] = {"min": low, "max": high, "mean": total / predicted}

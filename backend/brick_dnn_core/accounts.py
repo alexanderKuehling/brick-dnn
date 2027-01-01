@@ -76,6 +76,7 @@ from .models import (
     TrainingRun,
     UserProfile,
 )
+from .quick_training import export_quick_trainings
 from .retention import record_activity
 from .serializers import clean_email, email_field
 from .tracking import read_points
@@ -623,6 +624,7 @@ def export_account(user, out: IO[bytes]) -> None:
         _json(archive, "connected_apps.json", _connections(user))
         _json(archive, "agent_activity.json", export_entries(user))
         _json(archive, "approvals.json", export_approvals(user))
+        _json(archive, "quick_trainings.json", export_quick_trainings(user))
         _json(archive, "data_sources.json", _data_sources(user))
         _json(archive, "data_preparations.json", _data_preps(user))
         _json(archive, "datasets.json", _datasets(user))

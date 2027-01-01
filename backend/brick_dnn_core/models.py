@@ -1163,6 +1163,44 @@ class ApprovalRequest(models.Model):
         return f"#{self.pk} {self.agent_name} ({self.owner}): {self.summary} [{self.status}]"
 
 
+class QuickTraining(models.Model):
+    """A whole table project of an AI assistant in one call (MCP train_table, see
+    quick_training.py): its options, how far it is, and its report. Deleted with the token or
+    app that asked for it, and when its link is over."""
+
+    STATUSES = [
+        ("waiting", "Waiting for the files"),
+        ("training", "Training"),
+        ("done", "Done"),
+        ("failed", "Failed"),
+    ]
+
+    owner = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="quick_trainings"
+    )
+    api_token = models.ForeignKey(
+        ApiToken, on_delete=models.CASCADE, null=True, blank=True, related_name="+"
+    )
+    connection = models.ForeignKey(
+        OAuthConnection, on_delete=models.CASCADE, null=True, blank=True, related_name="+"
+    )
+    # SHA-256 of the key in the link.
+    key_hash = models.CharField(max_length=64, unique=True)
+    options = models.JSONField(default=dict)
+    status = models.CharField(max_length=8, choices=STATUSES, default="waiting")
+    # The data, the trainings with their metrics, and what was done with them.
+    state = models.JSONField(default=dict)
+    report = models.TextField(blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    expires_at = models.DateTimeField(db_index=True)
+
+    class Meta:
+        ordering = ["-id"]
+
+    def __str__(self) -> str:
+        return f"#{self.pk} {self.options.get('name')} ({self.owner}) [{self.status}]"
+
+
 class LabelSet(models.Model):
     """Data being labeled (step Data, see labeling.py): the rows of a table whose target is
     missing, a set of images without classes, or images that get masks. The data itself is

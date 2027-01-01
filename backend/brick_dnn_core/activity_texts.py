@@ -231,6 +231,7 @@ OBJECTS = (
 # {dat} the dative.
 PHRASES = (
     # MCP tools
+    "read how the tools work",
     "look up the layer types",
     "look up the example networks",
     "analyze {obj}",

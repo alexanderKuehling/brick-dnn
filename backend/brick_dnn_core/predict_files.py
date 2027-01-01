@@ -252,6 +252,7 @@ def _options(data: Any) -> tuple[dict[str, Any], str]:
         "prediction_column": get("prediction_column"),
         "output": get("output") or None,
         "class": get("class") or None,
+        "probability_column": get("probability_column") or None,
     }
     return options, get("input_format") or "auto"
 

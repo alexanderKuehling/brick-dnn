@@ -85,7 +85,9 @@ def test_initialize_and_list_tools(mcp):
     assert result["protocolVersion"] == "2025-06-18"
     assert result["serverInfo"]["name"] == "brick-dnn"
     assert "tools" in result["capabilities"]
-    assert "Input" in result["instructions"]
+    # Every request of a conversation carries them, so they are short and name the guides.
+    assert "train_table" in result["instructions"] and "get_guide" in result["instructions"]
+    assert len(result["instructions"]) < 1000
 
     # An unknown version is answered with the newest one.
     response = rpc(mcp, "initialize", {"protocolVersion": "1999-01-01"})
