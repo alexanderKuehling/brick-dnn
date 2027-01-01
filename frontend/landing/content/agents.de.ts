@@ -78,7 +78,7 @@ export const agentsDe: AgentsPageContent = {
           label: 'Befehl für Claude Code, nur für Tabellen',
           code: `claude mcp add --transport http brick-dnn "${MCP_URL}?tools=tables"`,
         },
-        after: `In der Dokumentation (englisch) steht ein <a href="${REPOSITORY_URL}/blob/main/docs/mcp.md#one-call-for-a-table">kurzer Abschnitt für die <code>CLAUDE.md</code></a> Ihres Projekts.`,
+        after: `In der Dokumentation (englisch) steht ein <a href="${REPOSITORY_URL}/blob/main/docs/mcp.md#a-section-for-your-claudemd">kurzer Abschnitt für die <code>CLAUDE.md</code></a> Ihres Projekts.`,
       },
       {
         title: 'Andere MCP-Clients, mit einem API-Token',
