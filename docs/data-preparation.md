@@ -170,7 +170,7 @@ The exported dataset carries this split in `split.bin`, so training uses it unch
 | **Missing values** | *Mark as missing* (sentinel values like `-999` or `unknown`) · Drop sparse columns · *Fill missing values*: mean, median, most frequent, fixed value, nearest neighbours (KNN), forward/backward fill, interpolation, optionally with an indicator column |
 | **Outliers & clipping** | *Outliers*: IQR rule, z-score, robust z-score (MAD) or quantiles; clip, remove, set missing or flag · *Clip values*: fixed bounds, quantiles (e.g. 1st–99th percentile) or mean ± k standard deviations |
 | **Transform numbers** | Scale (standard, min-max, robust, max-abs) · log, log1p, square root, Box-Cox, Yeo-Johnson … · Quantile transform (uniform or normal) · Bin into intervals |
-| **Feature engineering** | *Combine columns (row-wise)*: sum, mean, min, max, standard deviation, product, count of values or of non-zero values (e.g. risk flags set) · *Pairwise interactions*: a × b, a / b, a − b, a + b · *Group statistics*: mean, median, spread, count and rows per group of a category, difference and ratio to the group mean – see *Feature engineering* below |
+| **Feature engineering** | *Combine columns (row-wise)*: sum, mean, min, max, standard deviation, product, count of values or of non-zero values (e.g. risk flags set) · *Pairwise interactions*: a × b, a / b, a − b, a + b · *Group statistics*: mean, median, spread, count and rows per group of a category, difference and ratio to the group mean · *Nearby rows*: the mean target of the nearest training rows – see *Feature engineering* below |
 | **Encode categories** | One-hot, ordinal, frequency or target encoding · Group rare categories |
 | **Dates & times** | Date parts (year, quarter, month, weekday, hour …), optionally cyclical (sin/cos) |
 | **Target & balance** | Balance classes (oversample or undersample the training rows) · Apply labels (the target values labeled in Data → *Without target value*, see below) |
@@ -325,6 +325,18 @@ transaction eight times the usual amount of its merchant category.
 - The target cannot be the value column (or a group column). For a target per category use
   *Encode categories* → *Target mean*, which gives the training rows out-of-fold values.
 - At most 20,000 groups; group rare categories first for columns with more values.
+
+**Nearby rows** – for data with coordinates: the mean target of the 3, 5, 10, 30 or 100 nearest
+training rows (for classes the share of each class), e.g. `nearby_price_5`. What is nearby often
+says more than any other column, and a model cannot work it out from two numbers.
+
+- Only training rows teach it, and a training row never counts as its own neighbour, so the
+  model does not see its own answer. Validation, test and new rows get the training rows around
+  them.
+- *Longitude and latitude in degrees*: a degree of longitude is shorter than one of latitude; the
+  distances take that into account. Switch it off for x and y in the same unit.
+- Rows without coordinates get missing values. Above 30,000 training rows an even selection of
+  them is used.
 
 ## Analysis
 

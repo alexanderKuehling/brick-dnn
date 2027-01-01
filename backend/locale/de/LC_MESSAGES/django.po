@@ -7,26 +7,26 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-#: brick_dnn_core/accounts.py:796
+#: brick_dnn_core/accounts.py:798
 msgid "The current password is wrong."
 msgstr "Das aktuelle Passwort ist falsch."
 
-#: brick_dnn_core/accounts.py:889
+#: brick_dnn_core/accounts.py:891
 msgid "Your plan has no compute beyond its monthly allowance."
 msgstr ""
 "Ihr Tarif enthält keine Rechenzeit über das monatliche Kontingent hinaus."
 
-#: brick_dnn_core/accounts.py:893
+#: brick_dnn_core/accounts.py:895
 msgid ""
 "Compute beyond the allowance needs a subscription that is paid and not cancelled."
 msgstr ""
 "Rechenzeit über das Kontingent hinaus erfordert ein bezahltes, nicht gekündigtes Abonnement."
 
-#: brick_dnn_core/accounts.py:936
+#: brick_dnn_core/accounts.py:938
 msgid "The password is wrong."
 msgstr "Das Passwort ist falsch."
 
-#: brick_dnn_core/accounts.py:941
+#: brick_dnn_core/accounts.py:943
 msgid "Type your username exactly to confirm."
 msgstr "Geben Sie zur Bestätigung Ihren Benutzernamen genau so ein."
 
@@ -4110,6 +4110,64 @@ msgid ""
 "Groups with fewer training values are treated as unseen, so that a few rows do not decide a statistic."
 msgstr ""
 "Gruppen mit weniger Trainingswerten gelten als unbekannt, damit wenige Zeilen keine Statistik bestimmen."
+
+#: catalog
+msgid "Nearby rows"
+msgstr "Zeilen in der Nähe"
+
+#: catalog
+msgid ""
+"For data with coordinates: the mean target of the nearest training rows, e.g. the price of the 5, 10 and 30 nearest houses. A training row is never its own neighbour."
+msgstr ""
+"Für Daten mit Koordinaten: der Mittelwert der Zielspalte bei den nächsten Trainingszeilen, z. B. der Preis der 5, 10 und 30 nächsten Häuser. Eine Trainingszeile zählt nie als ihr eigener Nachbar."
+
+#: catalog
+msgid "Longitude or x"
+msgstr "Längengrad oder x"
+
+#: catalog
+msgid "Latitude or y"
+msgstr "Breitengrad oder y"
+
+#: catalog
+msgid "Nearest rows"
+msgstr "Nächste Zeilen"
+
+#: catalog
+msgid ""
+"One new column each (with more than two classes: one per class). Few rows follow the place closely, many are less noisy."
+msgstr ""
+"Je eine neue Spalte (bei mehr als zwei Klassen: eine pro Klasse). Wenige Zeilen folgen dem Ort genau, viele schwanken weniger."
+
+#: catalog
+msgid "3"
+msgstr "3"
+
+#: catalog
+msgid "5"
+msgstr "5"
+
+#: catalog
+msgid "10"
+msgstr "10"
+
+#: catalog
+msgid "30"
+msgstr "30"
+
+#: catalog
+msgid "100"
+msgstr "100"
+
+#: catalog
+msgid "Longitude and latitude in degrees"
+msgstr "Längen- und Breitengrad in Grad"
+
+#: catalog
+msgid ""
+"A degree of longitude gets shorter towards the poles; the distances take that into account. Switch it off for x and y in the same unit."
+msgstr ""
+"Ein Längengrad wird zu den Polen hin kürzer; die Abstände berücksichtigen das. Schalte es aus, wenn x und y dieselbe Einheit haben."
 
 #: catalog
 msgid "Turn categories into numbers, e.g. one column per category (one-hot)."
@@ -8555,6 +8613,50 @@ msgstr "(kein benachbarter Wert"
 
 #: brickdnn
 msgctxt "brickdnn"
+msgid ""
+"Added {0}: the mean of '{1}' of the {2} nearest training rows by {3} and {4}"
+msgstr ""
+"{0} hinzugefügt: der Mittelwert von '{1}' bei den {2} nächsten Trainingszeilen nach {3} und {4}"
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "This step needs SciPy, which is not installed here."
+msgstr "Dieser Schritt braucht SciPy, das hier nicht installiert ist."
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "Longitude and latitude must be two different columns."
+msgstr "Längen- und Breitengrad müssen zwei verschiedene Spalten sein."
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "Choose the target column first: this step averages it."
+msgstr "Wähle zuerst die Zielspalte: Dieser Schritt bildet ihren Mittelwert."
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "Nearest rows: choose at least one number."
+msgstr "Nächste Zeilen: Wähle mindestens eine Anzahl."
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "This step takes a target with at most {0} classes."
+msgstr "Dieser Schritt braucht eine Zielspalte mit höchstens {0} Klassen."
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "Only {0} with a place and a target: choose fewer nearest rows."
+msgstr "Nur {0} mit Ort und Zielwert: Wähle weniger nächste Zeilen."
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid ""
+"'{0}' has values beyond {1} degrees. Switch “Longitude and latitude in degrees” off for other coordinates."
+msgstr ""
+"'{0}' hat Werte über {1} Grad. Schalte „Längen- und Breitengrad in Grad“ für andere Koordinaten aus."
+
+#: brickdnn
+msgctxt "brickdnn"
 msgid "There are no {0} to work on; nothing changed."
 msgstr "Es gibt keine {0} zum Bearbeiten; nichts geändert."
 
@@ -9137,6 +9239,16 @@ msgstr ""
 msgctxt "brickdnn"
 msgid "'{0}' has fewer than two different training values; left unchanged."
 msgstr "'{0}' hat weniger als zwei verschiedene Trainingswerte; unverändert."
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "{0} without a place"
+msgstr "{0} ohne Ort"
+
+#: brickdnn
+msgctxt "brickdnn"
+msgid "{0} without a place."
+msgstr "{0} ohne Ort."
 
 #: brickdnn
 msgctxt "brickdnn"

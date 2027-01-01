@@ -91,6 +91,9 @@ _PLACEHOLDER = re.compile(r"\{(\d+)\}")
 # (and its language) is around. tests/test_languages.py checks that their text is still in
 # the source.
 EXTRA_TEMPLATES = (
+    # A part of the summary of “Nearby rows”.
+    "{0} without a place",
+    "{0} without a place.",
     # A source of a join or append step that is gone or not shared (data_service.py).
     "This table does not exist (any more).",
     "This table does not exist (any more) or is not shared with you.",
