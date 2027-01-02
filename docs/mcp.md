@@ -392,7 +392,7 @@ far off it can be, and comes back with new rows. Two things keep that cheap:
   can be compared row by row. `folder` puts the files of an experiment next to those of the
   call before instead of replacing them.
 - **`model`** applies a finished model: the report ends with the call for it, and the command
-  writes `predictions_<file>.csv`. Nothing is trained, settings, columns and threshold stay.
+  writes `predictions_<file>.csv`. Nothing is trained, and settings and columns stay. Without `threshold` the one of the model holds.
 
 ```json
 {"model": "5b0c0c5e-…", "predict_file": "new.csv", "keep_columns": ["customerID"]}

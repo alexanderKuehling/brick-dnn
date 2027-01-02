@@ -589,8 +589,20 @@ def test_a_finished_model_predicts_another_file_without_training(ada, mcp, real_
     assert APIClient().post(path, sent, format="multipart").status_code == 200
     status, text = report(path)
     assert status == 200, text
-    assert "nothing was trained" in text and "40 rows, columns id, p, Left" in text
+    assert "Nothing was trained" in text and "40 rows, columns id, p, Left" in text
     assert rows_of(path, "predictions") == first  # the same model, threshold and columns
+
+    # A rule of the user with another threshold holds for this file, not for the model.
+    result, _ = call(mcp, "train_table", **arguments, threshold=0.6)
+    parts = urlsplit(result["structuredContent"]["command"].split('"')[1])
+    path = f"{parts.path}?{parts.query}"
+    sent = {"predict": SimpleUploadedFile("new.csv", test)}
+    assert APIClient().post(path, sent, format="multipart").status_code == 200
+    status, text = report(path)
+    assert status == 200 and "the threshold 0.6 holds for this file only" in text
+    for row in rows_of(path, "predictions"):
+        assert (float(row["p"]) >= 0.6) == (row["Left"] == "Yes")
+    assert TrainingRun.objects.get(pk=arguments["model"]).decision_threshold == 0.3
     assert TrainingRun.objects.count() == runs
 
 
@@ -599,8 +611,10 @@ def test_wrong_calls_with_a_model_say_what_is_wrong(ada, mcp, training_dir):  # 
     assert "no such model" in refused(mcp, model=model, predict_file="new.csv")
     assert "must be the model id" in refused(mcp, model="best", predict_file="new.csv")
     assert "needs 'predict_file'" in refused(mcp, model=model)
-    text = refused(mcp, model=model, predict_file="new.csv", threshold=0.5, tune_trials=5)
-    assert "Leave out tune_trials, threshold" in text
+    text = refused(mcp, model=model, predict_file="new.csv", ensemble=True, tune_trials=5)
+    assert "Leave out tune_trials, ensemble" in text
+    text = refused(mcp, model=model, predict_file="new.csv", threshold="best_f1")
+    assert "With 'model', 'threshold' must be a number" in text
     # Somebody else's model is not there.
     other = User.objects.create_user("bob", password="correct-horse-battery")
     run = TrainingRun.objects.create(owner=other, name="Theirs", graph={}, dataset={}, config={})

@@ -98,7 +98,6 @@ NOT_WITH_MODEL = (
     "boosting_models",
     "tune_trials",
     "ensemble",
-    "threshold",
 )
 # File names that are safe in the curl command (";" and "," mean something to curl -F).
 FILE_NAME = re.compile(r"[\w .()+-]{1,120}")
@@ -249,7 +248,16 @@ def _model_options(args: dict[str, Any]) -> dict[str, Any]:
     if args.get("predict_file") is None:
         raise QuickTrainingError("'model' needs 'predict_file', the file to predict.")
     name = _file_name(args["predict_file"], "predict_file", predict_files.SUFFIXES)
-    return {"name": name, "model": str(model), "predict_file": name, **_output_options(args)}
+    threshold = _threshold(args.get("threshold"))
+    if isinstance(threshold, str):
+        raise QuickTrainingError("With 'model', 'threshold' must be a number between 0 and 1.")
+    return {
+        "name": name,
+        "model": str(model),
+        "predict_file": name,
+        "threshold": threshold,
+        **_output_options(args),
+    }
 
 
 def parse_options(args: dict[str, Any]) -> dict[str, Any]:
@@ -861,9 +869,13 @@ def _apply(job: QuickTraining, request: Request) -> None:
     if run is None:
         raise QuickTrainingError("The model was deleted.")
     job.state["binary"] = len(predict_files.describe(run)["class_names"] or []) == 2
+    if job.options["threshold"] is not None:
+        if not job.state["binary"]:
+            raise QuickTrainingError("'threshold' needs a model for two classes.")
+        run.decision_threshold = job.options["threshold"]  # for this file; the run is not saved
     actor = Actor(request.user, job.api_token, job.connection)
     done = _predict(job, run, actor)
-    job.report = models.applied_report(job.options["predict_file"], run, done)
+    job.report = models.applied_report(job.options, run, done)
     job.status = "done"
 
 

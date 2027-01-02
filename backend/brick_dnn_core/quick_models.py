@@ -420,11 +420,14 @@ def _again(state: dict[str, Any], options: dict[str, Any]) -> str:
     )
 
 
-def applied_report(name: str, run: Any, done: dict[str, Any]) -> str:
+def applied_report(options: dict[str, Any], run: Any, done: dict[str, Any]) -> str:
     """What is printed after a finished model predicted another file."""
+    limit = options["threshold"]
     lines = [
-        f"{name} predicted with the finished model “{run.name}” of {run.created_at:%d %B %Y}; "
-        "nothing was trained, its settings, columns and threshold are as they were.",
+        f"{options['predict_file']} predicted with the finished model “{run.name}” of "
+        f"{run.created_at:%d %B %Y}. Nothing was trained: a row it has predicted before gets the "
+        "same prediction again, no need to check"
+        + ("." if limit is None else f"; the threshold {limit:g} holds for this file only."),
         _predicted("Result", done),
     ]
     return "\n".join(lines) + "\n"
