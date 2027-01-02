@@ -154,22 +154,25 @@ def test_one_call_cleans_trains_tunes_and_predicts(ada, mcp, real_processes):
     assert text.startswith("# Predicting Left\n\n260 rows: 208 to train, 52 to validate ")
     assert "count as empty): paid (7); " in text
     assert "Filled 14 missing values in 2 columns with the median (paid, per_month)" in text, text
-    assert "new columns per_month = paid / months; left out id." in text
+    assert "new columns per_month = paid/months; left out id." in text
     for row in ("HistGradientBoosting tuned|lr 0.", "(2 trials)|", "Ensemble|average of"):
         assert row in text
     assert "**Chosen: " in text
     assert "The ensemble is " in text
     assert "**Threshold: " in text and ", the best F1 on validation: F1 0." in text
-    assert "so the cross-check is the safer figure to state." in text
+    assert "The validation rows also chose the model and the threshold. **Cross-check" in text
     found = re.search(
-        r"\*\*Cross-check\*\* \(5 folds, Hist.* 208 training rows .*: ROC AUC (0\.\d+)", text
+        r"Cross-check, the safer figure: ROC AUC (0\.\d+), accuracy 0\.\d+ at 0\.5\*\* "
+        r"\(Hist.* 5 folds of the 208 training rows\)",
+        text,
     )
     assert found and 0.5 < float(found[1]) <= 1, text
     assert "contract" in text.split("**Most important columns:**")[1]
     assert "predictions.csv: 40 rows, columns id, p, left (No: " in text
     assert "Not trained" not in text
-    assert len(text.split()) < 350
-    assert len(text) < 2900  # the assistant reads it again with every later step
+    # At most 300 words is a usual wish; above it, assistants write the whole report again.
+    assert len(text.split()) < 280
+    assert len(text) < 2400  # the assistant reads it again with every later step
 
     answer = APIClient().get(f"{path}&get=predictions")
     rows = list(csv.DictReader(io.StringIO(b"".join(answer.streaming_content).decode())))
@@ -437,6 +440,11 @@ def test_a_failed_cross_check_stops_nothing(mcp, real_processes, monkeypatch):
 # --------------------------------------------------------------------------- #
 
 
+def test_formulas_take_few_words_in_the_report():
+    formula = "(`total - rooms` - beds) / households + x ** 2"
+    assert quick_models._tight(formula) == "(`total - rooms`-beds)/households+x**2"
+
+
 @pytest.mark.parametrize("family", list(quick_models.LIBRARIES))
 @pytest.mark.parametrize("task", ["classification", "regression"])
 def test_the_cross_check_keeps_the_settings_of_the_best_model(family, task, monkeypatch):
@@ -560,7 +568,7 @@ def test_the_validation_rows_come_with_their_prediction(mcp, real_processes):
     assert send(path, train).status_code == 200
     status, text = report(path)
     assert status == 200, text
-    assert "validation.csv: the 52 validation rows with all columns of the file" in text
+    assert "validation.csv: the 52 validation rows (the same in every call) with `pred" in text
 
     rows = rows_of(path, "validation")
     assert len(rows) == 52

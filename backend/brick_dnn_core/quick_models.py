@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import math
+import re
 from typing import Any
 
 from brickdnn.training.classical_tuning import MIN_ROWS_PER_FOLD, trial_graph
@@ -355,16 +356,20 @@ def _chosen(state: dict[str, Any], ranked: list[dict[str, Any]], digits: int) ->
     elif key == "macro_f1":
         digits = 4
     name, settings = _named(best)
-    trees = f", {best['trees']} trees" if best.get("trees") else ""
-    lines = [f"**Chosen: {name}**, the best validation {label}. Settings: {settings}{trees}."]
+    if best["kind"] == "ensemble":
+        settings = ""  # its members stand in the table
+    elif best.get("trees"):
+        settings += f", {best['trees']} trees"
+    lines = [
+        f"**Chosen: {name}**{f' ({settings})' if settings else ''}, the best validation {label}."
+    ]
     singles = [item for item in ranked if item["kind"] != "ensemble"]
     combined = next((item for item in ranked if item["kind"] == "ensemble"), None)
     if combined is not None and singles:
-        one, other = (_value(i["metrics"].get(key), digits) for i in (combined, singles[0]))
         verdict = "is better" if combined is best else "is not better"
         lines.append(
-            f"The ensemble {verdict} than the best single model ({label} {one}, "
-            f"{_named(singles[0])[0]} {other})."
+            f"The ensemble {verdict} than the best single model ({_named(singles[0])[0]}, "
+            f"{_value(singles[0]['metrics'].get(key), digits)})."
         )
     metrics = best["metrics"]
     if state.get("threshold") is not None:
@@ -385,8 +390,7 @@ def _chosen(state: dict[str, Any], ranked: list[dict[str, Any]], digits: int) ->
     if check is None:
         lines.append(f"{chose}: expect slightly worse results on new data.")
     else:
-        lines.append(f"{chose}, so the cross-check is the safer figure to state.")
-        lines.append(_cross_check(check, state, label, digits))
+        lines.append(f"{chose}. {_cross_check(check, state, label, digits)}")
     return lines
 
 
@@ -399,8 +403,8 @@ def _cross_check(item: dict[str, Any], state: dict[str, Any], label: str, digits
         text += f", accuracy {_value(found['accuracy'], 4)}"
         text += " at 0.5" if state["binary"] else ""
     return (
-        f"**Cross-check** ({CHECK_FOLDS} folds, {item['of']} with fixed settings; each of the "
-        f"{state['split'][0]:,} training rows predicted by a model that did not see it): {text}."
+        f"**Cross-check, the safer figure: {text}** ({item['of']} with fixed settings, "
+        f"{CHECK_FOLDS} folds of the {state['split'][0]:,} training rows)."
     )
 
 
@@ -414,7 +418,7 @@ def report(job: Any, ranked: list[dict[str, Any]]) -> str:
     )
     prepared = list(state["notes"])
     if options["features"]:
-        made = ", ".join(f"{f['name']} = {f['expression']}" for f in options["features"])
+        made = ", ".join(f"{f['name']} = {_tight(f['expression'])}" for f in options["features"])
         prepared.append(f"new columns {made}")
     if options["ignore"]:
         prepared.append(f"left out {', '.join(options['ignore'])}")
@@ -445,7 +449,7 @@ def report(job: Any, ranked: list[dict[str, Any]]) -> str:
         lines.append(f"|{'|'.join([*_named(item), *cells])}|")
     note = "Metrics on the validation rows."
     if state["binary"]:
-        note += " \\*At the model's best threshold; accuracy at 0.5."
+        note += " \\*At the best threshold; accuracy at 0.5."
     lines += ["", note, ""]
     for item in state["items"]:
         if item.get("error"):
@@ -453,13 +457,22 @@ def report(job: Any, ranked: list[dict[str, Any]]) -> str:
             lines.append(f"{what}: {item['error']}")
     lines += _chosen(state, ranked, digits)
     if (state.get("checked") or {}).get("plain"):
-        lines.append(f"**In plain numbers**, on the validation rows: {state['checked']['plain']}")
+        lines.append(f"**In plain numbers** (validation): {state['checked']['plain']}")
     lines.append("")
     if state.get("predicted"):
         lines.append(_predicted("predictions.csv", state["predicted"]))
     lines.append(_checked(state, options))
     lines.append(_again(state, options))
     return "\n".join(lines) + "\n"
+
+
+def _tight(formula: str) -> str:
+    """``(a + b) / c`` as ``(a+b)/c``: for a word limit, every operator between spaces is a word.
+    Names in backticks may have spaces themselves."""
+    parts = re.split(r"(`[^`]*`)", formula)
+    return "".join(
+        part if part.startswith("`") else re.sub(r" *([-+*/<>=]+) *", r"\1", part) for part in parts
+    )
 
 
 def _predicted(name: str, done: dict[str, Any]) -> str:
@@ -481,10 +494,8 @@ def _checked(state: dict[str, Any], options: dict[str, Any]) -> str:
     if state["binary"]:
         added += " and `predicted_probability`"
     return (
-        f"validation.csv: {part}the {checked['of']:,} validation rows with all columns of the file, "
-        f"{added}. Questions about errors, costs, groups, ranges or another threshold are answered "
-        "from it, without training again. Every call with this file has the same rows: compare two "
-        "models row by row."
+        f"validation.csv: {part}the {checked['of']:,} validation rows (the same in every call) "
+        f"with {added}, for questions about errors, costs or groups without training again."
     )
 
 
@@ -496,7 +507,7 @@ def _again(state: dict[str, Any], options: dict[str, Any]) -> str:
             call[name] = options[name]
     call.setdefault("prediction_column", options["target"])
     return (
-        "The same model on another file, without training: train_table "
+        "This model on another file, without training: train_table "
         f"{json.dumps(call, ensure_ascii=False, separators=(',', ':'))}"
     )
 

@@ -16,8 +16,8 @@ def test_two_classes():
         }
     )  # fmt: skip
     assert plain_numbers(rows, "Left", ["No", "Yes"]) == (
-        "30 of 100 rows (30 %) are Yes. 40 are predicted Yes, 24 of them rightly: 60 % of these "
-        "predictions are right, and 80 % of all Yes are found. 78 % of all answers are right; "
+        "30 of 100 rows (30 %) are Yes. 40 are predicted Yes, 24 of them rightly (60 %); that "
+        "finds 80 % of all Yes. 78 % of all answers are right; "
         "always answering No gives 70 %. Of the 10 rows with the highest probability 8 are Yes "
         "(80 %)."
     )
@@ -51,8 +51,8 @@ def test_amounts_and_their_ceiling():
     rows = pd.DataFrame({"price": truth, "predicted": [v * 1.1 for v in truth[:100]] + [4e5] * 12})
     text = plain_numbers(rows, "price", None)
     assert text.startswith("Half of the predictions are off by at most 5,650 (10 % of the true")
-    assert "one in ten by more than" in text and "% are within 20 % of the true value." in text
-    assert "12 rows have exactly the highest value, 500,001: it looks like a ceiling" in text
+    assert "one in ten by more than" in text and "% are within 20 %." in text
+    assert "12 rows have exactly the highest value, 500,001, probably a ceiling" in text
     assert text.endswith("predictions there are 100,001 too low on average.")
 
 

@@ -73,9 +73,8 @@ def _two_classes(truth, answer, name: str, probability) -> str | None:
     parts = [f"{count:,} of {len(true):,} rows ({_share(count, len(true))}) are {name}."]
     if marked.any():
         parts.append(
-            f"{int(marked.sum()):,} are predicted {name}, {found:,} of them rightly: "
-            f"{_share(found, marked.sum())} of these predictions are right, and "
-            f"{_share(found, count)} of all {name} are found."
+            f"{int(marked.sum()):,} are predicted {name}, {found:,} of them rightly "
+            f"({_share(found, marked.sum())}); that finds {_share(found, count)} of all {name}."
         )
     else:
         parts.append(f"None is predicted {name}.")
@@ -115,7 +114,7 @@ def _amounts(truth: pd.Series, predicted: pd.Series) -> str:
     near = ""
     if (truth > 0).all():
         typical += f" ({_share((off / truth).median(), 1)} of the true value)"
-        near = f" {_share((off <= 0.2 * truth).sum(), len(off))} are within 20 % of the true value."
+        near = f" {_share((off <= 0.2 * truth).sum(), len(off))} are within 20 %."
     text = f"{typical}, one in ten by more than {_number(off.quantile(0.9))}.{near}"
     return text + _ceiling(truth, predicted)
 
@@ -128,9 +127,9 @@ def _ceiling(truth: pd.Series, predicted: pd.Series) -> str:
         return ""
     low = float((truth - predicted)[there].mean())
     text = (
-        f" {count:,} rows have exactly the highest value, {_number(highest)}: it looks like a "
-        "ceiling of the data"
+        f" {count:,} rows have exactly the highest value, {_number(highest)}, probably a ceiling "
+        "of the data"
     )
     if low > 0:
-        text += f", and predictions there are {_number(low)} too low on average"
+        text += f"; predictions there are {_number(low)} too low on average"
     return text + "."
