@@ -1246,7 +1246,7 @@ def list_training_runs(request: Request, args: dict[str, Any]) -> Any:
     total = runs.count()
     context: dict[str, Any] = {}  # one look at the queue for all runs
     shown = [compact.run_summary(run, context) for run in runs[:limit]]
-    answer: dict[str, Any] = {"total": total, "runs": shown}
+    answer: dict[str, Any] = {"total": total, **compact.without_repeats(shown)}
     if total > len(shown):
         answer["note"] = f"The newest {len(shown)} of {total} runs; raise limit to see more."
     return answer
@@ -2104,15 +2104,22 @@ TOOLS: dict[str, Tool] = {
             "A whole project on a local CSV or Excel table: cleaning, encoding, training, "
             "comparing, tuning, threshold, ensemble, predictions. Returns one shell command; "
             "run it once with a timeout of 600000 ms. It uploads, waits, writes predictions.csv "
-            "(one row for every row of predict_file, in the same order) and report.md, and prints "
-            "the report: empty or unreadable values and what became of them, all models with "
-            "settings and validation metrics, the chosen one, threshold, important columns. Both "
-            "files are finished: no need to look through the rows before or after, to compute "
-            "metrics again or to rewrite the report. If the user asked for more than it has, add "
-            "that with one edit.",
+            "(one row for every row of predict_file, in the same order), validation.csv (the rows "
+            "no model learned from, with their prediction) and report.md, and prints the report: "
+            "empty or unreadable values and what became of them, all models with settings and "
+            "validation metrics, the chosen one, threshold, important columns. The files are "
+            "finished: no need to look through the rows, to compute metrics again or to rewrite "
+            "the report. If the user asked for more than it has, add that with one edit. Later "
+            "questions (costs, errors, groups, ranges): answer them from validation.csv instead of "
+            "splitting the data and training again. A new file with the same model: model.",
             train_table,
             {
                 "target": {"type": "string", "description": "Column to predict"},
+                "model": {
+                    "type": "string",
+                    "description": "Instead of target: model id from a report; only predicts "
+                    "predict_file with it",
+                },
                 "train_file": {"type": "string", "description": "In the current folder"},
                 "predict_file": {"type": "string", "description": "CSV without the target"},
                 "ignore": {
@@ -2143,8 +2150,12 @@ TOOLS: dict[str, Tool] = {
                     "type": "string",
                     "description": "Two classes: also write the probability of the second",
                 },
+                "folder": {
+                    "type": "string",
+                    "description": "Write the files there, e.g. to keep those of an earlier call",
+                },
             },
-            ("target",),
+            (),
             writes=True,
             always_load=True,
         ),

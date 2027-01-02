@@ -10,6 +10,11 @@
   and the assistant read all their answers again with every step, which cost many times more
   tokens. Budgets, rate limits and approvals hold for every training, and everything is in the
   web app afterwards. `docs/mcp.md` has a short section for the `CLAUDE.md` of your project.
+- **Questions after the first answer no longer need another training.** `train_table` also writes
+  `validation.csv`, the rows no model learned from with their prediction: what the errors cost,
+  where the model is wrong and how far off it can be are answered from it. `model` applies a
+  finished model to a new file without training, and `folder` keeps the files of an experiment
+  apart. Long answers of `list_training_runs` say once what all runs have in common.
 - **The MCP server costs fewer tokens in every conversation.** Its instructions, which are part of
   every request, are now a few lines. The details are in the new tool `get_guide`, by topic; some
   assistants cut the long version off and never saw most of it. With `/api/mcp/?tools=tables` the

@@ -407,6 +407,35 @@ def run_summary(run: TrainingRun, context: dict[str, Any] | None = None) -> dict
     return _no_none(summary)
 
 
+# From this many runs on, a list says once what is the same for all of them.
+LONG_LIST = 5
+
+
+def without_repeats(runs: list[dict[str, Any]]) -> dict[str, Any]:
+    """The list of runs without what every line would repeat. An assistant reads the answer
+    again with every later step, and a project on one table easily has 100 runs."""
+    for run in runs:
+        if isinstance(run.get("metrics"), dict):
+            run["metrics"] = {k: _short(v) for k, v in run["metrics"].items()}
+    if len(runs) < LONG_LIST:
+        return {"runs": runs}
+    for run in runs:
+        run["created_at"] = run["created_at"][:16]
+        run.pop("finished_at", None)
+    first, *others = runs
+    same = {
+        key: value
+        for key, value in first.items()
+        if key != "metrics" and all(key in run and run[key] == value for run in others)
+    }
+    lines = [{key: value for key, value in run.items() if key not in same} for run in runs]
+    return {**({"same_for_all": same} if same else {}), "runs": lines}
+
+
+def _short(value: Any) -> Any:
+    return float(f"{value:.5g}") if isinstance(value, float) else value
+
+
 def _elsewhere(run: TrainingRun) -> str | None:
     """'logged by a script: 120 points' for a run trained on the user's own machine."""
     if run.kind != "external":

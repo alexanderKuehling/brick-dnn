@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import csv
 import io
+import json
 import random
 import time
 from datetime import timedelta
@@ -116,6 +117,12 @@ def report(path: str, seconds: float = 90) -> tuple[int, str]:
     raise AssertionError("The quick training did not end.")
 
 
+def rows_of(path: str, what: str) -> list[dict[str, str]]:
+    answer = APIClient().get(f"{path}&get={what}")
+    assert answer.status_code == 200
+    return list(csv.DictReader(io.StringIO(b"".join(answer.streaming_content).decode())))
+
+
 # --------------------------------------------------------------------------- #
 # The whole way
 # --------------------------------------------------------------------------- #
@@ -150,8 +157,8 @@ def test_one_call_cleans_trains_tunes_and_predicts(ada, mcp, real_processes):
     assert "contract" in text.split("**Most important columns:**")[1]
     assert "predictions.csv: 40 rows, columns id, p, left (No: " in text
     assert "Not trained" not in text
-    assert len(text.split()) < 200
-    assert len(text) < 1800  # the assistant reads it again with every later step
+    assert len(text.split()) < 290
+    assert len(text) < 2500  # the assistant reads it again with every later step
 
     answer = APIClient().get(f"{path}&get=predictions")
     rows = list(csv.DictReader(io.StringIO(b"".join(answer.streaming_content).decode())))
@@ -488,3 +495,136 @@ def test_the_lean_address_lists_only_what_a_table_needs(ada, mcp):
     client, token = token_client(ada, "reader")
     ApiToken.objects.filter(pk=token.pk).update(read_only=True)
     assert {tool["name"] for tool in listed(client)} == {"get_approval"}
+
+
+# --------------------------------------------------------------------------- #
+# What comes after the first answer
+# --------------------------------------------------------------------------- #
+
+
+def test_the_validation_rows_come_with_their_prediction(mcp, real_processes):
+    """Questions about costs, errors and groups need rows no model learned from."""
+    train = customers()
+    path = asked(mcp, ignore=["id", "contract"], boosting_models=1, threshold=0.4)
+    assert send(path, train).status_code == 200
+    status, text = report(path)
+    assert status == 200, text
+    assert "validation.csv: the 52 validation rows with all columns of the file" in text
+
+    rows = rows_of(path, "validation")
+    assert len(rows) == 52
+    # Also the columns the model does not know: differences between groups are asked about them.
+    assert list(rows[0])[:5] == ["id", "months", "contract", "paid", "Left"]
+    assert set(rows[0]) - set(list(rows[0])[:5]) == {"predicted", "predicted_probability"}
+    given = {row["id"]: row for row in csv.DictReader(io.StringIO(train.decode()))}
+    for row in rows:
+        assert all(row[key].strip() == value.strip() for key, value in given[row["id"]].items())
+        assert (float(row["predicted_probability"]) >= 0.4) == (row["predicted"] == "Yes")
+    # The accuracy of the report is that of the same rows.
+    right = sum((float(r["predicted_probability"]) >= 0.5) == (r["Left"] == "Yes") for r in rows)
+    assert f"{right / 52:.4f}|" in text
+
+    # Another call with the same file: the same rows, so two models can be compared.
+    again = asked(mcp, ignore=["id"], boosting_models=1)
+    assert send(again, train).status_code == 200
+    assert report(again)[0] == 200
+    assert [row["id"] for row in rows_of(again, "validation")] == [row["id"] for row in rows]
+
+
+def test_validation_rows_that_cannot_be_predicted_stop_nothing(mcp, real_processes, monkeypatch):
+    def broken(*_args):
+        raise quick_training.training.PredictionFailed("no")
+
+    monkeypatch.setattr(quick_training, "_validation_rows", broken)
+    path = asked(mcp, predict_file="test.csv", ignore=["id"], boosting_models=1)
+    assert send(path, customers(), customers(20, target=False)).status_code == 200
+    status, text = report(path)
+    assert status == 200 and "validation.csv is empty" in text
+    answer = APIClient().get(f"{path}&get=validation")
+    assert answer.status_code == 200 and answer.content == b""
+    assert len(rows_of(path, "predictions")) == 20
+
+
+def model_of(text: str) -> dict:
+    """The arguments the report names for the same model and another file."""
+    return json.loads(text.split("without training: train_table ")[1].splitlines()[0])
+
+
+def test_a_finished_model_predicts_another_file_without_training(ada, mcp, real_processes):
+    test = customers(40, target=False, seed=9)
+    path = asked(
+        mcp,
+        predict_file="test.csv",
+        ignore=["id"],
+        threshold=0.3,
+        keep_columns=["id"],
+        probability_column="p",
+        ensemble=True,
+    )
+    assert send(path, customers(), test).status_code == 200
+    status, text = report(path)
+    assert status == 200, text
+    first = rows_of(path, "predictions")
+    runs = TrainingRun.objects.count()
+
+    arguments = model_of(text)
+    assert set(arguments) == {
+        "model",
+        "predict_file",
+        "keep_columns",
+        "prediction_column",
+        "probability_column",
+    }
+    arguments["predict_file"] = "new.csv"
+    result, answer = call(mcp, "train_table", **arguments)
+    assert "isError" not in result, answer
+    command = result["structuredContent"]["command"]
+    assert "train=@" not in command and "report.md" not in command
+    assert "-o predictions_new.csv" in command  # predictions.csv of the project stays
+    parts = urlsplit(command.split('"')[1])
+    path = f"{parts.path}?{parts.query}"
+    both = {"predict": SimpleUploadedFile("new.csv", test), "train": SimpleUploadedFile("a", b"a")}
+    assert APIClient().post(path, both, format="multipart").status_code == 400
+    sent = {"predict": SimpleUploadedFile("new.csv", test)}
+    assert APIClient().post(path, sent, format="multipart").status_code == 200
+    status, text = report(path)
+    assert status == 200, text
+    assert "nothing was trained" in text and "40 rows, columns id, p, Left" in text
+    assert rows_of(path, "predictions") == first  # the same model, threshold and columns
+    assert TrainingRun.objects.count() == runs
+
+
+def test_wrong_calls_with_a_model_say_what_is_wrong(ada, mcp, training_dir):  # noqa: F811
+    model = "5b0c0c5e-0000-4000-8000-000000000000"
+    assert "no such model" in refused(mcp, model=model, predict_file="new.csv")
+    assert "must be the model id" in refused(mcp, model="best", predict_file="new.csv")
+    assert "needs 'predict_file'" in refused(mcp, model=model)
+    text = refused(mcp, model=model, predict_file="new.csv", threshold=0.5, tune_trials=5)
+    assert "Leave out tune_trials, threshold" in text
+    # Somebody else's model is not there.
+    other = User.objects.create_user("bob", password="correct-horse-battery")
+    run = TrainingRun.objects.create(owner=other, name="Theirs", graph={}, dataset={}, config={})
+    assert "no such model" in refused(mcp, model=str(run.pk), predict_file="new.csv")
+
+
+def test_a_model_needs_no_approval_for_trainings(ada):
+    client, token = token_client(ada, "careful")
+    approvals.set_rule(ada, approvals.Rule(training_cpu_minutes=0), token=token)
+    arguments = {"model": "5b0c0c5e-0000-4000-8000-000000000000", "predict_file": "new.csv"}
+    assert "no such model" in refused(client, **arguments)
+
+
+@pytest.mark.parametrize("folder", ["../up", "/tmp", "a/b", "..", "", "a;b", 3])
+def test_a_folder_is_only_a_name(mcp, folder):
+    assert "'folder' must be the name of a folder" in refused(mcp, folder=folder)
+
+
+def test_an_experiment_gets_its_own_folder():
+    options = quick_training.parse_options(
+        {"target": "y", "predict_file": "test.csv", "folder": "no income"}
+    )
+    command = quick_training.command("https://example.com/?key=k", options)
+    assert "mkdir -p 'no income' && curl" in command
+    for name in ("report.md", "validation.csv", "predictions.csv"):
+        assert f"'no income/{name}'" in command
+    assert "-F train=@train.csv -F predict=@test.csv" in command  # those stay where they are

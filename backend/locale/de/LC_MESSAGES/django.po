@@ -11375,6 +11375,21 @@ msgstr "{obj} mit {dat} starten"
 
 #: agent activity
 msgctxt "agent activity"
+msgid "train several models on {name} to predict {name2}"
+msgstr "mehrere Modelle zur Vorhersage von {name2} mit {name} trainieren"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "train several models on {name}"
+msgstr "mehrere Modelle mit {name} trainieren"
+
+#: agent activity
+msgctxt "agent activity"
+msgid "predict {name} with a finished model"
+msgstr "{name} mit einem fertigen Modell vorhersagen"
+
+#: agent activity
+msgctxt "agent activity"
 msgid "list the training runs"
 msgstr "die Trainings auflisten"
 

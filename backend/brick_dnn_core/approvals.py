@@ -670,6 +670,8 @@ def _gate_train_table(request, args: dict[str, Any], rule: Rule) -> Gate | None:
         options = quick_training.parse_options(args)
     except quick_training.QuickTrainingError:
         return None  # the tool explains it
+    if options.get("model"):
+        return None  # it only predicts
     described = activity.describe_tool(request.user, "train_table", args, None)
     models = options["neural_networks"] + options["boosting_models"]
     return Gate(

@@ -88,6 +88,8 @@ def calls():
                 "tuning": {"trials": 12, "metric": "accuracy"},
             },
         ),
+        ("train_table", {"target": "Churn", "train_file": "customers.csv"}, {"command": "curl"}),
+        ("train_table", {"model": RUN, "predict_file": "new.csv"}, {"command": "curl"}),
         ("list_training_runs", {}, [{}]),
         (
             "get_training_run",

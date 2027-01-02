@@ -244,6 +244,19 @@ def test_list_training_runs_is_paged_and_filtered(user, mcp, training_dir):
     assert answer(mcp, "list_training_runs", project_id=12345)[0] == {"total": 0, "runs": []}
 
 
+def test_a_long_list_of_runs_says_once_what_is_the_same(user, mcp, training_dir):
+    for i in range(6):
+        run = long_run(user, training_dir, epochs=3)
+        TrainingRun.objects.filter(pk=run.pk).update(name=f"Run {i}", metrics={"val_loss": 1 / 3})
+    listing, _ = answer(mcp, "list_training_runs")
+    assert listing["same_for_all"]["started_by"] == user.get_username()
+    assert listing["same_for_all"]["status"] == run.status
+    assert [line["name"] for line in listing["runs"]] == [f"Run {i}" for i in reversed(range(6))]
+    for line in listing["runs"]:
+        assert {"id", "metrics", "name"} <= set(line) <= {"id", "metrics", "name", "created_at"}
+        assert line["metrics"] == {"val_loss": 0.33333}
+
+
 def test_layer_types_are_compact_unless_asked(mcp):
     catalog, compact_size = answer(mcp, "list_layer_types")
     layers = {layer["type"]: layer for layer in catalog["layers"]}

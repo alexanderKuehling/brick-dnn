@@ -12,7 +12,12 @@ shell command:
    start yet, the search for the best model, the ensemble, the decision threshold, the most
    important features, the predictions. Until all is done it answers 503 with ``Retry-After``,
    which ``curl --retry`` follows; then 200 with the report, or 422 and why it failed.
-4. ``GET …&get=predictions`` is the predicted file.
+4. ``GET …&get=predictions`` is the predicted file, ``…&get=validation`` the validation rows
+   with what the chosen model says about them: most follow-up questions (what do the errors
+   cost, where are they, how far off can it be) are answered from it without another training.
+
+With ``model`` (the id in an earlier report) nothing is trained: the link takes a file and the
+finished model predicts it.
 
 Everything goes through the same functions as the single steps in the web app and over MCP:
 the limits, budgets and rate limits of the account and of the token or app hold for every
@@ -39,6 +44,7 @@ import re
 import secrets
 import shlex
 import shutil
+import uuid
 from datetime import timedelta
 from pathlib import Path
 from typing import Any
@@ -70,6 +76,7 @@ from .ids import parse_id
 from .models import DataPrep, DataSource, QuickTraining, TrainingRun
 from .oauth import site_url
 from .serializers import DataPrepSerializer
+from .shared_data import visible_runs
 
 logger = logging.getLogger(__name__)
 
@@ -84,6 +91,15 @@ SPLIT = {"val": 0.2, "test": 0, "seed": 42, "stratify": True}
 MAX_FEATURES = 20
 MAX_IGNORED = 200
 MAX_TRIALS = 50
+# What means something else for a finished model, or nothing.
+NOT_WITH_MODEL = (
+    "features",
+    "neural_networks",
+    "boosting_models",
+    "tune_trials",
+    "ensemble",
+    "threshold",
+)
 # File names that are safe in the curl command (";" and "," mean something to curl -F).
 FILE_NAME = re.compile(r"[\w .()+-]{1,120}")
 # Problems fixed before the new features are computed (a formula needs numbers, not text).
@@ -101,6 +117,10 @@ MIN_ZERO_ROWS = 3
 # empty, but these may be real categories.
 PLACEHOLDERS = ("--", "unknown", "missing", "not available", "unbekannt")
 ENSEMBLE_SIZE = 4
+# The part of the split that chose the model (0 train, 1 validation, 2 test).
+VALIDATION = 1
+# The columns validation.csv has besides those of the file.
+PREDICTED, PROBABILITY = "predicted", "predicted_probability"
 NEW_CALL = "Call train_table again."
 
 
@@ -193,8 +213,49 @@ def _output_name(args: dict[str, Any], what: str) -> str | None:
     return value.strip()
 
 
+def _output_options(args: dict[str, Any]) -> dict[str, Any]:
+    """What the files look like and where they go."""
+    return {
+        "keep_columns": _name_list(args.get("keep_columns"), "keep_columns", MAX_IGNORED),
+        "prediction_column": _output_name(args, "prediction_column"),
+        "probability_column": _output_name(args, "probability_column"),
+        "folder": None if args.get("folder") is None else _folder_name(args["folder"]),
+    }
+
+
+def _folder_name(value: Any) -> str:
+    """A folder next to the files. No paths: the command may only write below where it runs."""
+    if not isinstance(value, str) or not FILE_NAME.fullmatch(value) or not value.strip(". "):
+        raise QuickTrainingError(
+            "'folder' must be the name of a folder with letters, digits, spaces, dots and dashes."
+        )
+    return value
+
+
+def _model_options(args: dict[str, Any]) -> dict[str, Any]:
+    """The options of a call that only applies a finished model."""
+    try:
+        model = uuid.UUID(args["model"])
+    except (AttributeError, TypeError, ValueError):
+        raise QuickTrainingError(
+            "'model' must be the model id in the report of an earlier call."
+        ) from None
+    unused = [name for name in NOT_WITH_MODEL if args.get(name) not in (None, False, 0)]
+    if unused:
+        raise QuickTrainingError(
+            f"'model' applies a finished model as it is. Leave out {', '.join(unused)}, or leave "
+            "out 'model' to train."
+        )
+    if args.get("predict_file") is None:
+        raise QuickTrainingError("'model' needs 'predict_file', the file to predict.")
+    name = _file_name(args["predict_file"], "predict_file", predict_files.SUFFIXES)
+    return {"name": name, "model": str(model), "predict_file": name, **_output_options(args)}
+
+
 def parse_options(args: dict[str, Any]) -> dict[str, Any]:
     """The checked options of ``train_table``. Raises :class:`QuickTrainingError`."""
+    if args.get("model") is not None:
+        return _model_options(args)
     target = args.get("target")
     if not isinstance(target, str) or not target.strip():
         raise QuickTrainingError("'target' must be the name of the column to predict.")
@@ -219,9 +280,7 @@ def parse_options(args: dict[str, Any]) -> dict[str, Any]:
         "tune_trials": _count(args, "tune_trials", 0, MAX_TRIALS),
         "ensemble": args.get("ensemble") is True,
         "threshold": _threshold(args.get("threshold")),
-        "keep_columns": _name_list(args.get("keep_columns"), "keep_columns", MAX_IGNORED),
-        "prediction_column": _output_name(args, "prediction_column"),
-        "probability_column": _output_name(args, "probability_column"),
+        **_output_options(args),
     }
     if not options["neural_networks"] and not options["boosting_models"]:
         raise QuickTrainingError("Train at least one model: neural_networks or boosting_models.")
@@ -246,6 +305,11 @@ def create(request: Request, args: dict[str, Any]) -> dict[str, Any]:
         raise QuickTrainingError(training.DISABLED_REASON)
     options = parse_options(args)
     actor = Actor.of(request)
+    if options.get("model") and _model_run(options, request.user) is None:
+        raise QuickTrainingError(
+            "There is no such model (any more). Train again without 'model', or look it up with "
+            "list_training_runs."
+        )
     # A call that reaches this point was approved if every training needs approval.
     options["approved"] = approvals.rule_for(actor).training_cpu_minutes == 0
     remove_expired()
@@ -264,22 +328,41 @@ def create(request: Request, args: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def _model_run(options: dict[str, Any], user) -> TrainingRun | None:
+    return visible_runs(user).filter(pk=options["model"]).first()
+
+
+def predictions_name(options: dict[str, Any]) -> str:
+    """Another file with a finished model must not replace the predictions of the project."""
+    if options.get("model"):
+        return f"predictions_{Path(options['predict_file']).stem}.csv"
+    return "predictions.csv"
+
+
 def command(url: str, options: dict[str, Any]) -> str:
-    files = f"-F {shlex.quote('train=@' + options['train_file'])}"
-    if options["predict_file"]:
-        files += f" -F {shlex.quote('predict=@' + options['predict_file'])}"
+    folder_name = options.get("folder")
+
+    def place(name: str) -> str:
+        return shlex.quote(f"{folder_name}/{name}" if folder_name else name)
+
+    sent = [("train", options.get("train_file")), ("predict", options["predict_file"])]
+    files = " ".join(f"-F {shlex.quote(f'{field}=@{name}')}" for field, name in sent if name)
     curl = "curl -sS --fail-with-body"
-    steps = [
-        # pipefail: a failed training must not look like a success because tee worked.
-        f'set -o pipefail; U="{url}"; {curl} {files} "$U"',
-        # Without -S: curl would print a line for every time it asks again.
-        f"curl -s --fail-with-body --retry 200 --retry-max-time {COMMAND_SECONDS} "
-        f'"$U" | tee report.md',
-    ]
+    made = f"mkdir -p {shlex.quote(folder_name)} && " if folder_name else ""
+    # Without -S: curl would print a line for every time it asks again.
+    wait = f'curl -s --fail-with-body --retry 200 --retry-max-time {COMMAND_SECONDS} "$U"'
+    predictions = place(predictions_name(options))
+    look = f"wc -l {predictions} && head -n 3 {predictions}"
+    # pipefail: a failed training must not look like a success because tee worked.
+    steps = [f'set -o pipefail; U="{url}"; {made}{curl} {files} "$U"']
+    if options.get("model"):
+        return " && ".join([*steps, wait, f'{curl} "$U&get=predictions" -o {predictions}', look])
+    steps.append(f"{wait} | tee {place('report.md')}")
+    steps.append(f'{curl} "$U&get=validation" -o {place("validation.csv")}')
     if options["predict_file"]:
-        steps.append(f'{curl} "$U&get=predictions" -o predictions.csv')
+        steps.append(f'{curl} "$U&get=predictions" -o {predictions}')
         # What an assistant would otherwise look up with one more request.
-        steps.append("wc -w report.md && wc -l predictions.csv && head -n 3 predictions.csv")
+        steps.append(f"wc -w {place('report.md')} && {look}")
     return " && ".join(steps)
 
 
@@ -327,25 +410,33 @@ def export_quick_trainings(user) -> dict[str, Any]:
 # --------------------------------------------------------------------------- #
 
 
-def _raw_labels(source: DataSource, target: str) -> dict[str, str] | None:
-    """How a yes/no target is written in the file: ``{"0": "No", "1": "Yes"}``. The import
-    reads such a column as true/false; people want their own words back."""
+def _as_written(source: DataSource, columns: list[str] | None = None) -> Any:
+    """The rows of the file as text, or None if it is no plain CSV file with a header."""
     import pandas as pd
 
     info = data.source_info(source)
     path = data.original_file(source.pk)
     if info["format"] != "csv" or path is None or not info["header"] or info.get("compression"):
         return None
+    return pd.read_csv(
+        path,
+        usecols=columns,
+        dtype=str,
+        sep=info["delimiter"],
+        encoding=info["encoding"],
+        keep_default_na=False,
+        skipinitialspace=True,
+    )
+
+
+def _raw_labels(source: DataSource, target: str) -> dict[str, str] | None:
+    """How a yes/no target is written in the file: ``{"0": "No", "1": "Yes"}``. The import
+    reads such a column as true/false; people want their own words back."""
     try:
-        column = pd.read_csv(
-            path,
-            usecols=[target],
-            dtype=str,
-            sep=info["delimiter"],
-            encoding=info["encoding"],
-            keep_default_na=False,
-            skipinitialspace=True,
-        )[target].str.strip()
+        written = _as_written(source, [target])
+        if written is None:
+            return None
+        column = written[target].str.strip()
         typed = data._load_table(source).df[target]
     except Exception:  # an unusual file: true/false is right as well
         logger.info("No original labels for the target of source %s", source.pk, exc_info=True)
@@ -695,23 +786,85 @@ def _important(job: QuickTraining, run: TrainingRun, actor: Actor) -> list[str]:
     return models.important_columns(answer, job.state["columns"], TOP_FEATURES)
 
 
+def _predict_file(
+    job: QuickTraining, run: TrainingRun, actor: Actor, names: tuple[str, str], fields: dict
+) -> dict[str, Any]:
+    """Predict one of the files in the folder of the job into another one."""
+    given, made = names
+    shown = job.options["predict_file"] if given == "input" else given
+    with (folder(job.pk) / given).open("rb") as handle:
+        summary = predict_files.predict(
+            run, File(handle, name=shown), {"input_format": "raw", **fields}, actor
+        )
+    result, _name, _size = predict_files.open_result(run, summary["id"], job.owner)
+    with result, (folder(job.pk) / made).open("wb") as out:
+        shutil.copyfileobj(result, out)
+    return summary
+
+
 def _predict(job: QuickTraining, run: TrainingRun, actor: Actor) -> dict[str, Any]:
     options = job.options
     fields: dict[str, Any] = {
         "columns": json.dumps(options["keep_columns"]) if options["keep_columns"] else "all",
-        "prediction_column": options["prediction_column"] or options["target"],
-        "input_format": "raw",
+        "prediction_column": options["prediction_column"] or options.get("target"),
     }
     if job.state["binary"] and options["probability_column"]:
         fields["probability_column"] = options["probability_column"]
-    with (folder(job.pk) / "input").open("rb") as handle:
-        summary = predict_files.predict(
-            run, File(handle, name=options["predict_file"]), fields, actor
-        )
-    result, _name, _size = predict_files.open_result(run, summary["id"], job.owner)
-    with result, (folder(job.pk) / "predictions.csv").open("wb") as out:
-        shutil.copyfileobj(result, out)
-    return summary
+    return _predict_file(job, run, actor, ("input", "predictions.csv"), fields)
+
+
+def _validation_rows(prep: DataPrep, user, target: str) -> Any:
+    """The validation rows as they are in the file, with every column and their answer."""
+    table = data._run(prep, user=user).result.before
+    rows = table.df
+    written = _as_written(prep.source)
+    if written is not None and len(written) == len(rows):
+        rows = written
+    return rows[(table.split == VALIDATION) & table.df[target].notna().to_numpy()]
+
+
+def _check_rows(job: QuickTraining, run: TrainingRun, actor: Actor) -> dict[str, Any] | None:
+    """validation.csv: what the chosen model says about the rows it did not learn from."""
+    place = folder(job.pk)
+    place.mkdir(parents=True, exist_ok=True)
+    try:
+        prep = DataPrep.objects.select_related("source").get(pk=job.state["prep"])
+        rows = _validation_rows(prep, job.owner, job.options["target"])
+        found, most = len(rows), predict_files.max_rows(job.owner)
+        if found > most:
+            rows = rows.sample(most, random_state=0).sort_index()
+        rows.to_csv(place / "validation-input.csv", index=False)
+        fields = {"columns": "all", "prediction_column": PREDICTED}
+        if job.state["binary"]:
+            fields["probability_column"] = PROBABILITY
+        _predict_file(job, run, actor, ("validation-input.csv", "validation.csv"), fields)
+    except (
+        DataPrep.DoesNotExist,
+        data.DataInputError,
+        budgets.BudgetError,
+        training.TrainingInputError,
+        training.TrainingUnavailable,
+        training.PredictionUnavailable,
+        training.PredictionFailed,
+        predict_files.ResultGone,
+    ):
+        logger.info("No validation rows for quick training %s", job.pk, exc_info=True)
+        return None
+    finally:
+        (place / "validation-input.csv").unlink(missing_ok=True)
+    return {"rows": len(rows), "of": found}
+
+
+def _apply(job: QuickTraining, request: Request) -> None:
+    """Predict the file with a finished model; nothing is trained."""
+    run = _model_run(job.options, request.user)
+    if run is None:
+        raise QuickTrainingError("The model was deleted.")
+    job.state["binary"] = len(predict_files.describe(run)["class_names"] or []) == 2
+    actor = Actor(request.user, job.api_token, job.connection)
+    done = _predict(job, run, actor)
+    job.report = models.applied_report(job.options["predict_file"], run, done)
+    job.status = "done"
 
 
 def _finish(job: QuickTraining, request: Request) -> None:
@@ -736,6 +889,8 @@ def _finish(job: QuickTraining, request: Request) -> None:
         state["important"] = _important(job, runs[single["run"]], actor)
     if options["predict_file"]:
         state["predicted"] = _predict(job, run, actor)
+    state["checked"] = _check_rows(job, run, actor)
+    state["model"] = str(run.pk)
     job.report = models.report(job, ranked)
     job.status = "done"
 
@@ -743,6 +898,9 @@ def _finish(job: QuickTraining, request: Request) -> None:
 def advance(job: QuickTraining, request: Request) -> None:
     """Do everything that is due now. The status is ``done`` or ``failed`` at the end."""
     try:
+        if job.options.get("model"):
+            _apply(job, request)
+            return
         if _work(job, request):
             return
         following = _next_items(job, request.user)
@@ -859,10 +1017,13 @@ class QuickTrainingView(APIView):
             return _text("Too many files were uploaded recently. Try again later.", 429)
         table, rows = request.FILES.get("train"), request.FILES.get("predict")
         options = job.options
-        if table is None or (rows is None) != (options["predict_file"] is None):
+        trains = not options.get("model")
+        if (table is None) == trains or (rows is None) != (options["predict_file"] is None):
             return _text("Send the files as in the command of train_table.", 400)
         if rows is not None and rows.size > predict_files.max_bytes():
             return _text(predict_files.too_large_message(), 413)
+        if not trains:
+            return self._begin(job, request, {}, rows)
         table.name = options["train_file"]
         try:
             state = _prepare(job, request, table)
@@ -876,6 +1037,10 @@ class QuickTrainingView(APIView):
             return _text(str(exc), 422)
         except budgets.BudgetError as exc:
             return _text(exc.message, 403)
+        return self._begin(job, request, state, rows)
+
+    def _begin(self, job: QuickTraining, request: Request, state: dict, rows) -> HttpResponse:
+        """Keep the rows to predict and start."""
         if rows is not None:
             target = folder(job.pk)
             target.mkdir(parents=True, exist_ok=True)
@@ -904,10 +1069,13 @@ class QuickTrainingView(APIView):
                 return _text("", 503, retry=RETRY_SECONDS)
         if job.status == "failed":
             return _text(job.report, 422)
-        if request.query_params.get("get") != "predictions":
+        wanted = request.query_params.get("get")
+        if wanted not in ("predictions", "validation"):
             return _text(job.report)
-        path = folder(job.pk) / "predictions.csv"
+        path = folder(job.pk) / f"{wanted}.csv"
         if not path.is_file():
+            if wanted == "validation":
+                return _text("")  # the report says so; the command goes on
             return _text("There are no predictions: the call had no predict_file.", 404)
         response = FileResponse(path.open("rb"), content_type="text/csv", as_attachment=True)
         response["Cache-Control"] = "no-store"
