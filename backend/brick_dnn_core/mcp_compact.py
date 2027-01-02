@@ -414,12 +414,11 @@ LONG_LIST = 5
 def without_repeats(runs: list[dict[str, Any]]) -> dict[str, Any]:
     """The list of runs without what every line would repeat. An assistant reads the answer
     again with every later step, and a project on one table easily has 100 runs."""
-    for run in runs:
-        if isinstance(run.get("metrics"), dict):
-            run["metrics"] = {k: _short(v) for k, v in run["metrics"].items()}
     if len(runs) < LONG_LIST:
         return {"runs": runs}
     for run in runs:
+        if isinstance(run.get("metrics"), dict):
+            run["metrics"] = {k: _short(v) for k, v in run["metrics"].items()}
         run["created_at"] = run["created_at"][:16]
         run.pop("finished_at", None)
     first, *others = runs
