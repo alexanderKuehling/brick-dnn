@@ -7,6 +7,7 @@ boosting models gets three libraries, one that asks for eight also gets other se
 
 from __future__ import annotations
 
+import json
 import math
 from typing import Any
 
@@ -372,12 +373,61 @@ def report(job: Any, ranked: list[dict[str, Any]]) -> str:
     lines += ["", note, ""]
     lines += [f"Not trained: {i['name']}: {i['error']}" for i in state["items"] if i.get("error")]
     lines += _chosen(state, ranked, digits)
-    done = state.get("predicted")
-    if done:
-        text = f"predictions.csv: {done['rows']:,} rows, columns {', '.join(done['columns'])}"
-        if done.get("class_counts"):
-            text += f" ({', '.join(f'{k}: {v:,}' for k, v in done['class_counts'].items())})"
-        if done.get("failed"):
-            text += f"; {done['failed']:,} rows without a prediction: {done['problems'][0]}"
-        lines += ["", text.removesuffix(".") + "."]
+    lines.append("")
+    if state.get("predicted"):
+        lines.append(_predicted("predictions.csv", state["predicted"]))
+    lines.append(_checked(state, options))
+    lines.append(_again(state, options))
+    return "\n".join(lines) + "\n"
+
+
+def _predicted(name: str, done: dict[str, Any]) -> str:
+    text = f"{name}: {done['rows']:,} rows, columns {', '.join(done['columns'])}"
+    if done.get("class_counts"):
+        text += f" ({', '.join(f'{k}: {v:,}' for k, v in done['class_counts'].items())})"
+    if done.get("failed"):
+        text += f"; {done['failed']:,} rows without a prediction: {done['problems'][0]}"
+    return text.removesuffix(".") + "."
+
+
+def _checked(state: dict[str, Any], options: dict[str, Any]) -> str:
+    """What validation.csv is for: without it, assistants train again for every question."""
+    checked = state.get("checked")
+    if not checked:
+        return "validation.csv is empty: the validation rows could not be predicted."
+    part = "" if checked["rows"] == checked["of"] else f"a random {checked['rows']:,} of "
+    added = "`predicted`"
+    if state["binary"]:
+        added += " and `predicted_probability`"
+    return (
+        f"validation.csv: {part}the {checked['of']:,} validation rows with all columns of the file, "
+        f"{added}. Questions about errors, costs, groups, ranges or another threshold are answered "
+        "from it, without training again. Every call with this file has the same rows: compare two "
+        "models row by row."
+    )
+
+
+def _again(state: dict[str, Any], options: dict[str, Any]) -> str:
+    """The call that applies this model to another file, ready to copy."""
+    call = {"model": state["model"], "predict_file": "…"}
+    for name in ("keep_columns", "prediction_column", "probability_column"):
+        if options.get(name):
+            call[name] = options[name]
+    call.setdefault("prediction_column", options["target"])
+    return (
+        "The same model on another file, without training: train_table "
+        f"{json.dumps(call, ensure_ascii=False, separators=(',', ':'))}"
+    )
+
+
+def applied_report(options: dict[str, Any], run: Any, done: dict[str, Any]) -> str:
+    """What is printed after a finished model predicted another file."""
+    limit = options["threshold"]
+    lines = [
+        f"{options['predict_file']} predicted with the finished model “{run.name}” of "
+        f"{run.created_at:%d %B %Y}. Nothing was trained: a row it has predicted before gets the "
+        "same prediction again, no need to check"
+        + ("." if limit is None else f"; the threshold {limit:g} holds for this file only."),
+        _predicted("Result", done),
+    ]
     return "\n".join(lines) + "\n"

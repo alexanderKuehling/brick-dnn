@@ -718,6 +718,9 @@ def _start_training(user, args, result) -> Described:
 
 
 def _train_table(user, args, result) -> Described:
+    if args.get("model") is not None:
+        file = clean_text(str(args.get("predict_file") or ""), MAX_NAME)
+        return Described(f"predict “{file}” with a finished model")
     name = args.get("train_file") if isinstance(args.get("train_file"), str) else "train.csv"
     target = args.get("target")
     what = f" to predict “{clean_text(target, MAX_NAME)}”" if isinstance(target, str) else ""

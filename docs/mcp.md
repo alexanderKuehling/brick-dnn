@@ -138,7 +138,7 @@ Locally the URL is `http://localhost:8000/api/mcp/` (`make backend`) or
 | `delete_data_prep`      | full   | yes         | Delete a preparation (owner only)                               |
 | `check_training`        | read   |             | Does a network fit a dataset (optionally with the settings)? With `fixes` for the Input and last layer, the estimated CPU time, whether the budgets allow it and how long the run would wait in the queue |
 | `get_usage`             | read   |             | This month's usage, the plan and its limits, what is left (also of your token's or app's budget), when it resets |
-| `train_table`           | full   |             | A whole project on a local table in one call: returns one shell command that uploads, cleans, trains, tunes, compares and writes `predictions.csv` ([One call for a table](#one-call-for-a-table)) |
+| `train_table`           | full   |             | A whole project on a local table in one call: returns one shell command that uploads, cleans, trains, tunes, compares and writes `predictions.csv` and `validation.csv`, or applies a finished model to another file ([One call for a table](#one-call-for-a-table)) |
 | `start_training`        | full   |             | Train in the background (on a server with a training queue the run is `queued` first) |
 | `list_training_runs`    | read   |             | Your training runs, one line each with status and metrics, for regressions RMSE and R², queued ones with their position (`limit`, `status`, `project_id`); runs logged from elsewhere say `ran_elsewhere` |
 | `get_training_run`      | read   |             | One run as a summary (`include`: history, graph, plan, log, trials, preprocessing); a run logged from elsewhere adds `ran_elsewhere` and `reported` (the numbers its script sent) |
@@ -382,6 +382,22 @@ predictions. The report says which cells were empty and what was cleaned, all mo
 and metrics on the same validation rows, the choice and why, the threshold, the most important
 columns, and what was left out and why.
 
+Most projects do not end there: the user asks what the errors cost, where the model is wrong, how
+far off it can be, and comes back with new rows. Two things keep that cheap:
+
+- **`validation.csv`** has the rows no model learned from, with every column of the file, the
+  prediction (`predicted`) and, for two classes, the probability of the second one
+  (`predicted_probability`). A short script answers the question; no split by hand, no further
+  training. Every call with the same file and target has the same validation rows, so two models
+  can be compared row by row. `folder` puts the files of an experiment next to those of the
+  call before instead of replacing them.
+- **`model`** applies a finished model: the report ends with the call for it, and the command
+  writes `predictions_<file>.csv`. Nothing is trained, and settings and columns stay. Without `threshold` the one of the model holds.
+
+```json
+{"model": "5b0c0c5e-…", "predict_file": "new.csv", "keep_columns": ["customerID"]}
+```
+
 - **Preparation**: the fixes of the readiness check (numbers stored as text, missing values,
   categories, ids, constant columns; a number that is empty exactly where another one is 0
   becomes 0, not the median), then `features`
@@ -395,7 +411,7 @@ columns, and what was left out and why.
   asks once for the whole call; single trainings above the limit are left out, and the report
   says so.
 - **The link** belongs to the token or app that asked, takes the files within 30 minutes and
-  once. The report and the predictions stay for an hour (`BRICKDNN_PREDICT_FILE_KEEP_MINUTES`);
+  once. The report and the files with predictions stay for an hour (`BRICKDNN_PREDICT_FILE_KEEP_MINUTES`);
   a project that is never finished is deleted after 24 hours. The file to predict is deleted
   right after predicting. Only a hash of the key is stored. It ends with its token.
 - Data, preparation, dataset and runs stay in the account, visible in the web app.
@@ -422,7 +438,8 @@ Use the Brick DNN tool `train_table` instead of writing training code.
 
 - Everything in one call: models, tuning, ensemble, threshold, predictions. `head -2` is enough to know the columns; do not print rows or profiles.
 - Run its command once. `report.md` and `predictions.csv` are finished: the report names every empty or unreadable value and what became of it, and there is one prediction per row, in the same order. Do not look through the rows, recompute or rewrite; add what the task also asks for with one edit.
-- Another experiment is another call with other arguments.
+- Questions about costs, errors, groups or ranges: a short script on `validation.csv` (held-out rows with their prediction), no split by hand and no new training.
+- Another experiment is another call with other arguments and its own `folder`. The same model on a new file: `model`, as the last line of `report.md` says.
 ```
 
 Keep it this short: every line is read again with every step. Written as a skill for Claude Code,
