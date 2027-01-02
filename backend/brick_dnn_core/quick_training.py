@@ -737,6 +737,7 @@ def _work(job: QuickTraining, request: Request) -> bool:
                 continue
             item["metrics"] = models.metrics_of(run_state)
             item.update(models.found_settings(run_state))
+            item["fit_cpu"] = models.fit_cpu(run.cpu_seconds or 0, run_state)
             usable = item["kind"] == "ensemble" or training.weights_path(run) is not None
             if item["metrics"] is None or not usable:
                 item["metrics"] = None

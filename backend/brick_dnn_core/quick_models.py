@@ -81,9 +81,11 @@ LIBRARIES: dict[str, dict[str, Any]] = {
         "params": {"max_iter": 1000, "early_stopping": True, "random_state": 0},
     },
 }
-# The cross-check of the best model. With this many validation rows their metrics are exact
-# enough, and five more trainings on a large table would only keep the user waiting.
-CHECK_FOLDS = 5
+# The cross-check of the best model: as many folds as CHECK_CPU_SECONDS allow, or none; it comes
+# out of the compute budget of the user. With ENOUGH_ROWS validation rows their metrics are
+# exact enough.
+CHECK_FOLDS = (5, 3)
+CHECK_CPU_SECONDS = 150
 ENOUGH_ROWS = 5_000
 # The settings that fit as many trees as the validation rows asked for (None: that number).
 FIXED_TREES: dict[str, dict[str, Any]] = {
@@ -205,11 +207,17 @@ def check_item(ranked: list[dict[str, Any]], split: list[int], state: dict[str, 
     """The best boosting model once more, by cross-validation with its settings fixed: every
     training row is predicted by a model that did not see it. The validation rows are few and
     have chosen the model, so their metrics alone are a little too good. Nothing if a neural
-    network is the best single model, or if there are validation rows enough."""
+    network is the best single model, if there are validation rows enough, or if it takes too
+    long."""
     single = next((item for item in ranked if item["kind"] != "ensemble"), None)
     if single is None or not single.get("trees") or single.get("family") not in LIBRARIES:
         return None
-    if split[1] >= ENOUGH_ROWS or split[0] < CHECK_FOLDS * MIN_ROWS_PER_FOLD:
+    if split[1] >= ENOUGH_ROWS or split[0] < CHECK_FOLDS[0] * MIN_ROWS_PER_FOLD:
+        return None
+    # Every fold is a training on the rest: five folds are four times all rows, three are two.
+    fit = single.get("fit_cpu", 0)
+    folds = next((k for k in CHECK_FOLDS if fit * (k - 1) <= CHECK_CPU_SECONDS), None)
+    if folds is None:
         return None
     values = {**single.get("tuned_values", {}), **FIXED_TREES[single["family"]]}
     values = {key: single["trees"] if value is None else value for key, value in values.items()}
@@ -220,6 +228,7 @@ def check_item(ranked: list[dict[str, Any]], split: list[int], state: dict[str, 
         "name": "Cross-check",
         "settings": "",
         "of": _named(single)[0],
+        "folds": folds,
         "graph": graph,
         "config": single["config"],
         "tuning": {
@@ -227,7 +236,7 @@ def check_item(ranked: list[dict[str, Any]], split: list[int], state: dict[str, 
             "trials": 1,
             "metric": _search_metric(state["task"], state["binary"]),
             "space": {"learning_rate": [rate]},
-            "cv_folds": CHECK_FOLDS,
+            "cv_folds": folds,
         },
     }
 
@@ -302,6 +311,14 @@ def found_settings(state: dict[str, Any]) -> dict[str, Any]:
     if isinstance(trees, int):
         found["trees"] = trees
     return found
+
+
+def fit_cpu(cpu_seconds: float, state: dict[str, Any]) -> float:
+    """The CPU seconds of fitting a finished model once: of a search, the part of its best
+    trial."""
+    spent = {t.get("trial"): t.get("seconds") or 0 for t in state.get("trials") or []}
+    total = sum(spent.values())
+    return cpu_seconds * spent.get(state.get("best_trial"), 0) / total if total else cpu_seconds
 
 
 def important_columns(answer: dict[str, Any], columns: list[str], most: int) -> list[str]:
@@ -404,7 +421,7 @@ def _cross_check(item: dict[str, Any], state: dict[str, Any], label: str, digits
         text += " at 0.5" if state["binary"] else ""
     return (
         f"**Cross-check, the safer figure: {text}** ({item['of']} with fixed settings, "
-        f"{CHECK_FOLDS} folds of the {state['split'][0]:,} training rows)."
+        f"{item['folds']} folds of the {state['split'][0]:,} training rows)."
     )
 
 

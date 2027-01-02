@@ -384,8 +384,10 @@ columns, and what was left out and why. One paragraph says it in plain numbers: 
 how many alarms are false, what "always No" would reach, or how far off a typical prediction is.
 The validation rows are few and chose the model, which makes their metrics a little too good. So
 the best boosting model is trained five more times with its settings fixed, each time without a
-fifth of the training rows (**cross-check**): the safer figure to state. It is left out when a
-neural network is the best single model, and with 5,000 or more validation rows.
+fifth of the training rows (**cross-check**): the safer figure to state. A slow model gets three
+folds instead of five, so the check takes about 2.5 CPU minutes at most. It is left out for even
+slower models, when a neural network is the best single model, and with 5,000 or more validation
+rows.
 
 Most projects do not end there: the user asks what the errors cost, where the model is wrong, how
 far off it can be, and comes back with new rows. Two things keep that cheap:

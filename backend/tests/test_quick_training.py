@@ -460,7 +460,7 @@ def test_the_cross_check_keeps_the_settings_of_the_best_model(family, task, monk
     params = next(n for n in item["graph"]["nodes"] if n["id"] == "model")["params"]
     assert 137 in params.values() and params["learning_rate"] == 0.07
     tuning = search_config(item["tuning"], item["graph"])
-    assert (tuning.trials, tuning.cv_folds) == (1, 5)
+    assert (tuning.trials, tuning.cv_folds, item["folds"]) == (1, 5, 5)
     assert best["graph"]["nodes"][1]["params"].get("learning_rate") != 0.07  # left as it was
 
 
@@ -473,6 +473,21 @@ def test_no_cross_check_where_it_says_nothing_new():
     assert quick_models.check_item([network, best], [800, 200], state) is None
     assert quick_models.check_item([best], [80_000, 20_000], state) is None  # exact enough
     assert quick_models.check_item([best], [8, 2], state) is None  # too few for five folds
+
+
+def test_the_cross_check_costs_little_computing_time():
+    info = SimpleNamespace(task="classification", features=4, classes=["a", "b"], rows=1000)
+    state = {"task": "classification", "binary": True}
+    best = {**quick_models._boosting(0, info), "trees": 50, "metrics": {"rank": 1}}
+
+    def folds(seconds):
+        item = quick_models.check_item([{**best, "fit_cpu": seconds}], [800, 200], state)
+        return item and item["tuning"]["cv_folds"]
+
+    assert (folds(2), folds(37), folds(60), folds(90)) == (5, 5, 3, None)
+    trials = [{"trial": 1, "seconds": 30}, {"trial": 2, "seconds": 10}, {"trial": 3}]
+    assert quick_models.fit_cpu(80, {"trials": trials, "best_trial": 2}) == 20
+    assert quick_models.fit_cpu(80, {}) == 80  # no search
 
 
 def test_an_ensemble_takes_the_best_of_every_kind_first():
