@@ -721,7 +721,7 @@ def _work(job: QuickTraining, request: Request) -> bool:
     runs = _runs(job)
     active = False
     for item in job.state["items"]:
-        if not item.get("run") or item.get("metrics") or item.get("error"):
+        if not item.get("run") or any(item.get(k) for k in ("metrics", "checked", "error")):
             continue
         run = runs.get(item["run"])
         if run is None:
@@ -730,6 +730,11 @@ def _work(job: QuickTraining, request: Request) -> bool:
             active = True
         else:
             run_state = training.state_of(run)
+            if item["kind"] == "check":
+                item["checked"] = models.cross_checked(run_state)
+                if item["checked"] is None:
+                    item["error"] = run.message or run.status
+                continue
             item["metrics"] = models.metrics_of(run_state)
             item.update(models.found_settings(run_state))
             usable = item["kind"] == "ensemble" or training.weights_path(run) is not None
@@ -745,7 +750,8 @@ def _ranked(job: QuickTraining) -> list[dict[str, Any]]:
 
 
 def _next_items(job: QuickTraining, user) -> list[dict[str, Any]]:
-    """What to train after everything so far has finished: the search, then the ensemble."""
+    """What to train after everything so far has finished: the search, then the ensemble and
+    the cross-check."""
     options, state = job.options, job.state
     ranked = _ranked(job)
     if not ranked:
@@ -755,20 +761,26 @@ def _next_items(job: QuickTraining, user) -> list[dict[str, Any]]:
         allowed = budgets.plan_limit(user, "search_trials")
         trials = int(min(options["tune_trials"], allowed or options["tune_trials"]))
         return [models.search_item(ranked[0], trials, state["task"], state["binary"])]
+    items: list[dict[str, Any]] = []
     if options["ensemble"] and not state.get("combined"):
         state["combined"] = True
         members = models.ensemble_members(ranked, ENSEMBLE_SIZE)
         if len(members) > 1:
             names = ", ".join(member["name"].split(" (")[0] for member in members)
-            return [
+            items.append(
                 {
                     "kind": "ensemble",
                     "name": "Ensemble",
                     "settings": f"average of {names}",
                     "members": [member["run"] for member in members],
                 }
-            ]
-    return []
+            )
+    if not state.get("cross_checked"):
+        state["cross_checked"] = True
+        check = models.check_item(ranked, state["split"] or [0, 0], state)
+        if check:
+            items.append(check)
+    return items
 
 
 # --------------------------------------------------------------------------- #
@@ -860,7 +872,25 @@ def _check_rows(job: QuickTraining, run: TrainingRun, actor: Actor) -> dict[str,
         return None
     finally:
         (place / "validation-input.csv").unlink(missing_ok=True)
-    return {"rows": len(rows), "of": found}
+    return {"rows": len(rows), "of": found, "plain": _plain_numbers(job, run)}
+
+
+def _plain_numbers(job: QuickTraining, run: TrainingRun) -> str | None:
+    from . import quick_numbers  # pandas: not needed to start the server
+
+    regression = job.state["task"] == "regression"
+    classes = None if regression else predict_files.describe(run)["class_names"] or []
+    try:
+        return quick_numbers.plain_numbers(
+            quick_numbers.read(folder(job.pk) / "validation.csv"),
+            job.options["target"],
+            classes,
+            PREDICTED,
+            PROBABILITY,
+        )
+    except Exception:  # a sentence less is better than no report
+        logger.exception("No plain numbers for quick training %s", job.pk)
+        return None
 
 
 def _apply(job: QuickTraining, request: Request) -> None:

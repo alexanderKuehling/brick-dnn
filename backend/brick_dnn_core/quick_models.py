@@ -11,6 +11,8 @@ import json
 import math
 from typing import Any
 
+from brickdnn.training.classical_tuning import MIN_ROWS_PER_FOLD, trial_graph
+
 from . import training_service as training
 
 MAX_NETWORKS = 6
@@ -77,6 +79,17 @@ LIBRARIES: dict[str, dict[str, Any]] = {
         "type": "HistGradientBoosting",
         "params": {"max_iter": 1000, "early_stopping": True, "random_state": 0},
     },
+}
+# The cross-check of the best model. With this many validation rows their metrics are exact
+# enough, and five more trainings on a large table would only keep the user waiting.
+CHECK_FOLDS = 5
+ENOUGH_ROWS = 5_000
+# The settings that fit as many trees as the validation rows asked for (None: that number).
+FIXED_TREES: dict[str, dict[str, Any]] = {
+    "catboost": {"iterations": None, "early_stopping_rounds": 0},
+    "lightgbm": {"n_estimators": None, "early_stopping_rounds": 0},
+    "xgboost": {"n_estimators": None, "early_stopping_rounds": 0},
+    "hist": {"max_iter": None, "early_stopping": "off"},
 }
 SHORT = {
     "learning_rate": "lr",
@@ -172,7 +185,6 @@ def first_items(networks: int, boosting: int, info: Any) -> list[dict[str, Any]]
 
 def search_item(best: dict[str, Any], trials: int, task: str, binary: bool) -> dict[str, Any]:
     """A hyperparameter search of the best model so far, ranked like the models are."""
-    metric = "rmse" if task == "regression" else "roc_auc" if binary else "macro_f1"
     return {
         "kind": best["kind"],
         "name": f"{best['name'].split(' (')[0]} tuned",
@@ -180,8 +192,53 @@ def search_item(best: dict[str, Any], trials: int, task: str, binary: bool) -> d
         "family": best.get("family"),
         "graph": best["graph"],
         "config": best["config"],
-        "tuning": {"method": "random", "trials": trials, "metric": metric},
+        "tuning": {"method": "random", "trials": trials, "metric": _search_metric(task, binary)},
     }
+
+
+def _search_metric(task: str, binary: bool) -> str:
+    return "rmse" if task == "regression" else "roc_auc" if binary else "macro_f1"
+
+
+def check_item(ranked: list[dict[str, Any]], split: list[int], state: dict[str, Any]) -> Any:
+    """The best boosting model once more, by cross-validation with its settings fixed: every
+    training row is predicted by a model that did not see it. The validation rows are few and
+    have chosen the model, so their metrics alone are a little too good. Nothing if a neural
+    network is the best single model, or if there are validation rows enough."""
+    single = next((item for item in ranked if item["kind"] != "ensemble"), None)
+    if single is None or not single.get("trees") or single.get("family") not in LIBRARIES:
+        return None
+    if split[1] >= ENOUGH_ROWS or split[0] < CHECK_FOLDS * MIN_ROWS_PER_FOLD:
+        return None
+    values = {**single.get("tuned_values", {}), **FIXED_TREES[single["family"]]}
+    values = {key: single["trees"] if value is None else value for key, value in values.items()}
+    graph = trial_graph(single["graph"], "model", values)
+    rate = next(n for n in graph["nodes"] if n["id"] == "model")["params"]["learning_rate"]
+    return {
+        "kind": "check",
+        "name": "Cross-check",
+        "settings": "",
+        "of": _named(single)[0],
+        "graph": graph,
+        "config": single["config"],
+        "tuning": {
+            "method": "grid",
+            "trials": 1,
+            "metric": _search_metric(state["task"], state["binary"]),
+            "space": {"learning_rate": [rate]},
+            "cv_folds": CHECK_FOLDS,
+        },
+    }
+
+
+def cross_checked(state: dict[str, Any] | None) -> dict[str, Any] | None:
+    """The metrics of a finished cross-check: accuracy and ROC AUC or macro F1, or RMSE."""
+    trial = next(
+        (t for t in (state or {}).get("trials") or [] if t.get("status") == "completed"), None
+    )
+    if trial is None or trial.get("score") is None:
+        return None
+    return {"score": trial["score"], "accuracy": trial["val_accuracy"], "r2": trial["val_r2"]}
 
 
 def ensemble_members(ranked: list[dict[str, Any]], most: int) -> list[dict[str, Any]]:
@@ -239,6 +296,7 @@ def found_settings(state: dict[str, Any]) -> dict[str, Any]:
     )
     if best is not None:
         found["tuned"] = _settings(best.get("params") or {})
+        found["tuned_values"] = best.get("params") or {}
     trees = (state.get("classical") or {}).get("iterations")
     if isinstance(trees, int):
         found["trees"] = trees
@@ -320,12 +378,30 @@ def _chosen(state: dict[str, Any], ranked: list[dict[str, Any]], digits: int) ->
         lines.append(text + ".")
     if state.get("important"):
         lines.append(f"**Most important columns:** {', '.join(state['important'])}.")
-    lines.append(
-        "These rows also chose the model"
-        + (" and the threshold" if state.get("threshold") is not None else "")
-        + ": expect slightly worse results on new data."
-    )
+    chose = "The validation rows also chose the model"
+    if state.get("threshold") is not None:
+        chose += " and the threshold"
+    check = next((i for i in state["items"] if i["kind"] == "check" and i.get("checked")), None)
+    if check is None:
+        lines.append(f"{chose}: expect slightly worse results on new data.")
+    else:
+        lines.append(f"{chose}, so the cross-check is the safer figure to state.")
+        lines.append(_cross_check(check, state, label, digits))
     return lines
+
+
+def _cross_check(item: dict[str, Any], state: dict[str, Any], label: str, digits: int) -> str:
+    found = item["checked"]
+    text = f"{label} {_value(found['score'], digits)}"
+    if state["task"] == "regression":
+        text += f", R² {_value(found['r2'], 4)}"
+    else:
+        text += f", accuracy {_value(found['accuracy'], 4)}"
+        text += " at 0.5" if state["binary"] else ""
+    return (
+        f"**Cross-check** ({CHECK_FOLDS} folds, {item['of']} with fixed settings; each of the "
+        f"{state['split'][0]:,} training rows predicted by a model that did not see it): {text}."
+    )
 
 
 def report(job: Any, ranked: list[dict[str, Any]]) -> str:
@@ -371,8 +447,13 @@ def report(job: Any, ranked: list[dict[str, Any]]) -> str:
     if state["binary"]:
         note += " \\*At the model's best threshold; accuracy at 0.5."
     lines += ["", note, ""]
-    lines += [f"Not trained: {i['name']}: {i['error']}" for i in state["items"] if i.get("error")]
+    for item in state["items"]:
+        if item.get("error"):
+            what = "No cross-check" if item["kind"] == "check" else f"Not trained: {item['name']}"
+            lines.append(f"{what}: {item['error']}")
     lines += _chosen(state, ranked, digits)
+    if (state.get("checked") or {}).get("plain"):
+        lines.append(f"**In plain numbers**, on the validation rows: {state['checked']['plain']}")
     lines.append("")
     if state.get("predicted"):
         lines.append(_predicted("predictions.csv", state["predicted"]))
