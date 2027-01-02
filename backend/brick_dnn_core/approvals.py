@@ -673,15 +673,15 @@ def _gate_train_table(request, args: dict[str, Any], rule: Rule) -> Gate | None:
     if options.get("model"):
         return None  # it only predicts
     described = activity.describe_tool(request.user, "train_table", args, None)
-    models = options["neural_networks"] + options["boosting_models"]
+    count = options["neural_networks"] + options["boosting_models"] + options["ensemble"]
+    count += bool(options["tune_trials"]) + bool(options["boosting_models"])  # the cross-check
     return Gate(
         "training",
         "train_table",
         _plain(args),
         described.phrase,
         described.targets,
-        "Every training needs approval. This call starts "
-        f"{models + bool(options['tune_trials']) + options['ensemble']} trainings at once.",
+        f"Every training needs approval. This call starts up to {count} trainings.",
         {"limit_cpu_minutes": 0},
     )
 

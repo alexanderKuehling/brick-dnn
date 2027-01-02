@@ -380,7 +380,14 @@ The answer has one `command`. It uploads the files with a one-time link, waits w
 anything, writes `predictions.csv` and a finished `report.md` and prints the report and the first
 predictions. The report says which cells were empty and what was cleaned, all models with settings
 and metrics on the same validation rows, the choice and why, the threshold, the most important
-columns, and what was left out and why.
+columns, and what was left out and why. One paragraph says it in plain numbers: how many are found,
+how many alarms are false, what "always No" would reach, or how far off a typical prediction is.
+The validation rows are few and chose the model, which makes their metrics a little too good. So
+the best boosting model is trained five more times with its settings fixed, each time without a
+fifth of the training rows (**cross-check**): the safer figure to state. A slow model gets three
+folds instead of five, so the check takes about 2.5 CPU minutes at most. It is left out for even
+slower models, when a neural network is the best single model, and with 5,000 or more validation
+rows.
 
 Most projects do not end there: the user asks what the errors cost, where the model is wrong, how
 far off it can be, and comes back with new rows. Two things keep that cheap:

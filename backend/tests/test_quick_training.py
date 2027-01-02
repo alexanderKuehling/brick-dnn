@@ -10,8 +10,10 @@ import csv
 import io
 import json
 import random
+import re
 import time
 from datetime import timedelta
+from types import SimpleNamespace
 from urllib.parse import urlsplit
 
 import pytest
@@ -32,6 +34,8 @@ from brick_dnn_core.models import (  # noqa: E402
     QuickTraining,
     TrainingRun,
 )
+from brickdnn.graph import analyze  # noqa: E402
+from brickdnn.training.job import search_config  # noqa: E402
 from brickdnn.training.predict_file import FileError, Layout, result_of  # noqa: E402
 
 from .test_budgets import token_client  # noqa: E402
@@ -41,6 +45,8 @@ from .test_training_api import training_dir  # noqa: E402, F401 (a fixture)
 
 pytestmark = pytest.mark.django_db
 User = get_user_model()
+
+BOOSTING = quick_models.BOOSTING  # before the fixture below makes the models small
 
 
 @pytest.fixture(autouse=True)
@@ -148,17 +154,25 @@ def test_one_call_cleans_trains_tunes_and_predicts(ada, mcp, real_processes):
     assert text.startswith("# Predicting Left\n\n260 rows: 208 to train, 52 to validate ")
     assert "count as empty): paid (7); " in text
     assert "Filled 14 missing values in 2 columns with the median (paid, per_month)" in text, text
-    assert "new columns per_month = paid / months; left out id." in text
+    assert "new columns per_month = paid/months; left out id." in text
     for row in ("HistGradientBoosting tuned|lr 0.", "(2 trials)|", "Ensemble|average of"):
         assert row in text
     assert "**Chosen: " in text
     assert "The ensemble is " in text
     assert "**Threshold: " in text and ", the best F1 on validation: F1 0." in text
+    assert "The validation rows also chose the model and the threshold. **Cross-check" in text
+    found = re.search(
+        r"Cross-check, the safer figure: ROC AUC (0\.\d+), accuracy 0\.\d+ at 0\.5\*\* "
+        r"\(Hist.* 5 folds of the 208 training rows\)",
+        text,
+    )
+    assert found and 0.5 < float(found[1]) <= 1, text
     assert "contract" in text.split("**Most important columns:**")[1]
     assert "predictions.csv: 40 rows, columns id, p, left (No: " in text
     assert "Not trained" not in text
-    assert len(text.split()) < 290
-    assert len(text) < 2500  # the assistant reads it again with every later step
+    # At most 300 words is a usual wish; above it, assistants write the whole report again.
+    assert len(text.split()) < 280
+    assert len(text) < 2400  # the assistant reads it again with every later step
 
     answer = APIClient().get(f"{path}&get=predictions")
     rows = list(csv.DictReader(io.StringIO(b"".join(answer.streaming_content).decode())))
@@ -170,7 +184,7 @@ def test_one_call_cleans_trains_tunes_and_predicts(ada, mcp, real_processes):
 
     # Everything is in the web app, made by this token; the uploaded rows are gone.
     runs = TrainingRun.objects.filter(owner=ada)
-    assert runs.count() == 4
+    assert runs.count() == 5  # two models, the search, the ensemble, the cross-check
     assert {run.api_token.name for run in runs} == {"agent"}
     assert DataSource.objects.get(owner=ada).name == "train"
     job = QuickTraining.objects.get()
@@ -211,7 +225,7 @@ def test_a_number_is_predicted_in_its_own_units(mcp, real_processes):
     assert send(path, "\n".join(lines).encode(), b"size\n30\n200\n").status_code == 200
     status, text = report(path)
     assert status == 200, text
-    assert "RMSE" in text
+    assert "RMSE" in text and "Half of the predictions are off by at most" in text
     answer = APIClient().get(f"{path}&get=predictions")
     rows = list(csv.DictReader(io.StringIO(b"".join(answer.streaming_content).decode())))
     assert list(rows[0]) == ["size", "price"]
@@ -408,12 +422,72 @@ def test_trainings_wait_for_a_free_place(ada, mcp, real_processes, settings):
     assert TrainingRun.objects.count() == 1
     status, text = report(path)
     assert status == 200, text
-    assert TrainingRun.objects.filter(status="completed").count() == 2
+    assert TrainingRun.objects.filter(status="completed").count() == 3  # and the cross-check
+
+
+def test_a_failed_cross_check_stops_nothing(mcp, real_processes, monkeypatch):
+    monkeypatch.setattr(quick_models, "cross_checked", lambda state: None)
+    path = asked(mcp, ignore=["id"], predict_file="test.csv")
+    assert send(path, customers(), customers(20, target=False)).status_code == 200
+    status, text = report(path)
+    assert status == 200 and "No cross-check: " in text, text
+    assert "expect slightly worse results on new data." in text
+    assert len(rows_of(path, "predictions")) == 20
 
 
 # --------------------------------------------------------------------------- #
 # Parts
 # --------------------------------------------------------------------------- #
+
+
+def test_formulas_take_few_words_in_the_report():
+    formula = "(`total - rooms` - beds) / households + x ** 2"
+    assert quick_models._tight(formula) == "(`total - rooms`-beds)/households+x**2"
+
+
+@pytest.mark.parametrize("family", list(quick_models.LIBRARIES))
+@pytest.mark.parametrize("task", ["classification", "regression"])
+def test_the_cross_check_keeps_the_settings_of_the_best_model(family, task, monkeypatch):
+    monkeypatch.setattr(quick_models, "BOOSTING", BOOSTING)
+    info = SimpleNamespace(task=task, features=4, classes=["a", "b"], rows=1000)
+    index = next(i for i, (key, _) in enumerate(BOOSTING) if key == family)
+    found = {"trees": 137, "tuned_values": {"learning_rate": 0.07}, "metrics": {"rank": 1}}
+    best = {**quick_models._boosting(index, info), **found}
+    state = {"task": task, "binary": task == "classification"}
+    item = quick_models.check_item([best], [800, 200], state)
+    analysis = analyze(item["graph"])
+    assert analysis.valid and analysis.family == "classical", analysis.errors
+    params = next(n for n in item["graph"]["nodes"] if n["id"] == "model")["params"]
+    assert 137 in params.values() and params["learning_rate"] == 0.07
+    tuning = search_config(item["tuning"], item["graph"])
+    assert (tuning.trials, tuning.cv_folds, item["folds"]) == (1, 5, 5)
+    assert best["graph"]["nodes"][1]["params"].get("learning_rate") != 0.07  # left as it was
+
+
+def test_no_cross_check_where_it_says_nothing_new():
+    info = SimpleNamespace(task="classification", features=4, classes=["a", "b"], rows=1000)
+    state = {"task": "classification", "binary": True}
+    best = {**quick_models._boosting(0, info), "trees": 50, "metrics": {"rank": 1}}
+    network = {**quick_models._network(0, info), "metrics": {"rank": 2}}
+    assert quick_models.check_item([best], [800, 200], state)
+    assert quick_models.check_item([network, best], [800, 200], state) is None
+    assert quick_models.check_item([best], [80_000, 20_000], state) is None  # exact enough
+    assert quick_models.check_item([best], [8, 2], state) is None  # too few for five folds
+
+
+def test_the_cross_check_costs_little_computing_time():
+    info = SimpleNamespace(task="classification", features=4, classes=["a", "b"], rows=1000)
+    state = {"task": "classification", "binary": True}
+    best = {**quick_models._boosting(0, info), "trees": 50, "metrics": {"rank": 1}}
+
+    def folds(seconds):
+        item = quick_models.check_item([{**best, "fit_cpu": seconds}], [800, 200], state)
+        return item and item["tuning"]["cv_folds"]
+
+    assert (folds(2), folds(37), folds(60), folds(90)) == (5, 5, 3, None)
+    trials = [{"trial": 1, "seconds": 30}, {"trial": 2, "seconds": 10}, {"trial": 3}]
+    assert quick_models.fit_cpu(80, {"trials": trials, "best_trial": 2}) == 20
+    assert quick_models.fit_cpu(80, {}) == 80  # no search
 
 
 def test_an_ensemble_takes_the_best_of_every_kind_first():
@@ -509,7 +583,7 @@ def test_the_validation_rows_come_with_their_prediction(mcp, real_processes):
     assert send(path, train).status_code == 200
     status, text = report(path)
     assert status == 200, text
-    assert "validation.csv: the 52 validation rows with all columns of the file" in text
+    assert "validation.csv: the 52 validation rows (the same in every call) with `pred" in text
 
     rows = rows_of(path, "validation")
     assert len(rows) == 52
@@ -523,6 +597,9 @@ def test_the_validation_rows_come_with_their_prediction(mcp, real_processes):
     # The accuracy of the report is that of the same rows.
     right = sum((float(r["predicted_probability"]) >= 0.5) == (r["Left"] == "Yes") for r in rows)
     assert f"{right / 52:.4f}|" in text
+    found = [r for r in rows if r["predicted"] == "Yes"]
+    good = sum(r["Left"] == "Yes" for r in found)
+    assert f"{len(found)} are predicted Yes, {good} of them rightly" in text
 
     # Another call with the same file: the same rows, so two models can be compared.
     again = asked(mcp, ignore=["id"], boosting_models=1)

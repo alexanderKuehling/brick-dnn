@@ -14,7 +14,10 @@
   `validation.csv`, the rows no model learned from with their prediction: what the errors cost,
   where the model is wrong and how far off it can be are answered from it. `model` applies a
   finished model to a new file without training, and `folder` keeps the files of an experiment
-  apart. Long answers of `list_training_runs` say once what all runs have in common.
+  apart. The report also says in plain numbers how good the model is: how many are found, how many
+  alarms are false, how far off a typical prediction is. A cross-check with up to five folds says how
+  good the best boosting model is on all training rows, not only on the few validation rows that
+  chose it. Long answers of `list_training_runs` say once what all runs have in common.
 - **The MCP server costs fewer tokens in every conversation.** Its instructions, which are part of
   every request, are now a few lines. The details are in the new tool `get_guide`, by topic; some
   assistants cut the long version off and never saw most of it. With `/api/mcp/?tools=tables` the
